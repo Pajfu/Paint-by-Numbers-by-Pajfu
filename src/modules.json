@@ -1,0 +1,10 @@
+[
+  "app/setup.js",
+  "engine/legacy.js",
+  "detection/features.js",
+  "engine/pipeline.js",
+  "app/recommendation.js",
+  "export/render.js",
+  "app/ai.js",
+  "app/controls.js"
+]
