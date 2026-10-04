@@ -1,0 +1,93 @@
+{
+  "scope": "Source-level probes and isolated functions; no browser or photo benchmark",
+  "results": [
+    {
+      "name": "Local file equals repository file after newline normalization",
+      "reproduced": true,
+      "evidence": "Only line endings differ; JS syntax parses successfully."
+    },
+    {
+      "name": "Palette recommendation cache collision",
+      "reproduced": true,
+      "evidence": {
+        "paletteA": [
+          [
+            100,
+            110,
+            120
+          ],
+          [
+            130,
+            140,
+            150
+          ]
+        ],
+        "paletteB": [
+          [
+            200,
+            210,
+            220
+          ],
+          [
+            230,
+            240,
+            250
+          ]
+        ],
+        "cacheFragment": 23
+      }
+    },
+    {
+      "name": "Tall animal ROI samples Y using width clamp",
+      "reproduced": true,
+      "evidence": {
+        "bw": 100,
+        "bh": 200,
+        "y": 150,
+        "actual": 99,
+        "expected": 150
+      }
+    },
+    {
+      "name": "Background cache identity is only a boolean",
+      "reproduced": true,
+      "evidence": "Replacing background A with B leaves crKey unchanged (all other inputs fixed)."
+    },
+    {
+      "name": "One-pixel facet still gets a minimum 6pt label",
+      "reproduced": true,
+      "evidence": {
+        "fieldWidthPx": 1,
+        "labelFontPx": 3.3866666666666667,
+        "physicalFieldWidthMm": 0.625
+      }
+    },
+    {
+      "name": "PNG DPI is rounded and limited by canvas pixel budget",
+      "reproduced": true,
+      "evidence": {
+        "requestedDpi": 300,
+        "actualDpi": 203.2,
+        "widthPx": 5200,
+        "heightPx": 6800
+      }
+    },
+    {
+      "name": "Excluded free-mode color remains when fewer than two colors survive",
+      "reproduced": true,
+      "evidence": {
+        "excluded": "#808080",
+        "resultPalette": [
+          [
+            128,
+            128,
+            128
+          ]
+        ],
+        "usedIndices": [
+          0
+        ]
+      }
+    }
+  ]
+}

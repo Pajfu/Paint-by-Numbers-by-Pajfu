@@ -1,0 +1,8 @@
+const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
+const root=path.join(__dirname,'..');
+const modules=JSON.parse(fs.readFileSync(path.join(root,'src/modules.json'),'utf8'));
+let code=modules.map(f=>'\n// Source: '+f+'\n'+fs.readFileSync(path.join(root,'src',f),'utf8')).join('\n');
+new vm.Script(code);
+const html=fs.readFileSync(path.join(root,'src/template.html'),'utf8').replace('<!-- APP_SCRIPTS -->','<script>\n'+code.replace(/<\/script/gi,'<\\/script')+'\n</script>');
+fs.writeFileSync(path.join(root,'malowanie-po-numerach.html'),html);
+console.log('Built portable HTML ('+Buffer.byteLength(html)+' bytes).');

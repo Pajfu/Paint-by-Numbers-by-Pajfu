@@ -90,6 +90,9 @@ small,#st{color:var(--d);font-size:11px}
 <small>Kolejne seedy: seed, seed+1, … Zwiększenie następuje co podaną liczbę wariantów (np. co 3: warianty 1–3 bez zmian, 4–6 o jeden krok więcej). Limity: 38 kolorów, szczegółowość 5. Warianty liczą się w pełnej dokładności, więc kliknięcie wariantu pokazuje dokładnie ten sam wynik.</small><div class="th" id="th"></div></div>
 <div id="pop" hidden></div></main>
 <script>
+
+// Source: app/setup.js
+
 const $=id=>document.getElementById(id),PX=10,tick=()=>new Promise(r=>setTimeout(r));
 const SZ={'45x45':[45,45,40,40],'45x55':[45,55,40,50],'45x65':[45,65,40,60],'65x65':[65,65,60,60],'65x85':[65,85,60,80]};
 const dm=(k,l)=>{const[w,h,a,b]=SZ[k];return l?[h,w,b,a]:[w,h,a,b]};
@@ -133,6 +136,9 @@ $('fi').onchange=e=>lf(e.target.files[0]);document.ondragover=e=>e.preventDefaul
 function bgfill(x,w,h){x.fillStyle=$('bg').value;x.fillRect(0,0,w,h);if(bgimg){const k=Math.max(w/bgimg.naturalWidth,h/bgimg.naturalHeight),dw=bgimg.naturalWidth*k,dh=bgimg.naturalHeight*k;x.drawImage(bgimg,(w-dw)/2,(h-dh)/2,dw,dh)}}
 function wk(px,nb,tr){const[w,h]=dm($('size').value,$('land').checked),c=document.createElement('canvas');c.width=Math.round(w*px);c.height=Math.round(h*px);const x=c.getContext('2d');if(!tr)bgfill(x,c.width,c.height);if(!nb)x.filter=`blur(${px>=8?1:.5}px)`;x.drawImage(img,...cr(),0,0,c.width,c.height);return c}
 // ---------- algorytmy ----------
+
+
+// Source: engine/legacy.js
 function maj(cm,W,H,skip){const o=cm.slice(),c=new Uint8Array(256),O=[-W-1,-W,-W+1,-1,0,1,W-1,W,W+1];for(let y=1;y<H-1;y++)for(let x=1;x<W-1;x++){const i=y*W+x;if(skip&&skip[i])continue;for(const q of O)c[cm[i+q]]++;let b=cm[i],m=c[b];for(const q of O){const v=cm[i+q];if(c[v]>m){m=c[v];b=v}}for(const q of O)c[cm[i+q]]=0;o[i]=b}cm.set(o)}
 function an(cm,W,H){const N=W*H,id=new Int32Array(N).fill(-1),od=new Int32Array(N),off=[0];let n=0,t=0;
  for(let s=0;s<N;s++){if(id[s]>=0)continue;let h=t;od[t++]=s;id[s]=n;const c=cm[s];while(h<t){const p=od[h++],x=p%W;
@@ -151,6 +157,9 @@ function mg(cm,W,H,P,minA,mr,fm,ff,fe,pri){const KF=[1,ff?.6:1.4,1.5,.8,.5,.4,.3
   let bc=-1,bs=0;for(const v in cnt){const sc=cnt[v]/(1+dist(P[c].l,P[v].l)/12);if(sc>bs){bs=sc;bc=+v}}
   if(bc>=0){for(let q=a.off[r];q<a.off[r+1];q++)cm[a.od[q]]=bc;ch++}}
  if(!ch)break}}
+
+
+// Source: detection/features.js
 async function faces(cv,W,H,d,noSkin){const m=new Uint8Array(W*H);let n=0;const bx=[];
  if(window.FaceDetector){try{const f=await new FaceDetector({maxDetectedFaces:12}).detect(cv);for(const r of f){const b=r.boundingBox,cx=b.x+b.width/2,cy=b.y+b.height/2,rx=b.width*.7,ry=b.height*.8;n++;bx.push({x:b.x,y:b.y,w:b.width,h:b.height,lm:r.landmarks||[]});for(let y=Math.max(0,cy-ry|0);y<Math.min(H,cy+ry);y++)for(let x=Math.max(0,cx-rx|0);x<Math.min(W,cx+rx);x++)if(((x-cx)/rx)**2+((y-cy)/ry)**2<=1)m[y*W+x]=1}if(n)return[m,n,bx]}catch(e){}}
  if(noSkin)return[m,n,bx];// tryb Auto: bez heurystyki skóry (ryzyko fałszywych twarzy w pejzażach)
@@ -456,6 +465,9 @@ function dbgRender(cv,det,W,H,bx,an,wantAn,diag){const k=Math.min(1,1100/Math.ma
   [['LEFT EYE','leftEye','#0ff'],['RIGHT EYE','rightEye','#0ff'],['NOSE','nose','#f33'],['MUZZLE','muzzle','#f6f'],['LEFT EAR','leftEar','#9f0'],['RIGHT EAR','rightEar','#9f0']].forEach(([nm,key,col])=>{const q=a.features[key];t+=`${nm}: ${q.visible?'detected ('+q.confidence+')':'not detected'}\n`;if(q.visible&&q.center)circ(q,col)});
   t+=`MARKINGS: ${a.markings.detected?'detected ('+a.markings.confidence+')':'not detected'}\n\n`})}
  return{canvas:c,text:t}}
+
+
+// Source: engine/pipeline.js
 async function build(seed,px,ov){
  const[w,h]=dm($('size').value,$('land').checked),W=Math.round(w*px),H=Math.round(h*px),N=W*H,d=ov?ov.dt:+$('dt').value,nc0=ov?ov.nc:+$('nc').value,rng=rnd(seed),S0=scn(),fd=S0.fd,ff=S0.ff,cv=wk(px),dat=cv.getContext('2d').getImageData(0,0,W,H).data;
  let fm=new Uint8Array(N),fe=new Uint8Array(N),nf=0;const sel={e:S0.e,n:S0.n,m:S0.m,g:S0.g,a:S0.a},anyH=sel.e||sel.n||sel.m||sel.g,any=anyH||sel.a;let needDark=false;
@@ -536,6 +548,9 @@ async function build(seed,px,ov){
  for(let p=0;p<[3,3,2,2,1][d-1];p++)maj(cm,W,H,(ff||any)?sk:null);
  mg(cm,W,H,P,MA[d-1]*px*px,.5+MINF(px)/1.6,fm,ff,fe,pri);
  return{W,H,cm,fm,px,seed,pal:P,size:$('size').value,land:$('land').checked,nc:nc0,dt:d,nf,feat:[sel.e&&'oczy',sel.n&&'nos',sel.m&&'usta',sel.g&&'okulary',sel.a&&'zwierzęta'].filter(Boolean).join(', '),mode:[(fd||anyH)?(det?det.mode:`Legacy fallback · MP:${mpInfo.stage}${mpFail?' · '+mpFail:''}${petFaceGuard?` · odrzucono ${petFaceGuard} fałszywą twarz na zwierzęciu`:''}`):'',sel.a?(animal?animal.mode:`standard segmentation (zwierzęta: ${anFail||'brak'})`):''].filter(Boolean).join(' | '),pri:(ov&&!ov.keepPri)?null:pri,dbg:(!ov&&$('detdbg').checked&&(fd||any))?dbgRender(cv,det,W,H,bx,animal,sel.a,{fm,fe,am:animal?animal.mask:null,pri}):null}}
+
+
+// Source: app/recommendation.js
 // ---- Sugerowanie liczby kolorów (10–38) i szczegółowości (1–5) dla AKTUALNEGO kadru ----
 // Etap A: szybka analiza małej kopii (złożoność kolorów, krawędzie, tekstura, obiekty/cechy) -> punkt startowy.
 // Etap B: ~7 kandydatów liczonych prawdziwym build() w niskiej rozdzielczości (px=6) i oceniana funkcja jakości (balans wierności, cech, rozdrobnienia i malowalności).
@@ -583,6 +598,9 @@ function showSug(V){const R2=V.recommended,lv=V.confidence>=.75?'wysoka':V.confi
  [['Zastosuj sugestię',R2,'p'],['Prostszy wzór',V.simpler,''],['Więcej szczegółów',V.detailed,'']].forEach(([n,x,c])=>{if(!x)return;const bt=document.createElement('button');bt.className=c;bt.textContent=`${n}: ${q(x)}`;bt.onclick=()=>{$('nc').value=x.nc;$('dt').value=x.dt;upd();msg(`Ustawiono: ${x.nc} kolorów, szczegółowość ${x.dt}`)};o.append(bt)});
  $('sgo').hidden=false;msg('Gotowe – sugestia pod suwakami.')}
 $('sgb').onclick=suggestSettings;
+
+
+// Source: export/render.js
 function rf(r){r.a=an(r.cm,r.W,r.H);const c=new Array(r.pal.length).fill(0);for(let i=0;i<r.cm.length;i++)c[r.cm[i]]++;r.cnt=c;r.used=c.map((n,i)=>i).filter(i=>c[i]).sort((a,b)=>r.pal[b].l[0]-r.pal[a].l[0]);r.num={};r.used.forEach((i,n)=>r.num[i]=n+1)}
 // ---------- renderowanie ----------
 function paint(r,S,mode,fr){const{W,H,cm,a,px}=r,P=r.pal,cv=document.createElement('canvas'),w=W*S,h=H*S;cv.width=w;cv.height=h;const x=cv.getContext('2d');
@@ -602,6 +620,9 @@ function svg(fill){const{W,H,cm,a,px}=R,P=R.pal,[w,h,fw,fh]=dm(R.size,R.land);co
  s+=`<path id="kontury" fill="none" stroke="#333" stroke-width="${(.022*px).toFixed(3)}" d="${d}"/><g id="numery" font-family="sans-serif" text-anchor="middle" dominant-baseline="central">`;
  for(let r=0;r<a.n;r++){const b=a.best[r],f=Math.max(MINF(px),Math.min((b-.5)*1.6,px*.9));const p=a.pos[r],c=cm[p];s+=`<text x="${p%W+.5}" y="${(p/W|0)+.5}" font-size="${f.toFixed(2)}" fill="${fill&&lum(P[c].c)<=140?'#fff':'#222'}">${R.num[c]}</text>`}
  return s+'</g></g></svg>'}
+
+
+// Source: app/ai.js
 // ---------- AI: przygotowanie obrazu (bez API; dostawcy wymienni) ----------
 // Stany obrazu: orig0 = oryginał (nigdy nadpisywany), orig = obraz roboczy (przygotowany), aiRes = kandydat od AI.
 class AIProvider{async prepare(job,ctx){throw new Error('Not implemented')}async collect(job,file){throw new Error('Not implemented')}async generate(job){throw new Error('Not implemented')}}
@@ -649,6 +670,9 @@ $('aie').onchange=$('aiu').onchange=e=>{if(!$('aie').checked&&!$('aiu').checked)
 $('aib').onclick=()=>aiNew();$('aij').onclick=aiPack;$('aic').onclick=()=>aiCopy();$('aid').onclick=()=>aiDl();$('aiy').onclick=aiAccept;$('ain').onclick=aiReject;$('aio').onclick=aiRestore;
 try{jobs=JSON.parse(localStorage.getItem('pbn-jobs')||'[]')}catch(e){jobs=[]}
 // ---------- UI ----------
+
+
+// Source: app/controls.js
 function dl(b,n){const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=n;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5e3)}
 const msg=t=>$('st').textContent=t,pn=(m,n)=>{const S=Math.max(1,Math.min(Math.round(+$('dpi').value/2.54/R.px),Math.floor(Math.sqrt(5e7/(R.W*R.H)))));msg(`Eksport PNG (${Math.round(S*R.px*2.54)} dpi)…`);setTimeout(()=>paint(R,S,m).toBlob(b=>{dl(b,`${R.size}-${n}.png`);msg('Gotowe')}),20)};
 function rpv(){const c=paint(R,3,'pv',$('fr').checked);c.id='pv';const o=$('ov');o.width=R.W;o.height=R.H;$('stk').replaceChildren(c,o);hd=null;hv=-1;ruc();const g=R.dbg;$('dbgw').hidden=!g;if(g){$('dbgp').replaceChildren(g.canvas);$('dbgt').textContent=g.text}}
@@ -696,4 +720,5 @@ LV.forEach(([n,c],i)=>{const b=document.createElement('button');b.textContent=`$
 Object.keys(SZ).forEach(k=>$('size').add(new Option(k.replace('x',' × ')+' cm',k)));
 [['Cofnij zmianę',()=>undo()],['PNG: ukończony',()=>pn('done','ukonczony')],['PNG: pomalowany z numerami',()=>pn('pnt','pomalowany-numery')],['PNG: wzornik',()=>pn('tpl','wzornik')],['PNG: wzornik kolorów',()=>sheet(R).toBlob(b=>dl(b,`${R.size}-wzornik-kolorow.png`))],['SVG: z kolorami',()=>dl(new Blob([svg(1)],{type:'image/svg+xml'}),`${R.size}-kolory.svg`)],['SVG: wzornik',()=>dl(new Blob([svg(0)],{type:'image/svg+xml'}),`${R.size}-wzornik.svg`)]].forEach(([n,f])=>{const b=document.createElement('button');b.textContent=n;b.onclick=f;$('bar').append(b)});
 ld0();rls();rp();rex();ruc();scHint();upd();tabTo('crop');
+
 </script></body></html>

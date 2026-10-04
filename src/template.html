@@ -1,0 +1,92 @@
+<!DOCTYPE html><html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Malowanie po numerach</title>
+<style>
+:root{--bg:#14130f;--s:#1e1c17;--s2:#2a2720;--b:#3a362c;--a:#e8c547;--t:#f0ece3;--d:#8a8576}
+*{box-sizing:border-box;margin:0}[hidden]{display:none!important}
+body{background:var(--bg);color:var(--t);font:13px system-ui,sans-serif;display:grid;grid-template-columns:310px 1fr;min-height:100vh}
+aside{background:var(--s);border-right:1px solid var(--b);padding:16px;display:flex;flex-direction:column;gap:12px;height:100vh;overflow:auto;position:sticky;top:0}
+main{padding:20px;min-width:0}
+h1{font:700 18px Georgia,serif;color:var(--a)}h4{font-size:10px;letter-spacing:2px;text-transform:uppercase;color:var(--d);border-bottom:1px solid var(--b);padding-bottom:4px}
+label{display:block;color:#b0aa9f;font-size:11px;margin-bottom:3px}
+input,select,textarea,button{font:inherit;background:var(--s2);color:var(--t);border:1px solid var(--b);border-radius:4px;padding:6px 8px}
+input[type=number],select,textarea{width:100%}input[type=range]{width:100%;padding:0;accent-color:var(--a)}input[type=checkbox]{width:auto}
+button{cursor:pointer}button:hover{border-color:var(--a);color:var(--a)}button.p{background:var(--a);color:#14130f;font-weight:700;border-color:var(--a)}
+.r{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.r>*{flex:1}
+.chk{display:flex;gap:6px;align-items:center;font-size:12px;margin:0;color:var(--t)}
+#pl{display:flex;flex-wrap:wrap;gap:4px}#pl i{width:22px;height:22px;border-radius:3px;cursor:pointer;border:1px solid #fff3}#pl i{position:relative}.used-colors{display:flex;flex-wrap:wrap;gap:8px}.used-color-item{display:flex;align-items:center;gap:8px;background:var(--s2);border:1px solid var(--b);border-radius:3px;padding:6px 10px}.used-color-swatch{width:20px;height:20px;border-radius:2px;border:1px solid rgba(255,255,255,.1)}.used-color-info{display:flex;flex-direction:column;gap:1px}.used-color-hex{font:10px monospace;color:var(--a)}.used-color-pct{font-size:9px;color:var(--d)}.used-color-num{font:500 16px monospace;color:var(--d);min-width:22px;text-align:center}
+#pl i.ex{opacity:.55;outline:2px dashed #ff3b30;outline-offset:-2px}#exl i{position:relative;width:22px;height:22px;border-radius:3px;border:1px solid #fff3;cursor:pointer;display:inline-block}#exl i::after{content:"";position:absolute;left:-3px;right:-3px;top:50%;height:2px;margin-top:-1px;background:#ff3b30;transform:rotate(-45deg)}#pl i.off{opacity:.5}#pl i.off::after{content:"";position:absolute;left:-3px;right:-3px;top:50%;height:2px;margin-top:-1px;background:#ff3b30;transform:rotate(-45deg);box-shadow:0 0 0 1px #000a}
+summary{cursor:pointer;font-size:10px;letter-spacing:2px;text-transform:uppercase;color:var(--d);border-bottom:1px solid var(--b);padding-bottom:4px;margin-bottom:10px}summary:hover{color:var(--a)}.col{display:flex;flex-direction:column;gap:12px}
+.tabs,#bar{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:12px}.tabs button.on{border-color:var(--a);color:var(--a)}
+.seg{display:flex;gap:4px;flex-wrap:wrap;margin:8px 0 12px}.seg button.on{background:var(--a);color:#14130f;font-weight:700}
+.pn{display:none}.pn.on{display:block}
+#stk{position:relative;width:min(100%,900px);cursor:pointer;margin-bottom:6px}#stk canvas{width:100%;display:block}#stk #ov{position:absolute;left:0;top:0;height:100%;pointer-events:none}
+.out canvas{max-width:min(100%,900px);height:auto;display:block}
+#cc{max-width:100%;touch-action:none;cursor:grab;border:1px solid var(--b);display:block;margin-bottom:8px}
+#lens{position:fixed;width:150px;height:150px;border-radius:50%;border:2px solid var(--a);box-shadow:0 4px 16px #000a;pointer-events:none;display:none;z-index:20;background:#fff}
+#aiq .cmp canvas{width:100%;display:block;border:1px solid var(--b);background:conic-gradient(#777 25%,#999 0 50%,#777 0 75%,#999 0) 0 0/14px 14px}#aiq .r>div{min-width:0}
+#pop{position:fixed;z-index:9;background:var(--s);border:1px solid var(--a);border-radius:6px;padding:10px;width:250px;box-shadow:0 8px 24px #000a}#pop .sw{display:flex;flex-wrap:wrap;gap:4px;margin:8px 0}#pop i{width:22px;height:22px;border-radius:3px;cursor:pointer;border:1px solid #fff3}
+.th{display:flex;gap:12px;flex-wrap:wrap;margin-top:12px}.th div{cursor:pointer;font-size:11px;color:var(--d)}.th canvas{width:180px;height:auto;border:1px solid var(--b);display:block}
+small,#st{color:var(--d);font-size:11px}
+@media(max-width:800px){body{grid-template-columns:1fr}aside{height:auto;position:static}}
+</style></head><body>
+<aside><h1>Malowanie po numerach</h1>
+<h4>Obraz i rozmiar</h4>
+<input type="file" id="fi" accept="image/*">
+<div><label>Rozmiar płótna</label><select id="size"></select></div>
+<h4>Kolory i szczegóły</h4>
+<div><label>Liczba kolorów (6–38): <b id="ncv"></b></label><input type="range" id="nc" min="6" max="38" value="20"></div>
+<div><label>Szczegółowość pól (1–5): <b id="dtv"></b></label><input type="range" id="dt" min="1" max="5" value="3"></div>
+<button id="sgb">Analizuj kadr / Sugeruj ustawienia</button>
+<div id="sgo" hidden style="font-size:11px"><pre id="sgt" style="white-space:pre-wrap;color:var(--t);font:11px/1.5 system-ui;margin-bottom:6px"></pre><div id="sgr" style="display:flex;flex-direction:column;gap:4px"></div></div>
+<div><label>Dokładność konturów</label><select id="px"><option value="10">Standardowa (10 px/cm)</option><option value="16" selected>Wysoka (16 px/cm)</option><option value="20">Maksymalna (20 px/cm, wolniej)</option></select></div>
+<div><label>Rozdzielczość eksportu (dpi)</label><select id="dpi"><option value="72">72</option><option value="150">150</option><option value="300" selected>300</option></select></div>
+<div><label>Wskazówka sceny</label><select id="sc"><option value="auto" selected>Auto</option><option value="none">Pejzaż / bez ludzi i zwierząt</option><option value="people">Ludzie</option><option value="animals">Zwierzęta</option><option value="both">Ludzie i zwierzęta</option></select><small id="sch" style="display:block;margin-top:3px"></small></div>
+<label class="chk"><input type="checkbox" id="ff" checked>Drobniejsze pola na twarzach</label>
+<label class="chk"><input type="checkbox" id="gl" checked>Okulary (ostrożna detekcja)</label>
+<label class="chk"><input type="checkbox" id="detdbg">Debug detekcji</label>
+<label class="chk"><input type="checkbox" id="fr" checked>Ramka frontu na podglądzie</label>
+<div><label>Seed</label><div class="r"><input type="number" id="seed" value="42" min="0"><button id="rn" title="Losuj seed" style="flex:none">🎲</button></div></div>
+<h4>Kolory</h4>
+<label class="chk"><input type="checkbox" id="free">Bez ograniczeń listą – program sam wybiera najlepsze kolory</label>
+<details open><summary>Lista kolorów <span id="pc"></span></summary><div class="col">
+<select id="ls"></select>
+<div class="r"><button id="ln">Nowa</button><button id="lc">Kopia</button><button id="ld">Usuń</button></div>
+<small>Kliknij kolor, aby go włączyć/wyłączyć. Algorytm wybiera z włączonych tyle kolorów, ile ustawiono, najlepiej pasujących do zdjęcia.</small><div id="pl"></div>
+<textarea id="pp" rows="3" placeholder="Wklej kolory: 255,255,0 lub #ffff00 (po jednym w linii)"></textarea>
+<div class="r"><button id="ap">Dodaj</button><button id="cp">Wyczyść listę</button></div>
+<div class="r"><button id="lds">Ustaw jako domyślną</button><button id="ldf">Przywróć fabryczną</button></div>
+<div><label>Wykluczone z następnej generacji <b id="exn"></b></label><div id="exl" style="display:flex;flex-wrap:wrap;gap:4px;margin-bottom:6px"></div><button id="exa">Przywróć wszystkie</button></div></div></details>
+<button class="p" id="go">Generuj</button><div id="st"></div></aside>
+<main><div class="tabs" id="tb"></div><div id="bar" hidden></div>
+<div class="pn on" id="p-crop"><canvas id="cc"></canvas><div class="r" style="max-width:560px;margin-bottom:8px"><button id="rl">↺ 90°</button><button id="rr">↻ 90°</button><button id="fh">⇆ Odbij</button><button id="fv">⇅ Odbij</button><button id="rs">Reset</button></div>
+<div style="max-width:560px;display:flex;flex-direction:column;gap:6px;margin-bottom:8px">
+<div class="r"><label style="flex:none;margin:0;width:90px">Zoom / oddal</label><input type="range" id="zm" min=".3" max="4" step=".01" value="1"></div>
+<div class="r"><label style="flex:none;margin:0;width:90px">Prostowanie</label><input type="range" id="ang" min="-45" max="45" step=".5" value="0"></div>
+<div class="r"><label style="flex:none;margin:0;width:90px">Tło poza zdjęciem</label><input type="color" id="bg" value="#ffffff" style="flex:none"><label class="chk" style="margin-left:12px"><input type="checkbox" id="land">Płótno poziomo</label></div>
+<div class="r"><label style="flex:none;margin:0;width:90px">Tło z ChatGPT</label><input type="file" id="bgf" accept="image/*" style="flex:2"><button id="bgx" title="Usuń tło" style="flex:none">✕</button></div>
+<div class="r"><button id="dk2">Pobierz kadr do uzupełnienia (przezroczysty PNG)</button><button id="cpp">Kopiuj prompt do ChatGPT</button></div>
+<small>Pobierz kadr, wgraj go do ChatGPT z promptem (uzupełni puste obszary), a wynik wgraj tutaj jako tło – znajdzie się pod Twoim zdjęciem.</small>
+<button id="dk">Pobierz wykadrowany obraz (PNG, bez ramki)</button></div><small>Przeciągnij obraz, aby ustawić kadr. Przerywana linia = front (bez zawiniętych boków).</small>
+<details open id="aiq" style="max-width:560px;margin:14px 0"><summary>AI – przygotowanie obrazu</summary><div class="col">
+<div><label>Tryb AI (możesz wybrać oba naraz)</label><label class="chk"><input type="checkbox" id="aie" checked>Rozszerz tło</label><label class="chk" style="margin-top:4px"><input type="checkbox" id="aiu">Uprość obraz pod Paint by Numbers</label></div>
+<div class="r"><button id="aib">Rozszerz tło przez AI</button><button id="aij" class="p">Przygotuj zadanie AI</button></div>
+<small id="aiw"></small>
+<div><label>Prompt (możesz go edytować)</label><textarea id="apr" rows="6"></textarea></div>
+<div class="r"><button id="aic">Kopiuj prompt</button><button id="aid">Pobierz obraz</button></div>
+<small id="ajs"></small>
+<h4>Wynik AI</h4>
+<input type="file" id="aif" accept="image/*">
+<div class="r" style="align-items:flex-start"><div><label>Oryginał (wejście AI)</label><div id="cl" class="cmp"></div></div><div><label>Wynik AI</label><div id="cr" class="cmp"></div></div></div>
+<label class="chk"><input type="checkbox" id="aig" checked>Po akceptacji od razu generuj wzór</label>
+<div class="r"><button id="aiy" class="p">✓ Użyj wyniku AI</button><button id="ain">✕ Odrzuć wynik</button></div>
+<button id="aio">Przywróć oryginał</button>
+</div></details>
+<h4 style="margin-top:14px">Poziom trudności</h4><div class="seg" id="sg"></div><button class="p" id="go2">Generuj wzór</button></div>
+<div class="pn" id="p-pv"><div id="stk"><canvas id="ov"></canvas></div><small>Najedź na pole i kliknij, aby zmienić jego kolor na inny z palety.</small>
+<div style="margin-top:12px"><h4>Kolory w podglądzie</h4><div id="ucp" class="used-colors" style="margin:8px 0"></div><button id="exb" disabled>Wyklucz zaznaczony kolor z kolejnej generacji</button></div>
+<div id="dbgw" hidden style="margin-top:14px"><h4>Debug detekcji</h4><div class="out" id="dbgp" style="margin:8px 0"></div><pre id="dbgt" style="font-size:11px;color:var(--d);white-space:pre-wrap"></pre></div></div>
+<div class="pn" id="p-done"><div class="out"></div></div><div class="pn" id="p-pnt"><div class="out"></div></div><div class="pn" id="p-tpl"><div class="out"></div></div><div class="pn" id="p-pal"><div class="out"></div></div>
+<div class="pn" id="p-var"><div class="r" style="max-width:440px"><label style="flex:none;margin:0">Liczba wariantów</label><input type="number" id="vn" value="5" min="1" max="30" style="width:80px;flex:none"><button id="vb">Generuj warianty</button></div><div class="r" style="max-width:440px;margin-top:6px"><label style="flex:2;margin:0">Zwiększ liczbę kolorów o</label><input type="number" id="vc" value="0" min="0" max="10" style="width:70px;flex:none"><label style="flex:none;margin:0">co</label><input type="number" id="vci" value="1" min="1" max="30" style="width:60px;flex:none"><label style="flex:none;margin:0">wariantów</label></div>
+<div class="r" style="max-width:440px;margin-top:6px"><label style="flex:2;margin:0">Zwiększ szczegółowość o</label><input type="number" id="vd" value="0" min="0" max="2" step=".5" style="width:70px;flex:none"><label style="flex:none;margin:0">co</label><input type="number" id="vdi" value="1" min="1" max="30" style="width:60px;flex:none"><label style="flex:none;margin:0">wariantów</label></div>
+<small>Kolejne seedy: seed, seed+1, … Zwiększenie następuje co podaną liczbę wariantów (np. co 3: warianty 1–3 bez zmian, 4–6 o jeden krok więcej). Limity: 38 kolorów, szczegółowość 5. Warianty liczą się w pełnej dokładności, więc kliknięcie wariantu pokazuje dokładnie ten sam wynik.</small><div class="th" id="th"></div></div>
+<div id="pop" hidden></div></main>
+<!-- APP_SCRIPTS --></body></html>
