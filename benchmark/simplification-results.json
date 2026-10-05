@@ -1,0 +1,1087 @@
+{
+  "tolerancePixels": 0.45,
+  "size": 128,
+  "note": "Exploratory core-only comparison. Endpoints fixed; maximum original-vertex deviation bounded. This is not a full topology/self-intersection or aesthetic guarantee. Chains over 1000 vertices excluded. Haar is a single pair-average pass, not an exhaustive wavelet optimizer.",
+  "records": [
+    {
+      "id": "cats-01",
+      "method": "RDP",
+      "chains": 421,
+      "inputPoints": 3409,
+      "outputPoints": 3011,
+      "rejected": 0,
+      "ms": 3.0271999999999935
+    },
+    {
+      "id": "cats-01",
+      "method": "Visvalingam-bounded",
+      "chains": 421,
+      "inputPoints": 3409,
+      "outputPoints": 3405,
+      "rejected": 0,
+      "ms": 1.3601000000000454
+    },
+    {
+      "id": "cats-01",
+      "method": "Haar-pair-average-bounded",
+      "chains": 421,
+      "inputPoints": 3409,
+      "outputPoints": 3356,
+      "rejected": 0,
+      "ms": 2.1924000000000206
+    },
+    {
+      "id": "cats-02",
+      "method": "RDP",
+      "chains": 323,
+      "inputPoints": 3068,
+      "outputPoints": 2737,
+      "rejected": 0,
+      "ms": 1.7255999999999858
+    },
+    {
+      "id": "cats-02",
+      "method": "Visvalingam-bounded",
+      "chains": 323,
+      "inputPoints": 3068,
+      "outputPoints": 3061,
+      "rejected": 0,
+      "ms": 1.1790999999999485
+    },
+    {
+      "id": "cats-02",
+      "method": "Haar-pair-average-bounded",
+      "chains": 323,
+      "inputPoints": 3068,
+      "outputPoints": 3031,
+      "rejected": 0,
+      "ms": 1.3168000000000575
+    },
+    {
+      "id": "cats-03",
+      "method": "RDP",
+      "chains": 363,
+      "inputPoints": 2825,
+      "outputPoints": 2533,
+      "rejected": 0,
+      "ms": 1.2667000000000144
+    },
+    {
+      "id": "cats-03",
+      "method": "Visvalingam-bounded",
+      "chains": 363,
+      "inputPoints": 2825,
+      "outputPoints": 2817,
+      "rejected": 0,
+      "ms": 0.6468999999999596
+    },
+    {
+      "id": "cats-03",
+      "method": "Haar-pair-average-bounded",
+      "chains": 363,
+      "inputPoints": 2825,
+      "outputPoints": 2801,
+      "rejected": 0,
+      "ms": 1.2587000000000899
+    },
+    {
+      "id": "cats-04",
+      "method": "RDP",
+      "chains": 317,
+      "inputPoints": 2762,
+      "outputPoints": 2392,
+      "rejected": 0,
+      "ms": 0.9492000000000189
+    },
+    {
+      "id": "cats-04",
+      "method": "Visvalingam-bounded",
+      "chains": 317,
+      "inputPoints": 2762,
+      "outputPoints": 2752,
+      "rejected": 0,
+      "ms": 0.6624000000000478
+    },
+    {
+      "id": "cats-04",
+      "method": "Haar-pair-average-bounded",
+      "chains": 317,
+      "inputPoints": 2762,
+      "outputPoints": 2712,
+      "rejected": 0,
+      "ms": 0.5641999999999143
+    },
+    {
+      "id": "cats-05",
+      "method": "RDP",
+      "chains": 235,
+      "inputPoints": 2573,
+      "outputPoints": 2258,
+      "rejected": 0,
+      "ms": 1.6058000000000447
+    },
+    {
+      "id": "cats-05",
+      "method": "Visvalingam-bounded",
+      "chains": 235,
+      "inputPoints": 2573,
+      "outputPoints": 2564,
+      "rejected": 0,
+      "ms": 0.9882000000000062
+    },
+    {
+      "id": "cats-05",
+      "method": "Haar-pair-average-bounded",
+      "chains": 235,
+      "inputPoints": 2573,
+      "outputPoints": 2556,
+      "rejected": 0,
+      "ms": 0.9708000000000538
+    },
+    {
+      "id": "dogs-01",
+      "method": "RDP",
+      "chains": 373,
+      "inputPoints": 2994,
+      "outputPoints": 2664,
+      "rejected": 0,
+      "ms": 2.303600000000074
+    },
+    {
+      "id": "dogs-01",
+      "method": "Visvalingam-bounded",
+      "chains": 373,
+      "inputPoints": 2994,
+      "outputPoints": 2984,
+      "rejected": 0,
+      "ms": 0.7165999999999713
+    },
+    {
+      "id": "dogs-01",
+      "method": "Haar-pair-average-bounded",
+      "chains": 373,
+      "inputPoints": 2994,
+      "outputPoints": 2956,
+      "rejected": 0,
+      "ms": 0.7223999999999933
+    },
+    {
+      "id": "dogs-02",
+      "method": "RDP",
+      "chains": 240,
+      "inputPoints": 2357,
+      "outputPoints": 2064,
+      "rejected": 0,
+      "ms": 1.336500000000001
+    },
+    {
+      "id": "dogs-02",
+      "method": "Visvalingam-bounded",
+      "chains": 240,
+      "inputPoints": 2357,
+      "outputPoints": 2346,
+      "rejected": 0,
+      "ms": 0.6730000000000018
+    },
+    {
+      "id": "dogs-02",
+      "method": "Haar-pair-average-bounded",
+      "chains": 240,
+      "inputPoints": 2357,
+      "outputPoints": 2322,
+      "rejected": 0,
+      "ms": 0.6422000000000025
+    },
+    {
+      "id": "dogs-03",
+      "method": "RDP",
+      "chains": 423,
+      "inputPoints": 3165,
+      "outputPoints": 2861,
+      "rejected": 0,
+      "ms": 1.077099999999973
+    },
+    {
+      "id": "dogs-03",
+      "method": "Visvalingam-bounded",
+      "chains": 423,
+      "inputPoints": 3165,
+      "outputPoints": 3163,
+      "rejected": 0,
+      "ms": 0.9399999999999409
+    },
+    {
+      "id": "dogs-03",
+      "method": "Haar-pair-average-bounded",
+      "chains": 423,
+      "inputPoints": 3165,
+      "outputPoints": 3130,
+      "rejected": 0,
+      "ms": 0.676499999999919
+    },
+    {
+      "id": "dogs-04",
+      "method": "RDP",
+      "chains": 222,
+      "inputPoints": 2068,
+      "outputPoints": 1837,
+      "rejected": 0,
+      "ms": 0.8440000000000509
+    },
+    {
+      "id": "dogs-04",
+      "method": "Visvalingam-bounded",
+      "chains": 222,
+      "inputPoints": 2068,
+      "outputPoints": 2061,
+      "rejected": 0,
+      "ms": 0.45679999999993015
+    },
+    {
+      "id": "dogs-04",
+      "method": "Haar-pair-average-bounded",
+      "chains": 222,
+      "inputPoints": 2068,
+      "outputPoints": 2053,
+      "rejected": 0,
+      "ms": 0.4116999999998825
+    },
+    {
+      "id": "dogs-05",
+      "method": "RDP",
+      "chains": 327,
+      "inputPoints": 3416,
+      "outputPoints": 2956,
+      "rejected": 0,
+      "ms": 1.2905000000000655
+    },
+    {
+      "id": "dogs-05",
+      "method": "Visvalingam-bounded",
+      "chains": 327,
+      "inputPoints": 3416,
+      "outputPoints": 3408,
+      "rejected": 0,
+      "ms": 1.127100000000155
+    },
+    {
+      "id": "dogs-05",
+      "method": "Haar-pair-average-bounded",
+      "chains": 327,
+      "inputPoints": 3416,
+      "outputPoints": 3386,
+      "rejected": 0,
+      "ms": 0.761600000000044
+    },
+    {
+      "id": "portraits-01",
+      "method": "RDP",
+      "chains": 242,
+      "inputPoints": 2494,
+      "outputPoints": 2176,
+      "rejected": 0,
+      "ms": 0.930599999999913
+    },
+    {
+      "id": "portraits-01",
+      "method": "Visvalingam-bounded",
+      "chains": 242,
+      "inputPoints": 2494,
+      "outputPoints": 2478,
+      "rejected": 0,
+      "ms": 0.5697000000000116
+    },
+    {
+      "id": "portraits-01",
+      "method": "Haar-pair-average-bounded",
+      "chains": 242,
+      "inputPoints": 2494,
+      "outputPoints": 2470,
+      "rejected": 0,
+      "ms": 0.5699999999999363
+    },
+    {
+      "id": "portraits-02",
+      "method": "RDP",
+      "chains": 252,
+      "inputPoints": 2424,
+      "outputPoints": 2125,
+      "rejected": 0,
+      "ms": 1.009599999999864
+    },
+    {
+      "id": "portraits-02",
+      "method": "Visvalingam-bounded",
+      "chains": 252,
+      "inputPoints": 2424,
+      "outputPoints": 2413,
+      "rejected": 0,
+      "ms": 1.0037999999999556
+    },
+    {
+      "id": "portraits-02",
+      "method": "Haar-pair-average-bounded",
+      "chains": 252,
+      "inputPoints": 2424,
+      "outputPoints": 2390,
+      "rejected": 0,
+      "ms": 0.6132999999999811
+    },
+    {
+      "id": "portraits-03",
+      "method": "RDP",
+      "chains": 198,
+      "inputPoints": 1932,
+      "outputPoints": 1659,
+      "rejected": 0,
+      "ms": 0.7312000000001717
+    },
+    {
+      "id": "portraits-03",
+      "method": "Visvalingam-bounded",
+      "chains": 198,
+      "inputPoints": 1932,
+      "outputPoints": 1925,
+      "rejected": 0,
+      "ms": 0.4693999999999505
+    },
+    {
+      "id": "portraits-03",
+      "method": "Haar-pair-average-bounded",
+      "chains": 198,
+      "inputPoints": 1932,
+      "outputPoints": 1903,
+      "rejected": 0,
+      "ms": 0.4514999999998963
+    },
+    {
+      "id": "portraits-04",
+      "method": "RDP",
+      "chains": 201,
+      "inputPoints": 2062,
+      "outputPoints": 1796,
+      "rejected": 0,
+      "ms": 0.7711000000001604
+    },
+    {
+      "id": "portraits-04",
+      "method": "Visvalingam-bounded",
+      "chains": 201,
+      "inputPoints": 2062,
+      "outputPoints": 2056,
+      "rejected": 0,
+      "ms": 0.5019999999999527
+    },
+    {
+      "id": "portraits-04",
+      "method": "Haar-pair-average-bounded",
+      "chains": 201,
+      "inputPoints": 2062,
+      "outputPoints": 2033,
+      "rejected": 0,
+      "ms": 0.5060000000000855
+    },
+    {
+      "id": "portraits-05",
+      "method": "RDP",
+      "chains": 202,
+      "inputPoints": 2476,
+      "outputPoints": 2154,
+      "rejected": 0,
+      "ms": 1.2509000000000015
+    },
+    {
+      "id": "portraits-05",
+      "method": "Visvalingam-bounded",
+      "chains": 202,
+      "inputPoints": 2476,
+      "outputPoints": 2468,
+      "rejected": 0,
+      "ms": 0.9291000000000622
+    },
+    {
+      "id": "portraits-05",
+      "method": "Haar-pair-average-bounded",
+      "chains": 202,
+      "inputPoints": 2476,
+      "outputPoints": 2439,
+      "rejected": 0,
+      "ms": 0.7626999999999953
+    },
+    {
+      "id": "glasses-01",
+      "method": "RDP",
+      "chains": 239,
+      "inputPoints": 2386,
+      "outputPoints": 2095,
+      "rejected": 0,
+      "ms": 1.0997999999999593
+    },
+    {
+      "id": "glasses-01",
+      "method": "Visvalingam-bounded",
+      "chains": 239,
+      "inputPoints": 2386,
+      "outputPoints": 2375,
+      "rejected": 0,
+      "ms": 0.7862999999999829
+    },
+    {
+      "id": "glasses-01",
+      "method": "Haar-pair-average-bounded",
+      "chains": 239,
+      "inputPoints": 2386,
+      "outputPoints": 2359,
+      "rejected": 0,
+      "ms": 0.7472000000000207
+    },
+    {
+      "id": "glasses-02",
+      "method": "RDP",
+      "chains": 225,
+      "inputPoints": 1988,
+      "outputPoints": 1788,
+      "rejected": 0,
+      "ms": 0.7710000000001855
+    },
+    {
+      "id": "glasses-02",
+      "method": "Visvalingam-bounded",
+      "chains": 225,
+      "inputPoints": 1988,
+      "outputPoints": 1980,
+      "rejected": 0,
+      "ms": 0.4986999999998716
+    },
+    {
+      "id": "glasses-02",
+      "method": "Haar-pair-average-bounded",
+      "chains": 225,
+      "inputPoints": 1988,
+      "outputPoints": 1969,
+      "rejected": 0,
+      "ms": 0.503800000000183
+    },
+    {
+      "id": "glasses-03",
+      "method": "RDP",
+      "chains": 302,
+      "inputPoints": 2764,
+      "outputPoints": 2473,
+      "rejected": 0,
+      "ms": 1.0066999999999098
+    },
+    {
+      "id": "glasses-03",
+      "method": "Visvalingam-bounded",
+      "chains": 302,
+      "inputPoints": 2764,
+      "outputPoints": 2757,
+      "rejected": 0,
+      "ms": 0.5584000000001197
+    },
+    {
+      "id": "glasses-03",
+      "method": "Haar-pair-average-bounded",
+      "chains": 302,
+      "inputPoints": 2764,
+      "outputPoints": 2712,
+      "rejected": 0,
+      "ms": 0.5433000000000447
+    },
+    {
+      "id": "glasses-04",
+      "method": "RDP",
+      "chains": 317,
+      "inputPoints": 2597,
+      "outputPoints": 2280,
+      "rejected": 0,
+      "ms": 0.8420000000000982
+    },
+    {
+      "id": "glasses-04",
+      "method": "Visvalingam-bounded",
+      "chains": 317,
+      "inputPoints": 2597,
+      "outputPoints": 2586,
+      "rejected": 0,
+      "ms": 0.8695999999999913
+    },
+    {
+      "id": "glasses-04",
+      "method": "Haar-pair-average-bounded",
+      "chains": 317,
+      "inputPoints": 2597,
+      "outputPoints": 2562,
+      "rejected": 0,
+      "ms": 0.45509999999990214
+    },
+    {
+      "id": "glasses-05",
+      "method": "RDP",
+      "chains": 320,
+      "inputPoints": 2675,
+      "outputPoints": 2372,
+      "rejected": 0,
+      "ms": 0.8505000000000109
+    },
+    {
+      "id": "glasses-05",
+      "method": "Visvalingam-bounded",
+      "chains": 320,
+      "inputPoints": 2675,
+      "outputPoints": 2666,
+      "rejected": 0,
+      "ms": 0.5378000000000611
+    },
+    {
+      "id": "glasses-05",
+      "method": "Haar-pair-average-bounded",
+      "chains": 320,
+      "inputPoints": 2675,
+      "outputPoints": 2634,
+      "rejected": 0,
+      "ms": 0.4675000000002001
+    },
+    {
+      "id": "landscapes-01",
+      "method": "RDP",
+      "chains": 310,
+      "inputPoints": 2576,
+      "outputPoints": 2318,
+      "rejected": 0,
+      "ms": 0.7944999999999709
+    },
+    {
+      "id": "landscapes-01",
+      "method": "Visvalingam-bounded",
+      "chains": 310,
+      "inputPoints": 2576,
+      "outputPoints": 2570,
+      "rejected": 0,
+      "ms": 0.43640000000004875
+    },
+    {
+      "id": "landscapes-01",
+      "method": "Haar-pair-average-bounded",
+      "chains": 310,
+      "inputPoints": 2576,
+      "outputPoints": 2563,
+      "rejected": 0,
+      "ms": 0.4112999999999829
+    },
+    {
+      "id": "landscapes-02",
+      "method": "RDP",
+      "chains": 203,
+      "inputPoints": 1867,
+      "outputPoints": 1707,
+      "rejected": 0,
+      "ms": 0.6902999999999793
+    },
+    {
+      "id": "landscapes-02",
+      "method": "Visvalingam-bounded",
+      "chains": 203,
+      "inputPoints": 1867,
+      "outputPoints": 1863,
+      "rejected": 0,
+      "ms": 0.393100000000004
+    },
+    {
+      "id": "landscapes-02",
+      "method": "Haar-pair-average-bounded",
+      "chains": 203,
+      "inputPoints": 1867,
+      "outputPoints": 1852,
+      "rejected": 0,
+      "ms": 0.36950000000001637
+    },
+    {
+      "id": "landscapes-03",
+      "method": "RDP",
+      "chains": 257,
+      "inputPoints": 2210,
+      "outputPoints": 1949,
+      "rejected": 0,
+      "ms": 0.7935999999999694
+    },
+    {
+      "id": "landscapes-03",
+      "method": "Visvalingam-bounded",
+      "chains": 257,
+      "inputPoints": 2210,
+      "outputPoints": 2207,
+      "rejected": 0,
+      "ms": 0.5333000000000538
+    },
+    {
+      "id": "landscapes-03",
+      "method": "Haar-pair-average-bounded",
+      "chains": 257,
+      "inputPoints": 2210,
+      "outputPoints": 2187,
+      "rejected": 0,
+      "ms": 0.44699999999988904
+    },
+    {
+      "id": "landscapes-04",
+      "method": "RDP",
+      "chains": 272,
+      "inputPoints": 2399,
+      "outputPoints": 2111,
+      "rejected": 0,
+      "ms": 0.8216000000002168
+    },
+    {
+      "id": "landscapes-04",
+      "method": "Visvalingam-bounded",
+      "chains": 272,
+      "inputPoints": 2399,
+      "outputPoints": 2397,
+      "rejected": 0,
+      "ms": 0.4913000000001375
+    },
+    {
+      "id": "landscapes-04",
+      "method": "Haar-pair-average-bounded",
+      "chains": 272,
+      "inputPoints": 2399,
+      "outputPoints": 2359,
+      "rejected": 0,
+      "ms": 0.4292000000000371
+    },
+    {
+      "id": "landscapes-05",
+      "method": "RDP",
+      "chains": 454,
+      "inputPoints": 3221,
+      "outputPoints": 2916,
+      "rejected": 0,
+      "ms": 0.9365999999999985
+    },
+    {
+      "id": "landscapes-05",
+      "method": "Visvalingam-bounded",
+      "chains": 454,
+      "inputPoints": 3221,
+      "outputPoints": 3216,
+      "rejected": 0,
+      "ms": 0.621599999999944
+    },
+    {
+      "id": "landscapes-05",
+      "method": "Haar-pair-average-bounded",
+      "chains": 454,
+      "inputPoints": 3221,
+      "outputPoints": 3196,
+      "rejected": 0,
+      "ms": 0.4766999999997097
+    },
+    {
+      "id": "architecture-01",
+      "method": "RDP",
+      "chains": 257,
+      "inputPoints": 1992,
+      "outputPoints": 1803,
+      "rejected": 0,
+      "ms": 0.7348000000001775
+    },
+    {
+      "id": "architecture-01",
+      "method": "Visvalingam-bounded",
+      "chains": 257,
+      "inputPoints": 1992,
+      "outputPoints": 1985,
+      "rejected": 0,
+      "ms": 0.40049999999973807
+    },
+    {
+      "id": "architecture-01",
+      "method": "Haar-pair-average-bounded",
+      "chains": 257,
+      "inputPoints": 1992,
+      "outputPoints": 1970,
+      "rejected": 0,
+      "ms": 0.38360000000011496
+    },
+    {
+      "id": "architecture-02",
+      "method": "RDP",
+      "chains": 228,
+      "inputPoints": 1993,
+      "outputPoints": 1778,
+      "rejected": 0,
+      "ms": 0.9809000000000196
+    },
+    {
+      "id": "architecture-02",
+      "method": "Visvalingam-bounded",
+      "chains": 228,
+      "inputPoints": 1993,
+      "outputPoints": 1980,
+      "rejected": 0,
+      "ms": 0.6006000000002132
+    },
+    {
+      "id": "architecture-02",
+      "method": "Haar-pair-average-bounded",
+      "chains": 228,
+      "inputPoints": 1993,
+      "outputPoints": 1974,
+      "rejected": 0,
+      "ms": 0.5239999999998872
+    },
+    {
+      "id": "architecture-03",
+      "method": "RDP",
+      "chains": 193,
+      "inputPoints": 1465,
+      "outputPoints": 1381,
+      "rejected": 0,
+      "ms": 0.5282999999999447
+    },
+    {
+      "id": "architecture-03",
+      "method": "Visvalingam-bounded",
+      "chains": 193,
+      "inputPoints": 1465,
+      "outputPoints": 1461,
+      "rejected": 0,
+      "ms": 0.4394999999999527
+    },
+    {
+      "id": "architecture-03",
+      "method": "Haar-pair-average-bounded",
+      "chains": 193,
+      "inputPoints": 1465,
+      "outputPoints": 1456,
+      "rejected": 0,
+      "ms": 0.37609999999995125
+    },
+    {
+      "id": "architecture-04",
+      "method": "RDP",
+      "chains": 272,
+      "inputPoints": 2025,
+      "outputPoints": 1841,
+      "rejected": 0,
+      "ms": 0.7991000000001804
+    },
+    {
+      "id": "architecture-04",
+      "method": "Visvalingam-bounded",
+      "chains": 272,
+      "inputPoints": 2025,
+      "outputPoints": 2015,
+      "rejected": 0,
+      "ms": 0.4178999999999178
+    },
+    {
+      "id": "architecture-04",
+      "method": "Haar-pair-average-bounded",
+      "chains": 272,
+      "inputPoints": 2025,
+      "outputPoints": 2009,
+      "rejected": 0,
+      "ms": 0.48149999999986903
+    },
+    {
+      "id": "architecture-05",
+      "method": "RDP",
+      "chains": 310,
+      "inputPoints": 2218,
+      "outputPoints": 2033,
+      "rejected": 0,
+      "ms": 0.7385999999996784
+    },
+    {
+      "id": "architecture-05",
+      "method": "Visvalingam-bounded",
+      "chains": 310,
+      "inputPoints": 2218,
+      "outputPoints": 2209,
+      "rejected": 0,
+      "ms": 0.39570000000003347
+    },
+    {
+      "id": "architecture-05",
+      "method": "Haar-pair-average-bounded",
+      "chains": 310,
+      "inputPoints": 2218,
+      "outputPoints": 2208,
+      "rejected": 0,
+      "ms": 0.38200000000006185
+    },
+    {
+      "id": "wildlife-01",
+      "method": "RDP",
+      "chains": 333,
+      "inputPoints": 2557,
+      "outputPoints": 2257,
+      "rejected": 0,
+      "ms": 0.7645999999999731
+    },
+    {
+      "id": "wildlife-01",
+      "method": "Visvalingam-bounded",
+      "chains": 333,
+      "inputPoints": 2557,
+      "outputPoints": 2553,
+      "rejected": 0,
+      "ms": 0.38990000000012515
+    },
+    {
+      "id": "wildlife-01",
+      "method": "Haar-pair-average-bounded",
+      "chains": 333,
+      "inputPoints": 2557,
+      "outputPoints": 2520,
+      "rejected": 0,
+      "ms": 0.39709999999968204
+    },
+    {
+      "id": "wildlife-02",
+      "method": "RDP",
+      "chains": 218,
+      "inputPoints": 2298,
+      "outputPoints": 1972,
+      "rejected": 0,
+      "ms": 0.8526999999999134
+    },
+    {
+      "id": "wildlife-02",
+      "method": "Visvalingam-bounded",
+      "chains": 218,
+      "inputPoints": 2298,
+      "outputPoints": 2288,
+      "rejected": 0,
+      "ms": 0.48720000000002983
+    },
+    {
+      "id": "wildlife-02",
+      "method": "Haar-pair-average-bounded",
+      "chains": 218,
+      "inputPoints": 2298,
+      "outputPoints": 2277,
+      "rejected": 0,
+      "ms": 0.48250000000007276
+    },
+    {
+      "id": "wildlife-03",
+      "method": "RDP",
+      "chains": 144,
+      "inputPoints": 1548,
+      "outputPoints": 1382,
+      "rejected": 0,
+      "ms": 0.7148999999999432
+    },
+    {
+      "id": "wildlife-03",
+      "method": "Visvalingam-bounded",
+      "chains": 144,
+      "inputPoints": 1548,
+      "outputPoints": 1548,
+      "rejected": 0,
+      "ms": 0.46549999999979264
+    },
+    {
+      "id": "wildlife-03",
+      "method": "Haar-pair-average-bounded",
+      "chains": 144,
+      "inputPoints": 1548,
+      "outputPoints": 1544,
+      "rejected": 0,
+      "ms": 0.43069999999988795
+    },
+    {
+      "id": "wildlife-04",
+      "method": "RDP",
+      "chains": 174,
+      "inputPoints": 1387,
+      "outputPoints": 1263,
+      "rejected": 0,
+      "ms": 0.5093000000001666
+    },
+    {
+      "id": "wildlife-04",
+      "method": "Visvalingam-bounded",
+      "chains": 174,
+      "inputPoints": 1387,
+      "outputPoints": 1371,
+      "rejected": 0,
+      "ms": 0.2845999999999549
+    },
+    {
+      "id": "wildlife-04",
+      "method": "Haar-pair-average-bounded",
+      "chains": 174,
+      "inputPoints": 1387,
+      "outputPoints": 1376,
+      "rejected": 0,
+      "ms": 0.25480000000015934
+    },
+    {
+      "id": "wildlife-05",
+      "method": "RDP",
+      "chains": 265,
+      "inputPoints": 2557,
+      "outputPoints": 2263,
+      "rejected": 0,
+      "ms": 1.0070000000000618
+    },
+    {
+      "id": "wildlife-05",
+      "method": "Visvalingam-bounded",
+      "chains": 265,
+      "inputPoints": 2557,
+      "outputPoints": 2549,
+      "rejected": 0,
+      "ms": 0.5651000000002568
+    },
+    {
+      "id": "wildlife-05",
+      "method": "Haar-pair-average-bounded",
+      "chains": 265,
+      "inputPoints": 2557,
+      "outputPoints": 2543,
+      "rejected": 0,
+      "ms": 0.5569000000000415
+    },
+    {
+      "id": "texture-01",
+      "method": "RDP",
+      "chains": 212,
+      "inputPoints": 2258,
+      "outputPoints": 1967,
+      "rejected": 0,
+      "ms": 0.9429999999997563
+    },
+    {
+      "id": "texture-01",
+      "method": "Visvalingam-bounded",
+      "chains": 212,
+      "inputPoints": 2258,
+      "outputPoints": 2249,
+      "rejected": 0,
+      "ms": 0.6340999999997621
+    },
+    {
+      "id": "texture-01",
+      "method": "Haar-pair-average-bounded",
+      "chains": 212,
+      "inputPoints": 2258,
+      "outputPoints": 2230,
+      "rejected": 0,
+      "ms": 0.5389999999997599
+    },
+    {
+      "id": "texture-02",
+      "method": "RDP",
+      "chains": 390,
+      "inputPoints": 2763,
+      "outputPoints": 2470,
+      "rejected": 0,
+      "ms": 1.172099999999773
+    },
+    {
+      "id": "texture-02",
+      "method": "Visvalingam-bounded",
+      "chains": 390,
+      "inputPoints": 2763,
+      "outputPoints": 2760,
+      "rejected": 0,
+      "ms": 0.5115000000000691
+    },
+    {
+      "id": "texture-02",
+      "method": "Haar-pair-average-bounded",
+      "chains": 390,
+      "inputPoints": 2763,
+      "outputPoints": 2724,
+      "rejected": 0,
+      "ms": 0.49579999999969004
+    },
+    {
+      "id": "texture-03",
+      "method": "RDP",
+      "chains": 167,
+      "inputPoints": 1808,
+      "outputPoints": 1567,
+      "rejected": 0,
+      "ms": 0.9562000000000808
+    },
+    {
+      "id": "texture-03",
+      "method": "Visvalingam-bounded",
+      "chains": 167,
+      "inputPoints": 1808,
+      "outputPoints": 1799,
+      "rejected": 0,
+      "ms": 0.6380999999996675
+    },
+    {
+      "id": "texture-03",
+      "method": "Haar-pair-average-bounded",
+      "chains": 167,
+      "inputPoints": 1808,
+      "outputPoints": 1785,
+      "rejected": 0,
+      "ms": 0.6630000000000109
+    },
+    {
+      "id": "texture-04",
+      "method": "RDP",
+      "chains": 166,
+      "inputPoints": 1536,
+      "outputPoints": 1362,
+      "rejected": 0,
+      "ms": 0.7751000000002932
+    },
+    {
+      "id": "texture-04",
+      "method": "Visvalingam-bounded",
+      "chains": 166,
+      "inputPoints": 1536,
+      "outputPoints": 1524,
+      "rejected": 0,
+      "ms": 0.5407999999997628
+    },
+    {
+      "id": "texture-04",
+      "method": "Haar-pair-average-bounded",
+      "chains": 166,
+      "inputPoints": 1536,
+      "outputPoints": 1526,
+      "rejected": 0,
+      "ms": 0.520600000000286
+    },
+    {
+      "id": "texture-05",
+      "method": "RDP",
+      "chains": 217,
+      "inputPoints": 2302,
+      "outputPoints": 1985,
+      "rejected": 0,
+      "ms": 1.2229999999999563
+    },
+    {
+      "id": "texture-05",
+      "method": "Visvalingam-bounded",
+      "chains": 217,
+      "inputPoints": 2302,
+      "outputPoints": 2295,
+      "rejected": 0,
+      "ms": 0.8047999999998865
+    },
+    {
+      "id": "texture-05",
+      "method": "Haar-pair-average-bounded",
+      "chains": 217,
+      "inputPoints": 2302,
+      "outputPoints": 2287,
+      "rejected": 0,
+      "ms": 0.6815999999998894
+    }
+  ]
+}

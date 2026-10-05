@@ -1,13 +1,103 @@
 // Usage: node scripts/cli.cjs image.jpg output.svg [settings.json]
 // Batch: node scripts/cli.cjs --batch jobs.json (array of input/output/settings).
-const fs=require('node:fs'),path=require('node:path'),sharp=require('sharp'),P=require('../src/engine/core.js');
-async function convert(input,output,settings={}){const widthCm=settings.widthCm||45,heightCm=settings.heightCm||45,px=settings.px||10,W=Math.round(widthCm*px),H=Math.round(heightCm*px);if(W*H>10000000)throw Error('Image grid exceeds 10 million pixels.');const data=await sharp(input).rotate().resize(W,H,{fit:'cover'}).flatten({background:'#fff'}).ensureAlpha().raw().toBuffer();const options={colors:20,seed:42,px,detail:3,maxFacets:1500,brushMm:1,...settings};const r=P.process(data,W,H,options),a=P.facets(r.cm,W,H,options.pri),g=P.geometry(a,W,H,(settings.toleranceMm??.25)*px/10);a.W=W;const numberById=P.stableNumbers(r.pal),num={};r.pal.forEach((p,i)=>num[i]=numberById[p.id]);
-// CLI accepts a browser-provided label measurement table for identical typography;
-// otherwise uses a conservative 0.7 em width and records this explicitly.
-const labels=P.labels(a,g,r.cm,num,px,(text,font)=>({width:text.length*font*.7,height:font}));
-let s=`<svg xmlns="http://www.w3.org/2000/svg" width="${widthCm}cm" height="${heightCm}cm" viewBox="0 0 ${W} ${H}"><rect width="100%" height="100%" fill="white"/>`;
-if(settings.fill!==false)s+=g.paths.map((l,i)=>`<path fill="${P.hex(r.pal[a.fields[i].color].c)}" fill-rule="evenodd" d="${P.pathData(l)}"/>`).join('');
-s+=`<g fill="none" stroke="#444" stroke-width="${.022*px}">`+g.chains.map(c=>`<path d="M${c.points.map(p=>p.join(' ')).join('L')}"/>`).join('')+'</g><g text-anchor="middle" dominant-baseline="central" font-family="sans-serif">';
-s+=labels.map(l=>l.unresolved?`<circle cx="${l.x}" cy="${l.y}" r="${px*.06}" fill="none" stroke="#a64b00"/>`:`<text x="${l.x}" y="${l.y}" font-size="${l.font}">${l.text}</text>`).join('')+'</g></svg>';fs.mkdirSync(path.dirname(path.resolve(output)),{recursive:true});fs.writeFileSync(output,s);const report={input,settings:options,stats:r.stats,quality:P.quality(a,labels,px,options.brushMm),palette:r.pal,numbers:num,unresolved:labels.filter(l=>l.unresolved),typography:'conservative 0.7em; browser uses measured text'};fs.writeFileSync(output+'.json',JSON.stringify(report,null,2));return report;}
-if(require.main===module)(async()=>{const args=process.argv.slice(2);if(args[0]==='--batch'){for(const job of JSON.parse(fs.readFileSync(args[1],'utf8')))await convert(job.input,job.output,job.settings);}else{if(args.length<2)throw Error('Usage: node scripts/cli.cjs input.jpg output.svg [settings.json]');console.log(await convert(args[0],args[1],args[2]?JSON.parse(fs.readFileSync(args[2],'utf8')):{}));}})().catch(e=>{console.error(e.message);process.exitCode=1;});
-module.exports={convert};
+const fs = require("node:fs"),
+  path = require("node:path"),
+  sharp = require("sharp"),
+  P = require("../src/engine/core.js");
+async function convert(input, output, settings = {}) {
+  const widthCm = settings.widthCm || 45,
+    heightCm = settings.heightCm || 45,
+    px = settings.px || 10,
+    W = Math.round(widthCm * px),
+    H = Math.round(heightCm * px);
+  if (![W, H].every((v) => Number.isInteger(v) && v > 0) || W * H > 10000000)
+    throw Error("Image grid exceeds 10 million pixels.");
+  const data = await sharp(input)
+    .rotate()
+    .resize(W, H, { fit: "cover" })
+    .flatten({ background: "#fff" })
+    .ensureAlpha()
+    .raw()
+    .toBuffer();
+  const options = {
+    colors: 20,
+    seed: 42,
+    px,
+    detail: 3,
+    maxFacets: 1500,
+    brushMm: 1,
+    ...settings,
+  };
+  const r = P.process(data, W, H, options),
+    a = P.facets(r.cm, W, H, options.pri),
+    g = P.geometry(a, W, H, ((settings.toleranceMm ?? 0.25) * px) / 10);
+  a.W = W;
+  const numberById = P.stableNumbers(r.pal),
+    num = {};
+  r.pal.forEach((p, i) => (num[i] = numberById[p.id]));
+  // Without browser font metrics use a conservative 0.7 em width.
+  const labels = P.labels(a, g, r.cm, num, px, (text, font) => ({
+    width: text.length * font * 0.7,
+    height: font,
+  }));
+  let s = `<svg xmlns="http://www.w3.org/2000/svg" width="${widthCm}cm" height="${heightCm}cm" viewBox="0 0 ${W} ${H}"><rect width="100%" height="100%" fill="white"/>`;
+  if (settings.fill !== false)
+    s += g.paths
+      .map(
+        (l, i) =>
+          `<path fill="${P.hex(r.pal[a.fields[i].color].c)}" fill-rule="evenodd" d="${P.pathData(l)}"/>`,
+      )
+      .join("");
+  s +=
+    `<g fill="none" stroke="#444" stroke-width="${0.022 * px}">` +
+    g.chains
+      .map((c) => `<path d="M${c.points.map((p) => p.join(" ")).join("L")}"/>`)
+      .join("") +
+    '</g><g text-anchor="middle" dominant-baseline="central" font-family="sans-serif">';
+  s +=
+    labels
+      .map((l) =>
+        l.unresolved
+          ? `<circle cx="${l.x}" cy="${l.y}" r="${px * 0.06}" fill="none" stroke="#a64b00"/>`
+          : `<text x="${l.x}" y="${l.y}" font-size="${l.font}" fill="${settings.fill !== false && r.pal[a.fields[l.r].color].c.reduce((s, c, i) => s + c * [0.2126, 0.7152, 0.0722][i], 0) < 140 ? "#fff" : "#222"}">${l.text}</text>`,
+      )
+      .join("") + "</g></svg>";
+  fs.mkdirSync(path.dirname(path.resolve(output)), { recursive: true });
+  fs.writeFileSync(output, s);
+  const report = {
+    input,
+    settings: options,
+    stats: r.stats,
+    quality: P.quality(a, labels, px, options.brushMm),
+    palette: r.pal,
+    numbers: num,
+    unresolved: labels.filter((l) => l.unresolved),
+    typography: "conservative 0.7em; browser uses measured text",
+  };
+  fs.writeFileSync(output + ".json", JSON.stringify(report, null, 2));
+  return report;
+}
+if (require.main === module)
+  (async () => {
+    const args = process.argv.slice(2);
+    if (args[0] === "--batch") {
+      for (const job of JSON.parse(fs.readFileSync(args[1], "utf8")))
+        await convert(job.input, job.output, job.settings);
+    } else {
+      if (args.length < 2)
+        throw Error(
+          "Usage: node scripts/cli.cjs input.jpg output.svg [settings.json]",
+        );
+      console.log(
+        await convert(
+          args[0],
+          args[1],
+          args[2] ? JSON.parse(fs.readFileSync(args[2], "utf8")) : {},
+        ),
+      );
+    }
+  })().catch((e) => {
+    console.error(e.message);
+    process.exitCode = 1;
+  });
+module.exports = { convert };

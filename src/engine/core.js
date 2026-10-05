@@ -1,134 +1,1013 @@
 /* Pure Engine V2. The same factory runs in the browser, a Worker and the CLI. */
 function createPBN() {
-  'use strict';
-  const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
-  const delta2=(a,b)=>(a[0]-b[0])**2+(a[1]-b[1])**2+(a[2]-b[2])**2;
-  const hex=c=>'#'+c.map(x=>Math.round(x).toString(16).padStart(2,'0')).join('');
-  function lab(c){let [r,g,b]=c.map(v=>(v/=255)>.04045?((v+.055)/1.055)**2.4:v/12.92);const f=t=>t>.008856?Math.cbrt(t):7.787*t+16/116,x=f((.4124*r+.3576*g+.1805*b)/.9505),y=f(.2126*r+.7152*g+.0722*b),z=f((.0193*r+.1192*g+.9505*b)/1.089);return[116*y-16,500*(x-y),200*(y-z)];}
-  function rgb(l){const y=(l[0]+16)/116,f=t=>t**3>.008856?t**3:(t-16/116)/7.787,x=.9505*f(y+l[1]/500),Y=f(y),z=1.089*f(y-l[2]/200);return[3.2406*x-1.5372*Y-.4986*z,-.9689*x+1.8758*Y+.0415*z,.0557*x-.204*Y+1.057*z].map(v=>Math.round(255*clamp(v>.0031308?1.055*v**(1/2.4)-.055:12.92*v,0,1)));}
-  function random(seed){return()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
-  function sampleCoordinate(v,scale,extent){return clamp(Math.floor((v+.5)/scale),0,extent-1);}
-  function paletteKey(p){return JSON.stringify(p.map(x=>[x.c,!!x.on,x.code||'',x.name||'']));}
-  function allowed(colors,excluded){const ex=excluded.map(s=>lab([1,3,5].map(i=>parseInt(s.slice(i,i+2),16))));return colors.filter(c=>!ex.some(e=>delta2(lab(c),e)<36));}
-  function quantize(data,W,H,options={}){
-    const N=W*H,pri=options.pri||new Uint8Array(N),protect=options.protect||new Uint8Array(N),rng=random(options.seed||0),k=clamp(options.colors||20,1,250);
-    const L=new Float32Array(N*3);for(let i=0;i<N;i++)L.set(lab([data[i*4],data[i*4+1],data[i*4+2]]),i*3);
-    const samples=[],seen=new Set(),add=i=>{if(!seen.has(i)){seen.add(i);samples.push({l:Array.from(L.subarray(i*3,i*3+3)),w:pri[i]>=9?8:pri[i]>=3?5:pri[i]?2:1,i});}};
-    const stride=Math.max(1,Math.floor(N/4000));for(let i=Math.floor(rng()*stride);i<N;i+=stride)add(i);
-    const groups=new Map();for(let i=0;i<N;i++)if(pri[i]>=3||protect[i]){const t=protect[i]?16:pri[i];if(!groups.has(t))groups.set(t,[]);groups.get(t).push(i);}
-    for(const ids of groups.values()){const step=Math.max(1,Math.floor(ids.length/160));for(let j=0;j<ids.length;j+=step)add(ids[j]);}
-    const reservations=[];for(const ids of groups.values()){
-      const sorted=ids.filter((_,i)=>i%Math.max(1,Math.floor(ids.length/200))===0).sort((a,b)=>L[a*3]-L[b*3]);
-      const i=sorted[sorted.length>>1],c=Array.from(L.subarray(i*3,i*3+3));
-      if(!reservations.some(x=>delta2(x,c)<100)&&reservations.length<Math.max(1,Math.floor(k/3)))reservations.push(c);
+  "use strict";
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const delta2 = (a, b) =>
+    (a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2 + (a[2] - b[2]) ** 2;
+  const hex = (c) =>
+    "#" + c.map((x) => Math.round(x).toString(16).padStart(2, "0")).join("");
+  function lab(c) {
+    let [r, g, b] = c.map((v) =>
+      (v /= 255) > 0.04045 ? ((v + 0.055) / 1.055) ** 2.4 : v / 12.92,
+    );
+    const f = (t) => (t > 0.008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116),
+      x = f((0.4124 * r + 0.3576 * g + 0.1805 * b) / 0.9505),
+      y = f(0.2126 * r + 0.7152 * g + 0.0722 * b),
+      z = f((0.0193 * r + 0.1192 * g + 0.9505 * b) / 1.089);
+    return [116 * y - 16, 500 * (x - y), 200 * (y - z)];
+  }
+  function rgb(l) {
+    const y = (l[0] + 16) / 116,
+      f = (t) => (t ** 3 > 0.008856 ? t ** 3 : (t - 16 / 116) / 7.787),
+      x = 0.9505 * f(y + l[1] / 500),
+      Y = f(y),
+      z = 1.089 * f(y - l[2] / 200);
+    return [
+      3.2406 * x - 1.5372 * Y - 0.4986 * z,
+      -0.9689 * x + 1.8758 * Y + 0.0415 * z,
+      0.0557 * x - 0.204 * Y + 1.057 * z,
+    ].map((v) =>
+      Math.round(
+        255 *
+          clamp(
+            v > 0.0031308 ? 1.055 * v ** (1 / 2.4) - 0.055 : 12.92 * v,
+            0,
+            1,
+          ),
+      ),
+    );
+  }
+  function random(seed) {
+    return () => {
+      seed |= 0;
+      seed = (seed + 0x6d2b79f5) | 0;
+      let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  function sampleCoordinate(v, scale, extent) {
+    return clamp(Math.floor((v + 0.5) / scale), 0, extent - 1);
+  }
+  function paletteKey(p) {
+    return JSON.stringify(
+      p.map((x) => [x.c, !!x.on, x.code || "", x.name || ""]),
+    );
+  }
+  function allowed(colors, excluded) {
+    const ex = excluded.map((s) =>
+      lab([1, 3, 5].map((i) => parseInt(s.slice(i, i + 2), 16))),
+    );
+    return colors.filter((c) => !ex.some((e) => delta2(lab(c), e) < 36));
+  }
+  function quantize(data, W, H, options = {}) {
+    const N = W * H,
+      pri = options.pri || new Uint8Array(N),
+      protect = options.protect || new Uint8Array(N),
+      rng = random(options.seed || 0),
+      k = clamp(options.colors || 20, 1, 250);
+    const L = new Float32Array(N * 3);
+    for (let i = 0; i < N; i++)
+      L.set(lab([data[i * 4], data[i * 4 + 1], data[i * 4 + 2]]), i * 3);
+    const samples = [],
+      seen = new Set(),
+      add = (i) => {
+        if (!seen.has(i)) {
+          seen.add(i);
+          samples.push({
+            l: Array.from(L.subarray(i * 3, i * 3 + 3)),
+            w: pri[i] >= 9 ? 8 : pri[i] >= 3 ? 5 : pri[i] ? 2 : 1,
+            i,
+          });
+        }
+      };
+    const stride = Math.max(1, Math.floor(N / 4000));
+    for (let i = Math.floor(rng() * stride); i < N; i += stride) add(i);
+    const groups = new Map();
+    for (let i = 0; i < N; i++)
+      if (pri[i] >= 3 || protect[i]) {
+        const t = protect[i] ? 16 : pri[i];
+        if (!groups.has(t)) groups.set(t, []);
+        groups.get(t).push(i);
+      }
+    for (const ids of groups.values()) {
+      const step = Math.max(1, Math.floor(ids.length / 160));
+      for (let j = 0; j < ids.length; j += step) add(ids[j]);
     }
-    let palette,iterations=0;
-    if(options.palette){
-      const candidates=options.palette.filter(p=>p.on!==false&&!options.excluded?.includes(hex(p.c))),PL=candidates.map(p=>p.l||lab(p.c));
-      if(!PL.length)throw Error('Brak dostępnych kolorów w palecie.');
-      const count=Math.min(k,PL.length),chosen=[],locked=new Set(),cost=samples.map(()=>Infinity);
-      for(const r of reservations){let j=0;for(let x=1;x<PL.length;x++)if(delta2(r,PL[x])<delta2(r,PL[j]))j=x;if(!chosen.includes(j)&&chosen.length<count){chosen.push(j);locked.add(j);}}
-      const D=samples.map(s=>PL.map(l=>delta2(s.l,l)));
-      for(const j of chosen)for(let s=0;s<cost.length;s++)cost[s]=Math.min(cost[s],D[s][j]);
-      while(chosen.length<count){let best=-1,gain=-Infinity;for(let j=0;j<PL.length;j++){if(chosen.includes(j))continue;let g=0;for(let s=0;s<samples.length;s++)g+=samples[s].w*(Number.isFinite(cost[s])?Math.max(0,cost[s]-D[s][j]):-D[s][j]);if(g>gain){gain=g;best=j;}}chosen.push(best);for(let s=0;s<cost.length;s++)cost[s]=Math.min(cost[s],D[s][best]);}
+    const reservations = [];
+    for (const ids of groups.values()) {
+      const sorted = ids
+        .filter((_, i) => i % Math.max(1, Math.floor(ids.length / 200)) === 0)
+        .sort((a, b) => L[a * 3] - L[b * 3]);
+      const i = sorted[sorted.length >> 1],
+        c = Array.from(L.subarray(i * 3, i * 3 + 3));
+      if (
+        !reservations.some((x) => delta2(x, c) < 100) &&
+        reservations.length < Math.max(1, Math.floor(k / 3))
+      )
+        reservations.push(c);
+    }
+    let palette,
+      iterations = 0;
+    if (options.palette) {
+      const candidates = options.palette.filter(
+          (p) => p.on !== false && !options.excluded?.includes(hex(p.c)),
+        ),
+        PL = candidates.map((p) => p.l || lab(p.c));
+      if (!PL.length) throw Error("Brak dostępnych kolorów w palecie.");
+      const count = Math.min(k, PL.length),
+        chosen = [],
+        locked = new Set(),
+        cost = samples.map(() => Infinity);
+      for (const r of reservations) {
+        let j = 0;
+        for (let x = 1; x < PL.length; x++)
+          if (delta2(r, PL[x]) < delta2(r, PL[j])) j = x;
+        if (!chosen.includes(j) && chosen.length < count) {
+          chosen.push(j);
+          locked.add(j);
+        }
+      }
+      const D = samples.map((s) => PL.map((l) => delta2(s.l, l)));
+      for (const j of chosen)
+        for (let s = 0; s < cost.length; s++)
+          cost[s] = Math.min(cost[s], D[s][j]);
+      while (chosen.length < count) {
+        let best = -1,
+          gain = -Infinity;
+        for (let j = 0; j < PL.length; j++) {
+          if (chosen.includes(j)) continue;
+          let g = 0;
+          for (let s = 0; s < samples.length; s++)
+            g +=
+              samples[s].w *
+              (Number.isFinite(cost[s])
+                ? Math.max(0, cost[s] - D[s][j])
+                : -D[s][j]);
+          if (g > gain) {
+            gain = g;
+            best = j;
+          }
+        }
+        chosen.push(best);
+        for (let s = 0; s < cost.length; s++)
+          cost[s] = Math.min(cost[s], D[s][best]);
+      }
       // Two deterministic local-swap passes; reserved entries are locked.
-      const objective=ch=>samples.reduce((sum,s,i)=>sum+s.w*Math.min(...ch.map(j=>D[i][j])),0);
-      let score=objective(chosen);for(let pass=0;pass<2;pass++){let improved=false;for(let slot=0;slot<chosen.length;slot++){if(locked.has(chosen[slot]))continue;let best=chosen[slot];for(let j=0;j<PL.length;j++){if(chosen.includes(j))continue;const trial=chosen.slice();trial[slot]=j;const v=objective(trial);if(v<score-1e-6){score=v;best=j;improved=true;}}chosen[slot]=best;}if(!improved)break;}
-      palette=chosen.map(j=>({...candidates[j],c:candidates[j].c.slice(),l:PL[j],on:true}));
-    }else{
-      let centers=reservations.map(x=>x.slice());if(!centers.length)centers.push(samples[Math.floor(rng()*samples.length)].l.slice());
-      while(centers.length<k){const weights=samples.map(s=>s.w*Math.min(...centers.map(c=>delta2(c,s.l)))),total=weights.reduce((a,b)=>a+b,0);if(total<1e-8)break;let v=rng()*total,j=0;while(j<weights.length-1&&(v-=weights[j])>0)j++;centers.push(samples[j].l.slice());}
-      for(;iterations<30;iterations++){const sums=centers.map(()=>[0,0,0,0]);for(const s of samples){let b=0;for(let j=1;j<centers.length;j++)if(delta2(s.l,centers[j])<delta2(s.l,centers[b]))b=j;for(let c=0;c<3;c++)sums[b][c]+=s.l[c]*s.w;sums[b][3]+=s.w;}let shift=0;centers=centers.map((c,j)=>{if(j<reservations.length||!sums[j][3])return c;const v=sums[j].slice(0,3).map(x=>x/sums[j][3]);shift=Math.max(shift,delta2(c,v));return v;});if(shift<.01)break;}
-      const colors=allowed(centers.map(rgb),options.excluded||[]),unique=new Map(colors.map(c=>[hex(c),c]));
-      if(!unique.size)throw Error('Wykluczenia usunęły wszystkie kolory wyniku. Przywróć kolor lub zmień paletę.');
-      palette=[...unique.values()].map(c=>({c,l:lab(c),on:true}));
+      const objective = (ch) =>
+        samples.reduce(
+          (sum, s, i) => sum + s.w * Math.min(...ch.map((j) => D[i][j])),
+          0,
+        );
+      let score = objective(chosen);
+      for (let pass = 0; pass < 2; pass++) {
+        let improved = false;
+        for (let slot = 0; slot < chosen.length; slot++) {
+          if (locked.has(chosen[slot])) continue;
+          let best = chosen[slot];
+          for (let j = 0; j < PL.length; j++) {
+            if (chosen.includes(j)) continue;
+            const trial = chosen.slice();
+            trial[slot] = j;
+            const v = objective(trial);
+            if (v < score - 1e-6) {
+              score = v;
+              best = j;
+              improved = true;
+            }
+          }
+          chosen[slot] = best;
+        }
+        if (!improved) break;
+      }
+      palette = chosen.map((j) => ({
+        ...candidates[j],
+        c: candidates[j].c.slice(),
+        l: PL[j],
+        on: true,
+      }));
+    } else {
+      let centers = reservations.map((x) => x.slice());
+      if (!centers.length)
+        centers.push(samples[Math.floor(rng() * samples.length)].l.slice());
+      while (centers.length < k) {
+        const weights = samples.map(
+            (s) => s.w * Math.min(...centers.map((c) => delta2(c, s.l))),
+          ),
+          total = weights.reduce((a, b) => a + b, 0);
+        if (total < 1e-8) break;
+        let v = rng() * total,
+          j = 0;
+        while (j < weights.length - 1 && (v -= weights[j]) > 0) j++;
+        centers.push(samples[j].l.slice());
+      }
+      for (; iterations < 30; iterations++) {
+        const sums = centers.map(() => [0, 0, 0, 0]);
+        for (const s of samples) {
+          let b = 0;
+          for (let j = 1; j < centers.length; j++)
+            if (delta2(s.l, centers[j]) < delta2(s.l, centers[b])) b = j;
+          for (let c = 0; c < 3; c++) sums[b][c] += s.l[c] * s.w;
+          sums[b][3] += s.w;
+        }
+        let shift = 0;
+        centers = centers.map((c, j) => {
+          if (j < reservations.length || !sums[j][3]) return c;
+          const v = sums[j].slice(0, 3).map((x) => x / sums[j][3]);
+          shift = Math.max(shift, delta2(c, v));
+          return v;
+        });
+        if (shift < 0.01) break;
+      }
+      const colors = allowed(centers.map(rgb), options.excluded || []),
+        unique = new Map(colors.map((c) => [hex(c), c]));
+      if (!unique.size)
+        throw Error(
+          "Wykluczenia usunęły wszystkie kolory wyniku. Przywróć kolor lub zmień paletę.",
+        );
+      palette = [...unique.values()].map((c) => ({ c, l: lab(c), on: true }));
     }
-    palette.forEach((p,i)=>{p.id=p.id||'paint-'+hex(p.c).slice(1);p.code=p.code||'';p.name=p.name||'';});
-    const cm=new Uint8Array(N);let error=0;
-    for(let i=0;i<N;i++){const l=L.subarray(i*3,i*3+3);let b=0;for(let j=1;j<palette.length;j++)if(delta2(l,palette[j].l)<delta2(l,palette[b].l))b=j;cm[i]=b;error+=Math.sqrt(delta2(l,palette[b].l));}
-    return{cm,pal:palette,iterations,error:error/N,reserved:reservations.length};
-  }
-  function facets(cm,W,H,pri){
-    const N=W*H,id=new Int32Array(N).fill(-1),od=new Int32Array(N),off=[0],fields=[];let tail=0;
-    for(let s=0;s<N;s++){if(id[s]>=0)continue;const f={id:fields.length,color:cm[s],area:0,perimeter:0,priority:0,bbox:[W,H,0,0],neighbors:new Map()},start=tail;id[s]=f.id;od[tail++]=s;
-      for(let head=start;head<tail;head++){const p=od[head],x=p%W,y=Math.floor(p/W);f.area++;f.priority=Math.max(f.priority,pri?.[p]||0);f.bbox[0]=Math.min(f.bbox[0],x);f.bbox[1]=Math.min(f.bbox[1],y);f.bbox[2]=Math.max(f.bbox[2],x);f.bbox[3]=Math.max(f.bbox[3],y);for(const nb of[x?p-1:-1,x<W-1?p+1:-1,y?p-W:-1,y<H-1?p+W:-1]){if(nb<0||cm[nb]!==f.color){f.perimeter++;continue;}if(id[nb]<0){id[nb]=f.id;od[tail++]=nb;}}}
-      f.compactness=4*Math.PI*f.area/(f.perimeter*f.perimeter);fields.push(f);off.push(tail);
+    palette.forEach((p, i) => {
+      p.id = p.id || "paint-" + hex(p.c).slice(1);
+      p.code = p.code || "";
+      p.name = p.name || "";
+    });
+    const cm = new Uint8Array(N);
+    let error = 0;
+    for (let i = 0; i < N; i++) {
+      const l = L.subarray(i * 3, i * 3 + 3);
+      let b = 0;
+      for (let j = 1; j < palette.length; j++)
+        if (delta2(l, palette[j].l) < delta2(l, palette[b].l)) b = j;
+      cm[i] = b;
+      error += Math.sqrt(delta2(l, palette[b].l));
     }
-    const D=new Float32Array(N);for(let i=0;i<N;i++){const x=i%W,y=Math.floor(i/W);D[i]=!x||!y||x===W-1||y===H-1||cm[i-1]!==cm[i]||cm[i+1]!==cm[i]||cm[i-W]!==cm[i]||cm[i+W]!==cm[i]?.5:1e6;
-      for(const nb of[x<W-1?i+1:-1,y<H-1?i+W:-1])if(nb>=0&&id[i]!==id[nb]){const a=fields[id[i]],b=fields[id[nb]];a.neighbors.set(b.id,(a.neighbors.get(b.id)||0)+1);b.neighbors.set(a.id,(b.neighbors.get(a.id)||0)+1);}}
-    for(let y=0;y<H;y++)for(let x=0;x<W;x++){const i=y*W+x;if(x)D[i]=Math.min(D[i],D[i-1]+1);if(y){D[i]=Math.min(D[i],D[i-W]+1);if(x)D[i]=Math.min(D[i],D[i-W-1]+Math.SQRT2);if(x<W-1)D[i]=Math.min(D[i],D[i-W+1]+Math.SQRT2);}}
-    for(let y=H-1;y>=0;y--)for(let x=W-1;x>=0;x--){const i=y*W+x;if(x<W-1)D[i]=Math.min(D[i],D[i+1]+1);if(y<H-1){D[i]=Math.min(D[i],D[i+W]+1);if(x)D[i]=Math.min(D[i],D[i+W-1]+Math.SQRT2);if(x<W-1)D[i]=Math.min(D[i],D[i+W+1]+Math.SQRT2);}}
-    const best=new Float32Array(fields.length),pos=new Int32Array(fields.length);for(let i=0;i<N;i++)if(D[i]>best[id[i]]){best[id[i]]=D[i];pos[id[i]]=i;}
-    return{id,od,off,n:fields.length,fields,D,best,pos};
+    return {
+      cm,
+      pal: palette,
+      iterations,
+      error: error / N,
+      reserved: reservations.length,
+    };
   }
-  function cleanStrips(cm,W,H,pri,protect){let changed=0;const out=cm.slice();for(let y=1;y<H-1;y++)for(let x=1;x<W-1;x++){const p=y*W+x;if(pri?.[p]>=3||protect?.[p])continue;const l=cm[p-1],r=cm[p+1],u=cm[p-W],d=cm[p+W];if(l===r&&cm[p]!==l){out[p]=l;changed++;}else if(u===d&&cm[p]!==u){out[p]=u;changed++;}}cm.set(out);return changed;}
-  function reduce(cm,W,H,palette,opts){
-    const pri=opts.pri,protect=opts.protect,px=opts.px||16,minArea=[4,2.5,1.5,.9,.5][clamp(opts.detail||3,1,5)-1]*px*px,max=opts.maxFacets||1500,width=(opts.brushMm||1)*px/10;
-    let merged=0,conflicts=0;
+  function facets(cm, W, H, pri) {
+    const N = W * H,
+      id = new Int32Array(N).fill(-1),
+      od = new Int32Array(N),
+      off = [0],
+      fields = [];
+    let tail = 0;
+    for (let s = 0; s < N; s++) {
+      if (id[s] >= 0) continue;
+      const f = {
+          id: fields.length,
+          color: cm[s],
+          area: 0,
+          perimeter: 0,
+          priority: 0,
+          bbox: [W, H, 0, 0],
+          neighbors: new Map(),
+        },
+        start = tail;
+      id[s] = f.id;
+      od[tail++] = s;
+      for (let head = start; head < tail; head++) {
+        const p = od[head],
+          x = p % W,
+          y = Math.floor(p / W);
+        f.area++;
+        f.priority = Math.max(f.priority, pri?.[p] || 0);
+        f.bbox[0] = Math.min(f.bbox[0], x);
+        f.bbox[1] = Math.min(f.bbox[1], y);
+        f.bbox[2] = Math.max(f.bbox[2], x);
+        f.bbox[3] = Math.max(f.bbox[3], y);
+        for (const nb of [
+          x ? p - 1 : -1,
+          x < W - 1 ? p + 1 : -1,
+          y ? p - W : -1,
+          y < H - 1 ? p + W : -1,
+        ]) {
+          if (nb < 0 || cm[nb] !== f.color) {
+            f.perimeter++;
+            continue;
+          }
+          if (id[nb] < 0) {
+            id[nb] = f.id;
+            od[tail++] = nb;
+          }
+        }
+      }
+      f.compactness = (4 * Math.PI * f.area) / (f.perimeter * f.perimeter);
+      fields.push(f);
+      off.push(tail);
+    }
+    const D = new Float32Array(N);
+    for (let i = 0; i < N; i++) {
+      const x = i % W,
+        y = Math.floor(i / W);
+      D[i] =
+        !x ||
+        !y ||
+        x === W - 1 ||
+        y === H - 1 ||
+        cm[i - 1] !== cm[i] ||
+        cm[i + 1] !== cm[i] ||
+        cm[i - W] !== cm[i] ||
+        cm[i + W] !== cm[i]
+          ? 0.5
+          : 1e6;
+      for (const nb of [x < W - 1 ? i + 1 : -1, y < H - 1 ? i + W : -1])
+        if (nb >= 0 && id[i] !== id[nb]) {
+          const a = fields[id[i]],
+            b = fields[id[nb]];
+          a.neighbors.set(b.id, (a.neighbors.get(b.id) || 0) + 1);
+          b.neighbors.set(a.id, (b.neighbors.get(a.id) || 0) + 1);
+        }
+    }
+    for (let y = 0; y < H; y++)
+      for (let x = 0; x < W; x++) {
+        const i = y * W + x;
+        if (x) D[i] = Math.min(D[i], D[i - 1] + 1);
+        if (y) {
+          D[i] = Math.min(D[i], D[i - W] + 1);
+          if (x) D[i] = Math.min(D[i], D[i - W - 1] + Math.SQRT2);
+          if (x < W - 1) D[i] = Math.min(D[i], D[i - W + 1] + Math.SQRT2);
+        }
+      }
+    for (let y = H - 1; y >= 0; y--)
+      for (let x = W - 1; x >= 0; x--) {
+        const i = y * W + x;
+        if (x < W - 1) D[i] = Math.min(D[i], D[i + 1] + 1);
+        if (y < H - 1) {
+          D[i] = Math.min(D[i], D[i + W] + 1);
+          if (x) D[i] = Math.min(D[i], D[i + W - 1] + Math.SQRT2);
+          if (x < W - 1) D[i] = Math.min(D[i], D[i + W + 1] + Math.SQRT2);
+        }
+      }
+    const best = new Float32Array(fields.length),
+      pos = new Int32Array(fields.length);
+    for (let i = 0; i < N; i++)
+      if (D[i] > best[id[i]]) {
+        best[id[i]] = D[i];
+        pos[id[i]] = i;
+      }
+    return { W, H, id, od, off, n: fields.length, fields, D, best, pos };
+  }
+  function cleanStrips(cm, W, H, pri, protect) {
+    let changed = 0;
+    const out = cm.slice();
+    for (let y = 1; y < H - 1; y++)
+      for (let x = 1; x < W - 1; x++) {
+        const p = y * W + x;
+        if (pri?.[p] >= 3 || protect?.[p]) continue;
+        const l = cm[p - 1],
+          r = cm[p + 1],
+          u = cm[p - W],
+          d = cm[p + W];
+        if (l === r && cm[p] !== l) {
+          out[p] = l;
+          changed++;
+        } else if (u === d && cm[p] !== u) {
+          out[p] = u;
+          changed++;
+        }
+      }
+    cm.set(out);
+    return changed;
+  }
+  function reduce(cm, W, H, palette, opts) {
+    const pri = opts.pri,
+      protect = opts.protect,
+      px = opts.px || 16,
+      minArea =
+        [4, 2.5, 1.5, 0.9, 0.5][clamp(opts.detail || 3, 1, 5) - 1] * px * px,
+      max = opts.maxFacets || 1500,
+      width = ((opts.brushMm || 1) * px) / 10;
+    let merged = 0,
+      conflicts = 0;
     // Incremental region graph: every merge immediately repairs neighbor contacts.
     // Pixel linked lists avoid per-region JS pixel arrays and full-image rebuilds per edit.
-    for(let pass=0;pass<3;pass++){
-      const a=facets(cm,W,H,pri),next=new Int32Array(cm.length).fill(-1),nodes=a.fields,heap=[];let count=a.n,changed=0;
-      const push=f=>{const entry={id:f.id,area:f.area,version:f.version};heap.push(entry);let i=heap.length-1;while(i){const p=(i-1)>>1;if(heap[p].area<=entry.area)break;heap[i]=heap[p];i=p;}heap[i]=entry;};
-      const pop=()=>{const first=heap[0],last=heap.pop();if(heap.length){let i=0;while(i*2+1<heap.length){let child=i*2+1;if(child+1<heap.length&&heap[child+1].area<heap[child].area)child++;if(heap[child].area>=last.area)break;heap[i]=heap[child];i=child;}heap[i]=last;}return first;};
-      for(const f of nodes){f.active=true;f.version=0;f.radius=a.best[f.id];f.head=a.od[a.off[f.id]];f.tail=a.od[a.off[f.id+1]-1];f.locked=false;for(let q=a.off[f.id];q<a.off[f.id+1];q++){const pixel=a.od[q];if(protect?.[pixel])f.locked=true;if(q+1<a.off[f.id+1])next[pixel]=a.od[q+1];}push(f);}
-      function absorb(source,target){const contact=source.neighbors.get(target.id)||0;for(let p=source.head;p>=0;p=next[p])cm[p]=target.color;next[target.tail]=source.head;target.tail=source.tail;target.area+=source.area;target.radius=Math.max(target.radius,source.radius);target.perimeter+=source.perimeter-2*contact;target.priority=Math.max(target.priority,source.priority);target.locked=target.locked||source.locked;target.neighbors.delete(source.id);
-        for(const [nid,length]of source.neighbors){if(nid===target.id)continue;const neighbor=nodes[nid];if(!neighbor.active)continue;neighbor.neighbors.delete(source.id);neighbor.neighbors.set(target.id,(neighbor.neighbors.get(target.id)||0)+length);target.neighbors.set(nid,(target.neighbors.get(nid)||0)+length);neighbor.version++;push(neighbor);}source.active=false;source.neighbors.clear();target.version++;push(target);count--;merged++;changed++;}
-      const labelRadius=6/72*2.54*px*Math.hypot(String(palette.length).length*.7,1)/2+.15*px/10;
-      while(heap.length){const entry=pop(),f=nodes[entry.id];if(!f.active||entry.version!==f.version)continue;const threshold=minArea*(f.priority>=9?.03:f.priority>=3?.12:1),small=f.area<threshold||f.radius<Math.max(width/2,labelRadius);if(!small&&count<=max)continue;if(f.locked){conflicts++;continue;}
-        let target=null,best=-Infinity;for(const [nid,contact]of f.neighbors){const n=nodes[nid];if(!n.active)continue;const color=Math.sqrt(delta2(palette[f.color].l,palette[n.color].l));if(n.priority>=9&&n.priority!==f.priority)continue;if(f.priority>=9&&(n.priority!==f.priority||color>16))continue;const perimeter=f.perimeter+n.perimeter-2*contact,compact=4*Math.PI*(f.area+n.area)/(perimeter*perimeter),score=contact/(1+color/10)+compact*2;if(score>best){best=score;target=n;}}
-        if(!target){conflicts++;continue;}absorb(f,target);
+    for (let pass = 0; pass < 3; pass++) {
+      const a = facets(cm, W, H, pri),
+        next = new Int32Array(cm.length).fill(-1),
+        nodes = a.fields,
+        heap = [];
+      let count = a.n,
+        changed = 0;
+      const push = (f) => {
+        const entry = { id: f.id, area: f.area, version: f.version };
+        heap.push(entry);
+        let i = heap.length - 1;
+        while (i) {
+          const p = (i - 1) >> 1;
+          if (heap[p].area <= entry.area) break;
+          heap[i] = heap[p];
+          i = p;
+        }
+        heap[i] = entry;
+      };
+      const pop = () => {
+        const first = heap[0],
+          last = heap.pop();
+        if (heap.length) {
+          let i = 0;
+          while (i * 2 + 1 < heap.length) {
+            let child = i * 2 + 1;
+            if (
+              child + 1 < heap.length &&
+              heap[child + 1].area < heap[child].area
+            )
+              child++;
+            if (heap[child].area >= last.area) break;
+            heap[i] = heap[child];
+            i = child;
+          }
+          heap[i] = last;
+        }
+        return first;
+      };
+      for (const f of nodes) {
+        f.active = true;
+        f.version = 0;
+        f.radius = a.best[f.id];
+        f.head = a.od[a.off[f.id]];
+        f.tail = a.od[a.off[f.id + 1] - 1];
+        f.locked = false;
+        for (let q = a.off[f.id]; q < a.off[f.id + 1]; q++) {
+          const pixel = a.od[q];
+          if (protect?.[pixel]) f.locked = true;
+          if (q + 1 < a.off[f.id + 1]) next[pixel] = a.od[q + 1];
+        }
+        push(f);
+      }
+      function absorb(source, target) {
+        const contact = source.neighbors.get(target.id) || 0;
+        for (let p = source.head; p >= 0; p = next[p]) cm[p] = target.color;
+        next[target.tail] = source.head;
+        target.tail = source.tail;
+        target.area += source.area;
+        target.radius = Math.max(target.radius, source.radius);
+        target.perimeter += source.perimeter - 2 * contact;
+        target.priority = Math.max(target.priority, source.priority);
+        target.locked = target.locked || source.locked;
+        target.neighbors.delete(source.id);
+        for (const [nid, length] of source.neighbors) {
+          if (nid === target.id) continue;
+          const neighbor = nodes[nid];
+          if (!neighbor.active) continue;
+          neighbor.neighbors.delete(source.id);
+          neighbor.neighbors.set(
+            target.id,
+            (neighbor.neighbors.get(target.id) || 0) + length,
+          );
+          target.neighbors.set(nid, (target.neighbors.get(nid) || 0) + length);
+          neighbor.version++;
+          push(neighbor);
+        }
+        source.active = false;
+        source.neighbors.clear();
+        target.version++;
+        push(target);
+        count--;
+        merged++;
+        changed++;
+      }
+      const labelRadius =
+        ((6 / 72) *
+          2.54 *
+          px *
+          Math.hypot(String(palette.length).length * 0.7, 1)) /
+          2 +
+        (0.15 * px) / 10;
+      while (heap.length) {
+        const entry = pop(),
+          f = nodes[entry.id];
+        if (!f.active || entry.version !== f.version) continue;
+        const threshold =
+            minArea *
+            (f.priority >= 9
+              ? 0.03
+              : f.priority >= 3
+                ? 0.12
+                : f.priority === 1
+                  ? opts.faceDetails
+                    ? 0.6
+                    : 1.4
+                  : 1),
+          small =
+            f.area < threshold || f.radius < Math.max(width / 2, labelRadius);
+        if (!small && count <= max) continue;
+        if (f.locked) {
+          conflicts++;
+          continue;
+        }
+        let target = null,
+          best = -Infinity;
+        for (const [nid, contact] of f.neighbors) {
+          const n = nodes[nid];
+          if (!n.active) continue;
+          const color = Math.sqrt(
+            delta2(palette[f.color].l, palette[n.color].l),
+          );
+          if (n.priority >= 9 && n.priority !== f.priority) continue;
+          if (f.priority >= 9 && (n.priority !== f.priority || color > 16))
+            continue;
+          const perimeter = f.perimeter + n.perimeter - 2 * contact,
+            compact =
+              (4 * Math.PI * (f.area + n.area)) / (perimeter * perimeter),
+            score = contact / (1 + color / 10) + compact * 2;
+          if (score > best) {
+            best = score;
+            target = n;
+          }
+        }
+        if (!target) {
+          conflicts++;
+          continue;
+        }
+        absorb(f, target);
         // Newly connected fields with the same color are a single component.
-        let same;while((same=[...target.neighbors.keys()].map(i=>nodes[i]).find(n=>n.active&&n.color===target.color)))absorb(same,target);
+        let same;
+        while (
+          (same = [...target.neighbors.keys()]
+            .map((i) => nodes[i])
+            .find((n) => n.active && n.color === target.color))
+        )
+          absorb(same, target);
       }
-      if(!changed)break;
-    }return{merged,conflicts};
-  }
-  function process(data,W,H,options,progress=()=>{}){
-    if(!Number.isInteger(W)||!Number.isInteger(H)||W<1||H<1||W*H>10000000||data.length!==W*H*4)throw Error('Nieprawidłowe wymiary lub dane obrazu.');
-    if(options.colors!==undefined&&(!Number.isInteger(options.colors)||options.colors<1||options.colors>250))throw Error('Liczba kolorów musi być całkowita (1–250).');
-    const start=Date.now();progress('Dobór kolorów');const q=quantize(data,W,H,options),qt=Date.now();progress('Porządkowanie pól');let strips=0;for(let i=0;i<2;i++)strips+=cleanStrips(q.cm,W,H,options.pri,options.protect);const reduction=reduce(q.cm,W,H,q.pal,options);progress('Gotowe');return{...q,W,H,px:options.px,pri:options.pri,protect:options.protect,stats:{quantizationMs:qt-start,totalMs:Date.now()-start,strips,...reduction}};
-  }
-  function rdp(points,epsilon){if(points.length<3)return points;const [a,b]=[points[0],points[points.length-1]],dx=b[0]-a[0],dy=b[1]-a[1],den=dx*dx+dy*dy;let max=0,index=0;for(let i=1;i<points.length-1;i++){const p=points[i],t=den?clamp(((p[0]-a[0])*dx+(p[1]-a[1])*dy)/den,0,1):0,d=Math.hypot(p[0]-a[0]-t*dx,p[1]-a[1]-t*dy);if(d>max){max=d;index=i;}}if(max>epsilon)return rdp(points.slice(0,index+1),epsilon).slice(0,-1).concat(rdp(points.slice(index),epsilon));return[a,b];}
-  function geometry(a,W,H,tolerance=0){
-    const edges=[],vertices=new Map(),stride=W+1,key=(x,y)=>y*stride+x,xy=k=>[k%stride,Math.floor(k/stride)];
-    function edge(s,t,right,left){const i=edges.length;edges.push({s,t,right,left});for(const k of[s,t]){if(!vertices.has(k))vertices.set(k,[]);vertices.get(k).push(i);}}
-    for(let y=0;y<=H;y++)for(let x=0;x<W;x++){const top=y?a.id[(y-1)*W+x]:-1,bottom=y<H?a.id[y*W+x]:-1;if(top!==bottom)edge(key(x,y),key(x+1,y),bottom,top);}
-    for(let x=0;x<=W;x++)for(let y=0;y<H;y++){const left=x?a.id[y*W+x-1]:-1,right=x<W?a.id[y*W+x]:-1;if(left!==right)edge(key(x,y),key(x,y+1),left,right);}
-    const used=new Uint8Array(edges.length),chains=[],same=(e,f)=>(e.right===f.right&&e.left===f.left)||(e.right===f.left&&e.left===f.right);
-    const endpoint=k=>vertices.get(k).length!==2||!same(edges[vertices.get(k)[0]],edges[vertices.get(k)[1]]);
-    function walk(i,start){const first=edges[i],right=start===first.s?first.right:first.left,left=start===first.s?first.left:first.right,points=[xy(start)];let cur=start;
-      while(!used[i]){used[i]=1;const e=edges[i];cur=cur===e.s?e.t:e.s;points.push(xy(cur));if(endpoint(cur)||cur===start)break;const next=vertices.get(cur).find(j=>!used[j]);if(next===undefined)break;i=next;}
-      // Conservative subpixel tolerance. Endpoints/junctions and outer edges never move.
-      let simplified=points;if(points.length>2){const closed=start===cur;if(closed){const mid=Math.floor(points.length/2);simplified=rdp(points.slice(0,mid+1),Math.min(.45,tolerance)).slice(0,-1).concat(rdp(points.slice(mid),Math.min(.45,tolerance)));}else simplified=rdp(points,Math.min(.45,tolerance));}
-      if(tolerance>0&&right>=0&&left>=0&&a.fields[right].priority<9&&a.fields[left].priority<9){
-        const rounded=[simplified[0]],cut=Math.min(.3,tolerance);
-        for(let j=1;j<simplified.length-1;j++){const p=simplified[j],before=simplified[j-1],after=simplified[j+1],d0=Math.hypot(before[0]-p[0],before[1]-p[1]),d1=Math.hypot(after[0]-p[0],after[1]-p[1]),r=Math.min(cut,d0/3,d1/3);rounded.push([p[0]+(before[0]-p[0])*r/d0,p[1]+(before[1]-p[1])*r/d0],[p[0]+(after[0]-p[0])*r/d1,p[1]+(after[1]-p[1])*r/d1]);}rounded.push(simplified[simplified.length-1]);simplified=rounded;
-      }
-      chains.push({right,left,points:simplified,raw:points,start,end:cur});
+      if (!changed) break;
     }
-    for(let i=0;i<edges.length;i++)if(!used[i]&&(endpoint(edges[i].s)||endpoint(edges[i].t)))walk(i,endpoint(edges[i].s)?edges[i].s:edges[i].t);
-    for(let i=0;i<edges.length;i++)if(!used[i])walk(i,edges[i].s);
-    const links=Array.from({length:a.n},()=>[]);chains.forEach((c,i)=>{if(c.right>=0)links[c.right].push({i,points:c.points,raw:c.raw,start:c.start,end:c.end});if(c.left>=0)links[c.left].push({i,points:c.points.slice().reverse(),raw:c.raw.slice().reverse(),start:c.end,end:c.start});});
-    const direction=(p,q)=>q[0]>p[0]?0:q[1]>p[1]?1:q[0]<p[0]?2:3,paths=[];
-    for(const ls of links){const pending=new Set(ls),loops=[];while(pending.size){let link=pending.values().next().value;const start=link.start,points=[];let guard=0;
-      while(link&&pending.has(link)){pending.delete(link);points.push(...link.points.slice(0,-1));if(link.end===start)break;const incoming=direction(link.raw[link.raw.length-2],link.raw[link.raw.length-1]),candidates=[...pending].filter(c=>c.start===link.end);candidates.sort((a,b)=>{const rank=c=>[1,0,3,2].indexOf((direction(c.raw[0],c.raw[1])-incoming+4)%4);return rank(a)-rank(b);});link=candidates[0];if(++guard>ls.length)throw Error('Nieprawidłowa topologia granic');}
-      if(points.length>=3)loops.push(points);
-    }paths.push(loops);}
-    return{chains,paths,edges:edges.length,points:chains.reduce((s,c)=>s+c.points.length,0)};
+    return { merged, conflicts };
   }
-  function inside(loops,x,y){let yes=false;for(const ring of loops)for(let i=0,j=ring.length-1;i<ring.length;j=i++){const a=ring[i],b=ring[j];if((a[1]>y)!==(b[1]>y)&&x<(b[0]-a[0])*(y-a[1])/(b[1]-a[1])+a[0])yes=!yes;}return yes;}
-  function labelFits(loops,x,y,w,h,pad){const x0=x-w/2-pad,x1=x+w/2+pad,y0=y-h/2-pad,y1=y+h/2+pad;for(const p of[[x0,y0],[x1,y0],[x1,y1],[x0,y1],[x,y]])if(!inside(loops,...p))return false;
+  function process(data, W, H, options, progress = () => {}) {
+    if (
+      !Number.isInteger(W) ||
+      !Number.isInteger(H) ||
+      W < 1 ||
+      H < 1 ||
+      W * H > 10000000 ||
+      data.length !== W * H * 4
+    )
+      throw Error("Nieprawidłowe wymiary lub dane obrazu.");
+    if (
+      options.colors !== undefined &&
+      (!Number.isInteger(options.colors) ||
+        options.colors < 1 ||
+        options.colors > 250)
+    )
+      throw Error("Liczba kolorów musi być całkowita (1–250).");
+    const start = Date.now();
+    progress("Dobór kolorów");
+    const q = quantize(data, W, H, options),
+      qt = Date.now();
+    progress("Porządkowanie pól");
+    let strips = 0;
+    for (let i = 0; i < 2; i++)
+      strips += cleanStrips(q.cm, W, H, options.pri, options.protect);
+    const reduction = reduce(q.cm, W, H, q.pal, options);
+    progress("Gotowe");
+    return {
+      ...q,
+      W,
+      H,
+      px: options.px,
+      pri: options.pri,
+      protect: options.protect,
+      stats: {
+        quantizationMs: qt - start,
+        totalMs: Date.now() - start,
+        strips,
+        ...reduction,
+      },
+    };
+  }
+  function rdp(points, epsilon) {
+    if (points.length < 3) return points;
+    const [a, b] = [points[0], points[points.length - 1]],
+      dx = b[0] - a[0],
+      dy = b[1] - a[1],
+      den = dx * dx + dy * dy;
+    let max = 0,
+      index = 0;
+    for (let i = 1; i < points.length - 1; i++) {
+      const p = points[i],
+        t = den
+          ? clamp(((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / den, 0, 1)
+          : 0,
+        d = Math.hypot(p[0] - a[0] - t * dx, p[1] - a[1] - t * dy);
+      if (d > max) {
+        max = d;
+        index = i;
+      }
+    }
+    if (max > epsilon)
+      return rdp(points.slice(0, index + 1), epsilon)
+        .slice(0, -1)
+        .concat(rdp(points.slice(index), epsilon));
+    return [a, b];
+  }
+  function geometry(a, W, H, tolerance = 0) {
+    const edges = [],
+      vertices = new Map(),
+      stride = W + 1,
+      key = (x, y) => y * stride + x,
+      xy = (k) => [k % stride, Math.floor(k / stride)];
+    function edge(s, t, right, left) {
+      const i = edges.length;
+      edges.push({ s, t, right, left });
+      for (const k of [s, t]) {
+        if (!vertices.has(k)) vertices.set(k, []);
+        vertices.get(k).push(i);
+      }
+    }
+    for (let y = 0; y <= H; y++)
+      for (let x = 0; x < W; x++) {
+        const top = y ? a.id[(y - 1) * W + x] : -1,
+          bottom = y < H ? a.id[y * W + x] : -1;
+        if (top !== bottom) edge(key(x, y), key(x + 1, y), bottom, top);
+      }
+    for (let x = 0; x <= W; x++)
+      for (let y = 0; y < H; y++) {
+        const left = x ? a.id[y * W + x - 1] : -1,
+          right = x < W ? a.id[y * W + x] : -1;
+        if (left !== right) edge(key(x, y), key(x, y + 1), left, right);
+      }
+    const used = new Uint8Array(edges.length),
+      chains = [],
+      same = (e, f) =>
+        (e.right === f.right && e.left === f.left) ||
+        (e.right === f.left && e.left === f.right);
+    const endpoint = (k) =>
+      vertices.get(k).length !== 2 ||
+      !same(edges[vertices.get(k)[0]], edges[vertices.get(k)[1]]);
+    function walk(i, start) {
+      const first = edges[i],
+        right = start === first.s ? first.right : first.left,
+        left = start === first.s ? first.left : first.right,
+        points = [xy(start)];
+      let cur = start;
+      while (!used[i]) {
+        used[i] = 1;
+        const e = edges[i];
+        cur = cur === e.s ? e.t : e.s;
+        points.push(xy(cur));
+        if (endpoint(cur) || cur === start) break;
+        const next = vertices.get(cur).find((j) => !used[j]);
+        if (next === undefined) break;
+        i = next;
+      }
+      // Conservative subpixel tolerance. Endpoints/junctions and outer edges never move.
+      let simplified = points;
+      if (points.length > 2) {
+        const closed = start === cur;
+        if (closed) {
+          const mid = Math.floor(points.length / 2);
+          simplified = rdp(points.slice(0, mid + 1), Math.min(0.45, tolerance))
+            .slice(0, -1)
+            .concat(rdp(points.slice(mid), Math.min(0.45, tolerance)));
+        } else simplified = rdp(points, Math.min(0.45, tolerance));
+      }
+      if (
+        tolerance > 0 &&
+        right >= 0 &&
+        left >= 0 &&
+        a.fields[right].priority < 9 &&
+        a.fields[left].priority < 9
+      ) {
+        const rounded = [simplified[0]],
+          cut = Math.min(0.3, tolerance);
+        for (let j = 1; j < simplified.length - 1; j++) {
+          const p = simplified[j],
+            before = simplified[j - 1],
+            after = simplified[j + 1],
+            d0 = Math.hypot(before[0] - p[0], before[1] - p[1]),
+            d1 = Math.hypot(after[0] - p[0], after[1] - p[1]),
+            r = Math.min(cut, d0 / 3, d1 / 3);
+          rounded.push(
+            [
+              p[0] + ((before[0] - p[0]) * r) / d0,
+              p[1] + ((before[1] - p[1]) * r) / d0,
+            ],
+            [
+              p[0] + ((after[0] - p[0]) * r) / d1,
+              p[1] + ((after[1] - p[1]) * r) / d1,
+            ],
+          );
+        }
+        rounded.push(simplified[simplified.length - 1]);
+        simplified = rounded;
+      }
+      chains.push({
+        right,
+        left,
+        points: simplified,
+        raw: points,
+        start,
+        end: cur,
+      });
+    }
+    for (let i = 0; i < edges.length; i++)
+      if (!used[i] && (endpoint(edges[i].s) || endpoint(edges[i].t)))
+        walk(i, endpoint(edges[i].s) ? edges[i].s : edges[i].t);
+    for (let i = 0; i < edges.length; i++) if (!used[i]) walk(i, edges[i].s);
+    const links = Array.from({ length: a.n }, () => []);
+    chains.forEach((c, i) => {
+      if (c.right >= 0)
+        links[c.right].push({
+          i,
+          points: c.points,
+          raw: c.raw,
+          start: c.start,
+          end: c.end,
+        });
+      if (c.left >= 0)
+        links[c.left].push({
+          i,
+          points: c.points.slice().reverse(),
+          raw: c.raw.slice().reverse(),
+          start: c.end,
+          end: c.start,
+        });
+    });
+    const direction = (p, q) =>
+        q[0] > p[0] ? 0 : q[1] > p[1] ? 1 : q[0] < p[0] ? 2 : 3,
+      paths = [];
+    for (const ls of links) {
+      const pending = new Set(ls),
+        loops = [];
+      while (pending.size) {
+        let link = pending.values().next().value;
+        const start = link.start,
+          points = [];
+        let guard = 0;
+        while (link && pending.has(link)) {
+          pending.delete(link);
+          points.push(...link.points.slice(0, -1));
+          if (link.end === start) break;
+          const incoming = direction(
+              link.raw[link.raw.length - 2],
+              link.raw[link.raw.length - 1],
+            ),
+            candidates = [...pending].filter((c) => c.start === link.end);
+          candidates.sort((a, b) => {
+            const rank = (c) =>
+              [1, 0, 3, 2].indexOf(
+                (direction(c.raw[0], c.raw[1]) - incoming + 4) % 4,
+              );
+            return rank(a) - rank(b);
+          });
+          link = candidates[0];
+          if (++guard > ls.length)
+            throw Error("Nieprawidłowa topologia granic");
+        }
+        if (points.length >= 3) loops.push(points);
+      }
+      paths.push(loops);
+    }
+    return {
+      chains,
+      paths,
+      edges: edges.length,
+      points: chains.reduce((s, c) => s + c.points.length, 0),
+    };
+  }
+  function inside(loops, x, y) {
+    let yes = false;
+    for (const ring of loops)
+      for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+        const a = ring[i],
+          b = ring[j];
+        if (
+          a[1] > y !== b[1] > y &&
+          x < ((b[0] - a[0]) * (y - a[1])) / (b[1] - a[1]) + a[0]
+        )
+          yes = !yes;
+      }
+    return yes;
+  }
+  function labelFits(loops, x, y, w, h, pad) {
+    const x0 = x - w / 2 - pad,
+      x1 = x + w / 2 + pad,
+      y0 = y - h / 2 - pad,
+      y1 = y + h / 2 + pad;
+    for (const p of [
+      [x0, y0],
+      [x1, y0],
+      [x1, y1],
+      [x0, y1],
+      [x, y],
+    ])
+      if (!inside(loops, ...p)) return false;
     // Any boundary entering the label rectangle invalidates it, including holes.
-    for(const ring of loops)for(let i=0;i<ring.length;i++){const a=ring[i],b=ring[(i+1)%ring.length];let lo=0,hi=1,hit=true;for(const[d,v0,v1,origin]of[[b[0]-a[0],x0,x1,a[0]],[b[1]-a[1],y0,y1,a[1]]]){if(Math.abs(d)<1e-12){if(origin<v0||origin>v1){hit=false;break;}}else{const t0=(v0-origin)/d,t1=(v1-origin)/d;lo=Math.max(lo,Math.min(t0,t1));hi=Math.min(hi,Math.max(t0,t1));if(lo>hi){hit=false;break;}}}if(hit)return false;}return true;}
-  function labels(a,g,cm,num,px,measure,overrides={}){const result=[];for(let r=0;r<a.n;r++){const p=a.pos[r],text=String(num[cm[p]]),fontMin=6/72*2.54*px,fontMax=Math.min(px*.6,Math.max(fontMin,a.best[r])),o=overrides[r],candidates=o?[[o.x,o.y]]:[[p%a.W+.5,Math.floor(p/a.W)+.5]];let chosen=null;
-      if(!o){const best=[];for(let q=a.off[r];q<a.off[r+1];q++){const i=a.od[q];if(a.D[i]>=fontMin*.5)best.push(i);}best.sort((p,q)=>a.D[q]-a.D[p]);for(const i of best){const x=i%a.W+.5,y=Math.floor(i/a.W)+.5;if(candidates.every(p=>Math.hypot(x-p[0],y-p[1])>fontMin*.5))candidates.push([x,y]);if(candidates.length>=24)break;}}
-      for(let font=fontMax;font>=fontMin-.001&&!chosen;font-=Math.max(.2,px*.03)){const size=measure(text,font);for(const [x,y] of candidates)if(labelFits(g.paths[r],x,y,size.width,size.height,.15*px/10)){chosen={r,text,x,y,font,width:size.width,height:size.height};break;}}
-      result.push(chosen||{r,text,x:p%a.W+.5,y:Math.floor(p/a.W)+.5,font:fontMin,unresolved:true});}return result;}
-  function stableNumbers(palette,previous={}){const result=Object.assign(Object.create(null),Object.fromEntries(Object.entries(previous).filter(([,v])=>Number.isInteger(v)&&v>0&&v<100000)));let next=Math.max(0,...Object.values(result))+1;palette.map((p,i)=>i).sort((a,b)=>palette[b].l[0]-palette[a].l[0]).forEach(i=>{if(!result[palette[i].id])result[palette[i].id]=next++;});return result;}
-  function pathData(loops){return loops.map(p=>'M'+p.map(v=>v.map(x=>+x.toFixed(3)).join(' ')).join('L')+'Z').join('');}
-  function quality(a,labels,px,brushMm){const threshold=brushMm*px/20;let thin=0;for(const d of a.D)if(d<threshold)thin++;return{facets:a.n,thinAreaFraction:thin/a.id.length,unresolvedLabels:labels.filter(l=>l.unresolved).length,labelCoverage:labels.length?labels.filter(l=>!l.unresolved).length/labels.length:1};}
-  return{lab,rgb,hex,random,delta2,sampleCoordinate,paletteKey,allowed,quantize,facets,cleanStrips,reduce,process,rdp,geometry,inside,labelFits,labels,stableNumbers,pathData,quality};
+    for (const ring of loops)
+      for (let i = 0; i < ring.length; i++) {
+        const a = ring[i],
+          b = ring[(i + 1) % ring.length];
+        let lo = 0,
+          hi = 1,
+          hit = true;
+        for (const [d, v0, v1, origin] of [
+          [b[0] - a[0], x0, x1, a[0]],
+          [b[1] - a[1], y0, y1, a[1]],
+        ]) {
+          if (Math.abs(d) < 1e-12) {
+            if (origin < v0 || origin > v1) {
+              hit = false;
+              break;
+            }
+          } else {
+            const t0 = (v0 - origin) / d,
+              t1 = (v1 - origin) / d;
+            lo = Math.max(lo, Math.min(t0, t1));
+            hi = Math.min(hi, Math.max(t0, t1));
+            if (lo > hi) {
+              hit = false;
+              break;
+            }
+          }
+        }
+        if (hit) return false;
+      }
+    return true;
+  }
+  function labels(a, g, cm, num, px, measure, overrides = {}) {
+    const result = [];
+    for (let r = 0; r < a.n; r++) {
+      const p = a.pos[r],
+        text = String(num[cm[p]]),
+        fontMin = (6 / 72) * 2.54 * px,
+        fontMax = Math.min(px * 0.6, Math.max(fontMin, a.best[r])),
+        o = overrides[r],
+        candidates = o
+          ? [[o.x, o.y]]
+          : [[(p % a.W) + 0.5, Math.floor(p / a.W) + 0.5]];
+      let chosen = null;
+      if (!o) {
+        const best = [];
+        for (let q = a.off[r]; q < a.off[r + 1]; q++) {
+          const i = a.od[q];
+          if (a.D[i] >= fontMin * 0.5) best.push(i);
+        }
+        best.sort((p, q) => a.D[q] - a.D[p]);
+        for (const i of best) {
+          const x = (i % a.W) + 0.5,
+            y = Math.floor(i / a.W) + 0.5;
+          if (
+            candidates.every(
+              (p) => Math.hypot(x - p[0], y - p[1]) > fontMin * 0.5,
+            )
+          )
+            candidates.push([x, y]);
+          if (candidates.length >= 24) break;
+        }
+      }
+      const fonts = [];
+      for (let f = fontMax; f > fontMin; f -= Math.max(0.2, px * 0.03))
+        fonts.push(f);
+      fonts.push(fontMin);
+      for (const font of fonts) {
+        if (chosen) break;
+        const size = measure(text, font);
+        for (const [x, y] of candidates)
+          if (
+            labelFits(
+              g.paths[r],
+              x,
+              y,
+              size.width,
+              size.height,
+              (0.15 * px) / 10,
+            )
+          ) {
+            chosen = {
+              r,
+              text,
+              x,
+              y,
+              font,
+              width: size.width,
+              height: size.height,
+            };
+            break;
+          }
+      }
+      result.push(
+        chosen || {
+          r,
+          text,
+          x: (p % a.W) + 0.5,
+          y: Math.floor(p / a.W) + 0.5,
+          font: fontMin,
+          unresolved: true,
+        },
+      );
+    }
+    return result;
+  }
+  function stableNumbers(palette, previous = {}) {
+    const result = Object.assign(
+      Object.create(null),
+      Object.fromEntries(
+        Object.entries(previous).filter(
+          ([, v]) => Number.isInteger(v) && v > 0 && v < 100000,
+        ),
+      ),
+    );
+    let next = Math.max(0, ...Object.values(result)) + 1;
+    palette
+      .map((p, i) => i)
+      .sort((a, b) => palette[b].l[0] - palette[a].l[0])
+      .forEach((i) => {
+        if (!result[palette[i].id]) result[palette[i].id] = next++;
+      });
+    return result;
+  }
+  function pathData(loops) {
+    return loops
+      .map(
+        (p) =>
+          "M" +
+          p.map((v) => v.map((x) => +x.toFixed(3)).join(" ")).join("L") +
+          "Z",
+      )
+      .join("");
+  }
+  function quality(a, labels, px, brushMm) {
+    const threshold = (brushMm * px) / 20;
+    let thin = 0;
+    for (const d of a.D) if (d < threshold) thin++;
+    // Approximate circular-brush opening, using chamfer distances within each
+    // field. Below two pixels per brush width the raster cannot resolve it.
+    const reliable = (brushMm * px) / 10 >= 2 && !!a.W;
+    let inaccessible = null;
+    if (reliable) {
+      const reach = new Float32Array(a.id.length),
+        W = a.W,
+        H = a.id.length / W;
+      for (let i = 0; i < reach.length; i++)
+        reach[i] = a.D[i] >= threshold ? 0 : Infinity;
+      const relax = (i, j, cost) => {
+        if (a.id[i] === a.id[j]) reach[i] = Math.min(reach[i], reach[j] + cost);
+      };
+      for (let y = 0; y < H; y++)
+        for (let x = 0; x < W; x++) {
+          const i = y * W + x;
+          if (x) relax(i, i - 1, 1);
+          if (y) {
+            relax(i, i - W, 1);
+            if (x) relax(i, i - W - 1, Math.SQRT2);
+            if (x < W - 1) relax(i, i - W + 1, Math.SQRT2);
+          }
+        }
+      for (let y = H - 1; y >= 0; y--)
+        for (let x = W - 1; x >= 0; x--) {
+          const i = y * W + x;
+          if (x < W - 1) relax(i, i + 1, 1);
+          if (y < H - 1) {
+            relax(i, i + W, 1);
+            if (x) relax(i, i + W - 1, Math.SQRT2);
+            if (x < W - 1) relax(i, i + W + 1, Math.SQRT2);
+          }
+        }
+      inaccessible = 0;
+      for (const d of reach) if (d > threshold) inaccessible++;
+      inaccessible /= reach.length;
+    }
+    return {
+      facets: a.n,
+      widthMetricReliable: reliable,
+      brushInaccessibleFraction: inaccessible,
+      brushWidthPixels: (brushMm * px) / 10,
+      thinAreaFraction: thin / a.id.length,
+      unresolvedLabels: labels.filter((l) => l.unresolved).length,
+      labelCoverage: labels.length
+        ? labels.filter((l) => !l.unresolved).length / labels.length
+        : 1,
+    };
+  }
+  return {
+    lab,
+    rgb,
+    hex,
+    random,
+    delta2,
+    sampleCoordinate,
+    paletteKey,
+    allowed,
+    quantize,
+    facets,
+    cleanStrips,
+    reduce,
+    process,
+    rdp,
+    geometry,
+    inside,
+    labelFits,
+    labels,
+    stableNumbers,
+    pathData,
+    quality,
+  };
 }
-const PBN=createPBN();
-if(typeof module!=='undefined')module.exports=PBN;
+const PBN = createPBN();
+if (typeof module !== "undefined") module.exports = PBN;

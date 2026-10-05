@@ -1,0 +1,80 @@
+[
+  {
+    "status": "Wykryto twarzy: 1 · precyzja: oczy, nos, usta, okulary · MediaPipe Face Landmarker",
+    "faces": 1,
+    "mode": "MediaPipe Face Landmarker",
+    "quality": {
+      "facets": 274,
+      "widthMetricReliable": false,
+      "brushInaccessibleFraction": null,
+      "brushWidthPixels": 1,
+      "thinAreaFraction": 0,
+      "unresolvedLabels": 81,
+      "labelCoverage": 0.7043795620437956
+    },
+    "warnings": [],
+    "detector": "ready",
+    "error": "",
+    "animalError": "",
+    "id": "portraits-01"
+  },
+  {
+    "status": "Wykryto twarzy: 1 · precyzja: oczy, nos, usta, okulary · MediaPipe Face Landmarker",
+    "faces": 1,
+    "mode": "MediaPipe Face Landmarker",
+    "quality": {
+      "facets": 307,
+      "widthMetricReliable": false,
+      "brushInaccessibleFraction": null,
+      "brushWidthPixels": 1,
+      "thinAreaFraction": 0,
+      "unresolvedLabels": 109,
+      "labelCoverage": 0.6449511400651465
+    },
+    "warnings": [],
+    "detector": "ready",
+    "error": "",
+    "animalError": "",
+    "id": "glasses-05"
+  },
+  {
+    "status": "Gotowe · kolorów: 20 · precyzja: zwierzęta · MediaPipe Object Detector (EfficientDet-Lite0)",
+    "faces": 0,
+    "mode": "MediaPipe Object Detector (EfficientDet-Lite0)",
+    "quality": {
+      "facets": 192,
+      "widthMetricReliable": false,
+      "brushInaccessibleFraction": null,
+      "brushWidthPixels": 1,
+      "thinAreaFraction": 0,
+      "unresolvedLabels": 8,
+      "labelCoverage": 0.9583333333333334
+    },
+    "warnings": [],
+    "detector": "import-ready",
+    "error": "",
+    "animalError": "",
+    "id": "cats-01"
+  },
+  {
+    "status": "Gotowe · kolorów: 20 · precyzja: zwierzęta · MediaPipe Object Detector (EfficientDet-Lite0)",
+    "faces": 0,
+    "mode": "MediaPipe Object Detector (EfficientDet-Lite0)",
+    "quality": {
+      "facets": 157,
+      "widthMetricReliable": false,
+      "brushInaccessibleFraction": null,
+      "brushWidthPixels": 1,
+      "thinAreaFraction": 0,
+      "unresolvedLabels": 0,
+      "labelCoverage": 1
+    },
+    "warnings": [
+      "bear: brak pewnej detekcji oczu; w razie potrzeby użyj ochrony detalu."
+    ],
+    "detector": "import-ready",
+    "error": "",
+    "animalError": "",
+    "id": "dogs-05"
+  }
+]

@@ -3,3 +3,14 @@ benchmark/outputs/
 benchmark/reference/
 *.tmp
 .pnpm-store/
+benchmark/local-manifest.json
+benchmark/local-contact.png
+benchmark/local-results.json
+benchmark/local-gallery.html
+benchmark/local-semantics.json
+benchmark/user-*.png
+
+benchmark/*.png
+benchmark/*.log
+benchmark/probe-local.cjs
+benchmark/gallery.html

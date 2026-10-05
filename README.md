@@ -1,0 +1,74 @@
+# Malowanie po numerach — Engine V2
+
+Otwórz `malowanie-po-numerach.html` w aktualnym Edge lub Chrome. Plik zawiera aplikację i silnik; nie wymaga serwera. Detekcja twarzy i zwierząt pobiera modele MediaPipe z sieci. Podstawowa segmentacja działa lokalnie, a zdjęcia nie są wysyłane do modelu. Ręczny moduł AI pozostaje osobnym, świadomie uruchamianym przepływem.
+
+Wersja V1 jest zachowana w `baseline/EngineV1.html`. Źródła V2 znajdują się w `src/`; wynikowy HTML powstaje automatycznie. Nie edytuj go bezpośrednio.
+
+## Korzystanie
+
+1. Wczytaj zdjęcie, wybierz rozmiar płótna i dopasuj kadr.
+2. Wybierz paletę farb lub kolory swobodne, liczbę kolorów, szczegółowość i scenę. Szerokość pędzla podawana jest w mm. Dokładność konturów i DPI eksportu są niezależne.
+3. Wygeneruj wzór. Możesz anulować generowanie. Raport informuje o liczbie pól, czytelności numerów, konfliktach i niepewnych detekcjach.
+4. Narzędzia edycji: zmiana koloru pola, scalenie dwóch sąsiadów, podział linią, ochrona detalu i przesunięcie numeru. Scalenie/podział/przesunięcie wymagają dwóch kliknięć. Ochrona zaznacza okrąg wokół kliknięcia i działa przy ponownej generacji **tego samego kadru i rozdzielczości**. Cofnij/Ponów obsługują 20 zmian.
+5. Zapisz projekt `.pbn`, aby zachować obrazy, kadr, ustawienia, palety, mapy pól, ochronę i historię. Eksport SVG lub PNG służy do druku, nie zastępuje projektu.
+
+Numery mają stałe identyfikatory farb. Usunięcie farby nie renumeruje pozostałych. Podzielenie pola nie dodaje nowej farby do legendy. Nazwy i kody można wczytać w pliku palety JSON; eksport palety pokazuje jej schemat.
+
+## Druk i drobne detale
+
+SVG ma wymiary fizyczne. PNG zachowuje zadane DPI i zapisuje metadane pHYs. Obrazy przekraczające 4096 px są eksportowane w kaflach z manifestem położenia — bez cichego zmniejszania rozdzielczości. Przeglądarka może wymagać zezwolenia na pobieranie wielu plików.
+
+Druk A4/A3 zapisuje HTML z podziałem na strony, legendą, skalą kontrolną 50 mm i atlasem detali. Otwórz ten plik, ustaw skalę 100%, wyłącz nagłówki/stopki przeglądarki. Fizycznego pomiaru na drukarce jeszcze nie wykonano.
+
+Numer, który nie mieści się w polu, nie jest drukowany mikroskopijną czcionką: krzyżyk wskazuje detal, a **Atlas detali** zawiera powiększenie, numer farby i współrzędne. Skomplikowane portrety mogą wymagać wielu takich odnośników. Raport pól zawiera powierzchnię w mm² i średnicę największego wpisanego koła, nie myli jej z minimalną szerokością całego pola.
+
+Ocena dostępności dla pędzla jest przybliżeniem rastrowym. Gdy pędzel ma mniej niż 2 piksele szerokości, program nie podaje tej oceny: zwiększ dokładność konturów. Nie jest to jeszcze potwierdzona badaniem fizycznym miara trudności malowania.
+
+## Rozwój i testy
+
+Node.js 24 i pnpm 11:
+
+```sh
+pnpm install --frozen-lockfile
+pnpm build
+pnpm test
+pnpm test:browser
+pnpm test:exports
+pnpm test:semantics
+```
+
+Testy przeglądarkowe domyślnie korzystają z zainstalowanego Edge. Dla Chromium uruchom `pnpm exec playwright install chromium` i ustaw `PBN_BROWSER=chromium`. Test semantyki wymaga dostępu do modeli w sieci. CI buduje HTML, sprawdza jego zgodność ze źródłami i uruchamia testy rdzenia oraz przeglądarki.
+
+CLI podstawowego silnika:
+
+```sh
+node scripts/cli.cjs input.jpg output.svg settings.json
+node scripts/cli.cjs --batch jobs.json
+```
+
+Ustawienia przykładowe: `{"widthCm":45,"heightCm":65,"px":10,"colors":20,"detail":3,"seed":42,"brushMm":1,"maxFacets":1500,"toleranceMm":0.25}`. Batch to tablica `{input,output,settings}`. Obok SVG powstaje raport JSON. CLI używa tego samego rdzenia, ale jego przygotowanie obrazu i pomiar tekstu różnią się od UI; nie uruchamia MediaPipe. Nie należy traktować zwykłego pliku zdjęcia jako identycznego wejścia do obu pełnych przepływów. Mapę semantyczną można przekazać przez `pri`.
+
+Tryb zgodny z pełnym przepływem UI (wymaga Playwright/Edge):
+
+```sh
+node scripts/browser-cli.cjs input.jpg output.svg recipe.json
+node scripts/browser-cli.cjs --batch jobs.json
+```
+
+Przykład przepisu: `{"controls":{"size":"45x45","px":"10","sc":"none","free":true,"seed":42,"nc":20}}`. Klucze odpowiadają identyfikatorom kontrolek aplikacji; opcjonalne `crop`, `palette`, `excluded` odtwarzają pozostałe ustawienia. Dla pliku wejściowego `.pbn` eksportowane są zapisane pola i poprawki. Tryb ten używa tego samego kadrowania, modeli i pomiaru tekstu co UI; test sprawdza zgodność każdego piksela oraz wszystkich etykiet.
+
+## Korpus porównawczy
+
+`benchmark/manifest.json` zawiera 40 zdjęć publicznych, ich źródła, autorów, licencje i SHA-256. Atrybucje: [benchmark/ATTRIBUTION.md](benchmark/ATTRIBUTION.md). Zdjęcia pozostają na własnych licencjach, w tym CC BY-SA; licencja kodu ich nie zastępuje.
+
+```sh
+node benchmark/fetch-reference.cjs
+node benchmark/run.cjs
+node benchmark/import-local.cjs
+```
+
+Importer domyślnie czyta `../DodatkoweReferencje` względem katalogu repozytorium. Obsługuje JPG, PNG, WebP i AVIF; można podać inną ścieżkę jako argument. Nowy plik pojawi się przy następnym imporcie. Następnie ustaw `PBN_LOCAL=1` i uruchom `node benchmark/run.cjs` lub `node tests/semantics.cjs`. W PowerShell: `$env:PBN_LOCAL='1'`; po testach usuń zmienną przez `Remove-Item Env:PBN_LOCAL`.
+
+Prywatne referencje, ich manifesty, wyniki i zrzuty nie są publikowane w Git. Import nie zmienia oryginałów. W ostatnim imporcie było **8 plików**, więc korpus lokalny liczy łącznie **48 zdjęć**, nie 49.
+
+[Wyniki i ograniczenia](benchmark/REPORT.md) · [Stan realizacji audytu](IMPLEMENTATION-STATUS.md) · [Pierwotny audyt](AUDYT-I-PLAN-ENGINE-V2.md)
