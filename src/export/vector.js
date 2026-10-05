@@ -147,28 +147,35 @@ function svg(fill) {
 }
 function detailGuide(r) {
   const missing = r.labels.filter((l) => l.unresolved);
-  return missing
-    .map((l) => {
-      const half = Math.max(r.px * 1.4, l.font * 3),
-        x0 = Math.max(0, l.x - half),
-        y0 = Math.max(0, l.y - half),
-        span = half * 2,
-        paths = [];
-      for (const f of r.a.fields) {
-        if (
-          f.bbox[2] < x0 ||
-          f.bbox[0] > x0 + span ||
-          f.bbox[3] < y0 ||
-          f.bbox[1] > y0 + span
-        )
-          continue;
-        paths.push(
-          `<path d="${PBN.pathData(r.geometry.paths[f.id])}" fill="${f.id === l.r ? "#ffe6a0" : "white"}" fill-rule="evenodd" stroke="#555" stroke-width="${r.px * 0.025}"/>`,
-        );
-      }
-      return `<figure style="display:inline-block;width:43mm;margin:3mm;break-inside:avoid"><svg xmlns="http://www.w3.org/2000/svg" width="40mm" height="44mm" viewBox="0 0 100 110"><svg x="0" y="0" width="100" height="90" viewBox="${x0} ${y0} ${span} ${span}">${paths.join("")}<circle cx="${l.x}" cy="${l.y}" r="${r.px * 0.04}" fill="#a64b00"/></svg><path d="M${((l.x - x0) / span) * 100} ${((l.y - y0) / span) * 90}L50 97" stroke="#a64b00" stroke-width=".5"/><text x="50" y="106" text-anchor="middle" font-family="sans-serif" font-size="8">Farba ${l.text}</text></svg><figcaption>Pole ${l.r} · X ${((l.x / r.px) * 10).toFixed(1)} mm, Y ${((l.y / r.px) * 10).toFixed(1)} mm</figcaption></figure>`;
-    })
-    .join("");
+  if (!missing.length) return "";
+  // A large background field can occur in thousands of insets. Store each
+  // contour once; copying full path data into every inset made huge documents.
+  const definitions = `<svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute"><defs>${r.a.fields.map((f) => `<path id="guide-field-${f.id}" d="${PBN.pathData(r.geometry.paths[f.id])}"/>`).join("")}</defs></svg>`;
+  return (
+    definitions +
+    missing
+      .map((l) => {
+        const half = Math.max(r.px * 1.4, l.font * 3),
+          x0 = Math.max(0, l.x - half),
+          y0 = Math.max(0, l.y - half),
+          span = half * 2,
+          paths = [];
+        for (const f of r.a.fields) {
+          if (
+            f.bbox[2] < x0 ||
+            f.bbox[0] > x0 + span ||
+            f.bbox[3] < y0 ||
+            f.bbox[1] > y0 + span
+          )
+            continue;
+          paths.push(
+            `<use href="#guide-field-${f.id}" fill="${f.id === l.r ? "#ffe6a0" : "white"}" fill-rule="evenodd" stroke="#555" stroke-width="${r.px * 0.025}"/>`,
+          );
+        }
+        return `<figure style="display:inline-block;width:43mm;margin:3mm;break-inside:avoid"><svg xmlns="http://www.w3.org/2000/svg" width="40mm" height="44mm" viewBox="0 0 100 110"><svg x="0" y="0" width="100" height="90" viewBox="${x0} ${y0} ${span} ${span}">${paths.join("")}<circle cx="${l.x}" cy="${l.y}" r="${r.px * 0.04}" fill="#a64b00"/></svg><path d="M${((l.x - x0) / span) * 100} ${((l.y - y0) / span) * 90}L50 97" stroke="#a64b00" stroke-width=".5"/><text x="50" y="106" text-anchor="middle" font-family="sans-serif" font-size="8">Farba ${l.text}</text></svg><figcaption>Pole ${l.r} · X ${((l.x / r.px) * 10).toFixed(1)} mm, Y ${((l.y / r.px) * 10).toFixed(1)} mm</figcaption></figure>`;
+      })
+      .join("")
+  );
 }
 async function pngDensity(blob, dpi) {
   const bytes = new Uint8Array(await blob.arrayBuffer()),

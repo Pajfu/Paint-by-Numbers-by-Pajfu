@@ -33,6 +33,8 @@ const root = path.join(__dirname, "..");
       .setInputFiles(path.join(root, "benchmark/images/cats-01.jpg"));
     await page.waitForFunction(() => typeof img !== "undefined" && !!img);
     await page.selectOption("#sc", "none");
+    await page.selectOption("#production-profile", "physical");
+    await page.locator("#nc").fill("20");
     await page.check("#free");
     await page.selectOption("#px", "10");
     await page.locator("#go").click();

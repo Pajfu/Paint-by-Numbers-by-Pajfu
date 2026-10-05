@@ -385,6 +385,22 @@ function bgfill(x, w, h) {
     x.drawImage(bgimg, (w - dw) / 2, (h - dh) / 2, dw, dh);
   }
 }
+function outputPx() {
+  const limit = +$("production-profile").value;
+  if (!limit || !img) return +$("px").value;
+  const [w, h] = dm($("size").value, $("land").checked);
+  const [, , cw, ch] = cr();
+  return Math.min(limit / Math.max(w, h), cw / w, ch / h);
+}
+$("production-profile").onchange = () => {
+  const profile = $("production-profile").value;
+  if (profile !== "physical") {
+    $("min-facet-pixels").value = profile === "2000" ? 13 : 16;
+    $("max-facets").value = 100000;
+    $("nc").value = 30;
+    $("ncv").textContent = 30;
+  }
+};
 function wk(px, nb, tr) {
   const [w, h] = dm($("size").value, $("land").checked),
     c = document.createElement("canvas");
@@ -392,7 +408,8 @@ function wk(px, nb, tr) {
   c.height = Math.round(h * px);
   const x = c.getContext("2d");
   if (!tr) bgfill(x, c.width, c.height);
-  if (!nb) x.filter = `blur(${px >= 8 ? 1 : 0.5}px)`;
+  if (!nb && $("production-profile").value === "physical")
+    x.filter = `blur(${px >= 8 ? 1 : 0.5}px)`;
   x.drawImage(img, ...cr(), 0, 0, c.width, c.height);
   return c;
 }

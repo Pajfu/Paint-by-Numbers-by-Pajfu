@@ -20,3 +20,6 @@ benchmark/picarta-gallery.html
 benchmark/local-refinement-results.json
 benchmark/local-picarta-semantics.json
 benchmark/local-picarta-before-refinement*.json
+benchmark/local-pairs*.json
+benchmark/local-production*.json
+benchmark/local-production*.html

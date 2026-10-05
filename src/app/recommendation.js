@@ -241,6 +241,7 @@ async function suggestSettings() {
       crKey(),
       captureInput().controls["brush-mm"].value,
       captureInput().controls["max-facets"].value,
+      captureInput().controls["min-facet-pixels"].value,
       captureInput().controls["tolerance-mm"].value,
       scn().v,
       $("gl").checked,

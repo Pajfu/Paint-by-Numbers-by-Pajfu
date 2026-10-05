@@ -28,6 +28,12 @@ async function convert(input, output, recipe = {}, browser) {
       await page.locator("#fi").setInputFiles(path.resolve(input));
       await page.waitForFunction(() => !!img);
       await page.evaluate(async (recipe) => {
+        if (recipe.controls?.["production-profile"]) {
+          $("production-profile").value = recipe.controls["production-profile"];
+          $("production-profile").onchange();
+        } else if (recipe.controls?.px !== undefined) {
+          $("production-profile").value = "physical";
+        }
         for (const [id, value] of Object.entries(recipe.controls || {})) {
           const e = $(id);
           if (!e || !e.matches("input,select") || e.type === "file")
@@ -48,7 +54,7 @@ async function convert(input, output, recipe = {}, browser) {
         dc();
         R = null;
         await exclusive(async () => {
-          R = await build(+$("seed").value, +$("px").value);
+          R = await build(+$("seed").value, outputPx());
           rf(R);
         });
         if (!R) throw Error($("st").textContent);

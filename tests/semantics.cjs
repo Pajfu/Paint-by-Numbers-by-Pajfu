@@ -3,16 +3,27 @@ const { chromium } = require("playwright"),
   fs = require("node:fs"),
   path = require("node:path");
 const root = path.join(__dirname, "..");
-const local = process.env.PBN_LOCAL === "1",
+const pairs = process.env.PBN_PAIRS === "1";
+const local = process.env.PBN_LOCAL === "1" || pairs,
   picarta = process.env.PBN_PALETTE !== "free";
-const cases = local
-  ? JSON.parse(
-      fs.readFileSync(path.join(root, "benchmark/local-manifest.json"), "utf8"),
-    )
-  : ["portraits-01", "glasses-05", "cats-01", "dogs-05"].map((id) => ({
-      id,
-      file: "images/" + id + ".jpg",
-    }));
+const cases = pairs
+  ? require("../benchmark/local-pairs.json")
+      .records.filter(
+        (r) =>
+          !process.env.PBN_IDS || process.env.PBN_IDS.split(",").includes(r.id),
+      )
+      .map((r) => ({ id: r.id, file: r.input.file }))
+  : local
+    ? JSON.parse(
+        fs.readFileSync(
+          path.join(root, "benchmark/local-manifest.json"),
+          "utf8",
+        ),
+      )
+    : ["portraits-01", "glasses-05", "cats-01", "dogs-05"].map((id) => ({
+        id,
+        file: "images/" + id + ".jpg",
+      }));
 (async () => {
   const browser = await chromium.launch({
     headless: true,
@@ -47,6 +58,11 @@ const cases = local
       if (picarta) await page.uncheck("#free");
       else await page.check("#free");
       await page.selectOption("#px", "10");
+      if (!pairs) {
+        await page.selectOption("#production-profile", "physical");
+        await page.locator("#nc").fill("20");
+        await page.locator("#max-facets").fill("1500");
+      }
       await page.selectOption(
         "#sc",
         local
@@ -69,6 +85,11 @@ const cases = local
         detector: mpInfo.stage,
         error: mpFail,
         animalError: anFail,
+        width: R?.W,
+        height: R?.H,
+        eyebrowPixels: R?.pri
+          ? Array.from(R.pri).filter((p) => p === 8).length
+          : 0,
       }));
       assert.ok(record.quality?.facets > 0, record.status);
       if (picarta) {
@@ -79,6 +100,21 @@ const cases = local
       }
       record.id = id;
       records.push(record);
+      if (pairs) {
+        const preview = await page.evaluate(() => {
+          const c = document.createElement("canvas");
+          c.width = R.W;
+          c.height = R.H;
+          drawResult(c.getContext("2d"), R, "done");
+          return c.toDataURL("image/png").split(",")[1];
+        });
+        const output = path.join(root, "benchmark/outputs/production/ui");
+        fs.mkdirSync(output, { recursive: true });
+        fs.writeFileSync(
+          path.join(output, id + ".png"),
+          Buffer.from(preview, "base64"),
+        );
+      }
       console.log(JSON.stringify(record));
       await page.screenshot({
         path: path.join(root, "benchmark", id + "-semantics.png"),
@@ -88,13 +124,15 @@ const cases = local
     fs.writeFileSync(
       path.join(
         root,
-        picarta
-          ? local
-            ? "benchmark/local-picarta-semantics.json"
-            : "benchmark/picarta-semantics.json"
-          : local
-            ? "benchmark/local-semantics.json"
-            : "benchmark/semantics.json",
+        pairs
+          ? "benchmark/local-production-semantics.json"
+          : picarta
+            ? local
+              ? "benchmark/local-picarta-semantics.json"
+              : "benchmark/picarta-semantics.json"
+            : local
+              ? "benchmark/local-semantics.json"
+              : "benchmark/semantics.json",
       ),
       JSON.stringify(records, null, 2),
     );
