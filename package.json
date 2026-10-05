@@ -5,6 +5,12 @@
   "scripts": {
     "build": "node scripts/build.cjs",
     "test": "node --test tests/*.test.cjs",
-    "benchmark": "node benchmark/run.cjs"
-  }
+    "benchmark": "node benchmark/run.cjs",
+    "test:browser": "node tests/browser.cjs",
+    "test:semantics": "node tests/semantics.cjs",
+    "format": "prettier --write src scripts tests",
+    "cli": "node scripts/cli.cjs"
+  },
+  "dependencies": {"sharp": "0.35.5"},
+  "devDependencies": {"playwright": "1.63.0", "prettier": "3.9.9"}
 }

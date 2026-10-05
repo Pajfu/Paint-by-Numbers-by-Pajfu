@@ -2,9 +2,8 @@
 // Stany obrazu: orig0 = oryginał (nigdy nadpisywany), orig = obraz roboczy (przygotowany), aiRes = kandydat od AI.
 class AIProvider{async prepare(job,ctx){throw new Error('Not implemented')}async collect(job,file){throw new Error('Not implemented')}async generate(job){throw new Error('Not implemented')}}
 class ManualAIProvider extends AIProvider{async prepare(job,ctx){return{prompt:job.prompt,input:ctx.input}}async collect(job,file){return loadAI(file)}async generate(){throw new Error('Tryb ręczny: wykonaj operację w ChatGPT i wczytaj wynik.')}}
-class ChatGPTProvider extends AIProvider{async generate(job){throw new Error('Future integration not implemented')}}// miejsce na przyszłą, oficjalną integrację
 const AI={provider:new ManualAIProvider()},ST={pending:'oczekuje',submitted:'wysłane do AI',ready:'wynik gotowy',accepted:'zaakceptowane',rejected:'odrzucone',failed:'błąd'};
-const aiMsg=t=>$('aiw').textContent=t,crKey=()=>[crop.x.toFixed(3),crop.y.toFixed(3),crop.z,rot,fx,fy,$('ang').value,$('size').value,$('land').checked,$('bg').value,!!bgimg].join();
+const aiMsg=t=>$('aiw').textContent=t,crKey=()=>[crop.x,crop.y,crop.z,rot,fx,fy,$('ang').value,$('size').value,$('land').checked,$('bg').value,backgroundRevision].join();
 function saveJobs(){try{localStorage.setItem('pbn-jobs',JSON.stringify(jobs.slice(-30)))}catch(e){}}
 function setSt(st){if(!job)return;job.status=st;$('ajs').textContent=`Zadanie ${job.id}: ${ST[st]}`;saveJobs()}
 function thumbOf(c,m){const w=c.naturalWidth||c.width,h=c.naturalHeight||c.height,k=Math.min(1,m/Math.max(w,h)),t=document.createElement('canvas');t.width=Math.max(1,Math.round(w*k));t.height=Math.max(1,Math.round(h*k));t.getContext('2d').drawImage(c,0,0,t.width,t.height);return t}
@@ -38,10 +37,11 @@ function loadAI(f){return new Promise((ok,no)=>{if(!f||!/^image\//.test(f.type))
  i.onload=()=>{URL.revokeObjectURL(u);const m=Math.max(i.naturalWidth,i.naturalHeight);if(m<=4096)return ok(i);const k=4096/m,c=document.createElement('canvas');c.width=Math.round(i.naturalWidth*k);c.height=Math.round(i.naturalHeight*k);c.getContext('2d').drawImage(i,0,0,c.width,c.height);c.naturalWidth=c.width;c.naturalHeight=c.height;ok(c)};i.src=u})}
 $('aif').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;if(!img){aiMsg('Najpierw wgraj obraz.');return}if(!job)await aiNew();
  try{aiRes=await AI.provider.collect(job,f);jb[job.id].res=thumbOf(aiRes,320);job.resultImage=f.name;setSt('ready');rcmp();aiMsg('Wynik wczytany – porównaj i zaakceptuj lub odrzuć.')}catch(er){aiRes=null;setSt('failed');aiMsg('Błąd: '+er.message)}};
-function aiAccept(){if(!aiRes){aiMsg('Brak wyniku AI – najpierw wczytaj wynik.');return}orig=aiRes;rot=0;fx=0;fy=0;$('ang').value=0;bgimg=null;$('bgf').value='';setSt('accepted');tf();aiMsg('Użyto wyniku AI jako obrazu roboczego.');if($('aig').checked)gen()}
+function aiAccept(){if(!aiRes){aiMsg('Brak wyniku AI – najpierw wczytaj wynik.');return}orig=aiRes;rot=0;fx=0;fy=0;$('ang').value=0;bgimg=null;$('bgf').value='';setSt('accepted');tf();aiMsg('Użyto wyniku AI jako obrazu roboczego.');if($('aig').checked)exclusive(gen)}
 function aiReject(){if(!job)return;aiRes=null;if(jb[job.id])delete jb[job.id].res;setSt('rejected');rcmp();aiMsg('Wynik odrzucony – obraz roboczy bez zmian.')}
 function aiRestore(){if(!orig0){aiMsg('Brak oryginału.');return}orig=orig0;rot=0;fx=0;fy=0;$('ang').value=0;bgimg=null;$('bgf').value='';tf();aiMsg('Przywrócono oryginalny obraz.')}
 $('aie').onchange=$('aiu').onchange=e=>{if(!$('aie').checked&&!$('aiu').checked)e.target.checked=true;aiLbl()};
 $('aib').onclick=()=>aiNew();$('aij').onclick=aiPack;$('aic').onclick=()=>aiCopy();$('aid').onclick=()=>aiDl();$('aiy').onclick=aiAccept;$('ain').onclick=aiReject;$('aio').onclick=aiRestore;
 try{jobs=JSON.parse(localStorage.getItem('pbn-jobs')||'[]')}catch(e){jobs=[]}
 // ---------- UI ----------
+

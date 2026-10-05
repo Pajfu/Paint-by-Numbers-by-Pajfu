@@ -33,8 +33,8 @@ cc.onpointermove=e=>{if(!dr||!img)return;const[,,cw,ch]=cr();crop.x=Math.max(0,M
 $('zm').oninput=e=>{crop.z=+e.target.value;dc()};$('size').onchange=$('land').onchange=$('bg').oninput=dc;
 function tf(keep){if(!orig)return;imgSeq++;const r=rot%2,w=orig.naturalWidth,h=orig.naturalHeight,c=document.createElement('canvas');c.width=r?h:w;c.height=r?w:h;const x=c.getContext('2d');x.translate(c.width/2,c.height/2);x.rotate((rot*90+ +$('ang').value)*Math.PI/180);x.scale(fx?-1:1,fy?-1:1);x.drawImage(orig,-w/2,-h/2);c.naturalWidth=c.width;c.naturalHeight=c.height;img=c;if(!keep){crop={x:.5,y:.5,z:1};$('zm').value=1}dc()}
 $('rl').onclick=()=>{rot=(rot+3)%4;tf()};$('rr').onclick=()=>{rot=(rot+1)%4;tf()};$('fh').onclick=()=>{fx^=1;tf()};$('fv').onclick=()=>{fy^=1;tf()};$('rs').onclick=()=>{rot=fx=fy=0;$('ang').value=0;tf()};$('ang').oninput=()=>tf(1);
-$('bgf').onchange=e=>{const f=e.target.files[0];if(!f)return;const i=new Image();i.onload=()=>{bgimg=i;dc()};i.src=URL.createObjectURL(f)};
-$('bgx').onclick=()=>{bgimg=null;$('bgf').value='';dc()};
+$('bgf').onchange=e=>{const f=e.target.files[0];if(!f)return;const i=new Image();i.onload=()=>{bgimg=i;backgroundRevision++;URL.revokeObjectURL(i.src);dc()};i.src=URL.createObjectURL(f)};
+$('bgx').onclick=()=>{bgimg=null;backgroundRevision++;$('bgf').value='';dc()};
 $('dk2').onclick=()=>aiDl();$('cpp').onclick=()=>aiCopy();
 $('dk').onclick=()=>{if(img)wk(40,1).toBlob(b=>dl(b,`kadr-${$('size').value}.png`))};
 function lf(f){if(!f)return;if(!/^image\//.test(f.type)){msg('To nie jest plik obrazu.');return}const u=URL.createObjectURL(f),i=new Image();i.onerror=()=>{URL.revokeObjectURL(u);msg('Nie udało się wczytać obrazu.')};i.onload=()=>{URL.revokeObjectURL(u);orig0=orig=i;rot=0;fx=0;fy=0;$('ang').value=0;bgimg=null;$('bgf').value='';aiReset();tf();tabTo('crop')};i.src=u}
