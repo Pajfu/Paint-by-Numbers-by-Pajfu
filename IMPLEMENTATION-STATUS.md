@@ -1,6 +1,8 @@
 # Stan realizacji audytu
 
-Stan na 2026-10-05, gałąź `engine-v2`. Główną paletą jest Picarta (117 unikalnych kolorów); aktualne porównanie to 240 publicznych + 48 lokalnych przebiegów oraz 80 dodatkowych prób przy zbliżonym limicie pól. „Wdrożone” oznacza dostępny kod i wskazane testy, nie automatyczne zaliczenie wszystkich jakościowych kryteriów audytu. Wersja pozostaje rozwojowa.
+Stan na 2026-10-05, gałąź `engine-v2`. Główną paletą jest Picarta (117 unikalnych kolorów). Historyczne porównanie 240 publicznych + 48 lokalnych przebiegów i 80 prób ze zbliżonym limitem pól nie odtwarzało później podanych ustawień pracy użytkowniczki. Nową bazę 18 wejść / 17 wyników i profile produkcyjne opisuje `benchmark/PRODUCTION.md`. „Wdrożone” oznacza dostępny kod i wskazane testy, nie automatyczne zaliczenie wszystkich jakościowych kryteriów audytu. Wersja pozostaje rozwojowa.
+
+Wprowadzono profile 1024/16 i 2000/13, limit 30 kolorów i 100 000 pól, redukcję od najmniejszych, ochronę rozpoznanych brwi na poziomie ważnych cech oraz wykrywanie jednolicie ciemnej brwi przez kontrast z otoczeniem. Tryb pikselowy nie usuwa pól ze względu na szerokość pędzla lub brak miejsca na numer i nie czyści wstępnie cienkich pasków. W atlasie kontury są współdzielone; dla próbki eksportowej HTML zmalał z 437 272 736 do 71 844 627 bajtów. PDF nadal pozostaje duży. Testy powtarzalności obejmują przełączenie profili i odświeżenie strony.
 
 ## Naprawy B01–B08
 

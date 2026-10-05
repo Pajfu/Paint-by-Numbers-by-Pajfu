@@ -1,0 +1,100 @@
+const { chromium } = require("playwright"),
+  sharp = require("sharp"),
+  path = require("node:path"),
+  fs = require("node:fs"),
+  assert = require("node:assert/strict");
+const root = path.join(__dirname, "..");
+(async () => {
+  const fixture = path.join(root, "benchmark/outputs/production-fixture.png");
+  fs.mkdirSync(path.dirname(fixture), { recursive: true });
+  await sharp(
+    Buffer.from(
+      '<svg width="2200" height="2200"><rect width="2200" height="2200" fill="#c9b8a1"/><path d="M300 750 Q900 350 1800 700 L1800 750 Q900 400 300 800Z" fill="#352b24"/><rect x="1100" y="1000" width="20" height="800" fill="#544432"/></svg>',
+    ),
+  )
+    .png()
+    .toFile(fixture);
+  const b = await chromium.launch({
+    headless: true,
+    channel: process.env.PBN_BROWSER || "msedge",
+  });
+  try {
+    const p = await b.newPage(),
+      errors = [];
+    p.on("pageerror", (e) => errors.push(e.message));
+    const load = async () => {
+      await p.goto(
+        "file:///" +
+          path.join(root, "malowanie-po-numerach.html").replace(/\\/g, "/"),
+      );
+      await p.locator("#fi").setInputFiles(fixture);
+      await p.waitForFunction(() => !!img);
+      await p.selectOption("#sc", "none");
+    };
+    const generate = async () => {
+      await p.click("#go");
+      await p.waitForFunction(
+        () => !!R && !operationBusy,
+        {},
+        { timeout: 120000 },
+      );
+      return p.evaluate(() => ({
+        W: R.W,
+        H: R.H,
+        cm: Array.from(R.cm),
+        pal: R.pal.map((p) => p.c),
+        strips: R.stats.strips,
+      }));
+    };
+    await load();
+    const first = await generate();
+    assert.equal(first.W, 1024);
+    assert.equal(first.H, 1024);
+    assert.equal(first.strips, 0);
+    await p.selectOption("#production-profile", "2000");
+    assert.equal(await p.locator("#min-facet-pixels").inputValue(), "13");
+    const detailed = await generate();
+    assert.equal(detailed.W, 2000);
+    await p.selectOption("#production-profile", "1024");
+    const again = await generate();
+    assert.deepEqual(
+      again,
+      first,
+      "Changing profiles must invalidate the prepared image",
+    );
+    await load();
+    assert.deepEqual(
+      await generate(),
+      first,
+      "Refresh must preserve deterministic generation",
+    );
+    assert.deepEqual(errors, []);
+    const small = path.join(root, "benchmark/outputs/production-small.png");
+    await sharp(fixture).resize(300, 200, { fit: "fill" }).png().toFile(small);
+    const previous = await p.evaluate(() => imgSeq);
+    await p.locator("#fi").setInputFiles(small);
+    await p.waitForFunction((n) => imgSeq > n, previous);
+    assert.equal(
+      (await generate()).W,
+      200,
+      "A smaller source crop must not be enlarged",
+    );
+    await p.evaluate(async () => {
+      const saved = projectData();
+      delete saved.controls["production-profile"];
+      await openProject(new File([JSON.stringify(saved)], "legacy.pbn"));
+    });
+    assert.equal(
+      await p.locator("#production-profile").inputValue(),
+      "physical",
+    );
+    console.log(
+      "PASS production: 1024/16, 2000/13, thin-strip cleanup disabled, profile switches and refresh deterministic.",
+    );
+  } finally {
+    await b.close();
+  }
+})().catch((e) => {
+  console.error(e);
+  process.exitCode = 1;
+});

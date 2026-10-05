@@ -57,7 +57,7 @@ async function gen() {
   msg("Generowanie…");
   await tick();
   try {
-    const built = await build(+$("seed").value || 0, +$("px").value);
+    const built = await build(+$("seed").value || 0, outputPx());
     R = built;
     hist = [];
     redoStack = [];
@@ -227,7 +227,7 @@ $("vb").onclick = () =>
     const s = +$("seed").value || 0,
       t = $("th"),
       n = Math.max(1, Math.min(30, +$("vn").value || 5)),
-      px = +$("px").value,
+      px = outputPx(),
       bn = +$("nc").value,
       bd = +$("dt").value,
       sc = +$("vc").value || 0,

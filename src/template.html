@@ -391,10 +391,10 @@
       <h4>Kolory i szczegóły</h4>
       <div>
         <label>Liczba kolorów (6–38): <b id="ncv"></b></label
-        ><input type="range" id="nc" min="6" max="38" value="20" />
+        ><input type="range" id="nc" min="6" max="38" value="30" />
       </div>
       <div>
-        <label>Szczegółowość pól (1–5): <b id="dtv"></b></label
+        <label>Szczegółowość pól — profil własny (1–5): <b id="dtv"></b></label
         ><input type="range" id="dt" min="1" max="5" value="3" />
       </div>
       <button id="sgb">Analizuj kadr / Sugeruj ustawienia</button>
@@ -414,7 +414,24 @@
         ></div>
       </div>
       <div>
-        <label>Dokładność konturów</label
+        <label>Profil przygotowania</label>
+        <select id="production-profile">
+          <option value="1024" selected>
+            Picarta standard — do 1024 px, pola od 16 px
+          </option>
+          <option value="2000">
+            Picarta szczegółowy — do 2000 px, pola od 13 px
+          </option>
+          <option value="physical">
+            Własny — dobór pól do pędzla i numerów
+          </option>
+        </select>
+        <small
+          >Limit dotyczy dłuższego boku kadru; mniejsze zdjęcia nie są
+          powiększane. Najmniejsze pola łączymy najpierw. W profilach Picarta
+          trudne numery trafiają do atlasu.</small
+        >
+        <label>Dokładność konturów w profilu własnym</label
         ><select id="px">
           <option value="10">Standardowa (10 px/cm)</option>
           <option value="16" selected>Wysoka (16 px/cm)</option>
@@ -515,6 +532,17 @@
       <details>
         <summary>Malowalność i kontury</summary>
         <label
+          >Usuń pola mniejsze niż (piksele; profile Picarta)
+          <input
+            id="min-facet-pixels"
+            type="number"
+            min="0"
+            max="10000"
+            step="1"
+            value="16"
+          />
+        </label>
+        <label
           >Szerokość pędzla (mm)<input
             id="brush-mm"
             type="number"
@@ -527,8 +555,8 @@
             id="max-facets"
             type="number"
             min="50"
-            max="10000"
-            value="1500" /></label
+            max="100000"
+            value="100000" /></label
         ><label
           >Tolerancja konturu (mm; limit bezpieczny 0,45 piksela)<input
             id="tolerance-mm"

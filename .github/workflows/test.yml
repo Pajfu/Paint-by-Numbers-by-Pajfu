@@ -19,3 +19,6 @@ jobs:
       - run: pnpm test:browser
         env:
           PBN_BROWSER: chromium
+      - run: node tests/production-browser.cjs
+        env:
+          PBN_BROWSER: chromium

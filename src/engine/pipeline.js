@@ -195,6 +195,10 @@ async function build(seed, px, ov) {
     excluded: [...excl],
     brushMm: +$("brush-mm").value,
     maxFacets: +$("max-facets").value,
+    minFacetPixels:
+      $("production-profile").value === "physical"
+        ? undefined
+        : +$("min-facet-pixels").value,
   });
   checkOperation(token);
   const cm = result.cm,

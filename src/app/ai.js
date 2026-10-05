@@ -45,6 +45,7 @@ const aiMsg = (t) => ($("aiw").textContent = t),
       $("land").checked,
       $("bg").value,
       backgroundRevision,
+      $("production-profile").value,
     ].join();
 function saveJobs() {
   try {

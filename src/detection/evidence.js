@@ -28,7 +28,32 @@ function extraFaceFeatures(P, parts, W, H, data) {
       mid = values[values.length >> 1],
       lo = values[Math.floor(values.length * 0.2)],
       hi = values[Math.floor(values.length * 0.8)];
-    if (hi - lo < 12) continue;
+    // A stylized eyebrow can be uniformly dark. Compare it with nearby skin,
+    // rather than requiring contrast inside the eyebrow itself.
+    let browThreshold = mid - 8;
+    if (region.type === "eyebrows") {
+      const ring = new Set(),
+        radius = Math.max(2, Math.round(Math.sqrt(ids.length) / 4));
+      for (const i of ids) {
+        const x = i % W,
+          row = Math.floor(i / W);
+        for (const [dx, dy] of [
+          [radius, 0],
+          [-radius, 0],
+          [0, radius],
+          [0, -radius],
+        ]) {
+          const nx = x + dx,
+            ny = row + dy,
+            q = ny * W + nx;
+          if (nx >= 0 && nx < W && ny >= 0 && ny < H && !roi[q]) ring.add(q);
+        }
+      }
+      const outside = [...ring].map(y).sort((a, b) => a - b);
+      const skin = outside.length ? outside[outside.length >> 1] : mid;
+      if (hi - lo < 12 && skin - lo < 12) continue;
+      browThreshold = Math.max(browThreshold, skin - 12);
+    } else if (hi - lo < 12) continue;
     const candidate = new Uint8Array(W * H);
     for (const i of ids) {
       const c = [data[i * 4], data[i * 4 + 1], data[i * 4 + 2]],
@@ -40,7 +65,7 @@ function extraFaceFeatures(P, parts, W, H, data) {
             Math.max(...c) - Math.min(...c) < 55
             ? 1
             : 0
-          : bright < mid - 8
+          : bright < browThreshold
             ? 1
             : 0;
     }

@@ -35,10 +35,12 @@ async function reference(data, W, H, options) {
     settings = new Settings();
   Object.assign(settings, {
     kMeansNrOfClusters: options.colors,
-    kMeansClusteringColorSpace: ClusteringColorSpace.LAB,
+    kMeansClusteringColorSpace:
+      ClusteringColorSpace[options.colorSpace || "LAB"],
     randomSeed: options.seed,
     maximumNumberOfFacets: options.maxFacets,
-    removeFacetsSmallerThanNrOfPoints: 1.5 * options.px * options.px,
+    removeFacetsSmallerThanNrOfPoints:
+      options.minFacetPixels ?? 1.5 * options.px * options.px,
     kMeansColorRestrictions: options.palette?.map((p) => p.c) || [],
   });
   const { ColorReducer } = load("colorreductionmanagement"),
@@ -56,7 +58,7 @@ async function reference(data, W, H, options) {
     );
     await load("facetReducer").FacetReducer.reduceFacets(
       settings.removeFacetsSmallerThanNrOfPoints,
-      true,
+      options.removeFacetsFromLargeToSmall ?? true,
       settings.maximumNumberOfFacets,
       map.colorsByIndex,
       facets,

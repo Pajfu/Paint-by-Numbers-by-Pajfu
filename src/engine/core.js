@@ -392,8 +392,10 @@ function createPBN() {
     const pri = opts.pri,
       protect = opts.protect,
       px = opts.px || 16,
-      minArea =
-        [4, 2.5, 1.5, 0.9, 0.5][clamp(opts.detail || 3, 1, 5) - 1] * px * px,
+      pixelMode = Number.isFinite(opts.minFacetPixels),
+      minArea = pixelMode
+        ? opts.minFacetPixels
+        : [4, 2.5, 1.5, 0.9, 0.5][clamp(opts.detail || 3, 1, 5) - 1] * px * px,
       max = opts.maxFacets || 1500,
       width = ((opts.brushMm || 1) * px) / 10;
     let merged = 0,
@@ -496,19 +498,21 @@ function createPBN() {
         const entry = pop(),
           f = nodes[entry.id];
         if (!f.active || entry.version !== f.version) continue;
-        const threshold =
-            minArea *
-            (f.priority >= 9
-              ? 0.03
-              : f.priority >= 3
-                ? 0.12
-                : f.priority === 1
-                  ? opts.faceDetails
-                    ? 0.6
-                    : 1.4
-                  : 1),
+        const threshold = pixelMode
+            ? minArea
+            : minArea *
+              (f.priority >= 8
+                ? 0.03
+                : f.priority >= 3
+                  ? 0.12
+                  : f.priority === 1
+                    ? opts.faceDetails
+                      ? 0.6
+                      : 1.4
+                    : 1),
           small =
-            f.area < threshold || f.radius < Math.max(width / 2, labelRadius);
+            f.area < threshold ||
+            (!pixelMode && f.radius < Math.max(width / 2, labelRadius));
         if (!small && count <= max) continue;
         if (f.locked) {
           conflicts++;
@@ -522,8 +526,8 @@ function createPBN() {
           const color = Math.sqrt(
             delta2(palette[f.color].l, palette[n.color].l),
           );
-          if (n.priority >= 9 && n.priority !== f.priority) continue;
-          if (f.priority >= 9 && (n.priority !== f.priority || color > 16))
+          if (n.priority >= 8 && n.priority !== f.priority) continue;
+          if (f.priority >= 8 && (n.priority !== f.priority || color > 16))
             continue;
           const perimeter = f.perimeter + n.perimeter - 2 * contact,
             compact =
@@ -616,13 +620,27 @@ function createPBN() {
     )
       throw Error("Liczba kolorów musi być całkowita (1–250).");
     const start = Date.now();
+    if (
+      options.minFacetPixels !== undefined &&
+      (!Number.isInteger(options.minFacetPixels) || options.minFacetPixels < 0)
+    )
+      throw Error(
+        "Minimalna powierzchnia pola musi być nieujemną liczbą całkowitą pikseli.",
+      );
     progress("Dobór kolorów");
     const L = imageLabs(data, W * H),
       q = quantize(data, W, H, options, L),
       qt = Date.now();
     progress("Porządkowanie pól");
     let strips = 0;
-    for (let i = 0; i < 2; i++)
+    // Area-only mode must not erase a long, thin strand before measuring its area.
+    for (
+      let i = 0;
+      i <
+      (options.stripCleanupPasses ??
+        (Number.isFinite(options.minFacetPixels) ? 0 : 2));
+      i++
+    )
       strips += cleanStrips(q.cm, W, H, options.pri, options.protect);
     const reduction = reduce(q.cm, W, H, q.pal, options);
     const refinement =

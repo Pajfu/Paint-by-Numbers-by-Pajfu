@@ -177,6 +177,9 @@ async function openProject(file) {
     });
   const newHistory = result ? restoreHistory(p.history) : [];
   const newRedo = result ? restoreHistory(p.redo) : [];
+  // Projects saved before production profiles retain their original processing.
+  if (!p.controls?.["production-profile"])
+    $("production-profile").value = "physical";
   for (const [id, v] of Object.entries(p.controls || {})) {
     const e = $(id);
     if (!e || e.type === "file") continue;

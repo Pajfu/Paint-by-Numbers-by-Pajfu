@@ -1,5 +1,7 @@
 # Główny benchmark — Picarta, 2026-10-05
 
+**Korekta interpretacji:** wyniki poniżej są historycznym eksperymentem przy 256 px, 20 kolorach, referencji w LAB i kolejności redukcji od największych pól. Nie odtwarzały rzeczywistych ustawień użytkowniczki, podanych później: RGB, limit 30 kolorów, 1024/16 (czasem 14) lub 2000/13, najmniejsze pola najpierw, limit 100 000. Nowe porównania opisano w `PRODUCTION.md`; nie należy przenosić historycznych procentów przewagi na nowy profil aplikacji.
+
 Podstawą oceny jest teraz rzeczywista lista użytkownika: **117 unikalnych RGB z 118 wpisów**. Identyczny zestaw przekazano do V1, V2 i referencji. 40 zdjęć × 2 seedy × 3 silniki = **240 przebiegów**. Dodatkowo 8 lokalnych referencji daje **48 przebiegów**. Brak błędów i **zero pikseli poza paletą** we wszystkich porównywanych wynikach.
 
 | Silnik | Średni ΔE76 ↓ | Średnia liczba pól | Pola bez mieszczącego się numeru ↓ |
