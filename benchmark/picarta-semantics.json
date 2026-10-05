@@ -1,0 +1,492 @@
+[
+  {
+    "status": "Wykryto twarzy: 1 · precyzja: oczy, nos, usta, okulary · MediaPipe Face Landmarker",
+    "faces": 1,
+    "mode": "MediaPipe Face Landmarker",
+    "quality": {
+      "facets": 294,
+      "widthMetricReliable": false,
+      "brushInaccessibleFraction": null,
+      "brushWidthPixels": 1,
+      "thinAreaFraction": 0,
+      "unresolvedLabels": 100,
+      "labelCoverage": 0.6598639455782312
+    },
+    "colors": [
+      [
+        39,
+        46,
+        35
+      ],
+      [
+        40,
+        40,
+        40
+      ],
+      [
+        71,
+        77,
+        77
+      ],
+      [
+        56,
+        62,
+        63
+      ],
+      [
+        177,
+        114,
+        69
+      ],
+      [
+        101,
+        110,
+        111
+      ],
+      [
+        195,
+        162,
+        69
+      ],
+      [
+        92,
+        80,
+        59
+      ],
+      [
+        26,
+        28,
+        26
+      ],
+      [
+        122,
+        63,
+        35
+      ],
+      [
+        145,
+        150,
+        148
+      ],
+      [
+        82,
+        91,
+        92
+      ],
+      [
+        152,
+        116,
+        99
+      ],
+      [
+        84,
+        63,
+        52
+      ],
+      [
+        48,
+        54,
+        57
+      ],
+      [
+        65,
+        77,
+        69
+      ],
+      [
+        72,
+        139,
+        159
+      ],
+      [
+        101,
+        113,
+        105
+      ],
+      [
+        161,
+        92,
+        47
+      ],
+      [
+        175,
+        146,
+        131
+      ]
+    ],
+    "paletteName": "Picarta — paleta główna",
+    "warnings": [],
+    "detector": "ready",
+    "error": "",
+    "animalError": "",
+    "id": "portraits-01"
+  },
+  {
+    "status": "Wykryto twarzy: 1 · precyzja: oczy, nos, usta, okulary · MediaPipe Face Landmarker",
+    "faces": 1,
+    "mode": "MediaPipe Face Landmarker",
+    "quality": {
+      "facets": 307,
+      "widthMetricReliable": false,
+      "brushInaccessibleFraction": null,
+      "brushWidthPixels": 1,
+      "thinAreaFraction": 0,
+      "unresolvedLabels": 79,
+      "labelCoverage": 0.742671009771987
+    },
+    "colors": [
+      [
+        106,
+        60,
+        43
+      ],
+      [
+        86,
+        42,
+        29
+      ],
+      [
+        201,
+        154,
+        117
+      ],
+      [
+        177,
+        114,
+        69
+      ],
+      [
+        187,
+        136,
+        95
+      ],
+      [
+        174,
+        177,
+        172
+      ],
+      [
+        48,
+        54,
+        57
+      ],
+      [
+        179,
+        132,
+        122
+      ],
+      [
+        137,
+        95,
+        79
+      ],
+      [
+        89,
+        99,
+        101
+      ],
+      [
+        55,
+        38,
+        28
+      ],
+      [
+        217,
+        186,
+        164
+      ],
+      [
+        221,
+        215,
+        203
+      ],
+      [
+        84,
+        63,
+        52
+      ],
+      [
+        145,
+        150,
+        148
+      ],
+      [
+        122,
+        63,
+        35
+      ],
+      [
+        86,
+        33,
+        28
+      ],
+      [
+        152,
+        116,
+        99
+      ],
+      [
+        122,
+        78,
+        60
+      ],
+      [
+        26,
+        28,
+        26
+      ]
+    ],
+    "paletteName": "Picarta — paleta główna",
+    "warnings": [],
+    "detector": "ready",
+    "error": "",
+    "animalError": "",
+    "id": "glasses-05"
+  },
+  {
+    "status": "Gotowe · kolorów: 20 · precyzja: zwierzęta · MediaPipe Object Detector (EfficientDet-Lite0)",
+    "faces": 0,
+    "mode": "MediaPipe Object Detector (EfficientDet-Lite0)",
+    "quality": {
+      "facets": 229,
+      "widthMetricReliable": false,
+      "brushInaccessibleFraction": null,
+      "brushWidthPixels": 1,
+      "thinAreaFraction": 0,
+      "unresolvedLabels": 18,
+      "labelCoverage": 0.9213973799126638
+    },
+    "colors": [
+      [
+        137,
+        95,
+        79
+      ],
+      [
+        84,
+        63,
+        52
+      ],
+      [
+        53,
+        41,
+        28
+      ],
+      [
+        174,
+        177,
+        172
+      ],
+      [
+        154,
+        135,
+        93
+      ],
+      [
+        203,
+        206,
+        200
+      ],
+      [
+        26,
+        28,
+        26
+      ],
+      [
+        187,
+        136,
+        95
+      ],
+      [
+        92,
+        80,
+        59
+      ],
+      [
+        122,
+        78,
+        60
+      ],
+      [
+        209,
+        170,
+        140
+      ],
+      [
+        152,
+        116,
+        99
+      ],
+      [
+        145,
+        150,
+        148
+      ],
+      [
+        166,
+        101,
+        55
+      ],
+      [
+        99,
+        49,
+        31
+      ],
+      [
+        175,
+        146,
+        131
+      ],
+      [
+        211,
+        229,
+        239
+      ],
+      [
+        55,
+        38,
+        28
+      ],
+      [
+        177,
+        210,
+        227
+      ],
+      [
+        101,
+        110,
+        111
+      ]
+    ],
+    "paletteName": "Picarta — paleta główna",
+    "warnings": [],
+    "detector": "import-ready",
+    "error": "",
+    "animalError": "",
+    "id": "cats-01"
+  },
+  {
+    "status": "Gotowe · kolorów: 20 · precyzja: zwierzęta · MediaPipe Object Detector (EfficientDet-Lite0)",
+    "faces": 0,
+    "mode": "MediaPipe Object Detector (EfficientDet-Lite0)",
+    "quality": {
+      "facets": 177,
+      "widthMetricReliable": false,
+      "brushInaccessibleFraction": null,
+      "brushWidthPixels": 1,
+      "thinAreaFraction": 0,
+      "unresolvedLabels": 0,
+      "labelCoverage": 1
+    },
+    "colors": [
+      [
+        134,
+        141,
+        139
+      ],
+      [
+        48,
+        54,
+        57
+      ],
+      [
+        206,
+        193,
+        180
+      ],
+      [
+        152,
+        116,
+        99
+      ],
+      [
+        175,
+        146,
+        131
+      ],
+      [
+        92,
+        80,
+        59
+      ],
+      [
+        71,
+        77,
+        77
+      ],
+      [
+        203,
+        206,
+        200
+      ],
+      [
+        89,
+        99,
+        101
+      ],
+      [
+        174,
+        177,
+        172
+      ],
+      [
+        154,
+        135,
+        93
+      ],
+      [
+        211,
+        229,
+        239
+      ],
+      [
+        191,
+        169,
+        154
+      ],
+      [
+        53,
+        41,
+        28
+      ],
+      [
+        26,
+        28,
+        26
+      ],
+      [
+        145,
+        150,
+        148
+      ],
+      [
+        113,
+        123,
+        122
+      ],
+      [
+        201,
+        154,
+        117
+      ],
+      [
+        122,
+        78,
+        60
+      ],
+      [
+        40,
+        40,
+        40
+      ]
+    ],
+    "paletteName": "Picarta — paleta główna",
+    "warnings": [
+      "bear: brak pewnej detekcji oczu; w razie potrzeby użyj ochrony detalu."
+    ],
+    "detector": "import-ready",
+    "error": "",
+    "animalError": "",
+    "id": "dogs-05"
+  }
+]

@@ -60,15 +60,19 @@ function createPBN() {
     );
     return colors.filter((c) => !ex.some((e) => delta2(lab(c), e) < 36));
   }
-  function quantize(data, W, H, options = {}) {
+  function imageLabs(data, N) {
+    const L = new Float32Array(N * 3);
+    for (let i = 0; i < N; i++)
+      L.set(lab([data[i * 4], data[i * 4 + 1], data[i * 4 + 2]]), i * 3);
+    return L;
+  }
+  function quantize(data, W, H, options = {}, preparedLabs = null) {
     const N = W * H,
       pri = options.pri || new Uint8Array(N),
       protect = options.protect || new Uint8Array(N),
       rng = random(options.seed || 0),
       k = clamp(options.colors || 20, 1, 250);
-    const L = new Float32Array(N * 3);
-    for (let i = 0; i < N; i++)
-      L.set(lab([data[i * 4], data[i * 4 + 1], data[i * 4 + 2]]), i * 3);
+    const L = preparedLabs || imageLabs(data, N);
     const samples = [],
       seen = new Set(),
       add = (i) => {
@@ -164,12 +168,21 @@ function createPBN() {
         let improved = false;
         for (let slot = 0; slot < chosen.length; slot++) {
           if (locked.has(chosen[slot])) continue;
+          // The other centers do not change while testing replacements for
+          // this slot. Compute their closest distance once, not per candidate.
+          const without = new Float64Array(samples.length);
+          for (let s = 0; s < samples.length; s++) {
+            let nearest = Infinity;
+            for (let x = 0; x < chosen.length; x++)
+              if (x !== slot) nearest = Math.min(nearest, D[s][chosen[x]]);
+            without[s] = nearest;
+          }
           let best = chosen[slot];
           for (let j = 0; j < PL.length; j++) {
             if (chosen.includes(j)) continue;
-            const trial = chosen.slice();
-            trial[slot] = j;
-            const v = objective(trial);
+            let v = 0;
+            for (let s = 0; s < samples.length; s++)
+              v += samples[s].w * Math.min(without[s], D[s][j]);
             if (v < score - 1e-6) {
               score = v;
               best = j;
@@ -539,6 +552,52 @@ function createPBN() {
     }
     return { merged, conflicts };
   }
+  function refineFieldColors(cm, W, H, palette, L, options = {}) {
+    const a = facets(cm, W, H, options.pri);
+    const protectedField = new Uint8Array(a.n);
+    if (options.protect)
+      for (let i = 0; i < cm.length; i++)
+        if (options.protect[i]) protectedField[a.id[i]] = 1;
+    let changed = 0,
+      gain = 0;
+    for (const f of a.fields) {
+      if (f.priority >= 3 || protectedField[f.id]) continue;
+      const mean = [0, 0, 0];
+      for (let q = a.off[f.id]; q < a.off[f.id + 1]; q++) {
+        const i = a.od[q];
+        for (let c = 0; c < 3; c++) mean[c] += L[i * 3 + c] / f.area;
+      }
+      let best = f.color;
+      for (let j = 0; j < palette.length; j++) {
+        // Do not erase an important boundary by adopting its protected neighbor's paint.
+        if (
+          [...f.neighbors.keys()].some(
+            (n) =>
+              (a.fields[n].priority >= 3 || protectedField[n]) &&
+              a.fields[n].color === j,
+          )
+        )
+          continue;
+        if (delta2(mean, palette[j].l) < delta2(mean, palette[best].l) - 1e-8)
+          best = j;
+      }
+      if (best === f.color) continue;
+      let before = 0,
+        after = 0;
+      for (let q = a.off[f.id]; q < a.off[f.id + 1]; q++) {
+        const i = a.od[q],
+          color = L.subarray(i * 3, i * 3 + 3);
+        before += Math.sqrt(delta2(color, palette[f.color].l));
+        after += Math.sqrt(delta2(color, palette[best].l));
+      }
+      // Accept only an actual decrease in mean Delta E, not just squared cost.
+      if (after >= before - 1e-6) continue;
+      for (let q = a.off[f.id]; q < a.off[f.id + 1]; q++) cm[a.od[q]] = best;
+      changed++;
+      gain += before - after;
+    }
+    return { recoloredFields: changed, colorErrorGain: gain / cm.length };
+  }
   function process(data, W, H, options, progress = () => {}) {
     if (
       !Number.isInteger(W) ||
@@ -558,13 +617,18 @@ function createPBN() {
       throw Error("Liczba kolorów musi być całkowita (1–250).");
     const start = Date.now();
     progress("Dobór kolorów");
-    const q = quantize(data, W, H, options),
+    const L = imageLabs(data, W * H),
+      q = quantize(data, W, H, options, L),
       qt = Date.now();
     progress("Porządkowanie pól");
     let strips = 0;
     for (let i = 0; i < 2; i++)
       strips += cleanStrips(q.cm, W, H, options.pri, options.protect);
     const reduction = reduce(q.cm, W, H, q.pal, options);
+    const refinement =
+      options.refineColors !== false
+        ? refineFieldColors(q.cm, W, H, q.pal, L, options)
+        : {};
     progress("Gotowe");
     return {
       ...q,
@@ -578,6 +642,7 @@ function createPBN() {
         totalMs: Date.now() - start,
         strips,
         ...reduction,
+        ...refinement,
       },
     };
   }
@@ -995,6 +1060,7 @@ function createPBN() {
     paletteKey,
     allowed,
     quantize,
+    refineFieldColors,
     facets,
     cleanStrips,
     reduce,

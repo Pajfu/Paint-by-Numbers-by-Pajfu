@@ -126,6 +126,8 @@ function decodeResult(r) {
   )
     throw Error("Nieprawidłowe wymiary projektu.");
   r.pal = validatePalette(r.pal);
+  if (r.availablePalette)
+    r.availablePalette = validatePalette(r.availablePalette);
   const n = r.W * r.H;
   if (
     !Array.isArray(r.cm) ||
@@ -334,11 +336,24 @@ $("global-color").onclick = () => {
   const target = prompt("Nowy kolor RGB w formacie #RRGGBB", selCol);
   if (!/^#[0-9a-f]{6}$/i.test(target || "")) return;
   const c = [1, 3, 5].map((i) => parseInt(target.slice(i, i + 2), 16));
+  const inventory = R.availablePalette || [],
+    paint = inventory.find((p) => hex(p.c) === hex(c));
+  if (inventory.length && !paint) {
+    msg(
+      "Ten kolor nie należy do palety farb projektu. Wybierz RGB z jej wzornika.",
+    );
+    return;
+  }
   rememberEdit();
   for (const p of R.pal)
     if (hex(p.c) === selCol) {
       p.c = c;
       p.l = lab(...c);
+      if (paint) {
+        p.id = paint.id || "paint-" + hex(c).slice(1);
+        p.name = paint.name || "";
+        p.code = paint.code || "";
+      }
     }
   rf(R);
   rpv();

@@ -1,4 +1,39 @@
-# Wyniki benchmarku — 2026-10-05
+# Główny benchmark — Picarta, 2026-10-05
+
+Podstawą oceny jest teraz rzeczywista lista użytkownika: **117 unikalnych RGB z 118 wpisów**. Identyczny zestaw przekazano do V1, V2 i referencji. 40 zdjęć × 2 seedy × 3 silniki = **240 przebiegów**. Dodatkowo 8 lokalnych referencji daje **48 przebiegów**. Brak błędów i **zero pikseli poza paletą** we wszystkich porównywanych wynikach.
+
+| Silnik | Średni ΔE76 ↓ | Średnia liczba pól | Pola bez mieszczącego się numeru ↓ |
+|---|---:|---:|---:|
+| v1 | 10,6351 | 123,5125 | 1,4250 |
+| v2 | 10,0668 | 151,5500 | 0,4250 |
+| reference | 11,4248 | 105,7625 | 0,0375 |
+
+V2: **5,34% mniejszy błąd koloru niż V1 i 11,89% niż referencja**, przy większej liczbie pól. Referencja w ustawieniu podstawowym ma mniej problemów z numerami. Nie ukrywamy tego kosztu większej szczegółowości.
+
+## Porównanie przy podobnej liczbie pól
+
+W dodatkowych **80 przebiegach V2** limit pól był równy liczbie pól uzyskanej przez referencję na danym obrazie i seedzie. Średnio V2: **100,95 pola**, referencja: **105,7625**. ΔE76 V2: **10,4027**, referencja: **11,4248**, czyli **8,95% poprawy**. Pola bez numeru: V2 **0,025**, referencja **0,0375** na obraz (łącznie 2 vs 3). Surowe dane: `picarta-matched-fields.json`; powtórzenie: `node benchmark/matched-fields.cjs`.
+
+To osobny eksperyment z limitem wyznaczonym przez wynik referencji, nie domyślne ustawienie aplikacji. Wynik sugeruje poprawę także przy zbliżonej liczbie pól; nie zastępuje ślepej oceny obrazu i fizycznego malowania.
+
+## Co zmieniono pod Picartę
+
+- Główna paleta aplikacji i CLI pochodzi z `palettes/picarta.json`. RGB nie są przeliczane ani rozjaśniane. Identyczne powtórzenie ma jeden identyfikator farby i zapis obu źródłowych wierszy.
+- Lokalne zamiany palety liczą odległość do pozostałych centrów raz na pozycję, zamiast ponownie dla każdego kandydata. W trzech kontrolnych obrazach 128×128 palety i wszystkie piksele były identyczne jak przed optymalizacją; dobór spadł z około 3 sekund do 0,10–0,14 s. To pomiar tego etapu na trzech zdjęciach, nie całej aplikacji ani konkurenta. Kod: `compare-picarta-optimization.cjs`, dane: `picarta-optimization.json`.
+- Po scaleniu pola kolor jest ponownie oceniany względem źródła. Zmiana jest przyjmowana tylko przy zmniejszeniu średniego ΔE, bez dodawania farb. Detale semantyczne i ręcznie chronione pola oraz ich ważne granice pozostają chronione. Eksperyment `evaluate-refinement.cjs` objął wszystkie 40 publicznych i 8 lokalnych zdjęć.
+- Globalna ręczna zmiana w projekcie z paletą ograniczoną wymaga farby z tej palety. Zapis list zachowuje identyfikatory, nazwy i kody także po ponownym uruchomieniu.
+
+## Referencje lokalne i powtarzalność
+
+Na 8 zdjęciach użytkownika ΔE76 wyniósł: V1 **11,0905**, V2 **10,4925**, referencja **11,9086**. Wszystkie 8 przeszło także pełny przepływ przeglądarkowy z Picartą i detekcją. Duże portrety grupowe nadal wymagają wielu odnośników do małych pól; nie traktujemy ich jako rozwiązanego problemu.
+
+`picarta-results.json` zawiera końcowy pomiar. V1/referencję zmierzono raz; po dodaniu korekty pól powtórzono V2. Plik `picarta-before-refinement.json` zachowuje poprzedni raport, a odwołania SHA-256 w nowych wierszach wskazują jego pochodzenie. `refresh-v2.cjs` weryfikuje wejściowy raster, paletę, wymiary, seedy i warunki przed ponownym użyciem wierszy odniesienia. Pełny świeży przebieg wszystkich silników: `node benchmark/run.cjs`.
+
+Warunki: 20 żądanych kolorów, seed 42/73, wspólny raster i ewaluator opisany niżej, bez detekcji semantycznej w porównaniu rdzeni. Detekcja przeglądarkowa jest osobnym testem. **Nie porównujemy czasów silników z tej tabeli ani nie ogłaszamy przewagi w każdym zastosowaniu.**
+
+---
+
+## Archiwum: benchmark palety syntetycznej i swobodnej
 
 40 zdjęć publicznych × 2 seedy (42, 73) × 2 tryby palety × 3 silniki = **480 przebiegów bez błędów**. Dodatkowo 8 lokalnych referencji × te same warianty = **96 przebiegów bez błędów**. Surowe publiczne wyniki: `results.json`. Lokalne wyniki pozostają na komputerze użytkownika.
 

@@ -3,7 +3,8 @@ const { chromium } = require("playwright"),
   fs = require("node:fs"),
   path = require("node:path");
 const root = path.join(__dirname, "..");
-const local = process.env.PBN_LOCAL === "1";
+const local = process.env.PBN_LOCAL === "1",
+  picarta = process.env.PBN_PALETTE !== "free";
 const cases = local
   ? JSON.parse(
       fs.readFileSync(path.join(root, "benchmark/local-manifest.json"), "utf8"),
@@ -43,7 +44,8 @@ const cases = local
           crop.z = Math.min(1, ratio / (w / h), w / h / ratio);
           dc();
         });
-      await page.check("#free");
+      if (picarta) await page.uncheck("#free");
+      else await page.check("#free");
       await page.selectOption("#px", "10");
       await page.selectOption(
         "#sc",
@@ -61,12 +63,20 @@ const cases = local
         faces: R?.nf,
         mode: R?.mode,
         quality: R?.quality,
+        colors: R?.pal.map((p) => p.c),
+        paletteName: lists[li].n,
         warnings: R?.semanticWarnings,
         detector: mpInfo.stage,
         error: mpFail,
         animalError: anFail,
       }));
       assert.ok(record.quality?.facets > 0, record.status);
+      if (picarta) {
+        const allowed = new Set(
+          require("../palettes/picarta.json").colors.map((p) => p.c.join(",")),
+        );
+        assert.ok(record.colors.every((c) => allowed.has(c.join(","))));
+      }
       record.id = id;
       records.push(record);
       console.log(JSON.stringify(record));
@@ -78,7 +88,13 @@ const cases = local
     fs.writeFileSync(
       path.join(
         root,
-        local ? "benchmark/local-semantics.json" : "benchmark/semantics.json",
+        picarta
+          ? local
+            ? "benchmark/local-picarta-semantics.json"
+            : "benchmark/picarta-semantics.json"
+          : local
+            ? "benchmark/local-semantics.json"
+            : "benchmark/semantics.json",
       ),
       JSON.stringify(records, null, 2),
     );

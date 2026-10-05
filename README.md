@@ -4,6 +4,14 @@ Otwórz `malowanie-po-numerach.html` w aktualnym Edge lub Chrome. Plik zawiera a
 
 Wersja V1 jest zachowana w `baseline/EngineV1.html`. Źródła V2 znajdują się w `src/`; wynikowy HTML powstaje automatycznie. Nie edytuj go bezpośrednio.
 
+## Główna paleta Picarta
+
+Program domyślnie używa **117 unikalnych kolorów** z dostarczonego pliku `KoloryPicarta.txt`. Lista zawiera 118 wierszy RGB, w tym jedno powtórzenie `21,125,75`. Dane są zapisane w [palettes/picarta.json](palettes/picarta.json); każda farba ma stały identyfikator RGB i numery źródłowych wierszy. Nie są to numery katalogowe producenta — plik ich nie zawiera.
+
+Ta sama lista jest podstawą benchmarku V1/V2/referencja oraz domyślną paletą obu trybów CLI. W UI odznaczone „Bez ograniczeń listą” oznacza dobór wyłącznie z dostępnych farb. Ręczna globalna zmiana w takim projekcie również wymaga koloru z jego palety. Tryb swobodny nadal jest dostępny świadomie; szybki CLI włącza go przez `"palette":null` w ustawieniach.
+
+Po aktualizacji pliku źródłowego uruchom `node scripts/import-picarta.cjs` i `pnpm build`. Importer zachowuje oryginał, waliduje zakres 0–255 i usuwa jedynie identyczne powtórzenia RGB. Własne palety i zapisane projekty pozostają obsługiwane.
+
 ## Korzystanie
 
 1. Wczytaj zdjęcie, wybierz rozmiar płótna i dopasuj kadr.
@@ -67,7 +75,7 @@ node benchmark/run.cjs
 node benchmark/import-local.cjs
 ```
 
-Importer domyślnie czyta `../DodatkoweReferencje` względem katalogu repozytorium. Obsługuje JPG, PNG, WebP i AVIF; można podać inną ścieżkę jako argument. Nowy plik pojawi się przy następnym imporcie. Następnie ustaw `PBN_LOCAL=1` i uruchom `node benchmark/run.cjs` lub `node tests/semantics.cjs`. W PowerShell: `$env:PBN_LOCAL='1'`; po testach usuń zmienną przez `Remove-Item Env:PBN_LOCAL`.
+Importer domyślnie czyta `../DodatkoweReferencje` względem katalogu repozytorium. Obsługuje JPG, PNG, WebP i AVIF; można podać inną ścieżkę jako argument. Nowy plik pojawi się przy następnym imporcie. Główny raport to `benchmark/picarta-results.json`, a galeria to `benchmark/picarta-gallery.html`. Historyczny test palety syntetycznej można powtórzyć ustawiając `PBN_PALETTE=synthetic`. Następnie ustaw `PBN_LOCAL=1` i uruchom `node benchmark/run.cjs` lub `node tests/semantics.cjs`. W PowerShell: `$env:PBN_LOCAL='1'`; po testach usuń zmienną przez `Remove-Item Env:PBN_LOCAL`.
 
 Prywatne referencje, ich manifesty, wyniki i zrzuty nie są publikowane w Git. Import nie zmienia oryginałów. W ostatnim imporcie było **8 plików**, więc korpus lokalny liczy łącznie **48 zdjęć**, nie 49.
 

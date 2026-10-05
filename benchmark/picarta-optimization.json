@@ -1,0 +1,20 @@
+[
+  {
+    "id": "cats-01",
+    "beforeMs": 2973.2564,
+    "afterMs": 141.23390000000018,
+    "same": true
+  },
+  {
+    "id": "portraits-01",
+    "beforeMs": 3125.0791000000004,
+    "afterMs": 103.96829999999954,
+    "same": true
+  },
+  {
+    "id": "landscapes-01",
+    "beforeMs": 3026.4901,
+    "afterMs": 102.61069999999927,
+    "same": true
+  }
+]

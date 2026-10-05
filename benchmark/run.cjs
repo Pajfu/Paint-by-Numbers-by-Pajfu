@@ -4,10 +4,23 @@ const fs = require("node:fs"),
   P = require("../src/engine/core.js"),
   legacy = require("./legacy.cjs"),
   reference = require("./reference.cjs");
+const picarta = process.env.PBN_PALETTE !== "synthetic",
+  paintList = require("../palettes/picarta.json"),
+  paletteHash = cryptoHash(JSON.stringify(paintList.colors.map((p) => p.c)));
+function cryptoHash(v) {
+  return require("node:crypto").createHash("sha256").update(v).digest("hex");
+}
+const modes = picarta ? ["picarta"] : ["free", "fixed"];
 const local = process.env.PBN_LOCAL === "1",
   resultFile = path.join(
     __dirname,
-    local ? "local-results.json" : "results.json",
+    picarta
+      ? local
+        ? "local-picarta-results.json"
+        : "picarta-results.json"
+      : local
+        ? "local-results.json"
+        : "results.json",
   );
 const crypto = require("node:crypto"),
   coreHash = crypto
@@ -23,7 +36,8 @@ const manifest = JSON.parse(
       )
       .replace(/^\uFEFF/, ""),
   ),
-  out = path.join(__dirname, "outputs");
+  out = path.join(__dirname, "outputs", picarta ? "picarta" : "synthetic");
+const outputRelative = path.relative(__dirname, out).replace(/\\/g, "/");
 fs.mkdirSync(out, { recursive: true });
 const escape = (s) =>
   String(s).replace(
@@ -79,21 +93,23 @@ async function main() {
       .png()
       .toFile(path.join(out, image.id + "-source.png"));
     for (const seed of [42, 73])
-      for (const mode of ["free", "fixed"]) {
+      for (const mode of modes) {
         const palette =
-            mode === "fixed"
-              ? Array.from({ length: 32 }, (_, i) => {
-                  const c =
-                    i < 8
-                      ? [i * 36, i * 36, i * 36]
-                      : [
-                          Math.round((Math.sin(i * 2.4) + 1) * 127.5),
-                          Math.round((Math.sin(i * 2.4 + 2) + 1) * 127.5),
-                          Math.round((Math.sin(i * 2.4 + 4) + 1) * 127.5),
-                        ];
-                  return { c, l: P.lab(c), on: true };
-                })
-              : null,
+            mode === "picarta"
+              ? paintList.colors.map((p) => ({ ...p, l: P.lab(p.c) }))
+              : mode === "fixed"
+                ? Array.from({ length: 32 }, (_, i) => {
+                    const c =
+                      i < 8
+                        ? [i * 36, i * 36, i * 36]
+                        : [
+                            Math.round((Math.sin(i * 2.4) + 1) * 127.5),
+                            Math.round((Math.sin(i * 2.4 + 2) + 1) * 127.5),
+                            Math.round((Math.sin(i * 2.4 + 4) + 1) * 127.5),
+                          ];
+                    return { c, l: P.lab(c), on: true };
+                  })
+                : null,
           options = {
             colors: 20,
             detail: 3,
@@ -101,6 +117,7 @@ async function main() {
             px,
             maxFacets: 1500,
             brushMm: 1,
+            refineColors: process.env.PBN_REFINE_COLORS !== "0",
             palette,
           };
         for (const [name, fn] of [
@@ -125,6 +142,11 @@ async function main() {
             continue;
           }
           const ms = performance.now() - start;
+          const allowed = palette && new Set(palette.map((p) => p.c.join(",")));
+          const outsidePalettePixels = allowed
+            ? Array.from(r.cm).filter((c) => !allowed.has(r.pal[c].c.join(",")))
+                .length
+            : 0;
           r.pal.forEach((p) => (p.l = p.l || P.lab(p.c)));
           const a = E.facets(r.cm, W, H),
             g = E.geometry(a, W, H, name === "v2" ? (0.25 * px) / 10 : 0);
@@ -158,6 +180,15 @@ async function main() {
             seed,
             mode,
             ms,
+            sourceSha256: image.sha256,
+            inputSha256: cryptoHash(data),
+            paletteHash: palette
+              ? cryptoHash(JSON.stringify(palette.map((p) => p.c)))
+              : null,
+            W,
+            H,
+            px,
+            outsidePalettePixels,
             deltaE76: error / (W * H),
             colors: new Set(r.cm).size,
             ...E.quality(a, labels, px, 1),
@@ -165,7 +196,7 @@ async function main() {
             rssBytes: process.memoryUsage().rss,
           };
           records.push(record);
-          if (seed === 42 && mode === "free") {
+          if (seed === 42 && mode === modes[0]) {
             await sharp(preview, { raw: { width: W, height: H, channels: 3 } })
               .png()
               .toFile(path.join(out, image.id + "-" + name + ".png"));
@@ -199,6 +230,8 @@ async function main() {
         {
           configuration: {
             coreHash,
+            refinement: process.env.PBN_REFINE_COLORS !== "0",
+            referenceVersion: require("./reference-version.json"),
             evaluatorVersion: "df3f9de:src/engine/core.js",
             W,
             H,
@@ -206,7 +239,9 @@ async function main() {
             aspect: local ? "source aspect" : "square crop",
             seeds: [42, 73],
             colors: 20,
-            mode: ["free", "fixed"],
+            mode: modes,
+            palette: picarta ? paintList.name : "synthetic/free",
+            paletteHash: picarta ? paletteHash : null,
             semanticDetection: false,
             metricNote:
               "Common raster-derived field/label assessment, conservative font width; not native V1/reference label output. RSS is cumulative process RSS, not per-engine peak. Reference performs its native vector steps; v1/v2 ms measure processing before common geometry.",
@@ -222,12 +257,21 @@ async function main() {
     .slice(0, limit)
     .map(
       (i) =>
-        `<article><h2>${escape(i.id)}</h2><div class="grid">${["source", "v1", "v2", "reference"].map((n) => `<figure><figcaption>${n}</figcaption><img src="outputs/${i.id}-${n}.png"></figure>`).join("")}</div><details><summary>Szablon V2</summary><img width="700" src="outputs/${i.id}-v2.svg"></details><p><a href="${escape(i.source)}">${escape(i.title)}</a> · ${escape(String(i.author).replace(/<[^>]*>/g, ""))} · <a href="${escape(i.licenseUrl)}">${escape(i.license)}</a>. Zmiany: kadrowanie, skalowanie i segmentacja.</p></article>`,
+        `<article><h2>${escape(i.id)}</h2><div class="grid">${["source", "v1", "v2", "reference"].map((n) => `<figure><figcaption>${n}</figcaption><img src="${outputRelative}/${i.id}-${n}.png"></figure>`).join("")}</div><details><summary>Szablon V2</summary><img width="700" src="outputs/${i.id}-v2.svg"></details><p><a href="${escape(i.source)}">${escape(i.title)}</a> · ${escape(String(i.author).replace(/<[^>]*>/g, ""))} · <a href="${escape(i.licenseUrl)}">${escape(i.license)}</a>. Zmiany: kadrowanie, skalowanie i segmentacja.</p></article>`,
     )
     .join("");
   fs.writeFileSync(
-    path.join(__dirname, local ? "local-gallery.html" : "gallery.html"),
-    `<!doctype html><meta charset="utf-8"><title>Porównanie generatorów</title><style>body{font:14px system-ui;background:#eee;padding:20px}.grid{display:grid;grid-template-columns:repeat(4,1fr)}figure{margin:5px}img{max-width:100%}article{background:white;padding:20px;margin:20px 0}</style><h1>V1 / V2 / referencja — ${manifest.length} obrazów, seed 42, 20 kolorów swobodnych</h1><p>To porównanie rdzenia bez detekcji semantycznej. Nie zastępuje oceny portretów, czytelności wydruku ani testów z ludźmi.</p>${rows}`,
+    path.join(
+      __dirname,
+      picarta
+        ? local
+          ? "local-picarta-gallery.html"
+          : "picarta-gallery.html"
+        : local
+          ? "local-gallery.html"
+          : "gallery.html",
+    ),
+    `<!doctype html><meta charset="utf-8"><title>Porównanie generatorów</title><style>body{font:14px system-ui;background:#eee;padding:20px}.grid{display:grid;grid-template-columns:repeat(4,1fr)}figure{margin:5px}img{max-width:100%}article{background:white;padding:20px;margin:20px 0}</style><h1>V1 / V2 / referencja — ${manifest.length} obrazów, seed 42, 20 kolorów, ${picarta ? "paleta Picarta" : "paleta swobodna"}</h1><p>To porównanie rdzenia bez detekcji semantycznej. Nie zastępuje oceny portretów, czytelności wydruku ani testów z ludźmi.</p>${rows}`,
   );
 }
 main().catch((e) => {

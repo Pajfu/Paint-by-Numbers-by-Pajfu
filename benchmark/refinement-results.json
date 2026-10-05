@@ -1,0 +1,282 @@
+[
+  {
+    "id": "cats-01",
+    "recoloredFields": 26,
+    "colorErrorGain": 0.03774680782560652,
+    "beforeFields": 244,
+    "afterFields": 230
+  },
+  {
+    "id": "cats-02",
+    "recoloredFields": 12,
+    "colorErrorGain": 0.028928763262184753,
+    "beforeFields": 125,
+    "afterFields": 122
+  },
+  {
+    "id": "cats-03",
+    "recoloredFields": 21,
+    "colorErrorGain": 0.04736447726190454,
+    "beforeFields": 252,
+    "afterFields": 238
+  },
+  {
+    "id": "cats-04",
+    "recoloredFields": 7,
+    "colorErrorGain": 0.010293484546032872,
+    "beforeFields": 164,
+    "afterFields": 162
+  },
+  {
+    "id": "cats-05",
+    "recoloredFields": 8,
+    "colorErrorGain": 0.010211526057640209,
+    "beforeFields": 148,
+    "afterFields": 146
+  },
+  {
+    "id": "dogs-01",
+    "recoloredFields": 18,
+    "colorErrorGain": 0.03268909002435916,
+    "beforeFields": 232,
+    "afterFields": 224
+  },
+  {
+    "id": "dogs-02",
+    "recoloredFields": 9,
+    "colorErrorGain": 0.013779106821528888,
+    "beforeFields": 102,
+    "afterFields": 100
+  },
+  {
+    "id": "dogs-03",
+    "recoloredFields": 22,
+    "colorErrorGain": 0.041365029810506826,
+    "beforeFields": 189,
+    "afterFields": 181
+  },
+  {
+    "id": "dogs-04",
+    "recoloredFields": 5,
+    "colorErrorGain": 0.014423302844889603,
+    "beforeFields": 147,
+    "afterFields": 143
+  },
+  {
+    "id": "dogs-05",
+    "recoloredFields": 11,
+    "colorErrorGain": 0.02119919387214462,
+    "beforeFields": 202,
+    "afterFields": 193
+  },
+  {
+    "id": "portraits-01",
+    "recoloredFields": 1,
+    "colorErrorGain": 0.0024587891735740625,
+    "beforeFields": 135,
+    "afterFields": 134
+  },
+  {
+    "id": "portraits-02",
+    "recoloredFields": 2,
+    "colorErrorGain": 0.0017547513270660207,
+    "beforeFields": 119,
+    "afterFields": 118
+  },
+  {
+    "id": "portraits-03",
+    "recoloredFields": 6,
+    "colorErrorGain": 0.014347410818330714,
+    "beforeFields": 94,
+    "afterFields": 88
+  },
+  {
+    "id": "portraits-04",
+    "recoloredFields": 4,
+    "colorErrorGain": 0.007857338873830508,
+    "beforeFields": 106,
+    "afterFields": 104
+  },
+  {
+    "id": "portraits-05",
+    "recoloredFields": 6,
+    "colorErrorGain": 0.04162410020894513,
+    "beforeFields": 156,
+    "afterFields": 153
+  },
+  {
+    "id": "glasses-01",
+    "recoloredFields": 18,
+    "colorErrorGain": 0.025394378446964024,
+    "beforeFields": 165,
+    "afterFields": 159
+  },
+  {
+    "id": "glasses-02",
+    "recoloredFields": 10,
+    "colorErrorGain": 0.028625899020798307,
+    "beforeFields": 120,
+    "afterFields": 117
+  },
+  {
+    "id": "glasses-03",
+    "recoloredFields": 8,
+    "colorErrorGain": 0.014972177352396391,
+    "beforeFields": 189,
+    "afterFields": 188
+  },
+  {
+    "id": "glasses-04",
+    "recoloredFields": 16,
+    "colorErrorGain": 0.03183052816259622,
+    "beforeFields": 172,
+    "afterFields": 168
+  },
+  {
+    "id": "glasses-05",
+    "recoloredFields": 7,
+    "colorErrorGain": 0.011874749111979105,
+    "beforeFields": 190,
+    "afterFields": 186
+  },
+  {
+    "id": "landscapes-01",
+    "recoloredFields": 4,
+    "colorErrorGain": 0.0032614850998877905,
+    "beforeFields": 171,
+    "afterFields": 166
+  },
+  {
+    "id": "landscapes-02",
+    "recoloredFields": 10,
+    "colorErrorGain": 0.015887171922220288,
+    "beforeFields": 130,
+    "afterFields": 121
+  },
+  {
+    "id": "landscapes-03",
+    "recoloredFields": 35,
+    "colorErrorGain": 0.07714913620353459,
+    "beforeFields": 145,
+    "afterFields": 136
+  },
+  {
+    "id": "landscapes-04",
+    "recoloredFields": 6,
+    "colorErrorGain": 0.011714097522371802,
+    "beforeFields": 102,
+    "afterFields": 98
+  },
+  {
+    "id": "landscapes-05",
+    "recoloredFields": 37,
+    "colorErrorGain": 0.1175498724891691,
+    "beforeFields": 309,
+    "afterFields": 284
+  },
+  {
+    "id": "architecture-01",
+    "recoloredFields": 14,
+    "colorErrorGain": 0.026891354454469357,
+    "beforeFields": 193,
+    "afterFields": 185
+  },
+  {
+    "id": "architecture-02",
+    "recoloredFields": 34,
+    "colorErrorGain": 0.06302552688600066,
+    "beforeFields": 183,
+    "afterFields": 159
+  },
+  {
+    "id": "architecture-03",
+    "recoloredFields": 27,
+    "colorErrorGain": 0.045123531628399466,
+    "beforeFields": 182,
+    "afterFields": 174
+  },
+  {
+    "id": "architecture-04",
+    "recoloredFields": 13,
+    "colorErrorGain": 0.0270553882255837,
+    "beforeFields": 197,
+    "afterFields": 189
+  },
+  {
+    "id": "architecture-05",
+    "recoloredFields": 58,
+    "colorErrorGain": 0.13171317395627138,
+    "beforeFields": 193,
+    "afterFields": 173
+  },
+  {
+    "id": "wildlife-01",
+    "recoloredFields": 10,
+    "colorErrorGain": 0.021463872602423384,
+    "beforeFields": 191,
+    "afterFields": 184
+  },
+  {
+    "id": "wildlife-02",
+    "recoloredFields": 2,
+    "colorErrorGain": 0.008486980662593964,
+    "beforeFields": 111,
+    "afterFields": 111
+  },
+  {
+    "id": "wildlife-03",
+    "recoloredFields": 2,
+    "colorErrorGain": 0.004024692882682569,
+    "beforeFields": 97,
+    "afterFields": 94
+  },
+  {
+    "id": "wildlife-04",
+    "recoloredFields": 9,
+    "colorErrorGain": 0.029643481444368864,
+    "beforeFields": 112,
+    "afterFields": 107
+  },
+  {
+    "id": "wildlife-05",
+    "recoloredFields": 12,
+    "colorErrorGain": 0.0249826480692533,
+    "beforeFields": 182,
+    "afterFields": 176
+  },
+  {
+    "id": "texture-01",
+    "recoloredFields": 3,
+    "colorErrorGain": 0.00961447068094937,
+    "beforeFields": 115,
+    "afterFields": 115
+  },
+  {
+    "id": "texture-02",
+    "recoloredFields": 8,
+    "colorErrorGain": 0.015069235782622533,
+    "beforeFields": 154,
+    "afterFields": 149
+  },
+  {
+    "id": "texture-03",
+    "recoloredFields": 1,
+    "colorErrorGain": 0.007348651982859625,
+    "beforeFields": 73,
+    "afterFields": 73
+  },
+  {
+    "id": "texture-04",
+    "recoloredFields": 8,
+    "colorErrorGain": 0.023252934173824742,
+    "beforeFields": 71,
+    "afterFields": 69
+  },
+  {
+    "id": "texture-05",
+    "recoloredFields": 1,
+    "colorErrorGain": 0.00035587472955384697,
+    "beforeFields": 117,
+    "afterFields": 117
+  }
+]

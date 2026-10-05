@@ -26,6 +26,7 @@ async function convert(input, output, settings = {}) {
     detail: 3,
     maxFacets: 1500,
     brushMm: 1,
+    palette: require("../palettes/picarta.json").colors,
     ...settings,
   };
   const r = P.process(data, W, H, options),

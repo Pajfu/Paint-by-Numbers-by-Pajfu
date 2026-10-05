@@ -77,42 +77,6 @@ function lab(r, g, b) {
   return [116 * h(y) - 16, 500 * (h(x) - h(y)), 200 * (h(y) - h(z))];
 }
 const mk = (c) => ({ c, on: true, l: lab(...c) });
-function hsl(h, s, l) {
-  s /= 100;
-  l /= 100;
-  const a = s * Math.min(l, 1 - l),
-    f = (n) => {
-      const k = (n + h / 30) % 12;
-      return Math.round(
-        255 * (l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1))),
-      );
-    };
-  return [f(0), f(8), f(4)];
-}
-function defP() {
-  const pal = [];
-  for (let h = 0; h < 360; h += 30)
-    for (const [s, l] of [
-      [85, 32],
-      [80, 48],
-      [75, 65],
-      [55, 82],
-    ])
-      pal.push(mk(hsl(h, s, l)));
-  [5, 15, 25, 40, 55, 70, 85, 96].forEach((l) => pal.push(mk(hsl(0, 0, l))));
-  [
-    [30, 45, 30],
-    [28, 50, 45],
-    [25, 40, 62],
-    [35, 45, 78],
-    [20, 30, 20],
-    [40, 25, 50],
-    [22, 55, 80],
-    [22, 50, 68],
-    [20, 45, 55],
-  ].forEach((a) => pal.push(mk(hsl(...a))));
-  return pal;
-}
 // ---- Wskazówka sceny: jedno semantyczne sterowanie detekcją (oczy/nos/usta są wewnętrzną częścią „ludzi”) ----
 const SCH = {
   auto: "Program sam próbuje wykryć ludzi i zwierzęta; bez pewnej detekcji działa jak zwykła segmentacja.",

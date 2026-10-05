@@ -1,6 +1,6 @@
 # Stan realizacji audytu
 
-Stan na 2026-10-05, gałąź `engine-v2`. „Wdrożone” oznacza dostępny kod i wskazane testy, nie automatyczne zaliczenie wszystkich jakościowych kryteriów audytu. Wersja pozostaje rozwojowa.
+Stan na 2026-10-05, gałąź `engine-v2`. Główną paletą jest Picarta (117 unikalnych kolorów); aktualne porównanie to 240 publicznych + 48 lokalnych przebiegów oraz 80 dodatkowych prób przy zbliżonym limicie pól. „Wdrożone” oznacza dostępny kod i wskazane testy, nie automatyczne zaliczenie wszystkich jakościowych kryteriów audytu. Wersja pozostaje rozwojowa.
 
 ## Naprawy B01–B08
 

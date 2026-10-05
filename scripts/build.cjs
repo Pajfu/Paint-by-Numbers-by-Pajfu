@@ -5,15 +5,24 @@ const root = path.join(__dirname, "..");
 const modules = JSON.parse(
   fs.readFileSync(path.join(root, "src/modules.json"), "utf8"),
 );
-let code = modules
-  .map(
-    (f) =>
-      "\n// Source: " +
-      f +
-      "\n" +
-      fs.readFileSync(path.join(root, "src", f), "utf8").replace(/\r\n/g, "\n"),
-  )
-  .join("\n");
+const picarta = JSON.parse(
+  fs.readFileSync(path.join(root, "palettes/picarta.json"), "utf8"),
+);
+let code =
+  "const PICARTA = " +
+  JSON.stringify(picarta) +
+  ";\n" +
+  modules
+    .map(
+      (f) =>
+        "\n// Source: " +
+        f +
+        "\n" +
+        fs
+          .readFileSync(path.join(root, "src", f), "utf8")
+          .replace(/\r\n/g, "\n"),
+    )
+    .join("\n");
 new vm.Script(code);
 const html = fs
   .readFileSync(path.join(root, "src/template.html"), "utf8")
