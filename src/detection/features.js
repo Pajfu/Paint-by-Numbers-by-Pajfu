@@ -145,7 +145,7 @@ function eyeGeo(c,iv,box,bE,bI,bP,parts,W,H,dat){
  if(!e.visible)return e;
  fillPoly(parts,W,H,c,bE);
  const ic=iv[0],rs=iv.slice(1).map(p=>Math.hypot(p.x-ic.x,p.y-ic.y)),r=rs.reduce((a,b)=>a+b,0)/rs.length,sd=Math.sqrt(rs.reduce((a,b)=>a+(b-r)**2,0)/rs.length);
- let tot=0,ins=0;for(let dy=-r;dy<=r;dy+=r/6)for(let dx=-r;dx<=r;dx+=r/6)if(dx*dx+dy*dy<=r*r){tot++;if(pip(c,ic.x+dx,ic.y+dy))ins++}
+ if(!Number.isFinite(r)||r<.01)return e;let tot=0,ins=0;for(let dy=-r;dy<=r;dy+=r/6)for(let dx=-r;dx<=r;dx+=r/6)if(dx*dx+dy*dy<=r*r){tot++;if(pip(c,ic.x+dx,ic.y+dy))ins++}
  const fr=tot?ins/tot:0;e.iris={visible:fr>.3&&r>1.5,confidence:+(Math.max(0,1-sd/r*4)*Math.min(1,fr*1.5)).toFixed(2),centerX:ic.x,centerY:ic.y,radius:r,landmarks:iv,bbox:{x:ic.x-r,y:ic.y-r,width:2*r,height:2*r}};
  if(!e.iris.visible)return e;
  for(let y=Math.max(0,Math.floor(ic.y-r));y<=Math.min(H-1,Math.ceil(ic.y+r));y++)for(let x=Math.max(0,Math.floor(ic.x-r));x<=Math.min(W-1,Math.ceil(ic.x+r));x++)if((parts[y*W+x]&bE)&&Math.hypot(x+.5-ic.x,y+.5-ic.y)<=r)parts[y*W+x]|=bI;
@@ -157,11 +157,11 @@ async function detectFaceFeatures(cv,W,H,dat,key,gl){
  const k=Math.min(1,1024/Math.max(W,H)),dv=document.createElement('canvas');dv.width=Math.max(1,Math.round(W*k));dv.height=Math.max(1,Math.round(H*k));dv.getContext('2d').drawImage(cv,0,0,dv.width,dv.height);// detektor pracuje na pomniejszonej kopii; landmarki są znormalizowane => mapowanie na pełną rozdzielczość
  let res;try{mpInfo.stage='detect';res=lm.detect(dv)}catch(e){mpFail=String(e.message||e);mpInfo.stage='detect-error';mpInfo.detail=mpFail;return null}
  const fl=[],faceMask=new Uint8Array(W*H),parts=new Uint16Array(W*H),raw=res.faceLandmarks||[];
- if(!raw.length){mpInfo.stage='no-faces';mpFail='MediaPipe uruchomił się poprawnie, ale zwrócił 0 twarzy';fcache={k:key,v:null};return null}
+ if(!raw.length){mpInfo.stage='no-faces';mpFail='';const v={mode:'MediaPipe: brak twarzy',faces:[],faceMask,parts};fcache={k:key,v};return v}
  for(const L of raw){if(!L||L.length<478){mpInfo.detail='Niepełna siatka landmarków: '+(L?L.length:0);continue}const P=i=>({x:L[i].x*W,y:L[i].y*H}),ov=LMI.oval.map(P);fillPoly(faceMask,W,H,ov,1);
   const xs=ov.map(p=>p.x),ys=ov.map(p=>p.y),bx0=Math.min(...xs),by0=Math.min(...ys),box={x:bx0,y:by0,w:Math.max(...xs)-bx0,h:Math.max(...ys)-by0,lm:[]};
   const fc={box,leftEye:eyeGeo(LMI.eyeL.map(P),LMI.irisL.map(P),box,PB.LE,PB.LI,PB.LP,parts,W,H,dat),rightEye:eyeGeo(LMI.eyeR.map(P),LMI.irisR.map(P),box,PB.RE,PB.RI,PB.RP,parts,W,H,dat)};
-  fc.nose=noseGeo(P,box,parts,W,H,dat);fc.mouth=mouthGeo(P,box,parts,W,H,dat);fc.glasses=gl?glassesGeo(fc,dat,W,H,parts):{detected:false,confidence:0};fl.push(fc)}
+  fc.extra=extraFaceFeatures(P,parts,W,H,dat);fc.nose=noseGeo(P,box,parts,W,H,dat);fc.mouth=mouthGeo(P,box,parts,W,H,dat);fc.glasses=gl?glassesGeo(fc,dat,W,H,parts):{detected:false,confidence:0};fl.push(fc)}
  if(!fl.length){mpInfo.stage='bad-landmarks';mpFail=mpInfo.detail||'MediaPipe nie zwrócił pełnej siatki 478 landmarków';fcache={k:key,v:null};return null}
  mpInfo.stage='ready';mpFail='';const v={mode:'MediaPipe Face Landmarker',faces:fl,faceMask,parts};fcache={k:key,v};return v}
 // ---- ZWIERZĘTA (ładowane leniwie po zaznaczeniu): MediaPipe ObjectDetector (EfficientDet-Lite0, klasy COCO) + lokalna analiza pikseli w ROI. Bez sztucznych landmarków.
@@ -189,9 +189,9 @@ function pickHead(B,diag){let best=null;
 // Analiza jednego zwierzęcia w ROI: sylwetka (kolor tła vs obiektu), głowa/oczy/nos, kufa, uszy, łaty (duże plamy koloru). Maski trafiają do `mask` (bity ANB) w pełnej rozdzielczości.
 function analyzeAnimal(dat,W,H,bb,type,conf,mask,name){
  const A={type,label:name,confidence:+conf.toFixed(2),bbox:bb,silhouette:{refined:false},head:{detected:false,confidence:0},features:{leftEye:{visible:false},rightEye:{visible:false},nose:{visible:false},muzzle:{visible:false},mouth:{visible:false},leftEar:{visible:false},rightEar:{visible:false}},markings:{detected:false}};
- const ex=Math.max(0,Math.floor(bb.x-bb.w*.12)),ey=Math.max(0,Math.floor(bb.y-bb.h*.12)),x0=ex,y0=ey,bw=Math.min(W,Math.ceil(bb.x+bb.w*1.12))-x0,bh=Math.min(H,Math.ceil(bb.y+bb.h*1.12))-y0;if(bw<16||bh<16)return A;
- const sc=Math.min(1,200/Math.max(bw,bh)),w=Math.max(8,Math.round(bw*sc)),h=Math.max(8,Math.round(bh*sc)),n=w*h,L=new Float32Array(n*3),fx=x=>Math.min(bw-1,Math.floor((x+.5)/sc)),M=new Uint16Array(n);
- for(let y=0;y<h;y++)for(let x=0;x<w;x++){const g=((y0+fx(y))*W+x0+fx(x))*4,l=lab(dat[g],dat[g+1],dat[g+2]),i=(y*w+x)*3;L[i]=l[0];L[i+1]=l[1];L[i+2]=l[2]}
+ const ex=Math.min(W-1,Math.max(0,Math.floor(bb.x-bb.w*.12))),ey=Math.min(H-1,Math.max(0,Math.floor(bb.y-bb.h*.12))),x0=ex,y0=ey,bw=Math.min(W,Math.ceil(bb.x+bb.w*1.12))-x0,bh=Math.min(H,Math.ceil(bb.y+bb.h*1.12))-y0;if(bw<16||bh<16)return A;
+ const sc=Math.min(1,200/Math.max(bw,bh)),w=Math.max(8,Math.round(bw*sc)),h=Math.max(8,Math.round(bh*sc)),n=w*h,L=new Float32Array(n*3),fx=x=>PBN.sampleCoordinate(x,sc,bw),fy=y=>PBN.sampleCoordinate(y,sc,bh),M=new Uint16Array(n);
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){const g=((y0+fy(y))*W+x0+fx(x))*4,l=lab(dat[g],dat[g+1],dat[g+2]),i=(y*w+x)*3;L[i]=l[0];L[i+1]=l[1];L[i+2]=l[2]}
  // sylwetka
  const med3=a=>{const t=[...a].sort((p,q)=>p-q);return t[t.length>>1]},bgS=[[],[],[]],fgS=[[],[],[]];
  for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=(y*w+x)*3,ring=x<w*.07||x>w*.93||y<h*.07||y>h*.93,cen=x>w*.35&&x<w*.65&&y>h*.35&&y<h*.65;if(ring)for(let c=0;c<3;c++)bgS[c].push(L[i+c]);if(cen)for(let c=0;c<3;c++)fgS[c].push(L[i+c])}

@@ -2,3 +2,4 @@ node_modules/
 benchmark/outputs/
 benchmark/reference/
 *.tmp
+.pnpm-store/
