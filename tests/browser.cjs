@@ -18,6 +18,16 @@ const root = path.join(__dirname, "..");
       "file:///" +
         path.join(root, "malowanie-po-numerach.html").replace(/\\/g, "/"),
     );
+    const defaults = await page.evaluate(() => ({
+      name: lists[li].n,
+      count: pal.length,
+      free: $("free").checked,
+    }));
+    assert.deepEqual(defaults, {
+      name: "Picarta — paleta główna",
+      count: 117,
+      free: false,
+    });
     await page
       .locator("#fi")
       .setInputFiles(path.join(root, "benchmark/images/cats-01.jpg"));
@@ -127,6 +137,32 @@ const root = path.join(__dirname, "..");
     assert.ok(svg.includes("data-field"));
     assert.ok(!svg.includes("NaN"));
     assert.ok(!svg.includes("undefined"));
+    await page.uncheck("#free");
+    await page.locator("#go").click();
+    await page.waitForFunction(() => !operationBusy);
+    const allowed = new Set(
+      require("../palettes/picarta.json").colors.map((p) => p.c.join(",")),
+    );
+    assert.ok(
+      (await page.evaluate(() => R.pal.map((p) => p.c))).every((c) =>
+        allowed.has(c.join(",")),
+      ),
+    );
+    assert.ok(
+      await page.evaluate(() => {
+        const before = JSON.stringify(R.pal),
+          originalPrompt = window.prompt;
+        selCol = hex(R.pal[0].c);
+        window.prompt = () => "#ffffff";
+        try {
+          $("global-color").onclick();
+          return JSON.stringify(R.pal) === before;
+        } finally {
+          window.prompt = originalPrompt;
+        }
+      }),
+      "Global edit must not invent a paint outside the project inventory",
+    );
     await page.locator("#go").click();
     await page.locator("#cancel-job").click();
     await page.waitForFunction(() => !operationBusy);

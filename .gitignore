@@ -14,3 +14,9 @@ benchmark/*.png
 benchmark/*.log
 benchmark/probe-local.cjs
 benchmark/gallery.html
+benchmark/local-picarta-results.json
+benchmark/local-picarta-gallery.html
+benchmark/picarta-gallery.html
+benchmark/local-refinement-results.json
+benchmark/local-picarta-semantics.json
+benchmark/local-picarta-before-refinement*.json

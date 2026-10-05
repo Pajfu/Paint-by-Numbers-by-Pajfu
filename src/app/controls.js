@@ -294,26 +294,36 @@ $("ap").onclick = () => {
   $("pp").value = "";
   rp();
 };
-const DEF = "Domyślna lista kolorów";
+const DEF = "Picarta — paleta główna";
 function save() {
   try {
     localStorage.setItem(
       "pbn-lists",
       JSON.stringify(
-        lists
-          .slice(1)
-          .map((l) => ({ n: l.n, p: l.p.map((x) => [x.c, x.on ? 1 : 0]) })),
+        lists.slice(1).map((l) => ({
+          n: l.n,
+          p: l.p.map((x) => ({ ...x, l: undefined })),
+        })),
       ),
     );
   } catch (e) {}
 }
 function ld0() {
-  lists = [{ n: DEF, p: defP() }];
+  lists = [
+    {
+      n: DEF,
+      p: PICARTA.colors.map((p) => ({ ...structuredClone(p), l: lab(...p.c) })),
+    },
+  ];
   try {
     JSON.parse(localStorage.getItem("pbn-lists") || "[]").forEach((l) =>
       lists.push({
         n: l.n,
-        p: l.p.map(([c, o]) => ({ c, on: !!o, l: lab(...c) })),
+        p: l.p.map((p) =>
+          Array.isArray(p)
+            ? { c: p[0], on: !!p[1], l: lab(...p[0]) }
+            : { ...p, l: lab(...p.c) },
+        ),
       }),
     );
   } catch (e) {}
