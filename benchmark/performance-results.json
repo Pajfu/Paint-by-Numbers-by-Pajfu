@@ -1,0 +1,103 @@
+{
+  "environment": {
+    "platform": "win32",
+    "arch": "x64",
+    "node": "v24.19.0",
+    "cpu": "AMD Ryzen 9 8945HX with Radeon Graphics        ",
+    "logicalCpus": 32,
+    "ramBytes": 31994703872
+  },
+  "note": "V2 core plus shared geometry and conservative labels. No MediaPipe, browser paint or input decode in elapsed time; isolated peak RSS includes runtime, sharp, decoded image and results. One portrait, three fresh-process repetitions per resolution; not a competitor comparison.",
+  "records": [
+    {
+      "size": 256,
+      "coreMs": 262.07630000000006,
+      "totalMs": 331.12019999999995,
+      "peakRssBytes": 100569088,
+      "fields": 143,
+      "points": 13428,
+      "unresolved": 0,
+      "repeat": 0
+    },
+    {
+      "size": 256,
+      "coreMs": 171.20839999999998,
+      "totalMs": 219.3014,
+      "peakRssBytes": 103788544,
+      "fields": 143,
+      "points": 13428,
+      "unresolved": 0,
+      "repeat": 1
+    },
+    {
+      "size": 256,
+      "coreMs": 181.70300000000003,
+      "totalMs": 260.88460000000003,
+      "peakRssBytes": 101208064,
+      "fields": 143,
+      "points": 13428,
+      "unresolved": 0,
+      "repeat": 2
+    },
+    {
+      "size": 512,
+      "coreMs": 343.9643,
+      "totalMs": 494.0069,
+      "peakRssBytes": 154284032,
+      "fields": 134,
+      "points": 32422,
+      "unresolved": 0,
+      "repeat": 0
+    },
+    {
+      "size": 512,
+      "coreMs": 338.2553,
+      "totalMs": 453.0927,
+      "peakRssBytes": 156114944,
+      "fields": 134,
+      "points": 32422,
+      "unresolved": 0,
+      "repeat": 1
+    },
+    {
+      "size": 512,
+      "coreMs": 317.12440000000004,
+      "totalMs": 439.45899999999995,
+      "peakRssBytes": 151928832,
+      "fields": 134,
+      "points": 32422,
+      "unresolved": 0,
+      "repeat": 2
+    },
+    {
+      "size": 960,
+      "coreMs": 1323.8945999999999,
+      "totalMs": 1652.1861999999999,
+      "peakRssBytes": 419102720,
+      "fields": 110,
+      "points": 63028,
+      "unresolved": 0,
+      "repeat": 0
+    },
+    {
+      "size": 960,
+      "coreMs": 1282.8054,
+      "totalMs": 1662.1861999999999,
+      "peakRssBytes": 442843136,
+      "fields": 110,
+      "points": 63028,
+      "unresolved": 0,
+      "repeat": 1
+    },
+    {
+      "size": 960,
+      "coreMs": 1316.659,
+      "totalMs": 1768.8000000000002,
+      "peakRssBytes": 411684864,
+      "fields": 110,
+      "points": 63028,
+      "unresolved": 0,
+      "repeat": 2
+    }
+  ]
+}

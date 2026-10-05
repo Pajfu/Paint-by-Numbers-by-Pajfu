@@ -1,6 +1,91 @@
-const {chromium}=require('playwright'),fs=require('node:fs'),path=require('node:path');
-const root=path.join(__dirname,'..');
-(async()=>{const browser=await chromium.launch({headless:true,channel:process.env.PBN_BROWSER||'msedge'});try{const page=await browser.newPage(),records=[];await page.goto('file:///'+path.join(root,'malowanie-po-numerach.html').replace(/\\/g,'/'));
-for(const id of['portraits-01','glasses-05','cats-01','dogs-05']){await page.locator('#fi').setInputFiles(path.join(root,'benchmark/images',id+'.jpg'));await page.waitForFunction(()=>!!img);await page.check('#free');await page.selectOption('#px','10');await page.selectOption('#sc',id.startsWith('cats')||id.startsWith('dogs')?'animals':'people');await page.check('#detdbg');await page.locator('#go').click();await page.waitForFunction(()=>!operationBusy,{},{timeout:180000});const record=await page.evaluate(()=>({status:document.getElementById('st').textContent,faces:R?.nf,mode:R?.mode,quality:R?.quality,warnings:R?.semanticWarnings,detector:mpInfo.stage,error:mpFail,animalError:anFail}));record.id=id;records.push(record);console.log(JSON.stringify(record));await page.screenshot({path:path.join(root,'benchmark',id+'-semantics.png'),fullPage:true});}
-fs.writeFileSync(path.join(root,'benchmark/semantics.json'),JSON.stringify(records,null,2));
-}finally{await browser.close();}})().catch(e=>{console.error(e);process.exitCode=1;});
+const assert = require("node:assert/strict");
+const { chromium } = require("playwright"),
+  fs = require("node:fs"),
+  path = require("node:path");
+const root = path.join(__dirname, "..");
+const local = process.env.PBN_LOCAL === "1";
+const cases = local
+  ? JSON.parse(
+      fs.readFileSync(path.join(root, "benchmark/local-manifest.json"), "utf8"),
+    )
+  : ["portraits-01", "glasses-05", "cats-01", "dogs-05"].map((id) => ({
+      id,
+      file: "images/" + id + ".jpg",
+    }));
+(async () => {
+  const browser = await chromium.launch({
+    headless: true,
+    channel: process.env.PBN_BROWSER || "msedge",
+  });
+  try {
+    const page = await browser.newPage(),
+      records = [];
+    await page.goto(
+      "file:///" +
+        path.join(root, "malowanie-po-numerach.html").replace(/\\/g, "/"),
+    );
+    for (const item of cases) {
+      const id = item.id,
+        previous = await page.evaluate(() => imgSeq);
+      await page
+        .locator("#fi")
+        .setInputFiles(path.resolve(root, "benchmark", item.file));
+      await page.waitForFunction(
+        (previous) => !!img && imgSeq > previous,
+        previous,
+      );
+      if (local)
+        await page.evaluate(() => {
+          const ratio = img.naturalWidth / img.naturalHeight;
+          $("size").value = Math.abs(Math.log(ratio)) < 0.2 ? "65x65" : "45x65";
+          $("land").checked = ratio > 1;
+          const [w, h] = dm($("size").value, $("land").checked);
+          crop.z = Math.min(1, ratio / (w / h), w / h / ratio);
+          dc();
+        });
+      await page.check("#free");
+      await page.selectOption("#px", "10");
+      await page.selectOption(
+        "#sc",
+        local
+          ? "auto"
+          : id.startsWith("cats") || id.startsWith("dogs")
+            ? "animals"
+            : "people",
+      );
+      await page.check("#detdbg");
+      await page.locator("#go").click();
+      await page.waitForFunction(() => !operationBusy, {}, { timeout: 180000 });
+      const record = await page.evaluate(() => ({
+        status: document.getElementById("st").textContent,
+        faces: R?.nf,
+        mode: R?.mode,
+        quality: R?.quality,
+        warnings: R?.semanticWarnings,
+        detector: mpInfo.stage,
+        error: mpFail,
+        animalError: anFail,
+      }));
+      assert.ok(record.quality?.facets > 0, record.status);
+      record.id = id;
+      records.push(record);
+      console.log(JSON.stringify(record));
+      await page.screenshot({
+        path: path.join(root, "benchmark", id + "-semantics.png"),
+        fullPage: true,
+      });
+    }
+    fs.writeFileSync(
+      path.join(
+        root,
+        local ? "benchmark/local-semantics.json" : "benchmark/semantics.json",
+      ),
+      JSON.stringify(records, null, 2),
+    );
+  } finally {
+    await browser.close();
+  }
+})().catch((e) => {
+  console.error(e);
+  process.exitCode = 1;
+});

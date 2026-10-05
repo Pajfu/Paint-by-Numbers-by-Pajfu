@@ -1,10 +1,10 @@
-// Audit probes: reproduce current behavior, not an acceptance suite for Engine V2.
+// Historical audit probes: reproduce the frozen V1, not Engine V2 acceptance tests.
 // Run from any directory: node <path>/audit/probes.cjs
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 const assert = require('node:assert/strict');
-const file = path.join(__dirname, '..', 'malowanie-po-numerach.html');
+const file = path.join(__dirname, '..', 'baseline', 'EngineV1.html');
 const html = fs.readFileSync(file, 'utf8');
 const script = html.match(/<script>([\s\S]*?)<\/script>/)[1];
 new vm.Script(script);

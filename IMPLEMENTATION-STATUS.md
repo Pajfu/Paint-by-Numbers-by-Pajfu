@@ -1,0 +1,41 @@
+# Stan realizacji audytu
+
+Stan na 2026-10-05, gałąź `engine-v2`. „Wdrożone” oznacza dostępny kod i wskazane testy, nie automatyczne zaliczenie wszystkich jakościowych kryteriów audytu. Wersja pozostaje rozwojowa.
+
+## Naprawy B01–B08
+
+Wdrożono niezależne granice X/Y próbkowania zwierząt; klucze cache z pełnymi wartościami palety, kadru i wersją tła; wykluczanie kolorów także w trybie swobodnym; numery dopasowywane do geometrii; dokładne wymiary i DPI eksportu PNG; stabilne numery farb; snapshot ustawień, blokadę współbieżnych zmian i anulowanie. Testy jednostkowe, przeglądarkowe oraz eksportu obejmują te ścieżki. `audit/probes.cjs` odtwarza historyczne błędy w zamrożonym V1, a nie w aktualnej aplikacji.
+
+## Rozbudowa E01–E18
+
+| Punkt | Dostępna implementacja | Pozostałe kryterium / ograniczenie |
+|---|---|---|
+| E01 | Zamrożony V1, 40 publicznych zdjęć z licencjami, importer dodatkowych referencji, 480+96 przebiegów | Ślepa ocena ludzi i wydruk fizyczny jeszcze niewykonane |
+| E02 | Moduły JS, deterministyczny build jednego HTML, CI | Przetestowano Edge; CI skonfigurowane dla Chromium |
+| E03 | Graf sąsiedztwa, długość kontaktów, obwody, mapy komponentów i aktualizacja po scaleniu | Testy obejmują liczne wyspy ze wspólnym sąsiadem |
+| E04 | Jedna kanoniczna granica współdzielona przez dwa pola i oddzielne rysowanie linii | Losowe siatki, otwory i węzły sprawdzane testami |
+| E05 | RDP z tolerancją mm, ograniczeniem przesunięcia, ochroną węzłów i ważnych granic | Porównano ograniczone warianty RDP/Haar/Visvalingam na 40 obrazach; RDP zachowuje najmniej punktów. Test gęstych węzłów sprawdza przecięcia; pełny dowód topologii dla dowolnego obrazu nie jest deklarowany. |
+| E06 | Redukcja grafowa: kolor, kontakt, zwartość, obszar fizyczny, promień, semantyka, ochrona ręczna | Cele ilościowe malowalności wymagają dalszej walidacji |
+| E07 | Osobne czyszczenie pasków z ochroną semantyki i maski użytkownika | Nie gwarantuje poprawności każdej łodygi, litery i ramki okularów |
+| E08 | Próbkowanie warstwowe i rezerwacje rzeczywistych kolorów detali w limicie palety | Jakość zależy od poprawności detektora; można ręcznie chronić detal |
+| E09 | Ważone K-means++, próg zbieżności, limit iteracji, LAB→RGB, deterministyczność | Średni błąd koloru niższy w badanym korpusie, nie na każdym możliwym zdjęciu |
+| E10 | Stała paleta z lokalnymi zamianami i blokadą rezerwacji | To optymalizacja lokalna, nie gwarantowane globalne optimum |
+| E11 | Rzeczywisty pomiar tekstu po geometrii, kontrola otworów, ręczne położenie, atlas odnośników | W trudnych portretach wiele numerów pozostaje w atlasie |
+| E12 | Parametry mm, powierzchnie, koło wpisane, raport etykiet; przybliżona dostępność pędzla i kontrola rozdzielczości | Kalibracja względem rzeczywistego malowania oraz niezależność od rastra wymagają dalszych pomiarów |
+| E13 | Worker, etapy postępu, anulowanie, cache jednej ramki/LAB, kompresja wariantów, kafle PNG | Geometria/podgląd nadal na głównym wątku; brak uczciwego porównania szczytowego RAM silników |
+| E14 | Projekty z obrazami, kadrem, paletami, mapami i historią; undo/redo; walidacja historii przed zmianą stanu | Limit projektu 250 MB, historia 20 zmian; bardzo duże projekty zużywają dużo RAM |
+| E15 | Wspólna geometria podglądu/SVG/PNG, pHYs, A4/A3, legenda, skala, atlas | Test programowy wymiarów i PDF przeszedł; fizyczny pomiar druku pozostaje otwarty |
+| E16 | Brwi/zęby z obrazu, walidacja oka, poprawki okularów/zwierząt, odrzucanie duplikatów twarzy | Małe/zasłonięte oczy i sierść nadal mogą wymagać ręcznej korekty; nie uznajemy tego punktu za jakościowo zamknięty |
+| E17 | Scalenie/podział, ochrona, przesunięcie numeru, globalna farba, undo/redo | Podział działa prostą linią; ochrona jest okrągłym stemplem, nie edytorem dowolnych krzywych |
+| E18 | Nazwy/kody farb, import/eksport JSON, CLI i batch wspólnego rdzenia | Tryb `browser-cli` uruchamia pełny przepływ UI; test porównuje wszystkie piksele i etykiety. Szybki CLI rdzenia nadal ma uproszczone przygotowanie obrazu. |
+
+## Wycofany kod
+
+Zastąpiono stary reducer i niezależne generowanie konturów nową implementacją. Usunięto nieużywany provider ChatGPT i jednorazowy bootstrap. Zachowano używane funkcje detekcji, rekomendacji oraz ręcznego przepływu AI. Oryginalny V1 jest dostępny jako punkt odniesienia.
+
+## Granice tej wersji
+
+- Obraz roboczy transformacji jest ograniczony do 4096 px na dłuższym boku; pełny oryginał pozostaje w projekcie. Eksport konturów jest niezależny od tego limitu.
+- Automatyczna detekcja jest pomocą, nie gwarancją anatomicznej poprawności. Program sygnalizuje brak pewnej pary oczu; nie powinien dopisywać sztucznych źrenic.
+- Ochrona ważnych cech może pozostawić więcej pól niż żądany limit. Konflikt jest raportowany zamiast bezwarunkowego usuwania detalu.
+- Wyniki potwierdzają poprawę średniego koloru i wiele napraw funkcjonalnych. **Nie oznaczają zakończenia całego audytu ani udowodnienia przewagi we wszystkich zastosowaniach.**

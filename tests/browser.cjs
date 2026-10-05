@@ -1,13 +1,144 @@
-const {chromium}=require('playwright'),fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
-const root=path.join(__dirname,'..');
-(async()=>{const browser=await chromium.launch({headless:true,channel:process.env.PBN_BROWSER||'msedge'});try{const page=await browser.newPage({viewport:{width:1440,height:1000}}),errors=[];page.on('pageerror',e=>errors.push(e.message));await page.goto('file:///'+path.join(root,'malowanie-po-numerach.html').replace(/\\/g,'/'));
-await page.locator('#fi').setInputFiles(path.join(root,'benchmark/images/cats-01.jpg'));await page.waitForFunction(()=>typeof img!=='undefined'&&!!img);
-await page.selectOption('#sc','none');await page.check('#free');await page.selectOption('#px','10');await page.locator('#go').click();await page.waitForFunction(()=>typeof R!=='undefined'&&!!R&&!operationBusy,{},{timeout:120000});
-const summary=await page.evaluate(()=>({quality:R.quality,colors:R.used.length,stats:R.stats,geometry:R.geometry.chains.length}));console.log(JSON.stringify(summary));assert.ok(summary.colors>0);assert.ok(summary.geometry>0);
-const roundtrip=await page.evaluate(async()=>{const cm=Array.from(R.cm),numbers={...R.num},saved=JSON.stringify(projectData());await openProject(new File([saved],'roundtrip.pbn'));return{equal:cm.every((c,i)=>R.cm[i]===c),numbers:JSON.stringify(numbers)===JSON.stringify(R.num)};});assert.ok(roundtrip.equal&&roundtrip.numbers);
-const edit=await page.evaluate(()=>{const previous=R.cm.slice(),r=R.a.fields.find(f=>f.color!==R.a.fields[0].color);if(!r)return true;apply(r.id,R.a.fields[0].color);undo();return previous.every((c,i)=>R.cm[i]===c);});assert.ok(edit);
-await page.screenshot({path:path.join(root,'benchmark/browser-preview.png'),fullPage:true});
-const svg=await page.evaluate(()=>svgDocument(R,true));assert.ok(svg.includes('data-field'));assert.ok(!svg.includes('NaN'));assert.ok(!svg.includes('undefined'));
-await page.locator('#go').click();await page.locator('#cancel-job').click();await page.waitForFunction(()=>!operationBusy);assert.ok((await page.locator('#st').textContent()).includes('Anul'));
-assert.deepEqual(errors,[]);console.log('PASS browser: load, generation, geometry, project roundtrip, undo, SVG, cancellation; no page errors.');
-}finally{await browser.close();}})().catch(e=>{console.error(e);process.exitCode=1;});
+const { chromium } = require("playwright"),
+  fs = require("node:fs"),
+  path = require("node:path"),
+  assert = require("node:assert/strict");
+const root = path.join(__dirname, "..");
+(async () => {
+  const browser = await chromium.launch({
+    headless: true,
+    channel: process.env.PBN_BROWSER || "msedge",
+  });
+  try {
+    const page = await browser.newPage({
+        viewport: { width: 1440, height: 1000 },
+      }),
+      errors = [];
+    page.on("pageerror", (e) => errors.push(e.message));
+    await page.goto(
+      "file:///" +
+        path.join(root, "malowanie-po-numerach.html").replace(/\\/g, "/"),
+    );
+    await page
+      .locator("#fi")
+      .setInputFiles(path.join(root, "benchmark/images/cats-01.jpg"));
+    await page.waitForFunction(() => typeof img !== "undefined" && !!img);
+    await page.selectOption("#sc", "none");
+    await page.check("#free");
+    await page.selectOption("#px", "10");
+    await page.locator("#go").click();
+    await page.waitForFunction(
+      () => typeof R !== "undefined" && !!R && !operationBusy,
+      {},
+      { timeout: 120000 },
+    );
+    const summary = await page.evaluate(() => ({
+      quality: R.quality,
+      colors: R.used.length,
+      stats: R.stats,
+      geometry: R.geometry.chains.length,
+    }));
+    console.log(JSON.stringify(summary));
+    assert.ok(summary.colors > 0);
+    assert.ok(summary.geometry > 0);
+    const exported = await require("../scripts/browser-cli.cjs").convert(
+      path.join(root, "benchmark/images/cats-01.jpg"),
+      path.join(root, "benchmark/outputs/browser-cli-test.svg"),
+      {
+        controls: {
+          size: "45x45",
+          px: "10",
+          sc: "none",
+          free: true,
+          seed: 42,
+          nc: 20,
+        },
+      },
+      browser,
+    );
+    const uiState = await page.evaluate(() => ({
+      cm: Array.from(R.cm),
+      labels: R.labels,
+    }));
+    assert.deepEqual(
+      exported.result.cm,
+      uiState.cm,
+      "Browser CLI must match UI pixels",
+    );
+    assert.deepEqual(
+      exported.labels,
+      uiState.labels,
+      "Browser CLI must match UI typography",
+    );
+    const roundtrip = await page.evaluate(async () => {
+      const cm = Array.from(R.cm),
+        numbers = { ...R.num },
+        saved = JSON.stringify(projectData());
+      await openProject(new File([saved], "roundtrip.pbn"));
+      return {
+        equal: cm.every((c, i) => R.cm[i] === c),
+        numbers: JSON.stringify(numbers) === JSON.stringify(R.num),
+      };
+    });
+    assert.ok(roundtrip.equal && roundtrip.numbers);
+    assert.ok(
+      await page.evaluate(async () => {
+        const before = R,
+          saved = projectData();
+        saved.history = [{ cm: [999], pal: R.pal }];
+        try {
+          await openProject(new File([JSON.stringify(saved)], "broken.pbn"));
+          return false;
+        } catch {
+          return R === before;
+        }
+      }),
+      "Invalid history must leave current project intact",
+    );
+    assert.ok(
+      await page.evaluate(() => {
+        const before = editSnapshot(),
+          index = R.cm[0],
+          number = R.num[index];
+        R.pal.push(structuredClone(R.pal[index]));
+        R.cm[0] = R.pal.length - 1;
+        rf(R);
+        const valid =
+          R.used.filter((i) => R.num[i] === number).length === 1 &&
+          R.cnt.reduce((a, b) => a + b, 0) === R.cm.length;
+        restoreEdit(before);
+        return valid;
+      }),
+      "Split paint IDs share one legend entry and preserve total area",
+    );
+    const edit = await page.evaluate(() => {
+      const previous = R.cm.slice(),
+        r = R.a.fields.find((f) => f.color !== R.a.fields[0].color);
+      if (!r) return true;
+      apply(r.id, R.a.fields[0].color);
+      undo();
+      return previous.every((c, i) => R.cm[i] === c);
+    });
+    assert.ok(edit);
+    await page.screenshot({
+      path: path.join(root, "benchmark/browser-preview.png"),
+      fullPage: true,
+    });
+    const svg = await page.evaluate(() => svgDocument(R, true));
+    assert.ok(svg.includes("data-field"));
+    assert.ok(!svg.includes("NaN"));
+    assert.ok(!svg.includes("undefined"));
+    await page.locator("#go").click();
+    await page.locator("#cancel-job").click();
+    await page.waitForFunction(() => !operationBusy);
+    assert.ok((await page.locator("#st").textContent()).includes("Anul"));
+    assert.deepEqual(errors, []);
+    console.log(
+      "PASS browser: load, generation, geometry, project roundtrip, undo, SVG, cancellation; no page errors.",
+    );
+  } finally {
+    await browser.close();
+  }
+})().catch((e) => {
+  console.error(e);
+  process.exitCode = 1;
+});
