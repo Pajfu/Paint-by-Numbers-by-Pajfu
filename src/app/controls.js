@@ -58,6 +58,7 @@ async function gen() {
   await tick();
   try {
     const built = await build(+$("seed").value || 0, outputPx());
+    await prepareProduction(built);
     R = built;
     hist = [];
     redoStack = [];
@@ -239,10 +240,11 @@ $("vb").onclick = () =>
       msg(`Wariant ${i + 1}/${n} (pełna dokładność)…`);
       await tick();
       const r = await build(s + i, px, {
-          nc: Math.min(38, bn + Math.floor(i / ic) * sc),
-          dt: Math.min(5, Math.round(bd + Math.floor(i / id) * sd)),
-        }),
-        c = thumb(r),
+        nc: Math.min(38, bn + Math.floor(i / ic) * sc),
+        dt: Math.min(5, Math.round(bd + Math.floor(i / id) * sd)),
+      });
+      await prepareProduction(r);
+      const c = thumb(r),
         u = new Set(r.cm).size,
         runs = encodeRuns(r.cm),
         priorityRuns = encodeRuns(r.pri);
@@ -462,7 +464,9 @@ Object.keys(SZ).forEach((k) =>
 ].forEach(([n, f]) => {
   const b = document.createElement("button");
   b.textContent = n;
-  b.onclick = f;
+  b.onclick = () => {
+    if (productionReady(R)) return f();
+  };
   $("bar").append(b);
 });
 ld0();

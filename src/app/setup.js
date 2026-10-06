@@ -369,7 +369,11 @@ function lf(f) {
   };
   i.src = u;
 }
-$("fi").onchange = (e) => lf(e.target.files[0]);
+$("fi").onchange = (e) => {
+  const file = e.target.files[0];
+  e.target.value = "";
+  lf(file);
+};
 document.ondragover = (e) => e.preventDefault();
 document.ondrop = (e) => {
   e.preventDefault();

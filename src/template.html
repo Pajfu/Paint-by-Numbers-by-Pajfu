@@ -429,7 +429,8 @@
         <small
           >Limit dotyczy dłuższego boku kadru; mniejsze zdjęcia nie są
           powiększane. Najmniejsze pola łączymy najpierw. W profilach Picarta
-          trudne numery trafiają do atlasu.</small
+          każde pole musi pomieścić czytelny numer. Ważne detale są
+          chronione.</small
         >
         <label>Dokładność konturów w profilu własnym</label
         ><select id="px">
@@ -531,6 +532,22 @@
       </details>
       <details>
         <summary>Malowalność i kontury</summary>
+        <label
+          >Najmniejszy numer na wydruku (pt)
+          <input
+            id="min-font-pt"
+            type="number"
+            min="4"
+            max="12"
+            step="0.5"
+            value="4.5"
+          />
+        </label>
+        <small
+          >Duże pola otrzymują większe numery. Minimum 4,5 pt jest punktem
+          wyjścia do próby wydruku w skali 100%. Nieczytelne pola blokują
+          eksport; oczy i brwi nie są poświęcane dla numeru.</small
+        >
         <label
           >Usuń pola mniejsze niż (piksele; profile Picarta)
           <input

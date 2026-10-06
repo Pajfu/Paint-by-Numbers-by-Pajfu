@@ -8,11 +8,29 @@ function rf(r) {
     p.id = p.id || "paint-" + hex(p.c).slice(1);
     p.l = p.l || lab(...p.c);
   });
+  r.a = PBN.facets(r.cm, r.W, r.H, r.pri);
+  r.a.W = r.W;
+  if (!r.numberById) {
+    // Allocate short numbers to paints that occur in small, important details.
+    // Existing project numbers are never changed by this initial assignment.
+    const demand = new Map();
+    for (const f of r.a.fields) {
+      const id = r.pal[f.color].id;
+      demand.set(
+        id,
+        (demand.get(id) || 0) +
+          (f.priority >= 3 ? 20 : 1) / (1 + r.a.best[f.id] ** 2),
+      );
+    }
+    const ids = [...new Set(r.pal.map((p) => p.id))].sort(
+      (a, b) =>
+        (demand.get(b) || 0) - (demand.get(a) || 0) || a.localeCompare(b),
+    );
+    r.numberById = Object.fromEntries(ids.map((id, i) => [id, i + 1]));
+  }
   r.numberById = PBN.stableNumbers(r.pal, r.numberById);
   r.num = {};
   r.pal.forEach((p, i) => (r.num[i] = r.numberById[p.id]));
-  r.a = PBN.facets(r.cm, r.W, r.H, r.pri);
-  r.a.W = r.W;
   r.cnt = new Array(r.pal.length).fill(0);
   for (const c of r.cm) r.cnt[c]++;
   // Split fields can share a paint ID. Their legend entry and coverage stay one.
@@ -48,8 +66,69 @@ function rf(r) {
       };
     },
     r.labelOverrides || {},
+    r.minFontPt || 6,
   );
   r.quality = PBN.quality(r.a, r.labels, r.px, r.brushMm || 1);
+}
+function productionProblems(r) {
+  const missing = new Set(r.labels.filter((l) => l.unresolved).map((l) => l.r));
+  const radius = ((r.brushMm || 1) * r.px) / 20;
+  for (const f of r.a.fields) if (r.a.best[f.id] < radius) missing.add(f.id);
+  return [...missing];
+}
+function productionReady(r, silent = false) {
+  if (!r) return false;
+  if (!r.geometry) rf(r);
+  const problems = productionProblems(r);
+  if (problems.length && !silent)
+    msg(
+      `Eksport zablokowany: ${problems.length} pól nie mieści czytelnego numeru lub pędzla. Popraw pola zaznaczone w edytorze; ważne detale pozostają chronione.`,
+    );
+  return problems.length === 0;
+}
+async function prepareProduction(r) {
+  const token = operation,
+    before = r.cm.slice();
+  let merged = 0,
+    rounds = 0;
+  for (; rounds < 24; rounds++) {
+    checkOperation(token);
+    rf(r);
+    const failed = productionProblems(r);
+    if (!failed.length) break;
+    msg(
+      `Dopasowanie pól do numerów: ${failed.length} do sprawdzenia, przebieg ${rounds + 1}…`,
+    );
+    await tick();
+    checkOperation(token);
+    const step = PBN.mergeUnreadable(
+      r.cm,
+      r.a,
+      r.pal,
+      failed,
+      r.protect,
+      Infinity,
+      Math.max(0, r.cm.length * 0.08 - (r._repairPixels || 0)),
+      r.pri,
+    );
+    if (!step.merged) break;
+    merged += step.merged;
+    r._repairPixels = (r._repairPixels || 0) + step.pixels;
+    r.labelOverrides = {};
+  }
+  rf(r);
+  let changedPixels = 0;
+  for (let i = 0; i < before.length; i++)
+    if (before[i] !== r.cm[i]) changedPixels++;
+  r.productionRepair = {
+    merged,
+    rounds,
+    changedPixels,
+    changedFraction: changedPixels / before.length,
+    remaining: productionProblems(r).length,
+  };
+  delete r._repairPixels;
+  return r;
 }
 function drawResult(ctx, r, mode) {
   const fill = mode !== "tpl",
@@ -75,22 +154,22 @@ function drawResult(ctx, r, mode) {
     ctx.textBaseline = "middle";
     for (const l of r.labels) {
       if (l.unresolved) {
-        ctx.strokeStyle = "#a64b00";
-        ctx.lineWidth = 0.02 * r.px;
-        const s = 0.06 * r.px;
-        ctx.beginPath();
-        ctx.moveTo(l.x - s, l.y - s);
-        ctx.lineTo(l.x + s, l.y + s);
-        ctx.moveTo(l.x - s, l.y + s);
-        ctx.lineTo(l.x + s, l.y - s);
-        ctx.stroke();
         continue;
       }
       ctx.font = l.font + "px sans-serif";
       ctx.fillStyle =
         fill && lum(r.pal[r.a.fields[l.r].color].c) < 140 ? "#fff" : "#222";
-      ctx.fillText(l.text, l.x, l.y);
+      ctx.save();
+      ctx.translate(l.x, l.y);
+      ctx.rotate(((l.angle || 0) * Math.PI) / 180);
+      ctx.fillText(l.text, 0, 0);
+      ctx.restore();
     }
+    if (mode === "pv")
+      for (const id of productionProblems(r)) {
+        ctx.fillStyle = "rgba(220,35,70,.35)";
+        ctx.fill(new Path2D(PBN.pathData(r.geometry.paths[id])), "evenodd");
+      }
   }
 }
 function paint(r, S, mode, fr) {
@@ -109,9 +188,13 @@ function paint(r, S, mode, fr) {
 }
 function svgDocument(r, fill = true, showLabels = true) {
   if (!r.geometry) rf(r);
+  if (!productionReady(r, true))
+    throw Error(
+      "Eksport zablokowany: pola wymagają czytelnych numerów i miejsca na pędzel.",
+    );
   const [w, h] = dm(r.size, r.land),
     unresolved = r.labels.filter((l) => l.unresolved);
-  let s = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}cm" height="${h}cm" viewBox="0 0 ${r.W} ${r.H}"><title>Malowanie po numerach · Engine V2</title><desc>${xmlEscape(unresolved.length + " pól wymaga korekty numeru. Krzyżyki wskazują te pola; szczegóły w raporcie jakości projektu.")}</desc><metadata>${xmlEscape(JSON.stringify({ engine: "2", seed: r.seed, quality: r.quality, unresolved: unresolved.map((l) => ({ field: l.r, paint: l.text, xMm: (l.x / r.px) * 10, yMm: (l.y / r.px) * 10 })) }))}</metadata><rect width="100%" height="100%" fill="white"/>`;
+  let s = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}cm" height="${h}cm" viewBox="0 0 ${r.W} ${r.H}"><title>Malowanie po numerach · Engine V2</title><desc>Każde pole ma numer wewnątrz konturu.</desc><metadata>${xmlEscape(JSON.stringify({ engine: "2", seed: r.seed, quality: r.quality }))}</metadata><rect width="100%" height="100%" fill="white"/>`;
   if (fill)
     s +=
       '<g id="kolory">' +
@@ -132,11 +215,8 @@ function svgDocument(r, fill = true, showLabels = true) {
         .join("") +
       '</g><g id="numery" font-family="sans-serif" text-anchor="middle" dominant-baseline="central">';
     for (const l of r.labels) {
-      if (l.unresolved) {
-        const z = 0.06 * r.px;
-        s += `<path data-unresolved-field="${l.r}" d="M${l.x - z} ${l.y - z}l${2 * z} ${2 * z}m0 ${-2 * z}l${-2 * z} ${2 * z}" stroke="#a64b00" stroke-width="${0.02 * r.px}"><title>Pole ${l.r}, farba ${l.text}: numer nie mieści się</title></path>`;
-      } else
-        s += `<text x="${l.x}" y="${l.y}" font-size="${l.font}" fill="${fill && lum(r.pal[r.a.fields[l.r].color].c) < 140 ? "white" : "#222"}">${l.text}</text>`;
+      if (!l.unresolved)
+        s += `<text x="${l.x}" y="${l.y}" transform="rotate(${l.angle || 0} ${l.x} ${l.y})" font-size="${l.font}" fill="${fill && lum(r.pal[r.a.fields[l.r].color].c) < 140 ? "white" : "#222"}">${l.text}</text>`;
     }
     s += "</g>";
   }
@@ -144,38 +224,6 @@ function svgDocument(r, fill = true, showLabels = true) {
 }
 function svg(fill) {
   return svgDocument(R, !!fill);
-}
-function detailGuide(r) {
-  const missing = r.labels.filter((l) => l.unresolved);
-  if (!missing.length) return "";
-  // A large background field can occur in thousands of insets. Store each
-  // contour once; copying full path data into every inset made huge documents.
-  const definitions = `<svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute"><defs>${r.a.fields.map((f) => `<path id="guide-field-${f.id}" d="${PBN.pathData(r.geometry.paths[f.id])}"/>`).join("")}</defs></svg>`;
-  return (
-    definitions +
-    missing
-      .map((l) => {
-        const half = Math.max(r.px * 1.4, l.font * 3),
-          x0 = Math.max(0, l.x - half),
-          y0 = Math.max(0, l.y - half),
-          span = half * 2,
-          paths = [];
-        for (const f of r.a.fields) {
-          if (
-            f.bbox[2] < x0 ||
-            f.bbox[0] > x0 + span ||
-            f.bbox[3] < y0 ||
-            f.bbox[1] > y0 + span
-          )
-            continue;
-          paths.push(
-            `<use href="#guide-field-${f.id}" fill="${f.id === l.r ? "#ffe6a0" : "white"}" fill-rule="evenodd" stroke="#555" stroke-width="${r.px * 0.025}"/>`,
-          );
-        }
-        return `<figure style="display:inline-block;width:43mm;margin:3mm;break-inside:avoid"><svg xmlns="http://www.w3.org/2000/svg" width="40mm" height="44mm" viewBox="0 0 100 110"><svg x="0" y="0" width="100" height="90" viewBox="${x0} ${y0} ${span} ${span}">${paths.join("")}<circle cx="${l.x}" cy="${l.y}" r="${r.px * 0.04}" fill="#a64b00"/></svg><path d="M${((l.x - x0) / span) * 100} ${((l.y - y0) / span) * 90}L50 97" stroke="#a64b00" stroke-width=".5"/><text x="50" y="106" text-anchor="middle" font-family="sans-serif" font-size="8">Farba ${l.text}</text></svg><figcaption>Pole ${l.r} · X ${((l.x / r.px) * 10).toFixed(1)} mm, Y ${((l.y / r.px) * 10).toFixed(1)} mm</figcaption></figure>`;
-      })
-      .join("")
-  );
 }
 async function pngDensity(blob, dpi) {
   const bytes = new Uint8Array(await blob.arrayBuffer()),
@@ -204,7 +252,7 @@ async function pngDensity(blob, dpi) {
   return new Blob(parts, { type: "image/png" });
 }
 async function exportPNG(mode, name) {
-  if (!R) return;
+  if (!productionReady(R)) return false;
   const r = R,
     dpi = +$("dpi").value,
     scale = dpi / 2.54 / r.px,
@@ -258,10 +306,11 @@ function updateQuality() {
   if (!R) return;
   const q = R.quality;
   $("quality").textContent =
-    `Pola: ${q.facets} · numery w polach: ${(q.labelCoverage * 100).toFixed(1)}% · ${q.unresolvedLabels ? q.unresolvedLabels + " drobnych pól: numery w powiększeniach „Atlas detali” (krzyżyki na szablonie)" : "wszystkie numery mieszczą się"} · ${R.stats?.totalMs || 0} ms (rdzeń)` +
+    `Pola: ${q.facets} · numery w polach: ${(q.labelCoverage * 100).toFixed(1)}% · ${productionProblems(R).length ? productionProblems(R).length + " pól do poprawy (czerwone w edytorze); eksport zablokowany" : "gotowe: wszystkie pola mieszczą numer i pędzel"} · ${R.stats?.totalMs || 0} ms (rdzeń)` +
     (q.widthMetricReliable
       ? ` · szacowana powierzchnia trudno dostępna dla pędzla: ${(q.brushInaccessibleFraction * 100).toFixed(1)}%`
       : " · ocena pędzla wymaga większej dokładności konturów (co najmniej 2 px na szerokość pędzla)") +
     (R.semanticWarnings?.length ? " · " + R.semanticWarnings.join(" ") : "");
   $("editor-tools").hidden = false;
+  updateProblemInspector();
 }

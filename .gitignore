@@ -23,3 +23,4 @@ benchmark/local-picarta-before-refinement*.json
 benchmark/local-pairs*.json
 benchmark/local-production*.json
 benchmark/local-production*.html
+benchmark/local-readability*.json
