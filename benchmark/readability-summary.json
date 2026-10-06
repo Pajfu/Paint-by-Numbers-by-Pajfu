@@ -1,0 +1,33 @@
+{
+  "date": "2026-10-06",
+  "note": "Private photographs excluded. Remaining protected fields block production export. Not a completed production quality gate.",
+  "coreSha256": "5ed490fe8ed6453c6bee9be0ac1994ef0fa962359cddc0c706823a3f4a839bf0",
+  "appSha256": "5616c0f9cb2e546685d7bc4939e148b3cb19ad41cd74f65c8e953aee6df1cdad",
+  "privateReportSha256": "a44f937755125156003854abe75cdd8314084affe31062076efd5aab636f3d26",
+  "results": [
+    {
+      "size": "45x55",
+      "samples": 4,
+      "initialTotal": 14118,
+      "remainingTotal": 2065,
+      "problemReduction": 0.853732823346083,
+      "remainingMin": 194,
+      "remainingMax": 850,
+      "meanChangedFraction": 0.060449277017452265,
+      "lostSemanticEdges": 0,
+      "readyForExport": 0
+    },
+    {
+      "size": "45x65",
+      "samples": 4,
+      "initialTotal": 12126,
+      "remainingTotal": 2258,
+      "problemReduction": 0.813788553521359,
+      "remainingMin": 185,
+      "remainingMax": 1097,
+      "meanChangedFraction": 0.0575266247575811,
+      "lostSemanticEdges": 0,
+      "readyForExport": 0
+    }
+  ]
+}

@@ -110,6 +110,7 @@ async function prepareProduction(r) {
       Infinity,
       Math.max(0, r.cm.length * 0.08 - (r._repairPixels || 0)),
       r.pri,
+      before,
     );
     if (!step.merged) break;
     merged += step.merged;

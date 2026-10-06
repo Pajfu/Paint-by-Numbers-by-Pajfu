@@ -1,0 +1,91 @@
+# Przejęcie pracy — 2026-10-06
+
+Repozytorium: `Pajfu/MalowaniePoNumerachCodex`. **Kontynuuj na gałęzi `paintability-budget`**, utworzonej z aktualnego `origin/production-readable-fields`. Nie rozpoczynaj od starego `main`. Bieżący kod i gotowy HTML są na GitHub; konto Codex nie jest częścią projektu i nie jest wymagane do uruchomienia programu.
+
+## Bieżący checkpoint: Paintability Budget
+
+Baza zweryfikowana przez `git fetch origin --prune` 2026-10-06: `production-readable-fields`, HEAD `55620b8d35e775e2b42f2a2bc4daca37af7a4439`. Nowa gałąź: `paintability-budget`. Ten pierwszy checkpoint zachowuje również przetestowane, wcześniej niezatwierdzone poprawki granic semantycznych i raport czytelności. Aktualny SHA checkpointu odczytaj przez `git rev-parse HEAD`; powyższy SHA jest niezmiennym punktem porównawczym, nie SHA dokumentacji.
+
+Cel: obraz atrakcyjny i wygodny do ręcznego malowania. Kryterium najlepszego miejsca na pędzel nie opisuje cienkich ogonów. Profile pikselowe 1024/16 i 2000/13 wymagają zastąpienia fizycznymi parametrami; limit 100000 nie kontroluje trudności. Ochrona ręczna twarda, semantyczna chroni strukturę, dopuszczając podobne odcienie wewnątrz niej. Nie zmieniać main, nie usuwać dawnych gałęzi, nie publikować prywatnych zdjęć.
+
+Plan etapów (każdy: test, aktualizacja tego dokumentu, commit i push):
+1. Fizyczne minAreaMm2 oraz budżet zależny od cm², jawne wymuszenie 800/1200/1600; kompatybilność dawnych projektów.
+2. Dostępność pędzla per pole, powierzchnie mm², zwartość, cienkie fragmenty; test prostokąta z ogonem.
+3. Koszt scalania uwzględniający geometrię, kontakt i kolor; raport przekroczenia budżetu z ochroną manualną i semantyczną.
+4. Dalsze bezpieczne upraszczanie cieni wewnątrz ważnych struktur.
+5. Wygładzanie wspólnych granic w mm, ochrona narożników i topologii, metryki odchylenia i krótkich segmentów.
+6. Benchmark bazowego SHA vs 800/1200/1600/auto przy 1024/2000; ΔE, rozkład powierzchni, trudne pola, numery, dostępność pędzla, konflikty, kontury i obrazy. Bez wyjątków dla konkretnych zdjęć.
+
+Obszary zmian: core.js, pipeline.js, export/vector.js i render.js, app/setup.js/project.js/recommendation.js/controls.js, template.html, tests i benchmark. Zachować paletę Picarta, LAB, detektory, stabilne numery, projekty, edycję i eksporty. HTML generować wyłącznie buildem.
+
+Stan przed nową implementacją: 24 testy jednostkowe przeszły; browser.cjs, production-browser.cjs i exports.cjs przeszły w poprzednim etapie. Raport readability-summary.json: 8 prób portretów, 0 utraconych granic semantycznych; spadek problematycznych pól o 85,37% (45×55) i 81,38% (45×65), ale wszystkie 8 nadal blokują eksport. To NIE jest benchmark nowego budżetu ani dowód gotowości produkcyjnej. Nowy budżet i smoothing jeszcze niewdrożone.
+
+Następny krok: analiza aktualnych reduce/quality/geometry i połączeń UI; potwierdzenie historycznego picarta-matched-fields.json, następnie fizyczne parametry i testy. Użycie tygodniowe na starcie: 90%; nie zaczynać dużego refaktoru bez wysłanego poprzedniego etapu.
+
+## Uruchomienie na drugim koncie
+
+Na tym samym komputerze użyj istniejącego folderu `repo` i otwórz `malowanie-po-numerach.html`. Odśwież kartę po aktualizacji. Zmiana konta Codex nie wymaga przenoszenia repozytorium. Uprawnienia GitHub pozostają bez zmian; właściciel sam zaloguje konto lub nada dostęp.
+
+Na innym komputerze, po autoryzacji GitHub:
+
+```sh
+git clone --branch paintability-budget https://github.com/Pajfu/MalowaniePoNumerachCodex.git
+cd MalowaniePoNumerachCodex
+pnpm install --frozen-lockfile
+pnpm build
+pnpm test
+```
+
+Wymagane narzędzia do rozwoju: Node.js 24, pnpm 11. Gotowy HTML uruchamia się bez tych narzędzi. Detekcja pobiera modele z sieci. Testy przeglądarki domyślnie używają Edge; dla Chromium ustaw `PBN_BROWSER=chromium` i zainstaluj przeglądarkę poleceniem `pnpm exec playwright install chromium`. Nie dodawaj tokenów, haseł ani plików konta Codex do repozytorium.
+
+```sh
+node tests/browser.cjs
+node tests/production-browser.cjs
+node tests/exports.cjs
+```
+
+## Wiążące wymagania użytkownika
+
+- Najczęstsze płótna: **45×55 i 45×65 cm**.
+- Każde pole wydruku ma zmieścić czytelny numer wewnątrz, z marginesem. **Bez krzyżyków, atlasu i odnośników.**
+- Źrenice, tęczówki, białka oczu, brwi i inne ważne cechy nie mogą być usuwane w celu zmieszczenia numeru.
+- Możliwie mała zmiana wyglądu. Gdy ograniczenia kolidują, wynik jest roboczy i eksport pozostaje zablokowany; nie obchodź blokady ani nie pomniejszaj numerów do nieczytelności.
+- Paleta Picarta: 117 unikalnych RGB. Referencja pracuje w RGB, limit 30 kolorów, 1024/16 (czasem 14) lub 2000/13, najmniejsze pola najpierw, limit 100 000. Nasz dobór farb pozostaje w LAB.
+
+## Co wdrożono
+
+Po segmentacji uruchamia się `prepareProduction` w `src/export/vector.js`. Mierzy numery, buduje geometrię, scala nieczytelne zwykłe pola z kolorystycznie odpowiednimi sąsiadami i ponawia kontrolę. Limit: 24 przebiegi, łączny budżet przemalowania 8% pikseli na wywołanie (liczony konserwatywnie z powtórzeniami). Minimum czcionki jest regulowane: domyślnie 4,5 pt, dolna granica 4 pt; potrzebna próba fizycznego wydruku. Duże pola mają większe numery. Wąskie pola mogą dostać numer obrócony o 90°. Nowe projekty dostają jednocyfrowe numery farb najbardziej potrzebujących krótkich etykiet; zapisane numery pozostają stabilne.
+
+Priorytety 7–15 oznaczają twardo chronione cechy. Wstępna redukcja ich nie scala. Podczas dopasowania etykiet można połączyć podobne odcienie **wyłącznie wewnątrz tej samej klasy semantycznej**, z limitem ΔE76 24. Nie wolno usuwać widocznej granicy między różnymi klasami ani zmieniać ręcznie chronionych pól. Nie jest to gwarancja poprawności detektora: maski nadal wymagają oceny obrazów.
+
+SVG, PNG i druk A4/A3 mają blokadę jakości. Projekty `.pbn` i raporty można zapisać także przy problemach. Edytor podświetla problematyczne pola i ma lokalny inspektor powiększenia; inspektor nie jest eksportowany. Przycisk „Dopasuj pola do numerów” działa po zmianie ustawień i ma undo. Szybki CLI ma ostrożny pomiar tekstu; `browser-cli` używa rzeczywistych metryk przeglądarki.
+
+## Stan jakości — NIE traktuj jako ukończonej wersji produkcyjnej
+
+Nowy mechanizm znacznie zmniejsza liczbę problematycznych pól, ale trudne portrety nadal mogą mieć dziesiątki lub setki chronionych pól bez mieszczącego się numeru. Ich eksport jest celowo blokowany. Nie uznawaj samego działania blokady za rozwiązanie problemu. Historyczna przewaga błędu koloru z innych ustawień nie dowodzi gotowości tego etapu.
+
+Następny priorytet to dalsza poprawa segmentacji wnętrza oczu i ust: ograniczyć fragmentację cieniowania bez zacierania źrenic, tęczówek, białek, refleksów i brwi. Potrzebna jest ocena masek detektora, rzeczywista próba drukarska 4–6 pt i precyzyjniejsza kontrola najmniejszych detali. Nie zwiększaj rozmiaru oczu ani nie usuwaj refleksów automatycznie tylko po to, aby test wykazał zero braków.
+
+## Dane i odtwarzanie
+
+40 publicznych zdjęć, licencje, paleta, kod, testy i dokumentacja są w repozytorium. Prywatne zdjęcia użytkownika nie są publikowane: pozostają w folderze `DodatkoweReferencje` **obok folderu `repo`**. Na tym samym komputerze są nadal dostępne. Na innym trzeba skopiować ten folder oraz własne projekty `.pbn`; samo sklonowanie GitHuba nie przenosi danych prywatnych ani stanu przeglądarki.
+
+Nowa baza ma 18 wejść i 17 wyników. Brak pary dla `1.jpg`; para 19 ma inne proporcje. Nie traktuj gotowych wyników jako wyrównanej pikselowo prawdy wzorcowej.
+
+```sh
+node benchmark/import-pairs.cjs
+node benchmark/readability-browser.cjs
+```
+
+Druga komenda sprawdza cztery portrety na obu rozmiarach płótna. Prywatny raport: `benchmark/local-readability.json`; obrazy przed/po: `benchmark/outputs/readability/`. Test sprawdza zachowanie widocznych granic semantycznych. Łączenie cieniowania może zmienić kolor wewnętrznych pikseli ważnego detalu; nie myl tego ze zmianą jego zewnętrznej granicy. Zbiorcze wyniki bieżącego etapu: `benchmark/READABILITY.md`.
+
+## Mapa kodu
+
+- `src/engine/core.js`: kolory, pola, redukcja, geometria, pozycjonowanie numerów, `mergeUnreadable`.
+- `src/engine/pipeline.js`, `src/detection/`: wejście i detekcja semantyczna.
+- `src/export/vector.js`: przeliczenie wyniku, dopasowanie pól, bramka eksportu, PNG/SVG.
+- `src/app/project.js`: zapis, historia, inspektor, druk.
+- `src/template.html`: interfejs. Po zmianach źródeł uruchom `pnpm build`; nie edytuj wygenerowanego HTML ręcznie.
+- `IMPLEMENTATION-STATUS.md`: historyczny zakres audytu i otwarte ograniczenia. Bieżące wymagania z tego dokumentu zastępują dawny pomysł atlasu.
+
+Przed końcem kolejnej sesji: testy, `git status`, commit i push na tę gałąź. Nie cofaj zmian użytkownika. Nie twórz nowego prywatnego repozytorium ani nie zmieniaj uprawnień bez jego zlecenia.
