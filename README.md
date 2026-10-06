@@ -16,6 +16,8 @@ Po aktualizacji pliku źródłowego uruchom `node scripts/import-picarta.cjs` i 
 
 ## Korzystanie
 
+W ustawieniach zaawansowanych jest **„Fizyczny budżet pól — próbny”**. Utrzymuje minimalną powierzchnię 6,45 mm² przy obu rozdzielczościach. Limit 0 oznacza automatyczne 41 pól/dm² (około 1200 dla 45×65 cm); można wpisać np. 800, 1200 lub 1600. To punkty do porównania, nie zatwierdzony standard produkcyjny. Tryb pokazuje przekroczenie budżetu i mierzy dostępność pędzla dla całego pola. Znana niedostępność ponad 15% powierzchni albo pole poniżej minimum uruchamia dopasowanie i może zablokować eksport, jeśli ochrona uniemożliwia naprawę. Próg 15% jest próbny, a przy pędzlu węższym niż 2 px ocena pozostaje nieznana. Domyślnie zachowano dotychczasowy tryb do zakończenia porównań. Stare projekty nie przełączają się automatycznie.
+
 Domyślny profil **Picarta standard** ogranicza dłuższy bok kadru do 1024 px, usuwa pola mniejsze niż 16 pikseli i dobiera maksymalnie 30 kolorów. Próg można zmienić, np. na 14. Profil **Picarta szczegółowy** ustawia 2000 px i 13 pikseli. Oba zaczynają od najmniejszych pól, mają limit 100 000 i nie powiększają mniejszych wejść. Profile opisują rozdzielczość roboczą, niezależną od DPI wydruku.
 
 W tych profilach nie stosujemy wstępnego rozmycia ani usuwania długich cienkich pasków. Po segmentacji dopasowujemy pola do rzeczywistych numerów, z ochroną ważnych granic. Nierozwiązane miejsca blokują eksport. Rozpoznane ważne cechy i ręczna ochrona mogą zachować pole mniejsze od progu. Kolory naszego silnika nadal dobierane są w LAB; **RGB dotyczy ustawienia programu referencyjnego**, nie przełączenia naszego silnika na ten sam algorytm.

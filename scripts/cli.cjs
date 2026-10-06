@@ -24,7 +24,7 @@ async function convert(input, output, settings = {}) {
     seed: 42,
     px,
     detail: 3,
-    maxFacets: 1500,
+    maxFacets: settings.fieldsPerDm2 !== undefined ? undefined : 1500,
     brushMm: 1,
     palette: require("../palettes/picarta.json").colors,
     ...settings,
@@ -62,6 +62,17 @@ async function convert(input, output, settings = {}) {
           .map((f) => f.id),
       ]),
     ];
+    if (options.minAreaMm2 !== undefined) {
+      const quality = P.quality(a, labels, px, options.brushMm, options);
+      failed = [
+        ...new Set([
+          ...failed,
+          ...quality.fields
+            .filter((f) => f.belowMinArea || f.brushInaccessibleFraction > 0.15)
+            .map((f) => f.id),
+        ]),
+      ];
+    }
     if (!failed.length || pass === 24) break;
     const step = P.mergeUnreadable(
       r.cm,
@@ -108,7 +119,7 @@ async function convert(input, output, settings = {}) {
     input,
     settings: options,
     stats: r.stats,
-    quality: P.quality(a, labels, px, options.brushMm),
+    quality: P.quality(a, labels, px, options.brushMm, options),
     palette: r.pal,
     numbers: num,
     unresolved: labels.filter((l) => l.unresolved),

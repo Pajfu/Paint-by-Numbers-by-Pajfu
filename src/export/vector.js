@@ -68,12 +68,36 @@ function rf(r) {
     r.labelOverrides || {},
     r.minFontPt || 6,
   );
-  r.quality = PBN.quality(r.a, r.labels, r.px, r.brushMm || 1);
+  const physical = r.settings?.["paintability-mode"]?.value === "physical";
+  r.quality = PBN.quality(
+    r.a,
+    r.labels,
+    r.px,
+    r.brushMm || 1,
+    physical ? { minAreaMm2: +r.settings["min-area-mm2"].value } : {},
+  );
+  if (physical) {
+    const budget = PBN.physicalBudget(r.W, r.H, {
+      px: r.px,
+      minAreaMm2: +r.settings["min-area-mm2"].value,
+      fieldsPerDm2: +r.settings["fields-per-dm2"].value,
+      maxFacets: +r.settings["max-facets"].value || undefined,
+    });
+    r.quality.paintabilityBudget = {
+      ...budget,
+      actualFacets: r.a.n,
+      overBudget: Math.max(0, r.a.n - budget.targetFacets),
+    };
+  }
 }
 function productionProblems(r) {
   const missing = new Set(r.labels.filter((l) => l.unresolved).map((l) => l.r));
   const radius = ((r.brushMm || 1) * r.px) / 20;
   for (const f of r.a.fields) if (r.a.best[f.id] < radius) missing.add(f.id);
+  if (r.quality.paintabilityBudget)
+    for (const f of r.quality.fields)
+      if (f.belowMinArea || f.brushInaccessibleFraction > 0.15)
+        missing.add(f.id);
   return [...missing];
 }
 function productionReady(r, silent = false) {
@@ -82,7 +106,7 @@ function productionReady(r, silent = false) {
   const problems = productionProblems(r);
   if (problems.length && !silent)
     msg(
-      `Eksport zablokowany: ${problems.length} pól nie mieści czytelnego numeru lub pędzla. Popraw pola zaznaczone w edytorze; ważne detale pozostają chronione.`,
+      `Eksport zablokowany: ${problems.length} pól wymaga poprawy numeru, powierzchni lub dostępności pędzla. Popraw pola zaznaczone w edytorze; ważne detale pozostają chronione.`,
     );
   return problems.length === 0;
 }
@@ -307,7 +331,10 @@ function updateQuality() {
   if (!R) return;
   const q = R.quality;
   $("quality").textContent =
-    `Pola: ${q.facets} · numery w polach: ${(q.labelCoverage * 100).toFixed(1)}% · ${productionProblems(R).length ? productionProblems(R).length + " pól do poprawy (czerwone w edytorze); eksport zablokowany" : "gotowe: wszystkie pola mieszczą numer i pędzel"} · ${R.stats?.totalMs || 0} ms (rdzeń)` +
+    `Pola: ${q.facets} · numery w polach: ${(q.labelCoverage * 100).toFixed(1)}% · ${productionProblems(R).length ? productionProblems(R).length + " pól do poprawy (czerwone w edytorze); eksport zablokowany" : "numery mieszczą się w polach; sprawdź ocenę pędzla"} · ${R.stats?.totalMs || 0} ms (rdzeń)` +
+    (q.paintabilityBudget
+      ? ` · budżet: ${q.paintabilityBudget.targetFacets}, przekroczenie: ${q.paintabilityBudget.overBudget} · trudne pola: ${q.difficultFields}`
+      : "") +
     (q.widthMetricReliable
       ? ` · szacowana powierzchnia trudno dostępna dla pędzla: ${(q.brushInaccessibleFraction * 100).toFixed(1)}%`
       : " · ocena pędzla wymaga większej dokładności konturów (co najmniej 2 px na szerokość pędzla)") +
