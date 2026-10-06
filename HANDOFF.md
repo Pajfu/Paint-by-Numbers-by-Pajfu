@@ -89,3 +89,11 @@ Druga komenda sprawdza cztery portrety na obu rozmiarach płótna. Prywatny rapo
 - `IMPLEMENTATION-STATUS.md`: historyczny zakres audytu i otwarte ograniczenia. Bieżące wymagania z tego dokumentu zastępują dawny pomysł atlasu.
 
 Przed końcem kolejnej sesji: testy, `git status`, commit i push na tę gałąź. Nie cofaj zmian użytkownika. Nie twórz nowego prywatnego repozytorium ani nie zmieniaj uprawnień bez jego zlecenia.
+
+## Etap 1 — fizyczny rdzeń (po checkpointcie 83cea2d)
+
+Wdrożono `PBN.physicalBudget(W,H,opts)`: minAreaMm2 przeliczane przez rzeczywiste px/cm, fieldsPerDm2 (domyślnie próbne 41), jawne maxFacets ma pierwszeństwo. `reduce` respektuje powierzchnię i budżet; `process.stats.paintabilityBudget` raportuje rzeczywistą liczbę po korekcie kolorów i przekroczenie. Dotychczasowe przepisy bez nowych parametrów zachowują zachowanie. Nie podłączono jeszcze nowego trybu do UI. Nie jest to jeszcze koszt scalania oparty na dostępności całego pola.
+
+Zweryfikowano: 16*(650/1024)^2 = 6,446838 mm², 13*(650/2000)^2 = 1,373125 mm²; równoważny próg 2000 wynosi 61,035156 px. Historyczne 80 rekordów matched-fields: reference 105,7625 pól / ΔE11,424761, V2 100,95 / ΔE10,402667. Nie przenosimy tych liczb pól na produkcję.
+
+Testy: `node --test tests/*.test.cjs` 27/27; `node scripts/build.cjs` OK. Nowe testy sprawdzają fizyczną równoważność, przeskalowane mikrowyspy, osiąganie budżetu i ochronę ręczną/źrenicy. Kolejny krok: dostępność pędzla per pole i cienki ogon, potem podłączenie trybu do interfejsu. Smoothing i pełny benchmark jeszcze niewykonane.

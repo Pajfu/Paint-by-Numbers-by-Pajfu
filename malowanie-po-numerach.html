@@ -1232,15 +1232,59 @@ function createPBN() {
     cm.set(out);
     return changed;
   }
+  // px is the actual working raster density in pixels/cm (including small inputs).
+  // Explicit maxFacets overrides the area-based budget for reproducible comparisons.
+  function physicalBudget(W, H, opts) {
+    const px = opts.px;
+    if (!Number.isFinite(px) || px <= 0)
+      throw Error("Gęstość rastra musi być dodatnia (px/cm).");
+    for (const key of ["minAreaMm2", "fieldsPerDm2"])
+      if (
+        opts[key] !== undefined &&
+        (!Number.isFinite(opts[key]) || opts[key] <= 0)
+      )
+        throw Error(key + " musi być dodatnią liczbą.");
+    if (
+      opts.maxFacets !== undefined &&
+      (!Number.isInteger(opts.maxFacets) || opts.maxFacets < 1)
+    )
+      throw Error("Budżet pól musi być dodatnią liczbą całkowitą.");
+    const mmPerPixel = 10 / px;
+    return {
+      mmPerPixel,
+      minAreaMm2: opts.minAreaMm2 ?? null,
+      minAreaPixels:
+        opts.minAreaMm2 === undefined
+          ? null
+          : opts.minAreaMm2 / mmPerPixel ** 2,
+      canvasAreaDm2: (W * H) / (px * px * 100),
+      targetFacets:
+        opts.maxFacets ??
+        Math.max(
+          1,
+          Math.round(((W * H) / (px * px * 100)) * (opts.fieldsPerDm2 ?? 41)),
+        ),
+    };
+  }
   function reduce(cm, W, H, palette, opts) {
+    const physical =
+      opts.minAreaMm2 !== undefined || opts.fieldsPerDm2 !== undefined
+        ? physicalBudget(W, H, opts)
+        : null;
     const pri = opts.pri,
       protect = opts.protect,
       px = opts.px || 16,
-      pixelMode = Number.isFinite(opts.minFacetPixels),
-      minArea = pixelMode
-        ? opts.minFacetPixels
-        : [4, 2.5, 1.5, 0.9, 0.5][clamp(opts.detail || 3, 1, 5) - 1] * px * px,
-      max = opts.maxFacets || 1500,
+      pixelMode =
+        (physical?.minAreaPixels !== null && !!physical) ||
+        Number.isFinite(opts.minFacetPixels),
+      minArea =
+        physical?.minAreaPixels ??
+        (pixelMode
+          ? opts.minFacetPixels
+          : [4, 2.5, 1.5, 0.9, 0.5][clamp(opts.detail || 3, 1, 5) - 1] *
+            px *
+            px),
+      max = physical?.targetFacets ?? (opts.maxFacets || 1500),
       width = ((opts.brushMm || 1) * px) / 10;
     let merged = 0,
       conflicts = 0;
@@ -1506,7 +1550,10 @@ function createPBN() {
       let i = 0;
       i <
       (options.stripCleanupPasses ??
-        (Number.isFinite(options.minFacetPixels) ? 0 : 2));
+        (Number.isFinite(options.minFacetPixels) ||
+        options.minAreaMm2 !== undefined
+          ? 0
+          : 2));
       i++
     )
       strips += cleanStrips(q.cm, W, H, options.pri, options.protect);
@@ -1515,6 +1562,22 @@ function createPBN() {
       options.refineColors !== false
         ? refineFieldColors(q.cm, W, H, q.pal, L, options)
         : {};
+    let paintabilityBudget;
+    if (
+      options.minAreaMm2 !== undefined ||
+      options.fieldsPerDm2 !== undefined
+    ) {
+      const actual = facets(q.cm, W, H, options.pri);
+      paintabilityBudget = physicalBudget(W, H, options);
+      paintabilityBudget.actualFacets = actual.n;
+      paintabilityBudget.overBudget = Math.max(
+        0,
+        actual.n - paintabilityBudget.targetFacets,
+      );
+      paintabilityBudget.unmetReason = paintabilityBudget.overBudget
+        ? "Protection or no admissible merge; inspect semantic/manual masks"
+        : null;
+    }
     progress("Gotowe");
     return {
       ...q,
@@ -1529,6 +1592,7 @@ function createPBN() {
         strips,
         ...reduction,
         ...refinement,
+        ...(paintabilityBudget ? { paintabilityBudget } : {}),
       },
     };
   }
@@ -2062,6 +2126,7 @@ function createPBN() {
     facets,
     cleanStrips,
     reduce,
+    physicalBudget,
     process,
     rdp,
     geometry,
