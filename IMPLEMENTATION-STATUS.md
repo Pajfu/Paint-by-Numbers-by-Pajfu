@@ -2,6 +2,9 @@
 
 **Paintability Budget — częściowo wdrożony:** fizyczna powierzchnia mm², budżet pól/dm² z jawnym limitem, metryki dostępności pędzla per pole i opcjonalny tryb UI. 29 testów jednostkowych, build oraz testy browser/production-browser/exports przeszły. Nowy koszt scalania wykorzystujący pełną geometrię, smoothing i pełna walidacja fotograficzna nadal wymagają pracy. Bieżące instrukcje: końcowe etapy w `HANDOFF.md`.
 
+**Wymaganie przed zakończeniem `paintability-budget`:**
+automatyczna ochrona semantyczna nie może działać jak bezwarunkowy hard lock prowadzący do niemalowalnych mikropól, cienkich fragmentów lub nierozwiązanych numerów. Manualna ochrona użytkownika pozostaje twarda, natomiast automatyczna semantyka ma chronić strukturę detalu i jego ważne granice, jednocześnie dopuszczając paintability-aware simplification wewnątrz chronionego obszaru. Ten punkt należy zrealizować razem z geometry-aware reducerem przed smoothingiem i końcowym benchmarkiem.
+
 **Aktualizacja 2026-10-06:** bieżąca gałąź `paintability-budget`, instrukcja przejęcia w `HANDOFF.md`. Atlas i krzyżyki zostały wycofane zgodnie z nowym wymaganiem. Eksport wymaga numeru w każdym polu i miejsca na ustawiony pędzel. Nowy etap dopasowania nie rozwiązuje jeszcze automatycznie wszystkich trudnych portretów; wyniki w `benchmark/READABILITY.md`. Poniższa tabela opisuje historyczny zakres implementacji; wzmianki o atlasie nie dotyczą bieżącego interfejsu.
 
 Stan na 2026-10-05, gałąź `engine-v2`. Główną paletą jest Picarta (117 unikalnych kolorów). Historyczne porównanie 240 publicznych + 48 lokalnych przebiegów i 80 prób ze zbliżonym limitem pól nie odtwarzało później podanych ustawień pracy użytkowniczki. Nową bazę 18 wejść / 17 wyników i profile produkcyjne opisuje `benchmark/PRODUCTION.md`. „Wdrożone” oznacza dostępny kod i wskazane testy, nie automatyczne zaliczenie wszystkich jakościowych kryteriów audytu. Wersja pozostaje rozwojowa.
