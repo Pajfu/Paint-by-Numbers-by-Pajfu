@@ -67,7 +67,8 @@ function resultData(r) {
     "frameKey",
   ];
   const o = Object.fromEntries(keys.map((k) => [k, r[k]]));
-  for (const k of ["cm", "pri", "protect"]) if (r[k]) o[k] = Array.from(r[k]);
+  for (const k of ["cm", "pri", "protect", "originalCM"])
+    if (r[k]) o[k] = Array.from(r[k]);
   return o;
 }
 function projectData() {
@@ -140,15 +141,22 @@ function decodeResult(r) {
     r.cm.some((v) => !Number.isInteger(v) || v < 0 || v >= r.pal.length)
   )
     throw Error("Nieprawidłowa mapa pól.");
-  for (const k of ["cm", "pri", "protect"])
+  for (const k of ["cm", "pri", "protect", "originalCM"])
     if (r[k]) {
       if (
         r[k].length !== n ||
-        r[k].some((v) => !Number.isInteger(v) || v < 0 || v > 255)
+        r[k].some(
+          (v) =>
+            !Number.isInteger(v) ||
+            v < 0 ||
+            v > 255 ||
+            (k === "originalCM" && v >= r.pal.length),
+        )
       )
         throw Error("Nieprawidłowa mapa " + k);
       r[k] = Uint8Array.from(r[k]);
     }
+  r.originalCM ||= r.cm.slice();
   return r;
 }
 async function openProject(file) {

@@ -2,6 +2,24 @@
 
 ## Zacznij tutaj — aktualny stan
 
+### Kontynuacja od aaf202f — reducer geometrii i miękka semantyka
+
+HEAD wejściowy po fetch/pull: `aaf202f894ccdac6bc792368f125a9b3a96c3d7f`. Gałąź bez zmian: `paintability-budget`; nie zmieniono main ani PR #2. Ta sekcja zastępuje poniższy opis stanu implementacji; wymagania soft semantics nadal obowiązują.
+
+DONE: fizyczny `reduce()` deleguje do `reduceGeometry()`. Kolejność kandydatów uwzględnia aktualny deficyt powierzchni i niedostępność pędzla. Każdy kandydat ocenia wynikową geometrię, poprawę kosztu, niedostępną powierzchnię, kontakt, obwód i różnicę koloru. Pomiar obejmuje wszystkie komponenty farby odbiorcy, które po zmianie stają się połączone. Znane pogorszenie dostępności odrzuca merge. Obszar zmiany z marginesem zależnym od pędzla jest przeliczany przed decyzją; aktualizowane są identyfikatory pikseli, graf kontaktów i metryki odbiorcy. Promień wpisany NIE służy do dalszych decyzji reducera; po zmianie jest unieważniany (null), a pełny raport/numery mierzą go od nowa.
+
+DONE: ręczna ochrona blokuje całe pole. Jednorodne automatyczne klasy >=3 mogą scalać podobne odcienie wewnątrz tej samej klasy, bez likwidowania widocznych granic różnych klas. Pola obejmujące różne klasy pozostają konserwatywnie zablokowane jako źródła; to nadal może pozostawiać konflikty. Maksymalny dryf względem oryginalnej mapy kwantyzacji: próbne ΔE24 w semantyce,32 poza nią. `originalCM` przechodzi przez UI, warianty, CLI i zapis projektu; stare projekty zakotwiczają mapę przy otwarciu. Fizyczny tryb pomija dawną końcową korektę kolorów, która mogłaby obejść ten limit. Kwantyzacji i Picarty nie zmieniano. Naprawa numerów w trybie fizycznym używa tego samego reducera; rzeczywiste glify przeliczane między partiami. Legacy zachowuje poprzedni reducer.
+
+NOT DONE: pomocniczy pomiar pędzla poniżej2px, smoothing, pełny benchmark i tuning. Nieznana dostępność nadal nie oznacza0; etap geometrii w tym przypadku używa dokładnej powierzchni/obwodu i nie udaje wiarygodnego pomiaru szerokości. Tryb nadal eksperymentalny, nie domyślny. Wymagana ocena wizualna prawdziwych oczu, nie tylko syntetycznych masek.
+
+Baseline aaf202f: frozen install, build,29 unit, browser, exports, production-browser i semantics odtworzone pomyślnie. Regresje nowego reducera: testy syntetycznej źrenicy/tęczówki/białka, ogona brwi, blokady ręcznej, dryfu po kolejnych operacjach, konfliktu budżetu oraz zgodności aktualizacji lokalnej z pełnym pomiarem po każdym merge na pięciu nieregularnych mapach. Pełne wyniki bieżących testów dopisywane przy checkpointcie.
+
+Nieudany eksperyment: pełne `facets()+quality()` dla każdego kandydata wielokrotnie analizowało ogromne pola tła; portret1024 trwał kilka minut i został przerwany, a test2000 przekroczył120s. Nie wracać do takiego przeliczania bez pomiaru. Zastąpiono pomiarem lokalnym z marginesem; pierwszy portret1024 z nowym rdzeniem: około16,5s,1200 pól (pomiar kontrolny, nie benchmark jakości).
+
+Wyniki checkpointu:35/35 unit, build, browser, exports i production-browser przeszły; test projektu sprawdza także zachowanie originalCM. Kontrolny rdzeń portretu2000 trwał112,2s i skończył z551 polami przy limicie1200, ponieważ nadal naprawiał pola trudne dla pędzla.1024 miał1200 pól i nieznaną dostępność. To istotna różnica, nie sukces niezależności od rozdzielczości; potrzebna ocena wyglądu i czasu. Nowego pełnego benchmarku jeszcze nie ma.
+
+Następny krok po checkpointcie: sprawdzić pomiar pędzla na pomocniczej siatce przy niskiej rozdzielczości, dodać regresję fizycznie identycznego ogona1024/2000; potem smoothing oraz pełna ocena. Nie deklarować ukończenia całego branchu.
+
 Gałąź `paintability-budget`, baza `production-readable-fields` @ `55620b8d35e775e2b42f2a2bc4daca37af7a4439`. Ostatni checkpoint kodu aplikacji: `d3e43950a1646a10478f60b9077ddc7953475416`; późniejsze commity zawierają benchmark i dokumentację. Dokładny aktualny HEAD: `git rev-parse HEAD`. Draft PR: https://github.com/Pajfu/MalowaniePoNumerachCodex/pull/2 (do gałęzi bazowej, nie main).
 
 **Stabilny etap częściowy, NIE koniec planu.** Gotowe: fizyczne parametry, rzeczywisty budżet pól, metryki całego pola, opcjonalny tryb UI/CLI, kompatybilność projektów i podstawowe porównanie20 przebiegów. Nowe koszty geometrii są mierzone; reducer nadal wybiera sąsiada według dotychczasowego kontaktu/koloru/zwartości. Naprawa po segmentacji uwzględnia znaną niedostępność i ma limit8% zmian. Nowego smoothingu jeszcze nie zaimplementowano.

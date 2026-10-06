@@ -1,5 +1,7 @@
 # Stan realizacji audytu
 
+**Kontynuacja po aaf202f (2026-10-06):** tryb fizyczny ma reducer wybierający i oceniający scalenia na podstawie geometrii i dostępności pędzla, z aktualizacją lokalnych pomiarów po zmianach. Automatyczne jednorodne klasy semantyczne dopuszczają bezpieczne wewnętrzne scalenia; ręczna ochrona pozostaje twarda.35 testów jednostkowych oraz build/browser/exports/production-browser przeszły. OriginalCM jest zachowywane w projekcie i wariantach. Pozostają problemy niskiej rozdzielczości pędzla, mieszanych masek, czasu działania (kontrolne2000:112s), smoothing i pełna walidacja. Starsze opisy braku geometry-aware reducera poniżej są historyczne.
+
 **Paintability Budget — częściowo wdrożony:** fizyczna powierzchnia mm², budżet pól/dm² z jawnym limitem, metryki dostępności pędzla per pole i opcjonalny tryb UI. 29 testów jednostkowych, build oraz testy browser/production-browser/exports przeszły. Nowy koszt scalania wykorzystujący pełną geometrię, smoothing i pełna walidacja fotograficzna nadal wymagają pracy. Bieżące instrukcje: końcowe etapy w `HANDOFF.md`.
 
 **Wymaganie przed zakończeniem `paintability-budget`:**
