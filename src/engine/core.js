@@ -527,6 +527,30 @@ function createPBN() {
             delta2(palette[f.color].l, palette[n.color].l),
           );
           if (n.priority >= 7) continue;
+          // An ordinary neighbor may share the paint of a nearby eye detail.
+          // Do not bridge them and erase the semantic boundary indirectly.
+          if (pri || protect) {
+            let safe = true;
+            for (let p = f.head; p >= 0 && safe; p = next[p]) {
+              const x = p % W;
+              for (const q of [
+                x ? p - 1 : -1,
+                x < W - 1 ? p + 1 : -1,
+                p >= W ? p - W : -1,
+                p + W < cm.length ? p + W : -1,
+              ])
+                if (
+                  q >= 0 &&
+                  ((pri?.[q] || 0) >= 7 || protect?.[q]) &&
+                  cm[q] !== cm[p] &&
+                  cm[q] === n.color
+                ) {
+                  safe = false;
+                  break;
+                }
+            }
+            if (!safe) continue;
+          }
           if (f.priority >= 8 && (n.priority !== f.priority || color > 16))
             continue;
           const perimeter = f.perimeter + n.perimeter - 2 * contact,
@@ -997,6 +1021,7 @@ function createPBN() {
     maxDelta = Infinity,
     maxPixels = Infinity,
     pri = null,
+    originalCM = null,
   ) {
     const locked = new Uint8Array(a.n),
       moved = new Uint8Array(a.n),
@@ -1049,11 +1074,19 @@ function createPBN() {
           d = delta2(labs[f.color], labs[n.color]);
         if (d > maxDelta * maxDelta) continue;
         if (tag[f.id] && d > 24 * 24) continue;
-        if (pri) {
+        if (pri || protect) {
           let safe = true;
           for (let q = a.off[f.id]; q < a.off[f.id + 1] && safe; q++) {
             const p = a.od[q],
               x = p % a.W;
+            if (
+              tag[f.id] &&
+              originalCM &&
+              delta2(labs[originalCM[p]], labs[n.color]) > 24 * 24
+            ) {
+              safe = false;
+              break;
+            }
             for (const v of [
               x ? p - 1 : -1,
               x < a.W - 1 ? p + 1 : -1,
@@ -1062,8 +1095,9 @@ function createPBN() {
             ])
               if (
                 v >= 0 &&
-                (pri[p] >= 7 || pri[v] >= 7) &&
-                pri[v] !== pri[p] &&
+                (((pri?.[p] >= 7 || pri?.[v] >= 7) && pri?.[v] !== pri?.[p]) ||
+                  protect?.[p] ||
+                  protect?.[v]) &&
                 cm[v] !== cm[p] &&
                 cm[v] === n.color
               ) {

@@ -34,7 +34,12 @@ async function convert(input, output, settings = {}) {
     num = {};
   r.pal.forEach((p, i) => (num[i] = numberById[p.id]));
   // Without browser font metrics use a conservative 0.7 em width.
-  let a, g, labels, failed;
+  const originalCM = r.cm.slice();
+  let a,
+    g,
+    labels,
+    failed,
+    repairPixels = 0;
   for (let pass = 0; pass <= 24; pass++) {
     a = P.facets(r.cm, W, H, options.pri);
     a.W = W;
@@ -58,8 +63,19 @@ async function convert(input, output, settings = {}) {
       ]),
     ];
     if (!failed.length || pass === 24) break;
-    if (!P.mergeUnreadable(r.cm, a, r.pal, failed, options.protect).merged)
-      break;
+    const step = P.mergeUnreadable(
+      r.cm,
+      a,
+      r.pal,
+      failed,
+      options.protect,
+      Infinity,
+      Math.max(0, W * H * 0.08 - repairPixels),
+      options.pri,
+      originalCM,
+    );
+    if (!step.merged) break;
+    repairPixels += step.pixels;
   }
   if (failed.length)
     throw Error(

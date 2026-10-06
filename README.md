@@ -1,5 +1,7 @@
 # Malowanie po numerach — Engine V2
 
+**Przejęcie pracy:** przeczytaj [HANDOFF.md](HANDOFF.md). Bieżąca gałąź: `paintability-budget`. Wersja rozwojowa; trudne portrety mogą nadal wymagać korekty i mieć zablokowany eksport.
+
 Otwórz `malowanie-po-numerach.html` w aktualnym Edge lub Chrome. Plik zawiera aplikację i silnik; nie wymaga serwera. Detekcja twarzy i zwierząt pobiera modele MediaPipe z sieci. Podstawowa segmentacja działa lokalnie, a zdjęcia nie są wysyłane do modelu. Ręczny moduł AI pozostaje osobnym, świadomie uruchamianym przepływem.
 
 Wersja V1 jest zachowana w `baseline/EngineV1.html`. Źródła V2 znajdują się w `src/`; wynikowy HTML powstaje automatycznie. Nie edytuj go bezpośrednio.
@@ -16,7 +18,7 @@ Po aktualizacji pliku źródłowego uruchom `node scripts/import-picarta.cjs` i 
 
 Domyślny profil **Picarta standard** ogranicza dłuższy bok kadru do 1024 px, usuwa pola mniejsze niż 16 pikseli i dobiera maksymalnie 30 kolorów. Próg można zmienić, np. na 14. Profil **Picarta szczegółowy** ustawia 2000 px i 13 pikseli. Oba zaczynają od najmniejszych pól, mają limit 100 000 i nie powiększają mniejszych wejść. Profile opisują rozdzielczość roboczą, niezależną od DPI wydruku.
 
-W tych profilach nie stosujemy wstępnego rozmycia ani usuwania długich cienkich pasków. Numer, który nie mieści się w polu, kierujemy do atlasu, zamiast scalać pole z tego powodu. Rozpoznane ważne cechy i ręczna ochrona mogą zachować pole mniejsze od progu. Kolory naszego silnika nadal dobierane są w LAB; **RGB dotyczy ustawienia programu referencyjnego**, nie przełączenia naszego silnika na ten sam algorytm.
+W tych profilach nie stosujemy wstępnego rozmycia ani usuwania długich cienkich pasków. Po segmentacji dopasowujemy pola do rzeczywistych numerów, z ochroną ważnych granic. Nierozwiązane miejsca blokują eksport. Rozpoznane ważne cechy i ręczna ochrona mogą zachować pole mniejsze od progu. Kolory naszego silnika nadal dobierane są w LAB; **RGB dotyczy ustawienia programu referencyjnego**, nie przełączenia naszego silnika na ten sam algorytm.
 
 Profil **Własny** zachowuje dobór powierzchni do pędzla, rozmiaru numerów i suwaka szczegółowości. Stare projekty bez informacji o profilu otwierają się w tym trybie. Pole „Dokładność konturów” w px/cm dotyczy tylko profilu własnego.
 
@@ -32,9 +34,9 @@ Numery mają stałe identyfikatory farb. Usunięcie farby nie renumeruje pozosta
 
 SVG ma wymiary fizyczne. PNG zachowuje zadane DPI i zapisuje metadane pHYs. Obrazy przekraczające 4096 px są eksportowane w kaflach z manifestem położenia — bez cichego zmniejszania rozdzielczości. Przeglądarka może wymagać zezwolenia na pobieranie wielu plików.
 
-Druk A4/A3 zapisuje HTML z podziałem na strony, legendą, skalą kontrolną 50 mm i atlasem detali. Otwórz ten plik, ustaw skalę 100%, wyłącz nagłówki/stopki przeglądarki. Fizycznego pomiaru na drukarce jeszcze nie wykonano.
+Druk A4/A3 zapisuje HTML z podziałem na strony, legendą, skalą kontrolną 50 mm bez atlasu i odnośników. Otwórz ten plik, ustaw skalę 100%, wyłącz nagłówki/stopki przeglądarki. Fizycznego pomiaru na drukarce jeszcze nie wykonano.
 
-Numer, który nie mieści się w polu, nie jest drukowany mikroskopijną czcionką: krzyżyk wskazuje detal, a **Atlas detali** zawiera powiększenie, numer farby i współrzędne. Skomplikowane portrety mogą wymagać wielu takich odnośników. Raport pól zawiera powierzchnię w mm² i średnicę największego wpisanego koła, nie myli jej z minimalną szerokością całego pola.
+Numer musi zmieścić się wewnątrz pola z marginesem. Domyślne minimum to 4,5 pt (regulowane 4–12 pt), do sprawdzenia na fizycznym wydruku. Zwykłe pola są automatycznie łączone; podobne odcienie wewnątrz jednego ważnego detalu można uprościć bez usuwania jego widocznej granicy. Ręczna ochrona pozostaje nienaruszona. **Brak krzyżyków i atlasu: nierozwiązane pola blokują SVG, PNG oraz druk A4/A3.** Edytor pokazuje je na czerwono i udostępnia inspektor powiększenia. Po korekcie ustawień użyj „Dopasuj pola do numerów”; operację można cofnąć. Projekt `.pbn` można zapisać niezależnie od gotowości do druku.
 
 Ocena dostępności dla pędzla jest przybliżeniem rastrowym. Gdy pędzel ma mniej niż 2 piksele szerokości, program nie podaje tej oceny: zwiększ dokładność konturów. Nie jest to jeszcze potwierdzona badaniem fizycznym miara trudności malowania.
 
