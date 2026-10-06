@@ -8,6 +8,76 @@ Gałąź `paintability-budget`, baza `production-readable-fields` @ `55620b8d35e
 
 **Najbliższa implementacja:** w `core.js:reduce` podłączyć per-field brush accessibility do wyboru pól i kosztu kandydatów, z aktualizacją metryk po scalaniu (nie używać nieaktualnych wartości promienia/geometrii). Zachować ręczne blokady, granice klas semantycznych i ograniczenie odchylenia koloru względem oryginału. Dodać test, że scalenie rzeczywiście poprawia geometrię ogona, a nie jedynie zmniejsza liczbę pól. Potem wspólne kontury z metrykami odchylenia/topologii, pełny benchmark z detektorami i oceną wizualną. Nie włączać próbnego trybu domyślnie przed tymi pomiarami.
 
+### KRYTYCZNE — soft semantic protection jest częścią tego etapu
+
+`paintability-budget` NIE jest ukończony, dopóki automatyczna ochrona semantyczna może pozostawiać niemalowalne pola albo pola oznaczone jako wymagające poprawy.
+
+Automatyczna ochrona semantyczna ma chronić rozpoznawalną strukturę i ważne granice detalu, a NIE każdy mikroskopijny fragment segmentacji wewnątrz tej struktury.
+
+Dotyczy to m.in.:
+- białek oczu,
+- tęczówek,
+- źrenic,
+- brwi,
+- nosa,
+- ust,
+- okularów,
+- oczu/nosa/uszu i innych ważnych cech zwierząt.
+
+Ważne rozróżnienie:
+
+- manualna ochrona użytkownika = HARD LOCK,
+- automatyczna ochrona semantyczna = SOFT / STRUCTURE-PRESERVING PROTECTION.
+
+Pole należące do automatycznie chronionego detalu nadal MUSI móc zostać uproszczone lub scalone, jeżeli jest:
+- zbyt małe fizycznie,
+- niedostępne dla zadanego pędzla,
+- ma cienki ogon,
+- ma wąskie przewężenie,
+- nie mieści czytelnego numeru,
+- jest niepotrzebnym mikropolem wynikającym z tonalnego cieniowania.
+
+Uproszczenie ma zachować istnienie i rozpoznawalny charakter detalu, ale nie ma obowiązku zachowania każdego jego pola ani każdego minimalnego odcienia.
+
+Przykład:
+
+`chroń oko` NIE oznacza `chroń każdy piksel i każde pole oka`.
+
+Oznacza:
+
+`zachowaj oko, jego istotne części i charakterystyczne granice, ale doprowadź wewnętrzne pola do postaci realnie malowalnej`.
+
+W szczególności obecne zachowanie związane z `priority >= 7` nie może pozostać praktycznie bezwarunkowym hard lockiem dla całego procesu redukcji.
+
+Geometry-aware reducer i semantic simplification powinny zostać zaprojektowane razem.
+
+Production-ready eksport nie powinien zawierać pola "do poprawy" WYŁĄCZNIE dlatego, że automatyczna ochrona semantyczna zablokowała wszystkie bezpieczne scalenia.
+
+Jeżeli istnieje bezpieczny merge wewnątrz tej samej struktury semantycznej, algorytm ma go znaleźć i wykorzystać.
+
+Jeżeli bez dalszej utraty istotnego detalu nie da się osiągnąć pełnej malowalności, wynik ma zostać jawnie zgłoszony jako konflikt, a nie ukrywany przez zmniejszanie numerów lub wyłączanie kontroli jakości.
+
+Wymagane testy przed uznaniem tego etapu za zakończony:
+
+1. źrenica / tęczówka / białko oka pozostają rozpoznawalnymi strukturami po uproszczeniu,
+2. niemalowalne mikropola wewnątrz chronionej cechy mogą zostać scalone,
+3. cienki ogon wewnątrz automatycznie chronionego obszaru może zostać poprawiony,
+4. ważna zewnętrzna granica cechy pozostaje zachowana,
+5. ręcznie chronione piksele nadal pozostają nienaruszalne,
+6. kolejne semantic merges nie powodują kumulacyjnego dryfu koloru,
+7. automatyczna ochrona sama w sobie nie pozostawia pola wymagającego naprawy, jeśli istnieje bezpieczne uproszczenie.
+
+Kolejność obecnego etapu:
+
+geometry-aware reducer
+→ soft semantic protection
+→ stabilne/aktualne metryki po merge
+→ shared contour smoothing
+→ pełny benchmark produkcyjny
+→ tuning parametrów.
+
+Dopiero po wykonaniu tych punktów `paintability-budget` może zostać uznany za zakończony.
+
 Testy ostatniego kodu:29/29 unit, build, browser.cjs, production-browser.cjs, exports.cjs — przeszły. `semantics.cjs` także przeszedł po poprawce otwierania zaawansowanych ustawień w teście; jest to smoke test detektorów, nie test gotowości szablonu. Portrety miały149/109 brakujących numerów, kot19; detektor dla dogs-05 zgłosił bear i brak pewnych oczu. To otwarte problemy, nie zaliczona jakość semantyczna.
 
 Benchmark: `node benchmark/paintability.cjs`,20/20, `benchmark/PAINTABILITY.md` i `paintability-smoke.json`. Dwa publiczne obrazy resamplowane do siatek, bez detektorów i napraw numerów. Budżet1200: średnio1034,5 pól przy1024 i1086 przy2000; odpowiednie bazy5118,5/24665,5. ΔE wzrosło10,132→10,950 oraz9,317→10,872. Dostępność pędzla2000 poprawiła się37,26%→10,24% niedostępnej powierzchni;1024 nie ma wiarygodnej oceny pędzla1mm. Nadal brak gwarancji jakości oczu i numerów. Obrazy lokalnie w `benchmark/outputs/paintability/`; można je odtworzyć z publicznych danych repo. Prywatne zdjęcia nie są publikowane.
