@@ -549,7 +549,41 @@
           eksport; oczy i brwi nie są poświęcane dla numeru.</small
         >
         <label
-          >Usuń pola mniejsze niż (piksele; profile Picarta)
+          >Kontrola trudności
+          <select id="paintability-mode">
+            <option value="legacy">Dotychczasowe ustawienia</option>
+            <option value="physical">Fizyczny budżet pól — próbny</option>
+          </select>
+        </label>
+        <small
+          >Tryb próbny utrzymuje powierzchnię pól w mm² niezależnie od
+          rozdzielczości. Wartości wymagają jeszcze porównania zdjęć i prób
+          malowania.</small
+        >
+        <label
+          >Minimalna powierzchnia (mm²; tryb próbny)
+          <input
+            id="min-area-mm2"
+            type="number"
+            min="0.1"
+            max="1000"
+            step="0.1"
+            value="6.45"
+          />
+        </label>
+        <label
+          >Pola na dm² (automatyczny budżet; tryb próbny)
+          <input
+            id="fields-per-dm2"
+            type="number"
+            min="1"
+            max="1000"
+            step="1"
+            value="41"
+          />
+        </label>
+        <label
+          >Usuń pola mniejsze niż (piksele; dotychczasowe ustawienia)
           <input
             id="min-facet-pixels"
             type="number"
@@ -568,10 +602,11 @@
             step="0.1"
             value="1" /></label
         ><label
-          >Docelowy limit pól (chronione detale mogą go przekroczyć)<input
+          >Docelowy limit pól (0 = automatyczny w trybie próbnym; detale mogą go
+          przekroczyć)<input
             id="max-facets"
             type="number"
-            min="50"
+            min="0"
             max="100000"
             value="100000" /></label
         ><label
@@ -2608,10 +2643,15 @@ $("production-profile").onchange = () => {
   const profile = $("production-profile").value;
   if (profile !== "physical") {
     $("min-facet-pixels").value = profile === "2000" ? 13 : 16;
-    $("max-facets").value = 100000;
+    if ($("paintability-mode").value === "legacy")
+      $("max-facets").value = 100000;
     $("nc").value = 30;
     $("ncv").textContent = 30;
   }
+};
+$("paintability-mode").onchange = () => {
+  $("max-facets").value =
+    $("paintability-mode").value === "physical" ? 0 : 100000;
 };
 function wk(px, nb, tr) {
   const [w, h] = dm($("size").value, $("land").checked),
@@ -5512,6 +5552,13 @@ async function build(seed, px, ov) {
       $("production-profile").value === "physical"
         ? undefined
         : +$("min-facet-pixels").value,
+    ...($("paintability-mode").value === "physical"
+      ? {
+          minAreaMm2: +$("min-area-mm2").value,
+          fieldsPerDm2: +$("fields-per-dm2").value,
+          maxFacets: +$("max-facets").value || undefined,
+        }
+      : {}),
   });
   checkOperation(token);
   const cm = result.cm,
@@ -5832,6 +5879,9 @@ async function suggestSettings() {
       captureInput().controls["max-facets"].value,
       captureInput().controls["min-facet-pixels"].value,
       captureInput().controls["tolerance-mm"].value,
+      captureInput().controls["paintability-mode"].value,
+      captureInput().controls["min-area-mm2"].value,
+      captureInput().controls["fields-per-dm2"].value,
       scn().v,
       $("gl").checked,
       $("ff").checked,
@@ -6122,12 +6172,36 @@ function rf(r) {
     r.labelOverrides || {},
     r.minFontPt || 6,
   );
-  r.quality = PBN.quality(r.a, r.labels, r.px, r.brushMm || 1);
+  const physical = r.settings?.["paintability-mode"]?.value === "physical";
+  r.quality = PBN.quality(
+    r.a,
+    r.labels,
+    r.px,
+    r.brushMm || 1,
+    physical ? { minAreaMm2: +r.settings["min-area-mm2"].value } : {},
+  );
+  if (physical) {
+    const budget = PBN.physicalBudget(r.W, r.H, {
+      px: r.px,
+      minAreaMm2: +r.settings["min-area-mm2"].value,
+      fieldsPerDm2: +r.settings["fields-per-dm2"].value,
+      maxFacets: +r.settings["max-facets"].value || undefined,
+    });
+    r.quality.paintabilityBudget = {
+      ...budget,
+      actualFacets: r.a.n,
+      overBudget: Math.max(0, r.a.n - budget.targetFacets),
+    };
+  }
 }
 function productionProblems(r) {
   const missing = new Set(r.labels.filter((l) => l.unresolved).map((l) => l.r));
   const radius = ((r.brushMm || 1) * r.px) / 20;
   for (const f of r.a.fields) if (r.a.best[f.id] < radius) missing.add(f.id);
+  if (r.quality.paintabilityBudget)
+    for (const f of r.quality.fields)
+      if (f.belowMinArea || f.brushInaccessibleFraction > 0.15)
+        missing.add(f.id);
   return [...missing];
 }
 function productionReady(r, silent = false) {
@@ -6136,7 +6210,7 @@ function productionReady(r, silent = false) {
   const problems = productionProblems(r);
   if (problems.length && !silent)
     msg(
-      `Eksport zablokowany: ${problems.length} pól nie mieści czytelnego numeru lub pędzla. Popraw pola zaznaczone w edytorze; ważne detale pozostają chronione.`,
+      `Eksport zablokowany: ${problems.length} pól wymaga poprawy numeru, powierzchni lub dostępności pędzla. Popraw pola zaznaczone w edytorze; ważne detale pozostają chronione.`,
     );
   return problems.length === 0;
 }
@@ -6361,7 +6435,10 @@ function updateQuality() {
   if (!R) return;
   const q = R.quality;
   $("quality").textContent =
-    `Pola: ${q.facets} · numery w polach: ${(q.labelCoverage * 100).toFixed(1)}% · ${productionProblems(R).length ? productionProblems(R).length + " pól do poprawy (czerwone w edytorze); eksport zablokowany" : "gotowe: wszystkie pola mieszczą numer i pędzel"} · ${R.stats?.totalMs || 0} ms (rdzeń)` +
+    `Pola: ${q.facets} · numery w polach: ${(q.labelCoverage * 100).toFixed(1)}% · ${productionProblems(R).length ? productionProblems(R).length + " pól do poprawy (czerwone w edytorze); eksport zablokowany" : "numery mieszczą się w polach; sprawdź ocenę pędzla"} · ${R.stats?.totalMs || 0} ms (rdzeń)` +
+    (q.paintabilityBudget
+      ? ` · budżet: ${q.paintabilityBudget.targetFacets}, przekroczenie: ${q.paintabilityBudget.overBudget} · trudne pola: ${q.difficultFields}`
+      : "") +
     (q.widthMetricReliable
       ? ` · szacowana powierzchnia trudno dostępna dla pędzla: ${(q.brushInaccessibleFraction * 100).toFixed(1)}%`
       : " · ocena pędzla wymaga większej dokładności konturów (co najmniej 2 px na szerokość pędzla)") +
@@ -7375,6 +7452,8 @@ async function openProject(file) {
   // Projects saved before production profiles retain their original processing.
   if (!p.controls?.["production-profile"])
     $("production-profile").value = "physical";
+  if (!p.controls?.["paintability-mode"])
+    $("paintability-mode").value = "legacy";
   for (const [id, v] of Object.entries(p.controls || {})) {
     const e = $(id);
     if (!e || e.type === "file") continue;

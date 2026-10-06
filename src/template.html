@@ -549,7 +549,41 @@
           eksport; oczy i brwi nie są poświęcane dla numeru.</small
         >
         <label
-          >Usuń pola mniejsze niż (piksele; profile Picarta)
+          >Kontrola trudności
+          <select id="paintability-mode">
+            <option value="legacy">Dotychczasowe ustawienia</option>
+            <option value="physical">Fizyczny budżet pól — próbny</option>
+          </select>
+        </label>
+        <small
+          >Tryb próbny utrzymuje powierzchnię pól w mm² niezależnie od
+          rozdzielczości. Wartości wymagają jeszcze porównania zdjęć i prób
+          malowania.</small
+        >
+        <label
+          >Minimalna powierzchnia (mm²; tryb próbny)
+          <input
+            id="min-area-mm2"
+            type="number"
+            min="0.1"
+            max="1000"
+            step="0.1"
+            value="6.45"
+          />
+        </label>
+        <label
+          >Pola na dm² (automatyczny budżet; tryb próbny)
+          <input
+            id="fields-per-dm2"
+            type="number"
+            min="1"
+            max="1000"
+            step="1"
+            value="41"
+          />
+        </label>
+        <label
+          >Usuń pola mniejsze niż (piksele; dotychczasowe ustawienia)
           <input
             id="min-facet-pixels"
             type="number"
@@ -568,10 +602,11 @@
             step="0.1"
             value="1" /></label
         ><label
-          >Docelowy limit pól (chronione detale mogą go przekroczyć)<input
+          >Docelowy limit pól (0 = automatyczny w trybie próbnym; detale mogą go
+          przekroczyć)<input
             id="max-facets"
             type="number"
-            min="50"
+            min="0"
             max="100000"
             value="100000" /></label
         ><label

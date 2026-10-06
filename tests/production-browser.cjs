@@ -106,6 +106,30 @@ const root = path.join(__dirname, "..");
       first,
       "Refresh must preserve deterministic generation",
     );
+    await p
+      .locator("#paintability-mode")
+      .evaluate((el) => (el.closest("details").open = true));
+    await p.selectOption("#paintability-mode", "physical");
+    assert.equal(await p.locator("#max-facets").inputValue(), "0");
+    await generate();
+    const budget1024 = await p.evaluate(() => R.quality.paintabilityBudget);
+    assert.ok(budget1024.targetFacets < 2000);
+    await p.selectOption("#production-profile", "2000");
+    assert.equal(await p.locator("#max-facets").inputValue(), "0");
+    await generate();
+    const budget2000 = await p.evaluate(() => R.quality.paintabilityBudget);
+    assert.ok(Math.abs(budget1024.minAreaMm2 - budget2000.minAreaMm2) < 1e-9);
+    assert.equal(budget1024.targetFacets, budget2000.targetFacets);
+    await p.evaluate(async () => {
+      const saved = projectData();
+      await openProject(new File([JSON.stringify(saved)], "physical.pbn"));
+    });
+    assert.equal(
+      await p.locator("#paintability-mode").inputValue(),
+      "physical",
+    );
+    await p.selectOption("#paintability-mode", "legacy");
+    await p.selectOption("#production-profile", "1024");
     assert.deepEqual(errors, []);
     const small = path.join(root, "benchmark/outputs/production-small.png");
     await sharp(fixture).resize(300, 200, { fit: "fill" }).png().toFile(small);
@@ -120,12 +144,15 @@ const root = path.join(__dirname, "..");
     await p.evaluate(async () => {
       const saved = projectData();
       delete saved.controls["production-profile"];
+      delete saved.controls["paintability-mode"];
+      $("paintability-mode").value = "physical";
       await openProject(new File([JSON.stringify(saved)], "legacy.pbn"));
     });
     assert.equal(
       await p.locator("#production-profile").inputValue(),
       "physical",
     );
+    assert.equal(await p.locator("#paintability-mode").inputValue(), "legacy");
     console.log(
       "PASS production: 1024/16, 2000/13, thin-strip cleanup disabled, profile switches and refresh deterministic.",
     );

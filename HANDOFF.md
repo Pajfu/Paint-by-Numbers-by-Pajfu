@@ -103,3 +103,13 @@ Testy: `node --test tests/*.test.cjs` 27/27; `node scripts/build.cjs` OK. Nowe t
 `PBN.quality(a,labels,px,brushMm,options)` zwraca teraz `fields`: dostępność pędzla per pole, niedostępna powierzchnia mm², pole/bbox/obwód, zwartość, stosunek obwodu do powierzchni, znaczenie semantyczne, brak etykiety, koszt geometrii. Zbiorczo min/P10/P25/mediana, liczby poniżej progów i trudne pola. Rozwinięto istniejące przybliżenie otwarcia pędzlem (chamfer), bez deklaracji dokładnej klasyfikacji ogon/szyjka. Gdy pędzel ma mniej niż 2 px, dostępność jest null, nie zerowa. Domyślny próg trudnego pola 15% jest eksperymentalny.
 
 29/29 testów jednostkowych + build OK. Nowy test porównuje prostokąt z cienkim ogonem ze zwartym polem o identycznej powierzchni; wykazuje różnicę mimo dużego promienia wpisanego. Metryki są w raportach quality, ale nowy koszt NIE steruje jeszcze reducerem. Następny krok: podłączyć fizyczny profil UI, jawnie pokazać próbną naturę ustawień i zachować odtwarzanie dawnych projektów. Pełne benchmarki, tuning kosztu i smoothing nadal otwarte.
+
+## Etap 3 — opcjonalny tryb UI (po 2da15ff)
+
+Dodano `paintability-mode=physical` w ustawieniach zaawansowanych; dotychczasowy legacy pozostaje domyślny do oceny benchmarku. Kontrolki min-area-mm2=6.45, fields-per-dm2=41, max-facets=0 oznacza auto; można wymusić 800/1200/1600. Przełączanie rozdzielczości nie resetuje budżetu fizycznego. Snapshoty, klucz rekomendacji i stare projekty obsługują nowy tryb; CLI przyjmuje minAreaMm2/fieldsPerDm2. Parametry są próbne.
+
+W trybie fizycznym prepareProduction i bramka eksportu obejmują także pola poniżej minimum oraz ponad 15% znanej niedostępnej powierzchni. Brak wiarygodnego próbkowania pędzla pozostaje null z ostrzeżeniem, NIE jest uznawany za zerową niedostępność. To ważne przy 1mm i1024: raster jest za rzadki na ocenę. Raport quality.paintabilityBudget odzwierciedla wynik po naprawach i edycji. Liczba statystyczna rdzenia pozostaje historycznym stanem przed naprawą etykiet.
+
+Walidacja: 29/29 unit; build; browser.cjs; production-browser.cjs (także nowy tryb, 1024/2000, zapis projektu i powrót starego projektu do legacy); exports.cjs — wszystkie przeszły. Pierwsza próba nowego testu zatrzymała się na zwiniętej sekcji ustawień; poprawiono test tak, by ją otwierał, i ponowiono pomyślnie.
+
+Najbliższy krok: ograniczony benchmark rdzenia benchmark/paintability.cjs (publiczne obrazy; aktualny skrypt jeszcze bez pełnej oceny semantycznej), potem koszt scalania i smoothing. Nie twierdzić, że pełny plan został zrealizowany.

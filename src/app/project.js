@@ -188,6 +188,8 @@ async function openProject(file) {
   // Projects saved before production profiles retain their original processing.
   if (!p.controls?.["production-profile"])
     $("production-profile").value = "physical";
+  if (!p.controls?.["paintability-mode"])
+    $("paintability-mode").value = "legacy";
   for (const [id, v] of Object.entries(p.controls || {})) {
     const e = $(id);
     if (!e || e.type === "file") continue;
