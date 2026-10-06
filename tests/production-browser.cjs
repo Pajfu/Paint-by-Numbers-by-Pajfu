@@ -123,6 +123,13 @@ const root = path.join(__dirname, "..");
     await p.evaluate(async () => {
       const saved = projectData();
       await openProject(new File([JSON.stringify(saved)], "physical.pbn"));
+      if (
+        JSON.stringify(Array.from(R.originalCM)) !==
+        JSON.stringify(saved.result.originalCM)
+      )
+        throw Error(
+          "Original color reference changed during project roundtrip",
+        );
     });
     assert.equal(
       await p.locator("#paintability-mode").inputValue(),

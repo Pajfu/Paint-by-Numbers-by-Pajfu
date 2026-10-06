@@ -219,6 +219,7 @@ async function build(seed, px, ov) {
     seed,
     frameKey,
     protect: result.protect,
+    originalCM: result.originalCM,
     stats: result.stats,
     semanticWarnings: [
       ...validateSemanticStructure(det, cm, W),

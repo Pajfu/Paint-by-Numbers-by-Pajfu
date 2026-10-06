@@ -34,7 +34,7 @@ async function convert(input, output, settings = {}) {
     num = {};
   r.pal.forEach((p, i) => (num[i] = numberById[p.id]));
   // Without browser font metrics use a conservative 0.7 em width.
-  const originalCM = r.cm.slice();
+  const originalCM = r.originalCM || r.cm.slice();
   let a,
     g,
     labels,
@@ -84,6 +84,7 @@ async function convert(input, output, settings = {}) {
       Math.max(0, W * H * 0.08 - repairPixels),
       options.pri,
       originalCM,
+      options.minAreaMm2 !== undefined ? options : null,
     );
     if (!step.merged) break;
     repairPixels += step.pixels;

@@ -423,6 +423,8 @@ function createPBN() {
     };
   }
   function reduce(cm, W, H, palette, opts) {
+    if (opts.minAreaMm2 !== undefined || opts.fieldsPerDm2 !== undefined)
+      return reduceGeometry(cm, W, H, palette, opts);
     const physical =
       opts.minAreaMm2 !== undefined || opts.fieldsPerDm2 !== undefined
         ? physicalBudget(W, H, opts)
@@ -624,6 +626,438 @@ function createPBN() {
     }
     return { merged, conflicts };
   }
+  // Physical-mode reducer. Geometry is measured on the complete candidate union,
+  // not inferred from max(old radii). Cached measurements are invalidated on absorb.
+  function reduceGeometry(cm, W, H, palette, opts = {}) {
+    const budget = physicalBudget(W, H, opts),
+      px = opts.px,
+      brush = opts.brushMm ?? 1,
+      minArea = budget.minAreaMm2 ?? 0,
+      fractionLimit = opts.maxInaccessibleFraction ?? 0.15,
+      original = opts.originalCM || cm.slice(),
+      pri = opts.pri,
+      protect = opts.protect,
+      labs = palette.map((p) => p.l || lab(p.c)),
+      a = facets(cm, W, H, pri),
+      nodes = a.fields,
+      initialQuality = quality(a, [], px, brush, { minAreaMm2: minArea }),
+      next = new Int32Array(cm.length).fill(-1),
+      heap = [],
+      repair = opts.failedFields ? new Set(opts.failedFields) : null;
+    let count = a.n,
+      merged = 0,
+      pixels = 0,
+      trials = 0;
+    const reasons = {
+      manual: 0,
+      semantic: 0,
+      color: 0,
+      geometry: 0,
+      changeBudget: 0,
+    };
+    const cost = (m) =>
+      Math.max(0, 1 - m.areaMm2 / Math.max(minArea, 1e-12)) * 3 +
+      (m.brushInaccessibleFraction ?? 0) * 4;
+    const bad = (f) =>
+      f.metric.areaMm2 + 1e-9 < minArea ||
+      f.metric.brushInaccessibleFraction > fractionLimit;
+    function measure(group) {
+      const ids = new Set(group.map((f) => f.id));
+      const area = group.reduce((s, f) => s + f.area, 0);
+      let perimeter = group.reduce((s, f) => s + f.perimeter, 0);
+      for (const f of group)
+        for (const [id, length] of f.neighbors)
+          if (ids.has(id)) perimeter -= length;
+      // At an unresolved brush sampling density there is no brush/radius decision.
+      // Area and perimeter of the union are exact from the current contact graph;
+      // leave radius unknown rather than retaining an obsolete maximum.
+      if ((brush * px) / 10 < 2) {
+        return {
+          areaMm2: area * (10 / px) ** 2,
+          perimeterMm: (perimeter * 10) / px,
+          compactness: (4 * Math.PI * area) / perimeter ** 2,
+          maxInscribedDiameterMm: null,
+          brushInaccessibleFraction: null,
+          inaccessibleAreaMm2: null,
+        };
+      }
+      if (group.length > 1) {
+        // A brush opening depends only on points within twice its radius.
+        // Recompute both old and proposed geometry in a padded changed region;
+        // subtract unchanged crop-edge effects, retaining exact whole-field counts.
+        const halo = Math.ceil(((brush * px) / 10) * 2) + 3,
+          b = group[0].bbox,
+          x0 = Math.max(0, b[0] - halo),
+          y0 = Math.max(0, b[1] - halo),
+          x1 = Math.min(W - 1, b[2] + halo),
+          y1 = Math.min(H - 1, b[3] + halo),
+          w = x1 - x0 + 3,
+          h = y1 - y0 + 3,
+          union = new Uint8Array(w * h);
+        let oldLocal = 0;
+        for (const f of group) {
+          const mask = new Uint8Array(w * h);
+          for (let y = y0; y <= y1; y++)
+            for (let x = x0; x <= x1; x++)
+              if (a.id[y * W + x] === f.id) {
+                const i = (y - y0 + 1) * w + x - x0 + 1;
+                mask[i] = 1;
+                union[i] = 1;
+              }
+          oldLocal += measureMask(mask, w, h, px, brush).inaccessibleAreaMm2;
+        }
+        const measured = measureMask(union, w, h, px, brush),
+          inaccessible =
+            group.reduce((s, f) => s + refresh(f).inaccessibleAreaMm2, 0) +
+            measured.inaccessibleAreaMm2 -
+            oldLocal;
+        return {
+          areaMm2: area * (10 / px) ** 2,
+          perimeterMm: (perimeter * 10) / px,
+          compactness: (4 * Math.PI * area) / perimeter ** 2,
+          maxInscribedDiameterMm: null,
+          brushInaccessibleFraction: clamp(
+            inaccessible / (area * (10 / px) ** 2),
+            0,
+            1,
+          ),
+          inaccessibleAreaMm2: clamp(inaccessible, 0, area * (10 / px) ** 2),
+        };
+      }
+      const box = [W, H, 0, 0];
+      for (const f of group) {
+        box[0] = Math.min(box[0], f.bbox[0]);
+        box[1] = Math.min(box[1], f.bbox[1]);
+        box[2] = Math.max(box[2], f.bbox[2]);
+        box[3] = Math.max(box[3], f.bbox[3]);
+      }
+      const w = box[2] - box[0] + 3,
+        h = box[3] - box[1] + 3,
+        mask = new Uint8Array(w * h);
+      let seed = 0;
+      for (const f of group)
+        for (let p = f.head; p >= 0; p = next[p]) {
+          seed = (Math.floor(p / W) - box[1] + 1) * w + (p % W) - box[0] + 1;
+          mask[seed] = 1;
+        }
+      return measureMask(mask, w, h, px, brush);
+    }
+    function refresh(f) {
+      if (!f.metric) f.metric = measure([f]);
+      return f.metric;
+    }
+    function push(f) {
+      if (!f.active) return;
+      refresh(f);
+      const item = {
+        id: f.id,
+        version: f.version,
+        key:
+          -(cost(f.metric) + (f.failed ? 3 : 0)) + (f.area / cm.length) * 0.001,
+      };
+      let i = heap.length;
+      heap.push(item);
+      while (i) {
+        const p = (i - 1) >> 1;
+        if (heap[p].key <= item.key) break;
+        heap[i] = heap[p];
+        i = p;
+      }
+      heap[i] = item;
+    }
+    function pop() {
+      const first = heap[0],
+        last = heap.pop();
+      if (heap.length) {
+        let i = 0;
+        while (i * 2 + 1 < heap.length) {
+          let c = i * 2 + 1;
+          if (c + 1 < heap.length && heap[c + 1].key < heap[c].key) c++;
+          if (heap[c].key >= last.key) break;
+          heap[i] = heap[c];
+          i = c;
+        }
+        heap[i] = last;
+      }
+      return first;
+    }
+    for (const f of nodes) {
+      f.active = true;
+      f.version = 0;
+      f.head = a.od[a.off[f.id]];
+      f.tail = a.od[a.off[f.id + 1] - 1];
+      f.metric = initialQuality.fields[f.id];
+      f.failed = !!repair?.has(f.id);
+      f.locked = false;
+      f.tag = null;
+      f.originalColors = new Set();
+      for (let q = a.off[f.id]; q < a.off[f.id + 1]; q++) {
+        const p = a.od[q],
+          tag = pri?.[p] >= 3 ? pri[p] : 0;
+        if (f.tag === null) f.tag = tag;
+        else if (f.tag !== tag) f.tag = -1;
+        f.locked ||= !!protect?.[p];
+        f.originalColors.add(original[p]);
+        if (q + 1 < a.off[f.id + 1]) next[p] = a.od[q + 1];
+      }
+      push(f);
+    }
+    function absorb(source, target) {
+      const contact = source.neighbors.get(target.id) || 0;
+      for (let p = source.head; p >= 0; p = next[p]) {
+        cm[p] = target.color;
+        a.id[p] = target.id;
+      }
+      next[target.tail] = source.head;
+      target.tail = source.tail;
+      target.area += source.area;
+      target.perimeter += source.perimeter - 2 * contact;
+      target.bbox = [
+        Math.min(target.bbox[0], source.bbox[0]),
+        Math.min(target.bbox[1], source.bbox[1]),
+        Math.max(target.bbox[2], source.bbox[2]),
+        Math.max(target.bbox[3], source.bbox[3]),
+      ];
+      for (const c of source.originalColors) target.originalColors.add(c);
+      target.neighbors.delete(source.id);
+      for (const [id, length] of source.neighbors) {
+        if (id === target.id) continue;
+        const n = nodes[id];
+        if (!n.active) continue;
+        n.neighbors.delete(source.id);
+        n.neighbors.set(target.id, (n.neighbors.get(target.id) || 0) + length);
+        target.neighbors.set(id, (target.neighbors.get(id) || 0) + length);
+        n.version++;
+      }
+      source.active = false;
+      source.neighbors.clear();
+      target.metric = null;
+      target.version++;
+      count--;
+      merged++;
+    }
+    while (heap.length) {
+      const entry = pop(),
+        f = nodes[entry.id];
+      if (!f.active || entry.version !== f.version) continue;
+      refresh(f);
+      if (repair ? !f.failed : !bad(f) && count <= budget.targetFacets)
+        continue;
+      if (f.locked) {
+        reasons.manual++;
+        continue;
+      }
+      if (f.tag < 0) {
+        reasons.semantic++;
+        continue;
+      }
+      if (pixels + f.area > (opts.maxChangedPixels ?? Infinity)) {
+        reasons.changeBudget++;
+        continue;
+      }
+      let winner = null,
+        best = Infinity;
+      const seenPaints = new Set();
+      for (const [id] of f.neighbors) {
+        const n = nodes[id];
+        if (!n.active || seenPaints.has(n.color)) continue;
+        seenPaints.add(n.color);
+        // Include every newly connected component of the recipient paint.
+        const group = [
+          f,
+          ...[...f.neighbors.keys()]
+            .map((i) => nodes[i])
+            .filter((v) => v.active && v.color === n.color),
+        ];
+        const contact = group
+          .slice(1)
+          .reduce((sum, v) => sum + f.neighbors.get(v.id), 0);
+        if (group.some((v) => v.locked)) {
+          reasons.manual++;
+          continue;
+        }
+        if (group.some((v) => v.tag !== f.tag)) {
+          reasons.semantic++;
+          continue;
+        }
+        const maxDelta =
+          f.tag > 0
+            ? (opts.semanticMaxDelta ?? 24)
+            : (opts.maxMergeDelta ?? 32);
+        if (
+          [...f.originalColors].some(
+            (c) => delta2(labs[c], labs[n.color]) > maxDelta ** 2,
+          )
+        ) {
+          reasons.color++;
+          continue;
+        }
+        let safe = true;
+        for (let p = f.head; p >= 0 && safe; p = next[p]) {
+          const x = p % W;
+          for (const q of [
+            x ? p - 1 : -1,
+            x < W - 1 ? p + 1 : -1,
+            p >= W ? p - W : -1,
+            p + W < cm.length ? p + W : -1,
+          ])
+            if (
+              q >= 0 &&
+              cm[q] !== cm[p] &&
+              cm[q] === n.color &&
+              (protect?.[q] ||
+                ((pri?.[p] >= 3 || pri?.[q] >= 3) && pri?.[p] !== pri?.[q]))
+            ) {
+              safe = false;
+              break;
+            }
+        }
+        if (!safe) {
+          reasons.semantic++;
+          continue;
+        }
+        const m = measure(group);
+        trials++;
+        const before = group.map((v) => refresh(v)),
+          inaccessibleBefore = before.reduce(
+            (s, v) => s + (v.inaccessibleAreaMm2 ?? 0),
+            0,
+          ),
+          lossBefore = before.reduce((s, v) => s + cost(v), 0),
+          gain = lossBefore - cost(m),
+          inaccessibleGain = inaccessibleBefore - (m.inaccessibleAreaMm2 ?? 0);
+        // Never accept a known brush regression, even to meet the field count.
+        if (inaccessibleGain < -1e-7 || (bad(f) && gain <= 1e-8)) {
+          reasons.geometry++;
+          continue;
+        }
+        const perimeterBefore = group.reduce((s, v) => s + v.perimeter, 0),
+          color = delta2(labs[f.color], labs[n.color]),
+          score =
+            color / (1 + contact / Math.sqrt(f.area)) / 100 -
+            gain * 4 -
+            inaccessibleGain / Math.max(minArea, 1) -
+            (perimeterBefore - (m.perimeterMm * px) / 10) /
+              Math.max(1, perimeterBefore);
+        if (score < best) {
+          best = score;
+          winner = { n, group, m, gain, inaccessibleGain };
+        }
+      }
+      if (!winner) continue;
+      pixels += f.area;
+      const { n, group, m, gain, inaccessibleGain } = winner;
+      for (const v of group) if (v !== n && v.active) absorb(v, n);
+      n.metric = m;
+      // Actual glyphs are remeasured by the caller before another repair batch.
+      n.failed = false;
+      for (const id of n.neighbors.keys()) push(nodes[id]);
+      push(n);
+      opts.onMerge?.({
+        source: f.id,
+        target: n.id,
+        remaining: count,
+        metric: { ...m },
+        gain,
+        inaccessibleGain,
+      });
+    }
+    return {
+      merged,
+      pixels,
+      conflicts: Object.values(reasons).reduce((s, v) => s + v, 0),
+      geometryTrials: trials,
+      mergeRejections: reasons,
+      remainingFacets: count,
+      overBudget: Math.max(0, count - budget.targetFacets),
+    };
+  }
+  // Same chamfer/opening convention as quality(), without building background
+  // components for every candidate. Mask must have a one-pixel zero padding.
+  function measureMask(mask, W, H, px, brushMm) {
+    const D = new Float32Array(mask.length).fill(0.5),
+      mm = 10 / px,
+      r = (brushMm * px) / 20;
+    let area = 0,
+      perimeter = 0,
+      best = 0;
+    for (let y = 1; y < H - 1; y++)
+      for (let x = 1; x < W - 1; x++) {
+        const i = y * W + x;
+        if (!mask[i]) continue;
+        area++;
+        const edges = 4 - mask[i - 1] - mask[i + 1] - mask[i - W] - mask[i + W];
+        perimeter += edges;
+        D[i] = edges ? 0.5 : 1e6;
+      }
+    for (let y = 1; y < H - 1; y++)
+      for (let x = 1; x < W - 1; x++) {
+        const i = y * W + x;
+        if (!mask[i]) continue;
+        D[i] = Math.min(
+          D[i],
+          D[i - 1] + 1,
+          D[i - W] + 1,
+          D[i - W - 1] + Math.SQRT2,
+          D[i - W + 1] + Math.SQRT2,
+        );
+      }
+    for (let y = H - 2; y > 0; y--)
+      for (let x = W - 2; x > 0; x--) {
+        const i = y * W + x;
+        if (!mask[i]) continue;
+        D[i] = Math.min(
+          D[i],
+          D[i + 1] + 1,
+          D[i + W] + 1,
+          D[i + W - 1] + Math.SQRT2,
+          D[i + W + 1] + Math.SQRT2,
+        );
+        best = Math.max(best, D[i]);
+      }
+    let inaccessible = null;
+    if ((brushMm * px) / 10 >= 2) {
+      const reach = new Float32Array(mask.length).fill(Infinity);
+      for (let i = 0; i < mask.length; i++)
+        if (mask[i] && D[i] >= r) reach[i] = 0;
+      for (let y = 1; y < H - 1; y++)
+        for (let x = 1; x < W - 1; x++) {
+          const i = y * W + x;
+          if (!mask[i]) continue;
+          reach[i] = Math.min(
+            reach[i],
+            reach[i - 1] + 1,
+            reach[i - W] + 1,
+            reach[i - W - 1] + Math.SQRT2,
+            reach[i - W + 1] + Math.SQRT2,
+          );
+        }
+      inaccessible = 0;
+      for (let y = H - 2; y > 0; y--)
+        for (let x = W - 2; x > 0; x--) {
+          const i = y * W + x;
+          if (!mask[i]) continue;
+          reach[i] = Math.min(
+            reach[i],
+            reach[i + 1] + 1,
+            reach[i + W] + 1,
+            reach[i + W - 1] + Math.SQRT2,
+            reach[i + W + 1] + Math.SQRT2,
+          );
+          if (reach[i] > r) inaccessible++;
+        }
+    }
+    return {
+      areaMm2: area * mm * mm,
+      perimeterMm: perimeter * mm,
+      compactness: (4 * Math.PI * area) / (perimeter * perimeter),
+      maxInscribedDiameterMm: 2 * best * mm,
+      brushInaccessibleFraction:
+        inaccessible === null ? null : inaccessible / area,
+      inaccessibleAreaMm2:
+        inaccessible === null ? null : inaccessible * mm * mm,
+    };
+  }
   function refineFieldColors(cm, W, H, palette, L, options = {}) {
     const a = facets(cm, W, H, options.pri);
     const protectedField = new Uint8Array(a.n);
@@ -713,9 +1147,12 @@ function createPBN() {
       i++
     )
       strips += cleanStrips(q.cm, W, H, options.pri, options.protect);
-    const reduction = reduce(q.cm, W, H, q.pal, options);
+    const originalCM = options.originalCM || q.cm.slice();
+    const reduction = reduce(q.cm, W, H, q.pal, { ...options, originalCM });
     const refinement =
-      options.refineColors !== false
+      options.refineColors !== false &&
+      options.minAreaMm2 === undefined &&
+      options.fieldsPerDm2 === undefined
         ? refineFieldColors(q.cm, W, H, q.pal, L, options)
         : {};
     let paintabilityBudget;
@@ -742,6 +1179,7 @@ function createPBN() {
       px: options.px,
       pri: options.pri,
       protect: options.protect,
+      originalCM,
       stats: {
         quantizationMs: qt - start,
         totalMs: Date.now() - start,
@@ -1086,7 +1524,19 @@ function createPBN() {
     maxPixels = Infinity,
     pri = null,
     originalCM = null,
+    geometryOptions = null,
   ) {
+    if (geometryOptions)
+      return reduceGeometry(cm, a.W, a.H, palette, {
+        ...geometryOptions,
+        pri,
+        protect,
+        originalCM: originalCM || cm.slice(),
+        failedFields: failed,
+        maxChangedPixels: maxPixels,
+        maxFacets: a.n,
+        maxMergeDelta: Math.min(geometryOptions.maxMergeDelta ?? 32, maxDelta),
+      });
     const locked = new Uint8Array(a.n),
       moved = new Uint8Array(a.n),
       recipient = new Uint8Array(a.n),
@@ -1344,6 +1794,7 @@ function createPBN() {
     facets,
     cleanStrips,
     reduce,
+    reduceGeometry,
     physicalBudget,
     process,
     rdp,
