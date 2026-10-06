@@ -97,3 +97,9 @@ Wdrożono `PBN.physicalBudget(W,H,opts)`: minAreaMm2 przeliczane przez rzeczywis
 Zweryfikowano: 16*(650/1024)^2 = 6,446838 mm², 13*(650/2000)^2 = 1,373125 mm²; równoważny próg 2000 wynosi 61,035156 px. Historyczne 80 rekordów matched-fields: reference 105,7625 pól / ΔE11,424761, V2 100,95 / ΔE10,402667. Nie przenosimy tych liczb pól na produkcję.
 
 Testy: `node --test tests/*.test.cjs` 27/27; `node scripts/build.cjs` OK. Nowe testy sprawdzają fizyczną równoważność, przeskalowane mikrowyspy, osiąganie budżetu i ochronę ręczną/źrenicy. Kolejny krok: dostępność pędzla per pole i cienki ogon, potem podłączenie trybu do interfejsu. Smoothing i pełny benchmark jeszcze niewykonane.
+
+## Etap 2 — metryki całego pola (po 6d64bf8)
+
+`PBN.quality(a,labels,px,brushMm,options)` zwraca teraz `fields`: dostępność pędzla per pole, niedostępna powierzchnia mm², pole/bbox/obwód, zwartość, stosunek obwodu do powierzchni, znaczenie semantyczne, brak etykiety, koszt geometrii. Zbiorczo min/P10/P25/mediana, liczby poniżej progów i trudne pola. Rozwinięto istniejące przybliżenie otwarcia pędzlem (chamfer), bez deklaracji dokładnej klasyfikacji ogon/szyjka. Gdy pędzel ma mniej niż 2 px, dostępność jest null, nie zerowa. Domyślny próg trudnego pola 15% jest eksperymentalny.
+
+29/29 testów jednostkowych + build OK. Nowy test porównuje prostokąt z cienkim ogonem ze zwartym polem o identycznej powierzchni; wykazuje różnicę mimo dużego promienia wpisanego. Metryki są w raportach quality, ale nowy koszt NIE steruje jeszcze reducerem. Następny krok: podłączyć fizyczny profil UI, jawnie pokazać próbną naturę ustawień i zachować odtwarzanie dawnych projektów. Pełne benchmarki, tuning kosztu i smoothing nadal otwarte.
