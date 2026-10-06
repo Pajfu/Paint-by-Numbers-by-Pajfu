@@ -2,6 +2,8 @@
 
 **Przejęcie pracy:** przeczytaj [HANDOFF.md](HANDOFF.md). Bieżąca gałąź: `paintability-budget`. Wersja rozwojowa; trudne portrety mogą nadal wymagać korekty i mieć zablokowany eksport.
 
+[Wstępne wyniki fizycznego budżetu pól i ograniczenia](benchmark/PAINTABILITY.md) — porównanie 800/1200/1600/auto z wersją bazową, 1024 i 2000 px.
+
 Otwórz `malowanie-po-numerach.html` w aktualnym Edge lub Chrome. Plik zawiera aplikację i silnik; nie wymaga serwera. Detekcja twarzy i zwierząt pobiera modele MediaPipe z sieci. Podstawowa segmentacja działa lokalnie, a zdjęcia nie są wysyłane do modelu. Ręczny moduł AI pozostaje osobnym, świadomie uruchamianym przepływem.
 
 Wersja V1 jest zachowana w `baseline/EngineV1.html`. Źródła V2 znajdują się w `src/`; wynikowy HTML powstaje automatycznie. Nie edytuj go bezpośrednio.
