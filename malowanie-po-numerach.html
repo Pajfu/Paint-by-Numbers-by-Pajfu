@@ -429,7 +429,8 @@
         <small
           >Limit dotyczy dłuższego boku kadru; mniejsze zdjęcia nie są
           powiększane. Najmniejsze pola łączymy najpierw. W profilach Picarta
-          trudne numery trafiają do atlasu.</small
+          każde pole musi pomieścić czytelny numer. Ważne detale są
+          chronione.</small
         >
         <label>Dokładność konturów w profilu własnym</label
         ><select id="px">
@@ -531,6 +532,22 @@
       </details>
       <details>
         <summary>Malowalność i kontury</summary>
+        <label
+          >Najmniejszy numer na wydruku (pt)
+          <input
+            id="min-font-pt"
+            type="number"
+            min="4"
+            max="12"
+            step="0.5"
+            value="4.5"
+          />
+        </label>
+        <small
+          >Duże pola otrzymują większe numery. Minimum 4,5 pt jest punktem
+          wyjścia do próby wydruku w skali 100%. Nieczytelne pola blokują
+          eksport; oczy i brwi nie są poświęcane dla numeru.</small
+        >
         <label
           >Usuń pola mniejsze niż (piksele; profile Picarta)
           <input
@@ -1341,7 +1358,7 @@ function createPBN() {
             f.area < threshold ||
             (!pixelMode && f.radius < Math.max(width / 2, labelRadius));
         if (!small && count <= max) continue;
-        if (f.locked) {
+        if (f.locked || f.priority >= 7) {
           conflicts++;
           continue;
         }
@@ -1353,7 +1370,7 @@ function createPBN() {
           const color = Math.sqrt(
             delta2(palette[f.color].l, palette[n.color].l),
           );
-          if (n.priority >= 8 && n.priority !== f.priority) continue;
+          if (n.priority >= 7) continue;
           if (f.priority >= 8 && (n.priority !== f.priority || color > 16))
             continue;
           const perimeter = f.perimeter + n.perimeter - 2 * contact,
@@ -1740,12 +1757,12 @@ function createPBN() {
       }
     return true;
   }
-  function labels(a, g, cm, num, px, measure, overrides = {}) {
+  function labels(a, g, cm, num, px, measure, overrides = {}, minFontPt = 6) {
     const result = [];
     for (let r = 0; r < a.n; r++) {
       const p = a.pos[r],
         text = String(num[cm[p]]),
-        fontMin = (6 / 72) * 2.54 * px,
+        fontMin = (clamp(minFontPt, 4, 12) / 72) * 2.54 * px,
         fontMax = Math.min(px * 0.6, Math.max(fontMin, a.best[r])),
         o = overrides[r],
         candidates = o
@@ -1778,28 +1795,26 @@ function createPBN() {
       for (const font of fonts) {
         if (chosen) break;
         const size = measure(text, font);
-        for (const [x, y] of candidates)
-          if (
-            labelFits(
-              g.paths[r],
-              x,
-              y,
-              size.width,
-              size.height,
-              (0.15 * px) / 10,
-            )
-          ) {
-            chosen = {
-              r,
-              text,
-              x,
-              y,
-              font,
-              width: size.width,
-              height: size.height,
-            };
-            break;
+        for (const [x, y] of candidates) {
+          for (const angle of [0, 90]) {
+            const width = angle ? size.height : size.width,
+              height = angle ? size.width : size.height;
+            if (labelFits(g.paths[r], x, y, width, height, (0.15 * px) / 10)) {
+              chosen = {
+                r,
+                text,
+                x,
+                y,
+                font,
+                width,
+                height,
+                angle,
+              };
+              break;
+            }
           }
+          if (chosen) break;
+        }
       }
       result.push(
         chosen || {
@@ -1813,6 +1828,110 @@ function createPBN() {
       );
     }
     return result;
+  }
+  // One disjoint batch; callers remeasure actual glyphs after rebuilding geometry.
+  // Semantic regions may only simplify similar shades inside the same class.
+  // Their visible outer boundaries and manually protected fields remain intact.
+  function mergeUnreadable(
+    cm,
+    a,
+    palette,
+    failed,
+    protect,
+    maxDelta = Infinity,
+    maxPixels = Infinity,
+    pri = null,
+  ) {
+    const locked = new Uint8Array(a.n),
+      moved = new Uint8Array(a.n),
+      recipient = new Uint8Array(a.n),
+      tag = new Uint8Array(a.n),
+      manual = new Uint8Array(a.n);
+    for (const f of a.fields) {
+      locked[f.id] = f.priority >= 7 ? 1 : 0;
+      if (pri && f.priority >= 7) {
+        let uniform = true;
+        for (let q = a.off[f.id]; q < a.off[f.id + 1]; q++)
+          if (pri[a.od[q]] !== f.priority) {
+            uniform = false;
+            break;
+          }
+        if (uniform) {
+          locked[f.id] = 0;
+          tag[f.id] = f.priority;
+        }
+      }
+      if (protect)
+        for (let q = a.off[f.id]; q < a.off[f.id + 1]; q++)
+          if (protect[a.od[q]]) {
+            locked[f.id] = 1;
+            manual[f.id] = 1;
+            break;
+          }
+    }
+    let merged = 0,
+      pixels = 0;
+    const labs = palette.map((p) => p.l || lab(p.c));
+    const pending = [...new Set(failed)]
+      .map((id) => a.fields[id])
+      .filter(Boolean)
+      .sort((a, b) => a.area - b.area || a.id - b.id);
+    for (const f of pending) {
+      if (
+        locked[f.id] ||
+        moved[f.id] ||
+        recipient[f.id] ||
+        pixels + f.area > maxPixels
+      )
+        continue;
+      let target = null,
+        best = Infinity;
+      for (const [id, contact] of f.neighbors) {
+        if (moved[id] || tag[id] !== tag[f.id]) continue;
+        if (locked[id] && !(pri && !manual[id] && !tag[id])) continue;
+        const n = a.fields[id],
+          d = delta2(labs[f.color], labs[n.color]);
+        if (d > maxDelta * maxDelta) continue;
+        if (tag[f.id] && d > 24 * 24) continue;
+        if (pri) {
+          let safe = true;
+          for (let q = a.off[f.id]; q < a.off[f.id + 1] && safe; q++) {
+            const p = a.od[q],
+              x = p % a.W;
+            for (const v of [
+              x ? p - 1 : -1,
+              x < a.W - 1 ? p + 1 : -1,
+              p >= a.W ? p - a.W : -1,
+              p + a.W < cm.length ? p + a.W : -1,
+            ])
+              if (
+                v >= 0 &&
+                (pri[p] >= 7 || pri[v] >= 7) &&
+                pri[v] !== pri[p] &&
+                cm[v] !== cm[p] &&
+                cm[v] === n.color
+              ) {
+                safe = false;
+                break;
+              }
+          }
+          if (!safe) continue;
+        }
+        const cost = d / (1 + contact / Math.sqrt(f.area));
+        if (cost < best) {
+          best = cost;
+          target = n;
+        }
+      }
+      if (!target) continue;
+      for (let q = a.off[f.id]; q < a.off[f.id + 1]; q++)
+        cm[a.od[q]] = target.color;
+      moved[f.id] = 1;
+      recipient[target.id] = 1;
+      merged++;
+      pixels += f.area;
+    }
+    return { merged, pixels };
   }
   function stableNumbers(palette, previous = {}) {
     const result = Object.assign(
@@ -1915,6 +2034,7 @@ function createPBN() {
     inside,
     labelFits,
     labels,
+    mergeUnreadable,
     stableNumbers,
     pathData,
     quality,
@@ -2296,7 +2416,11 @@ function lf(f) {
   };
   i.src = u;
 }
-$("fi").onchange = (e) => lf(e.target.files[0]);
+$("fi").onchange = (e) => {
+  const file = e.target.files[0];
+  e.target.value = "";
+  lf(file);
+};
 document.ondragover = (e) => e.preventDefault();
 document.ondrop = (e) => {
   e.preventDefault();
@@ -5253,6 +5377,7 @@ async function build(seed, px, ov) {
     ],
     brushMm: +$("brush-mm").value,
     toleranceMm: +$("tolerance-mm").value,
+    minFontPt: +$("min-font-pt").value,
     settings: snapshot.controls,
     pal: P,
     availablePalette: free
@@ -5776,11 +5901,29 @@ function rf(r) {
     p.id = p.id || "paint-" + hex(p.c).slice(1);
     p.l = p.l || lab(...p.c);
   });
+  r.a = PBN.facets(r.cm, r.W, r.H, r.pri);
+  r.a.W = r.W;
+  if (!r.numberById) {
+    // Allocate short numbers to paints that occur in small, important details.
+    // Existing project numbers are never changed by this initial assignment.
+    const demand = new Map();
+    for (const f of r.a.fields) {
+      const id = r.pal[f.color].id;
+      demand.set(
+        id,
+        (demand.get(id) || 0) +
+          (f.priority >= 3 ? 20 : 1) / (1 + r.a.best[f.id] ** 2),
+      );
+    }
+    const ids = [...new Set(r.pal.map((p) => p.id))].sort(
+      (a, b) =>
+        (demand.get(b) || 0) - (demand.get(a) || 0) || a.localeCompare(b),
+    );
+    r.numberById = Object.fromEntries(ids.map((id, i) => [id, i + 1]));
+  }
   r.numberById = PBN.stableNumbers(r.pal, r.numberById);
   r.num = {};
   r.pal.forEach((p, i) => (r.num[i] = r.numberById[p.id]));
-  r.a = PBN.facets(r.cm, r.W, r.H, r.pri);
-  r.a.W = r.W;
   r.cnt = new Array(r.pal.length).fill(0);
   for (const c of r.cm) r.cnt[c]++;
   // Split fields can share a paint ID. Their legend entry and coverage stay one.
@@ -5816,8 +5959,69 @@ function rf(r) {
       };
     },
     r.labelOverrides || {},
+    r.minFontPt || 6,
   );
   r.quality = PBN.quality(r.a, r.labels, r.px, r.brushMm || 1);
+}
+function productionProblems(r) {
+  const missing = new Set(r.labels.filter((l) => l.unresolved).map((l) => l.r));
+  const radius = ((r.brushMm || 1) * r.px) / 20;
+  for (const f of r.a.fields) if (r.a.best[f.id] < radius) missing.add(f.id);
+  return [...missing];
+}
+function productionReady(r, silent = false) {
+  if (!r) return false;
+  if (!r.geometry) rf(r);
+  const problems = productionProblems(r);
+  if (problems.length && !silent)
+    msg(
+      `Eksport zablokowany: ${problems.length} pól nie mieści czytelnego numeru lub pędzla. Popraw pola zaznaczone w edytorze; ważne detale pozostają chronione.`,
+    );
+  return problems.length === 0;
+}
+async function prepareProduction(r) {
+  const token = operation,
+    before = r.cm.slice();
+  let merged = 0,
+    rounds = 0;
+  for (; rounds < 24; rounds++) {
+    checkOperation(token);
+    rf(r);
+    const failed = productionProblems(r);
+    if (!failed.length) break;
+    msg(
+      `Dopasowanie pól do numerów: ${failed.length} do sprawdzenia, przebieg ${rounds + 1}…`,
+    );
+    await tick();
+    checkOperation(token);
+    const step = PBN.mergeUnreadable(
+      r.cm,
+      r.a,
+      r.pal,
+      failed,
+      r.protect,
+      Infinity,
+      Math.max(0, r.cm.length * 0.08 - (r._repairPixels || 0)),
+      r.pri,
+    );
+    if (!step.merged) break;
+    merged += step.merged;
+    r._repairPixels = (r._repairPixels || 0) + step.pixels;
+    r.labelOverrides = {};
+  }
+  rf(r);
+  let changedPixels = 0;
+  for (let i = 0; i < before.length; i++)
+    if (before[i] !== r.cm[i]) changedPixels++;
+  r.productionRepair = {
+    merged,
+    rounds,
+    changedPixels,
+    changedFraction: changedPixels / before.length,
+    remaining: productionProblems(r).length,
+  };
+  delete r._repairPixels;
+  return r;
 }
 function drawResult(ctx, r, mode) {
   const fill = mode !== "tpl",
@@ -5843,22 +6047,22 @@ function drawResult(ctx, r, mode) {
     ctx.textBaseline = "middle";
     for (const l of r.labels) {
       if (l.unresolved) {
-        ctx.strokeStyle = "#a64b00";
-        ctx.lineWidth = 0.02 * r.px;
-        const s = 0.06 * r.px;
-        ctx.beginPath();
-        ctx.moveTo(l.x - s, l.y - s);
-        ctx.lineTo(l.x + s, l.y + s);
-        ctx.moveTo(l.x - s, l.y + s);
-        ctx.lineTo(l.x + s, l.y - s);
-        ctx.stroke();
         continue;
       }
       ctx.font = l.font + "px sans-serif";
       ctx.fillStyle =
         fill && lum(r.pal[r.a.fields[l.r].color].c) < 140 ? "#fff" : "#222";
-      ctx.fillText(l.text, l.x, l.y);
+      ctx.save();
+      ctx.translate(l.x, l.y);
+      ctx.rotate(((l.angle || 0) * Math.PI) / 180);
+      ctx.fillText(l.text, 0, 0);
+      ctx.restore();
     }
+    if (mode === "pv")
+      for (const id of productionProblems(r)) {
+        ctx.fillStyle = "rgba(220,35,70,.35)";
+        ctx.fill(new Path2D(PBN.pathData(r.geometry.paths[id])), "evenodd");
+      }
   }
 }
 function paint(r, S, mode, fr) {
@@ -5877,9 +6081,13 @@ function paint(r, S, mode, fr) {
 }
 function svgDocument(r, fill = true, showLabels = true) {
   if (!r.geometry) rf(r);
+  if (!productionReady(r, true))
+    throw Error(
+      "Eksport zablokowany: pola wymagają czytelnych numerów i miejsca na pędzel.",
+    );
   const [w, h] = dm(r.size, r.land),
     unresolved = r.labels.filter((l) => l.unresolved);
-  let s = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}cm" height="${h}cm" viewBox="0 0 ${r.W} ${r.H}"><title>Malowanie po numerach · Engine V2</title><desc>${xmlEscape(unresolved.length + " pól wymaga korekty numeru. Krzyżyki wskazują te pola; szczegóły w raporcie jakości projektu.")}</desc><metadata>${xmlEscape(JSON.stringify({ engine: "2", seed: r.seed, quality: r.quality, unresolved: unresolved.map((l) => ({ field: l.r, paint: l.text, xMm: (l.x / r.px) * 10, yMm: (l.y / r.px) * 10 })) }))}</metadata><rect width="100%" height="100%" fill="white"/>`;
+  let s = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}cm" height="${h}cm" viewBox="0 0 ${r.W} ${r.H}"><title>Malowanie po numerach · Engine V2</title><desc>Każde pole ma numer wewnątrz konturu.</desc><metadata>${xmlEscape(JSON.stringify({ engine: "2", seed: r.seed, quality: r.quality }))}</metadata><rect width="100%" height="100%" fill="white"/>`;
   if (fill)
     s +=
       '<g id="kolory">' +
@@ -5900,11 +6108,8 @@ function svgDocument(r, fill = true, showLabels = true) {
         .join("") +
       '</g><g id="numery" font-family="sans-serif" text-anchor="middle" dominant-baseline="central">';
     for (const l of r.labels) {
-      if (l.unresolved) {
-        const z = 0.06 * r.px;
-        s += `<path data-unresolved-field="${l.r}" d="M${l.x - z} ${l.y - z}l${2 * z} ${2 * z}m0 ${-2 * z}l${-2 * z} ${2 * z}" stroke="#a64b00" stroke-width="${0.02 * r.px}"><title>Pole ${l.r}, farba ${l.text}: numer nie mieści się</title></path>`;
-      } else
-        s += `<text x="${l.x}" y="${l.y}" font-size="${l.font}" fill="${fill && lum(r.pal[r.a.fields[l.r].color].c) < 140 ? "white" : "#222"}">${l.text}</text>`;
+      if (!l.unresolved)
+        s += `<text x="${l.x}" y="${l.y}" transform="rotate(${l.angle || 0} ${l.x} ${l.y})" font-size="${l.font}" fill="${fill && lum(r.pal[r.a.fields[l.r].color].c) < 140 ? "white" : "#222"}">${l.text}</text>`;
     }
     s += "</g>";
   }
@@ -5912,38 +6117,6 @@ function svgDocument(r, fill = true, showLabels = true) {
 }
 function svg(fill) {
   return svgDocument(R, !!fill);
-}
-function detailGuide(r) {
-  const missing = r.labels.filter((l) => l.unresolved);
-  if (!missing.length) return "";
-  // A large background field can occur in thousands of insets. Store each
-  // contour once; copying full path data into every inset made huge documents.
-  const definitions = `<svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute"><defs>${r.a.fields.map((f) => `<path id="guide-field-${f.id}" d="${PBN.pathData(r.geometry.paths[f.id])}"/>`).join("")}</defs></svg>`;
-  return (
-    definitions +
-    missing
-      .map((l) => {
-        const half = Math.max(r.px * 1.4, l.font * 3),
-          x0 = Math.max(0, l.x - half),
-          y0 = Math.max(0, l.y - half),
-          span = half * 2,
-          paths = [];
-        for (const f of r.a.fields) {
-          if (
-            f.bbox[2] < x0 ||
-            f.bbox[0] > x0 + span ||
-            f.bbox[3] < y0 ||
-            f.bbox[1] > y0 + span
-          )
-            continue;
-          paths.push(
-            `<use href="#guide-field-${f.id}" fill="${f.id === l.r ? "#ffe6a0" : "white"}" fill-rule="evenodd" stroke="#555" stroke-width="${r.px * 0.025}"/>`,
-          );
-        }
-        return `<figure style="display:inline-block;width:43mm;margin:3mm;break-inside:avoid"><svg xmlns="http://www.w3.org/2000/svg" width="40mm" height="44mm" viewBox="0 0 100 110"><svg x="0" y="0" width="100" height="90" viewBox="${x0} ${y0} ${span} ${span}">${paths.join("")}<circle cx="${l.x}" cy="${l.y}" r="${r.px * 0.04}" fill="#a64b00"/></svg><path d="M${((l.x - x0) / span) * 100} ${((l.y - y0) / span) * 90}L50 97" stroke="#a64b00" stroke-width=".5"/><text x="50" y="106" text-anchor="middle" font-family="sans-serif" font-size="8">Farba ${l.text}</text></svg><figcaption>Pole ${l.r} · X ${((l.x / r.px) * 10).toFixed(1)} mm, Y ${((l.y / r.px) * 10).toFixed(1)} mm</figcaption></figure>`;
-      })
-      .join("")
-  );
 }
 async function pngDensity(blob, dpi) {
   const bytes = new Uint8Array(await blob.arrayBuffer()),
@@ -5972,7 +6145,7 @@ async function pngDensity(blob, dpi) {
   return new Blob(parts, { type: "image/png" });
 }
 async function exportPNG(mode, name) {
-  if (!R) return;
+  if (!productionReady(R)) return false;
   const r = R,
     dpi = +$("dpi").value,
     scale = dpi / 2.54 / r.px,
@@ -6026,12 +6199,13 @@ function updateQuality() {
   if (!R) return;
   const q = R.quality;
   $("quality").textContent =
-    `Pola: ${q.facets} · numery w polach: ${(q.labelCoverage * 100).toFixed(1)}% · ${q.unresolvedLabels ? q.unresolvedLabels + " drobnych pól: numery w powiększeniach „Atlas detali” (krzyżyki na szablonie)" : "wszystkie numery mieszczą się"} · ${R.stats?.totalMs || 0} ms (rdzeń)` +
+    `Pola: ${q.facets} · numery w polach: ${(q.labelCoverage * 100).toFixed(1)}% · ${productionProblems(R).length ? productionProblems(R).length + " pól do poprawy (czerwone w edytorze); eksport zablokowany" : "gotowe: wszystkie pola mieszczą numer i pędzel"} · ${R.stats?.totalMs || 0} ms (rdzeń)` +
     (q.widthMetricReliable
       ? ` · szacowana powierzchnia trudno dostępna dla pędzla: ${(q.brushInaccessibleFraction * 100).toFixed(1)}%`
       : " · ocena pędzla wymaga większej dokładności konturów (co najmniej 2 px na szerokość pędzla)") +
     (R.semanticWarnings?.length ? " · " + R.semanticWarnings.join(" ") : "");
   $("editor-tools").hidden = false;
+  updateProblemInspector();
 }
 
 
@@ -6427,6 +6601,7 @@ async function gen() {
   await tick();
   try {
     const built = await build(+$("seed").value || 0, outputPx());
+    await prepareProduction(built);
     R = built;
     hist = [];
     redoStack = [];
@@ -6608,10 +6783,11 @@ $("vb").onclick = () =>
       msg(`Wariant ${i + 1}/${n} (pełna dokładność)…`);
       await tick();
       const r = await build(s + i, px, {
-          nc: Math.min(38, bn + Math.floor(i / ic) * sc),
-          dt: Math.min(5, Math.round(bd + Math.floor(i / id) * sd)),
-        }),
-        c = thumb(r),
+        nc: Math.min(38, bn + Math.floor(i / ic) * sc),
+        dt: Math.min(5, Math.round(bd + Math.floor(i / id) * sd)),
+      });
+      await prepareProduction(r);
+      const c = thumb(r),
         u = new Set(r.cm).size,
         runs = encodeRuns(r.cm),
         priorityRuns = encodeRuns(r.pri);
@@ -6831,7 +7007,9 @@ Object.keys(SZ).forEach((k) =>
 ].forEach(([n, f]) => {
   const b = document.createElement("button");
   b.textContent = n;
-  b.onclick = f;
+  b.onclick = () => {
+    if (productionReady(R)) return f();
+  };
   $("bar").append(b);
 });
 ld0();
@@ -6852,6 +7030,9 @@ function editSnapshot() {
     pal: structuredClone(R.pal),
     numberById: { ...R.numberById },
     labelOverrides: structuredClone(R.labelOverrides || {}),
+    minFontPt: R.minFontPt,
+    brushMm: R.brushMm,
+    productionRepair: structuredClone(R.productionRepair || null),
   };
 }
 function rememberEdit() {
@@ -6899,6 +7080,8 @@ function resultData(r) {
     "mode",
     "brushMm",
     "toleranceMm",
+    "minFontPt",
+    "productionRepair",
     "stats",
     "settings",
     "pal",
@@ -7020,6 +7203,9 @@ async function openProject(file) {
         pal: h.pal,
         numberById: h.numberById,
         labelOverrides: h.labelOverrides || {},
+        minFontPt: h.minFontPt,
+        brushMm: h.brushMm,
+        productionRepair: h.productionRepair,
       };
     });
   const newHistory = result ? restoreHistory(p.history) : [];
@@ -7250,7 +7436,7 @@ $("palette-file").onchange = async (e) => {
   }
 };
 function printTiles(format) {
-  if (!R) return;
+  if (!productionReady(R)) return false;
   const r = R,
     [w, h] = format === "A3" ? [297, 420] : [210, 297],
     pw = w - 20,
@@ -7268,26 +7454,12 @@ function printTiles(format) {
       );
       pages += `<section>${svg}<footer>${x + 1}/${cols}, ${y + 1}/${rows} · ${format} · skala 100%, wyłącz dopasowanie</footer></section>`;
     }
-  const problems = r.labels.filter((l) => l.unresolved);
-  pages += `<article><h1>Legenda i kontrola wydruku</h1><p>Drukuj w skali 100%. Odcinek poniżej ma 50 mm. Krzyżyki oznaczają numery wymagające korekty; tabela podaje farbę i współrzędne od lewego górnego rogu.</p><div style="width:50mm;border-top:1px solid black">50 mm</div>`;
+  pages += `<article><h1>Legenda i kontrola wydruku</h1><p>Drukuj w skali 100%. Odcinek poniżej ma 50 mm. Każde pole ma numer wewnątrz konturu.</p><div style="width:50mm;border-top:1px solid black">50 mm</div>`;
   for (const i of r.used) {
     const p = r.pal[i];
     pages += `<p><span style="display:inline-block;width:10mm;height:5mm;background:${hex(p.c)}"></span> ${r.num[i]} · ${xmlEscape(p.code || p.name || hex(p.c))} · ${((r.cnt[i] / r.cm.length) * 100).toFixed(1)}%</p>`;
   }
-  if (problems.length)
-    pages +=
-      "<h2>Pola do korekty</h2><table><tr><th>Pole</th><th>Farba</th><th>X mm</th><th>Y mm</th></tr>" +
-      problems
-        .map(
-          (l) =>
-            `<tr><td>${l.r}</td><td>${l.text}</td><td>${(l.x * mm).toFixed(1)}</td><td>${(l.y * mm).toFixed(1)}</td></tr>`,
-        )
-        .join("") +
-      "</table>";
-  pages +=
-    "<h2>Atlas detali — powiększenia z odnośnikami</h2>" +
-    detailGuide(r) +
-    "</article>";
+  pages += "</article>";
   const content = `<!doctype html><html lang="pl"><meta charset="utf-8"><title>Druk ${format}</title><style>@page{size:${format};margin:10mm}body{margin:0;font:11px sans-serif}section{width:${pw}mm;height:${ph + 5}mm;position:relative;break-after:page;overflow:hidden}section svg{display:block}footer{position:absolute;bottom:1mm;background:white}article{break-before:page}td,th{padding:2mm}button{margin:10px}@media print{button{display:none}}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}</style><button onclick="print()">Drukuj / zapisz PDF</button>${pages}</html>`;
   dl(new Blob([content], { type: "text/html" }), `druk-${format}.html`);
   msg(
@@ -7296,16 +7468,78 @@ function printTiles(format) {
 }
 $("print-a4").onclick = () => printTiles("A4");
 $("print-a3").onclick = () => printTiles("A3");
-const guideButton = document.createElement("button");
-guideButton.textContent = "Atlas detali";
-guideButton.onclick = () => {
-  if (!R) return;
-  const html =
-    '<!doctype html><meta charset="utf-8"><title>Atlas detali</title><style>body{font:11px sans-serif}@page{size:A4;margin:10mm}figure{vertical-align:top}</style><h1>Atlas detali — odnośniki do małych pól</h1><p>Współrzędne od lewego górnego rogu płótna. Pole zaznaczone złotym kolorem; odnośnik podaje numer farby. Powiększenia nie są w skali 1:1.</p>' +
-    detailGuide(R);
-  dl(new Blob([html], { type: "text/html" }), "atlas-detali.html");
-};
-$("bar").append(guideButton);
+const repairButton = document.createElement("button");
+const issueInspector = document.createElement("details");
+issueInspector.id = "production-issues";
+issueInspector.innerHTML =
+  '<summary>Pola wymagające poprawy — podgląd roboczy</summary><p>Te powiększenia służą wyłącznie do sprawdzenia i edycji. Nie trafiają do wydruku.</p><select id="problem-field"></select><p id="problem-description"></p><canvas id="problem-zoom" width="320" height="320" style="max-width:100%;border:1px solid #888"></canvas>';
+$("quality").after(issueInspector);
+function showProblemField() {
+  if (!R || !issueInspector.open) return;
+  const id = +$("problem-field").value,
+    f = R.a.fields[id];
+  if (!f) return;
+  const l = R.labels[id],
+    span = Math.max(
+      R.px * 1.6,
+      f.bbox[2] - f.bbox[0] + 8,
+      f.bbox[3] - f.bbox[1] + 8,
+    ),
+    x = (f.bbox[0] + f.bbox[2]) / 2,
+    y = (f.bbox[1] + f.bbox[3]) / 2;
+  const ctx = $("problem-zoom").getContext("2d");
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.clearRect(0, 0, 320, 320);
+  ctx.save();
+  ctx.scale(320 / span, 320 / span);
+  ctx.translate(-x + span / 2, -y + span / 2);
+  drawResult(ctx, R, "pv");
+  ctx.strokeStyle = "#d90036";
+  ctx.lineWidth = span / 160;
+  ctx.stroke(new Path2D(PBN.pathData(R.geometry.paths[id])));
+  ctx.restore();
+  $("problem-description").textContent =
+    `Pole ${id}, farba ${l.text}. ${f.priority >= 7 ? "Chroniony detal — nie wolno go usuwać dla numeru. " : ""}${l.unresolved ? "Numer nie mieści się z wymaganym marginesem." : "Pole jest za wąskie dla ustawionego pędzla."} Zmień kadr, popraw pole lub ustawienia czytelności, a następnie ponownie sprawdź wynik.`;
+}
+function updateProblemInspector() {
+  const ids = R ? productionProblems(R) : [];
+  issueInspector.hidden = !ids.length;
+  $("problem-field").replaceChildren(
+    ...ids.map((id) => {
+      const o = document.createElement("option");
+      o.value = id;
+      o.textContent = `Pole ${id} · farba ${R.labels[id].text}${R.a.fields[id].priority >= 7 ? " · ważny detal" : ""}`;
+      return o;
+    }),
+  );
+  showProblemField();
+}
+$("problem-field").onchange = showProblemField;
+issueInspector.ontoggle = showProblemField;
+repairButton.id = "repair-production";
+repairButton.textContent = "Dopasuj pola do numerów";
+repairButton.onclick = () =>
+  exclusive(async () => {
+    if (!R) return;
+    const candidate = {
+      ...R,
+      cm: R.cm.slice(),
+      labelOverrides: structuredClone(R.labelOverrides || {}),
+      minFontPt: +$("min-font-pt").value,
+      brushMm: +$("brush-mm").value,
+    };
+    await prepareProduction(candidate);
+    rememberEdit();
+    R = candidate;
+    rpv();
+    msg(
+      productionReady(R, true)
+        ? "Wszystkie pola mieszczą numer i pędzel."
+        : `Pozostało ${productionProblems(R).length} pól. Chronione detale i silne kontrasty nie zostały usunięte.`,
+    );
+  });
+$("bar").append(repairButton);
+
 // Supplement the palette legend with a machine-readable quality report.
 const reportButton = document.createElement("button");
 reportButton.textContent = "Raport pól";

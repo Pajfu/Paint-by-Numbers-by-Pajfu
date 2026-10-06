@@ -514,7 +514,7 @@ function createPBN() {
             f.area < threshold ||
             (!pixelMode && f.radius < Math.max(width / 2, labelRadius));
         if (!small && count <= max) continue;
-        if (f.locked) {
+        if (f.locked || f.priority >= 7) {
           conflicts++;
           continue;
         }
@@ -526,7 +526,7 @@ function createPBN() {
           const color = Math.sqrt(
             delta2(palette[f.color].l, palette[n.color].l),
           );
-          if (n.priority >= 8 && n.priority !== f.priority) continue;
+          if (n.priority >= 7) continue;
           if (f.priority >= 8 && (n.priority !== f.priority || color > 16))
             continue;
           const perimeter = f.perimeter + n.perimeter - 2 * contact,
@@ -913,12 +913,12 @@ function createPBN() {
       }
     return true;
   }
-  function labels(a, g, cm, num, px, measure, overrides = {}) {
+  function labels(a, g, cm, num, px, measure, overrides = {}, minFontPt = 6) {
     const result = [];
     for (let r = 0; r < a.n; r++) {
       const p = a.pos[r],
         text = String(num[cm[p]]),
-        fontMin = (6 / 72) * 2.54 * px,
+        fontMin = (clamp(minFontPt, 4, 12) / 72) * 2.54 * px,
         fontMax = Math.min(px * 0.6, Math.max(fontMin, a.best[r])),
         o = overrides[r],
         candidates = o
@@ -951,28 +951,26 @@ function createPBN() {
       for (const font of fonts) {
         if (chosen) break;
         const size = measure(text, font);
-        for (const [x, y] of candidates)
-          if (
-            labelFits(
-              g.paths[r],
-              x,
-              y,
-              size.width,
-              size.height,
-              (0.15 * px) / 10,
-            )
-          ) {
-            chosen = {
-              r,
-              text,
-              x,
-              y,
-              font,
-              width: size.width,
-              height: size.height,
-            };
-            break;
+        for (const [x, y] of candidates) {
+          for (const angle of [0, 90]) {
+            const width = angle ? size.height : size.width,
+              height = angle ? size.width : size.height;
+            if (labelFits(g.paths[r], x, y, width, height, (0.15 * px) / 10)) {
+              chosen = {
+                r,
+                text,
+                x,
+                y,
+                font,
+                width,
+                height,
+                angle,
+              };
+              break;
+            }
           }
+          if (chosen) break;
+        }
       }
       result.push(
         chosen || {
@@ -986,6 +984,110 @@ function createPBN() {
       );
     }
     return result;
+  }
+  // One disjoint batch; callers remeasure actual glyphs after rebuilding geometry.
+  // Semantic regions may only simplify similar shades inside the same class.
+  // Their visible outer boundaries and manually protected fields remain intact.
+  function mergeUnreadable(
+    cm,
+    a,
+    palette,
+    failed,
+    protect,
+    maxDelta = Infinity,
+    maxPixels = Infinity,
+    pri = null,
+  ) {
+    const locked = new Uint8Array(a.n),
+      moved = new Uint8Array(a.n),
+      recipient = new Uint8Array(a.n),
+      tag = new Uint8Array(a.n),
+      manual = new Uint8Array(a.n);
+    for (const f of a.fields) {
+      locked[f.id] = f.priority >= 7 ? 1 : 0;
+      if (pri && f.priority >= 7) {
+        let uniform = true;
+        for (let q = a.off[f.id]; q < a.off[f.id + 1]; q++)
+          if (pri[a.od[q]] !== f.priority) {
+            uniform = false;
+            break;
+          }
+        if (uniform) {
+          locked[f.id] = 0;
+          tag[f.id] = f.priority;
+        }
+      }
+      if (protect)
+        for (let q = a.off[f.id]; q < a.off[f.id + 1]; q++)
+          if (protect[a.od[q]]) {
+            locked[f.id] = 1;
+            manual[f.id] = 1;
+            break;
+          }
+    }
+    let merged = 0,
+      pixels = 0;
+    const labs = palette.map((p) => p.l || lab(p.c));
+    const pending = [...new Set(failed)]
+      .map((id) => a.fields[id])
+      .filter(Boolean)
+      .sort((a, b) => a.area - b.area || a.id - b.id);
+    for (const f of pending) {
+      if (
+        locked[f.id] ||
+        moved[f.id] ||
+        recipient[f.id] ||
+        pixels + f.area > maxPixels
+      )
+        continue;
+      let target = null,
+        best = Infinity;
+      for (const [id, contact] of f.neighbors) {
+        if (moved[id] || tag[id] !== tag[f.id]) continue;
+        if (locked[id] && !(pri && !manual[id] && !tag[id])) continue;
+        const n = a.fields[id],
+          d = delta2(labs[f.color], labs[n.color]);
+        if (d > maxDelta * maxDelta) continue;
+        if (tag[f.id] && d > 24 * 24) continue;
+        if (pri) {
+          let safe = true;
+          for (let q = a.off[f.id]; q < a.off[f.id + 1] && safe; q++) {
+            const p = a.od[q],
+              x = p % a.W;
+            for (const v of [
+              x ? p - 1 : -1,
+              x < a.W - 1 ? p + 1 : -1,
+              p >= a.W ? p - a.W : -1,
+              p + a.W < cm.length ? p + a.W : -1,
+            ])
+              if (
+                v >= 0 &&
+                (pri[p] >= 7 || pri[v] >= 7) &&
+                pri[v] !== pri[p] &&
+                cm[v] !== cm[p] &&
+                cm[v] === n.color
+              ) {
+                safe = false;
+                break;
+              }
+          }
+          if (!safe) continue;
+        }
+        const cost = d / (1 + contact / Math.sqrt(f.area));
+        if (cost < best) {
+          best = cost;
+          target = n;
+        }
+      }
+      if (!target) continue;
+      for (let q = a.off[f.id]; q < a.off[f.id + 1]; q++)
+        cm[a.od[q]] = target.color;
+      moved[f.id] = 1;
+      recipient[target.id] = 1;
+      merged++;
+      pixels += f.area;
+    }
+    return { merged, pixels };
   }
   function stableNumbers(palette, previous = {}) {
     const result = Object.assign(
@@ -1088,6 +1190,7 @@ function createPBN() {
     inside,
     labelFits,
     labels,
+    mergeUnreadable,
     stableNumbers,
     pathData,
     quality,

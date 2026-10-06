@@ -55,7 +55,7 @@ async function convert(input, output, recipe = {}, browser) {
         R = null;
         await exclusive(async () => {
           R = await build(+$("seed").value, outputPx());
-          rf(R);
+          await prepareProduction(R);
         });
         if (!R) throw Error($("st").textContent);
       }, recipe);

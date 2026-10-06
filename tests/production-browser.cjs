@@ -51,6 +51,44 @@ const root = path.join(__dirname, "..");
     assert.equal(first.W, 1024);
     assert.equal(first.H, 1024);
     assert.equal(first.strips, 0);
+    const blocked = await p.evaluate(async () => {
+      const original = R,
+        bad = { ...R, cm: R.cm.slice(), pri: new Uint8Array(R.cm.length) };
+      const pixel = 5 * bad.W + 5;
+      bad.cm[pixel] = (bad.cm[pixel] + 1) % bad.pal.length;
+      bad.pri[pixel] = 15;
+      const expected = bad.cm[pixel];
+      await prepareProduction(bad);
+      R = bad;
+      let downloads = 0,
+        svgBlocked = false;
+      const originalDownload = dl;
+      dl = () => downloads++;
+      try {
+        svgDocument(bad);
+      } catch (e) {
+        svgBlocked = /Eksport zablokowany/.test(e.message);
+      }
+      await exportPNG("tpl", "blocked");
+      printTiles("A4");
+      const result = {
+        ready: productionReady(bad, true),
+        svgBlocked,
+        downloads,
+        preserved: bad.cm[pixel] === expected,
+        projectSaved: projectData().format === "pbn-project",
+      };
+      dl = originalDownload;
+      R = original;
+      return result;
+    });
+    assert.deepEqual(blocked, {
+      ready: false,
+      svgBlocked: true,
+      downloads: 0,
+      preserved: true,
+      projectSaved: true,
+    });
     await p.selectOption("#production-profile", "2000");
     assert.equal(await p.locator("#min-facet-pixels").inputValue(), "13");
     const detailed = await generate();

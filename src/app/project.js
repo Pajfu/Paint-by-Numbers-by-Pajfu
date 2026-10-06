@@ -5,6 +5,9 @@ function editSnapshot() {
     pal: structuredClone(R.pal),
     numberById: { ...R.numberById },
     labelOverrides: structuredClone(R.labelOverrides || {}),
+    minFontPt: R.minFontPt,
+    brushMm: R.brushMm,
+    productionRepair: structuredClone(R.productionRepair || null),
   };
 }
 function rememberEdit() {
@@ -52,6 +55,8 @@ function resultData(r) {
     "mode",
     "brushMm",
     "toleranceMm",
+    "minFontPt",
+    "productionRepair",
     "stats",
     "settings",
     "pal",
@@ -173,6 +178,9 @@ async function openProject(file) {
         pal: h.pal,
         numberById: h.numberById,
         labelOverrides: h.labelOverrides || {},
+        minFontPt: h.minFontPt,
+        brushMm: h.brushMm,
+        productionRepair: h.productionRepair,
       };
     });
   const newHistory = result ? restoreHistory(p.history) : [];
@@ -403,7 +411,7 @@ $("palette-file").onchange = async (e) => {
   }
 };
 function printTiles(format) {
-  if (!R) return;
+  if (!productionReady(R)) return false;
   const r = R,
     [w, h] = format === "A3" ? [297, 420] : [210, 297],
     pw = w - 20,
@@ -421,26 +429,12 @@ function printTiles(format) {
       );
       pages += `<section>${svg}<footer>${x + 1}/${cols}, ${y + 1}/${rows} · ${format} · skala 100%, wyłącz dopasowanie</footer></section>`;
     }
-  const problems = r.labels.filter((l) => l.unresolved);
-  pages += `<article><h1>Legenda i kontrola wydruku</h1><p>Drukuj w skali 100%. Odcinek poniżej ma 50 mm. Krzyżyki oznaczają numery wymagające korekty; tabela podaje farbę i współrzędne od lewego górnego rogu.</p><div style="width:50mm;border-top:1px solid black">50 mm</div>`;
+  pages += `<article><h1>Legenda i kontrola wydruku</h1><p>Drukuj w skali 100%. Odcinek poniżej ma 50 mm. Każde pole ma numer wewnątrz konturu.</p><div style="width:50mm;border-top:1px solid black">50 mm</div>`;
   for (const i of r.used) {
     const p = r.pal[i];
     pages += `<p><span style="display:inline-block;width:10mm;height:5mm;background:${hex(p.c)}"></span> ${r.num[i]} · ${xmlEscape(p.code || p.name || hex(p.c))} · ${((r.cnt[i] / r.cm.length) * 100).toFixed(1)}%</p>`;
   }
-  if (problems.length)
-    pages +=
-      "<h2>Pola do korekty</h2><table><tr><th>Pole</th><th>Farba</th><th>X mm</th><th>Y mm</th></tr>" +
-      problems
-        .map(
-          (l) =>
-            `<tr><td>${l.r}</td><td>${l.text}</td><td>${(l.x * mm).toFixed(1)}</td><td>${(l.y * mm).toFixed(1)}</td></tr>`,
-        )
-        .join("") +
-      "</table>";
-  pages +=
-    "<h2>Atlas detali — powiększenia z odnośnikami</h2>" +
-    detailGuide(r) +
-    "</article>";
+  pages += "</article>";
   const content = `<!doctype html><html lang="pl"><meta charset="utf-8"><title>Druk ${format}</title><style>@page{size:${format};margin:10mm}body{margin:0;font:11px sans-serif}section{width:${pw}mm;height:${ph + 5}mm;position:relative;break-after:page;overflow:hidden}section svg{display:block}footer{position:absolute;bottom:1mm;background:white}article{break-before:page}td,th{padding:2mm}button{margin:10px}@media print{button{display:none}}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}</style><button onclick="print()">Drukuj / zapisz PDF</button>${pages}</html>`;
   dl(new Blob([content], { type: "text/html" }), `druk-${format}.html`);
   msg(
@@ -449,16 +443,78 @@ function printTiles(format) {
 }
 $("print-a4").onclick = () => printTiles("A4");
 $("print-a3").onclick = () => printTiles("A3");
-const guideButton = document.createElement("button");
-guideButton.textContent = "Atlas detali";
-guideButton.onclick = () => {
-  if (!R) return;
-  const html =
-    '<!doctype html><meta charset="utf-8"><title>Atlas detali</title><style>body{font:11px sans-serif}@page{size:A4;margin:10mm}figure{vertical-align:top}</style><h1>Atlas detali — odnośniki do małych pól</h1><p>Współrzędne od lewego górnego rogu płótna. Pole zaznaczone złotym kolorem; odnośnik podaje numer farby. Powiększenia nie są w skali 1:1.</p>' +
-    detailGuide(R);
-  dl(new Blob([html], { type: "text/html" }), "atlas-detali.html");
-};
-$("bar").append(guideButton);
+const repairButton = document.createElement("button");
+const issueInspector = document.createElement("details");
+issueInspector.id = "production-issues";
+issueInspector.innerHTML =
+  '<summary>Pola wymagające poprawy — podgląd roboczy</summary><p>Te powiększenia służą wyłącznie do sprawdzenia i edycji. Nie trafiają do wydruku.</p><select id="problem-field"></select><p id="problem-description"></p><canvas id="problem-zoom" width="320" height="320" style="max-width:100%;border:1px solid #888"></canvas>';
+$("quality").after(issueInspector);
+function showProblemField() {
+  if (!R || !issueInspector.open) return;
+  const id = +$("problem-field").value,
+    f = R.a.fields[id];
+  if (!f) return;
+  const l = R.labels[id],
+    span = Math.max(
+      R.px * 1.6,
+      f.bbox[2] - f.bbox[0] + 8,
+      f.bbox[3] - f.bbox[1] + 8,
+    ),
+    x = (f.bbox[0] + f.bbox[2]) / 2,
+    y = (f.bbox[1] + f.bbox[3]) / 2;
+  const ctx = $("problem-zoom").getContext("2d");
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.clearRect(0, 0, 320, 320);
+  ctx.save();
+  ctx.scale(320 / span, 320 / span);
+  ctx.translate(-x + span / 2, -y + span / 2);
+  drawResult(ctx, R, "pv");
+  ctx.strokeStyle = "#d90036";
+  ctx.lineWidth = span / 160;
+  ctx.stroke(new Path2D(PBN.pathData(R.geometry.paths[id])));
+  ctx.restore();
+  $("problem-description").textContent =
+    `Pole ${id}, farba ${l.text}. ${f.priority >= 7 ? "Chroniony detal — nie wolno go usuwać dla numeru. " : ""}${l.unresolved ? "Numer nie mieści się z wymaganym marginesem." : "Pole jest za wąskie dla ustawionego pędzla."} Zmień kadr, popraw pole lub ustawienia czytelności, a następnie ponownie sprawdź wynik.`;
+}
+function updateProblemInspector() {
+  const ids = R ? productionProblems(R) : [];
+  issueInspector.hidden = !ids.length;
+  $("problem-field").replaceChildren(
+    ...ids.map((id) => {
+      const o = document.createElement("option");
+      o.value = id;
+      o.textContent = `Pole ${id} · farba ${R.labels[id].text}${R.a.fields[id].priority >= 7 ? " · ważny detal" : ""}`;
+      return o;
+    }),
+  );
+  showProblemField();
+}
+$("problem-field").onchange = showProblemField;
+issueInspector.ontoggle = showProblemField;
+repairButton.id = "repair-production";
+repairButton.textContent = "Dopasuj pola do numerów";
+repairButton.onclick = () =>
+  exclusive(async () => {
+    if (!R) return;
+    const candidate = {
+      ...R,
+      cm: R.cm.slice(),
+      labelOverrides: structuredClone(R.labelOverrides || {}),
+      minFontPt: +$("min-font-pt").value,
+      brushMm: +$("brush-mm").value,
+    };
+    await prepareProduction(candidate);
+    rememberEdit();
+    R = candidate;
+    rpv();
+    msg(
+      productionReady(R, true)
+        ? "Wszystkie pola mieszczą numer i pędzel."
+        : `Pozostało ${productionProblems(R).length} pól. Chronione detale i silne kontrasty nie zostały usunięte.`,
+    );
+  });
+$("bar").append(repairButton);
+
 // Supplement the palette legend with a machine-readable quality report.
 const reportButton = document.createElement("button");
 reportButton.textContent = "Raport pól";

@@ -29,18 +29,42 @@ async function convert(input, output, settings = {}) {
     palette: require("../palettes/picarta.json").colors,
     ...settings,
   };
-  const r = P.process(data, W, H, options),
-    a = P.facets(r.cm, W, H, options.pri),
-    g = P.geometry(a, W, H, ((settings.toleranceMm ?? 0.25) * px) / 10);
-  a.W = W;
+  const r = P.process(data, W, H, options);
   const numberById = P.stableNumbers(r.pal),
     num = {};
   r.pal.forEach((p, i) => (num[i] = numberById[p.id]));
   // Without browser font metrics use a conservative 0.7 em width.
-  const labels = P.labels(a, g, r.cm, num, px, (text, font) => ({
-    width: text.length * font * 0.7,
-    height: font,
-  }));
+  let a, g, labels, failed;
+  for (let pass = 0; pass <= 24; pass++) {
+    a = P.facets(r.cm, W, H, options.pri);
+    a.W = W;
+    g = P.geometry(a, W, H, ((settings.toleranceMm ?? 0.25) * px) / 10);
+    labels = P.labels(
+      a,
+      g,
+      r.cm,
+      num,
+      px,
+      (text, font) => ({ width: text.length * font * 0.7, height: font }),
+      {},
+      settings.minFontPt || 4.5,
+    );
+    failed = [
+      ...new Set([
+        ...labels.filter((l) => l.unresolved).map((l) => l.r),
+        ...a.fields
+          .filter((f) => a.best[f.id] < (options.brushMm * px) / 20)
+          .map((f) => f.id),
+      ]),
+    ];
+    if (!failed.length || pass === 24) break;
+    if (!P.mergeUnreadable(r.cm, a, r.pal, failed, options.protect).merged)
+      break;
+  }
+  if (failed.length)
+    throw Error(
+      `Eksport zablokowany: ${failed.length} pól nie mieści numeru lub pędzla. Użyj edytora do korekty; chronione detale nie zostały usunięte.`,
+    );
   let s = `<svg xmlns="http://www.w3.org/2000/svg" width="${widthCm}cm" height="${heightCm}cm" viewBox="0 0 ${W} ${H}"><rect width="100%" height="100%" fill="white"/>`;
   if (settings.fill !== false)
     s += g.paths
@@ -57,10 +81,9 @@ async function convert(input, output, settings = {}) {
     '</g><g text-anchor="middle" dominant-baseline="central" font-family="sans-serif">';
   s +=
     labels
-      .map((l) =>
-        l.unresolved
-          ? `<circle cx="${l.x}" cy="${l.y}" r="${px * 0.06}" fill="none" stroke="#a64b00"/>`
-          : `<text x="${l.x}" y="${l.y}" font-size="${l.font}" fill="${settings.fill !== false && r.pal[a.fields[l.r].color].c.reduce((s, c, i) => s + c * [0.2126, 0.7152, 0.0722][i], 0) < 140 ? "#fff" : "#222"}">${l.text}</text>`,
+      .map(
+        (l) =>
+          `<text transform="rotate(${l.angle || 0} ${l.x} ${l.y})" x="${l.x}" y="${l.y}" font-size="${l.font}" fill="${settings.fill !== false && r.pal[a.fields[l.r].color].c.reduce((s, c, i) => s + c * [0.2126, 0.7152, 0.0722][i], 0) < 140 ? "#fff" : "#222"}">${l.text}</text>`,
       )
       .join("") + "</g></svg>";
   fs.mkdirSync(path.dirname(path.resolve(output)), { recursive: true });

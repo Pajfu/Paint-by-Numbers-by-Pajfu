@@ -225,6 +225,7 @@ async function build(seed, px, ov) {
     ],
     brushMm: +$("brush-mm").value,
     toleranceMm: +$("tolerance-mm").value,
+    minFontPt: +$("min-font-pt").value,
     settings: snapshot.controls,
     pal: P,
     availablePalette: free

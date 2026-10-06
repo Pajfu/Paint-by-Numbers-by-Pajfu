@@ -22,6 +22,7 @@ const root = path.join(__dirname, "..");
       .setInputFiles(path.join(root, "benchmark/images/cats-01.jpg"));
     await p.waitForFunction(() => !!img);
     await p.selectOption("#sc", "none");
+    await p.selectOption("#production-profile", "physical");
     await p.check("#free");
     await p.selectOption("#px", "10");
     await p.click("#go");
@@ -65,7 +66,8 @@ const root = path.join(__dirname, "..");
     });
     const printable = await p.evaluate(() => window.downloads[0].blob.text());
     assert.ok(printable.includes("size:A4"));
-    assert.ok(printable.includes("Atlas detali"));
+    assert.ok(!printable.includes("Atlas detali"));
+    assert.ok(!printable.includes("data-unresolved-field"));
     assert.ok(!printable.includes("NaN"));
     fs.mkdirSync(path.join(root, "benchmark/outputs"), { recursive: true });
     fs.writeFileSync(
