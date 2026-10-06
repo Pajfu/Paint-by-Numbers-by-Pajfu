@@ -71,3 +71,39 @@ test("A real budget reduces unprotected islands and preserves manual and semanti
   assert.equal(cm[7 * W + 7], 1);
   assert.ok(P.facets(cm, W, H).n > 1);
 });
+
+test("Whole-field brush accessibility detects a long narrow tail despite a wide core", () => {
+  const W = 100,
+    H = 40,
+    cm = new Uint8Array(W * H);
+  for (let y = 10; y < 30; y++) for (let x = 5; x < 25; x++) cm[y * W + x] = 1;
+  for (let x = 25; x < 95; x++) cm[20 * W + x] = 1;
+  const a = P.facets(cm, W, H),
+    id = a.id[15 * W + 10];
+  const q = P.quality(a, [], 10, 4),
+    f = q.fields[id];
+  assert.ok(f.maxInscribedDiameterMm > 4);
+  assert.ok(f.brushInaccessibleFraction > 0.12);
+  const compact = new Uint8Array(W * H);
+  // Same area: 20*20 + 70 = 470 pixels, rectangular body with a short broad extension.
+  for (let y = 10; y < 30; y++)
+    for (let x = 5; x < 28; x++) compact[y * W + x] = 1;
+  for (let y = 10; y < 20; y++) compact[y * W + 28] = 1;
+  const b = P.facets(compact, W, H),
+    g = P.quality(b, [], 10, 4).fields[b.id[15 * W + 10]];
+  assert.equal(f.areaMm2, g.areaMm2);
+  assert.ok(f.brushInaccessibleFraction > g.brushInaccessibleFraction + 0.1);
+  assert.ok(f.paintabilityCost > g.paintabilityCost);
+  const weighted =
+    q.fields.reduce((s, f) => s + f.areaMm2 * f.brushInaccessibleFraction, 0) /
+    (W * H);
+  assert.ok(Math.abs(weighted - q.brushInaccessibleFraction) < 1e-10);
+});
+
+test("Unresolved brush sampling is explicitly unknown per field", () => {
+  const a = P.facets(new Uint8Array(100), 10, 10);
+  const q = P.quality(a, [], 10, 1);
+  assert.equal(q.widthMetricReliable, false);
+  assert.equal(q.fields[0].brushInaccessibleFraction, null);
+  assert.equal(q.fields[0].unresolvedLabel, null);
+});

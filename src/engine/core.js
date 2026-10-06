@@ -1215,13 +1215,14 @@ function createPBN() {
       )
       .join("");
   }
-  function quality(a, labels, px, brushMm) {
+  function quality(a, labels, px, brushMm, options = {}) {
     const threshold = (brushMm * px) / 20;
     let thin = 0;
     for (const d of a.D) if (d < threshold) thin++;
     // Approximate circular-brush opening, using chamfer distances within each
     // field. Below two pixels per brush width the raster cannot resolve it.
     const reliable = (brushMm * px) / 10 >= 2 && !!a.W;
+    const inaccessiblePixels = new Uint32Array(a.n);
     let inaccessible = null;
     if (reliable) {
       const reach = new Float32Array(a.id.length),
@@ -1253,11 +1254,72 @@ function createPBN() {
           }
         }
       inaccessible = 0;
-      for (const d of reach) if (d > threshold) inaccessible++;
+      for (let i = 0; i < reach.length; i++)
+        if (reach[i] > threshold) {
+          inaccessible++;
+          inaccessiblePixels[a.id[i]]++;
+        }
       inaccessible /= reach.length;
     }
+    const mm = 10 / px,
+      labelByField = new Map(labels.map((l) => [l.r, l])),
+      minArea = options.minAreaMm2 ?? 0,
+      limit = options.maxInaccessibleFraction ?? 0.15;
+    const fields = a.fields.map((f) => {
+      const areaMm2 = f.area * mm * mm,
+        fraction = reliable ? inaccessiblePixels[f.id] / f.area : null,
+        unresolvedLabel = labelByField.has(f.id)
+          ? !!labelByField.get(f.id).unresolved
+          : null,
+        belowMinArea = areaMm2 + 1e-9 < minArea,
+        difficult =
+          belowMinArea ||
+          unresolvedLabel === true ||
+          (fraction !== null && fraction > limit);
+      return {
+        id: f.id,
+        areaMm2,
+        perimeterMm: f.perimeter * mm,
+        bboxWidthMm: (f.bbox[2] - f.bbox[0] + 1) * mm,
+        bboxHeightMm: (f.bbox[3] - f.bbox[1] + 1) * mm,
+        maxInscribedDiameterMm: 2 * a.best[f.id] * mm,
+        compactness: f.compactness,
+        perimeterAreaRatio: (f.perimeter * mm) / areaMm2,
+        semanticImportance: f.priority,
+        brushInaccessibleFraction: fraction,
+        inaccessibleAreaMm2: reliable
+          ? inaccessiblePixels[f.id] * mm * mm
+          : null,
+        unresolvedLabel,
+        belowMinArea,
+        difficult,
+        // A geometry cost, not a calibrated probability or a skeleton classifier.
+        paintabilityCost:
+          Math.max(0, minArea / areaMm2 - 1) +
+          (fraction ?? 0) * 4 +
+          (1 - f.compactness) +
+          (unresolvedLabel ? 1 : 0),
+      };
+    });
+    const areas = fields.map((f) => f.areaMm2).sort((a, b) => a - b),
+      percentile = (p) =>
+        areas.length ? areas[Math.floor((areas.length - 1) * p)] : null;
     return {
       facets: a.n,
+      fields,
+      difficultFields: fields.filter((f) => f.difficult).length,
+      areaMm2: {
+        min: percentile(0),
+        p10: percentile(0.1),
+        p25: percentile(0.25),
+        median: percentile(0.5),
+      },
+      belowAreaMm2: Object.fromEntries(
+        [1, 3, 6.45, 10].map((t) => [t, areas.filter((v) => v < t).length]),
+      ),
+      averageCompactness:
+        fields.reduce((s, f) => s + f.compactness, 0) /
+        Math.max(1, fields.length),
       widthMetricReliable: reliable,
       brushInaccessibleFraction: inaccessible,
       brushWidthPixels: (brushMm * px) / 10,
