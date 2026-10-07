@@ -99,7 +99,7 @@ function runPaintabilityBatch(r, state, phase = "merge") {
           candidate.quality=PBN.quality(candidate.a,candidate.labels,candidate.px,candidate.brushMm||1,{minAreaMm2:r.quality.paintabilityBudget?.minAreaMm2||0});
           candidate.quality.paintabilityBudget=r.quality.paintabilityBudget;
         };
-        const step=phase==='tip'?Q.repairTip(r,refresh,state):Q.repairBatch(r,measure,state);
+        const step=phase==='micro'?Q.resolveMicrofields(r,measure,refresh):phase==='tip'?Q.repairTip(r,refresh,state):Q.repairBatch(r,measure,state);
         postMessage({step,cm:r.cm},[r.cm.buffer]);
       }catch(error){postMessage({error:error.message});}}`;
     const url = URL.createObjectURL(

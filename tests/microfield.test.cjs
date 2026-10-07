@@ -99,14 +99,14 @@ test("Compact soft-small field survives 2.75 mm2 cleanup", () => {
   P.microfieldCleanup(cm, 20, 20, pal, { px: 20 });
   assert.deepEqual(cm, before); // 4 mm2, not automatically removed at 6.45
 });
-test("Unique high-contrast tiny feature is reported instead of erased", () => {
+test("High-contrast automatic speck never survives as an unpaintable singleton", () => {
   const cm = new Uint8Array(20 * 20),
     pri = new Uint8Array(cm.length);
   cm[210] = 3;
   pri[210] = 9;
-  const r = P.microfieldCleanup(cm, 20, 20, pal, { px: 20, pri });
-  assert.equal(cm[210], 3);
-  assert.equal(r.remainingHardMicrofields, 1);
+  const r = P.microfieldCleanup(cm, 20, 20, pal, { px: 20, pri, resolveHardMicrofields:true });
+  assert.notEqual(cm[210], 3);
+  assert.equal(r.remainingHardMicrofields, 0);
 });
 test("Smallest-first cleanup is deterministic and original color anchor bounds drift", () => {
   const cm = new Uint8Array(20 * 20);

@@ -676,7 +676,8 @@ function createPBN() {
       throw Error("Invalid hard microfield area");
     const minArea = hardMinAreaMm2 * (px / 10) ** 2;
     const original = opts.originalCM || cm.slice();
-    let pixelsChanged = 0;
+    let pixelsChanged = 0,
+      semanticMerged = 0;
     let merged = 0,
       conflicts = 0;
     // Incremental region graph: every merge immediately repairs neighbor contacts.
@@ -781,7 +782,9 @@ function createPBN() {
           f.area <= minArea * 8 &&
           f.perimeter >= 1.8 * f.area &&
           f.area >= 4;
-        if (f.area >= minArea && !thin) continue;
+        const mandatory =
+          opts.resolveHardMicrofields && (f.area === 1 || f.area < minArea);
+        if (f.area !== 1 && f.area >= minArea && !thin) continue;
         if (f.locked) {
           conflicts++;
           continue;
@@ -797,7 +800,7 @@ function createPBN() {
             f.tags.size === 1 &&
             n.tags.size === 1 &&
             [...f.tags][0] === [...n.tags][0];
-          if (f.priority >= 3 && !same) continue;
+          if (!mandatory && f.priority >= 3 && !same) continue;
           let safe = true,
             cost = 0;
           for (let p = f.head; p >= 0 && safe; p = next[p]) {
@@ -814,7 +817,7 @@ function createPBN() {
             ]) {
               if (q < 0 || cm[q] !== n.color) continue;
               const qt = pri?.[q] >= 3 ? pri[q] : 0;
-              if (protect?.[q] || ((tag || qt) && tag !== qt)) {
+              if (protect?.[q] || (!mandatory && (tag || qt) && tag !== qt)) {
                 safe = false;
                 break;
               }
@@ -823,7 +826,7 @@ function createPBN() {
           if (!safe) continue;
           cost /= f.area;
           // A genuine high-contrast tiny feature is not assumed to be noise.
-          if (cost > (f.priority >= 3 ? 18 : 32)) continue;
+          if (!mandatory && cost > (f.priority >= 3 ? 18 : 32)) continue;
           const joins = [...f.neighbors.keys()]
             .map((i) => nodes[i])
             .filter((v) => v.active && v.color === n.color);
@@ -840,7 +843,10 @@ function createPBN() {
           // Reject a merge that only extends an already thin strand.
           if (thin && unionPerimeter / unionArea >= f.perimeter / f.area)
             continue;
-          const rank = [same ? 0 : 1, cost, -contact, -compact, nid];
+          const rank =
+            mandatory && f.priority < 3
+              ? [-contact, cost, -compact, nid]
+              : [same ? 0 : 1, cost, -contact, -compact, nid];
           if (
             !best ||
             rank.some(
@@ -856,6 +862,7 @@ function createPBN() {
           conflicts++;
           continue;
         }
+        if (f.priority >= 3) semanticMerged++;
         absorb(f, target);
         // Newly connected fields with the same color are a single component.
         let same;
@@ -877,6 +884,7 @@ function createPBN() {
     const after = facets(cm, W, H, pri);
     return {
       merged,
+      semanticMerged,
       conflicts,
       pixelsChanged,
       hardMinAreaMm2,

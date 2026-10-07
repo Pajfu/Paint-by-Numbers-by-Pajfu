@@ -1,0 +1,615 @@
+{
+  "protocol": {
+    "baseline": "0cf7acf shared cleanup, before label repair",
+    "canvasCm": [
+      45,
+      55
+    ],
+    "resolution": 1024,
+    "requestedColors": 30,
+    "palette": "Picarta",
+    "seed": 42,
+    "brushMm": 1,
+    "minFontPt": 4.5,
+    "hardMinAreaMm2": 2.75,
+    "after": "semantic resolution only",
+    "final": "full prepareProduction in legacy mode",
+    "notes": [
+      "Physical follow-up is recorded separately for Picarta7.",
+      "Merge counters count operations, not one-to-one identities of initial fields; adjoining same-paint components can coalesce.",
+      "No real photograph in this set required growth of the dominant semantic component. Growth is validated on synthetic eye fixtures with real browser glyphs.",
+      "Benchmark raster/segmentation unchanged by later export invariant and cancellation guards."
+    ]
+  },
+  "rows": [
+    {
+      "id": "portraits-01",
+      "W": 838,
+      "H": 1024,
+      "sourceHash": "a032838966b4efc0a93177b3da34a8d209e91d6b85b573e22f94484b08e26274",
+      "samples": {
+        "before": {
+          "fields": 5049,
+          "microfields": {
+            "totalFields": 5049,
+            "singletons": 496,
+            "semanticSingletons": 452,
+            "ordinarySingletons": 44,
+            "nonManualSingletons": 496,
+            "hardMicrofields": 1115,
+            "semanticHardMicrofields": 1032,
+            "remainingHardMicrofields": 1115,
+            "manualConflicts": 0
+          },
+          "unresolvedLabels": 3714,
+          "labelCoverage": 0.26440879382055854,
+          "thinTails": 790,
+          "brushWarnings": 4238,
+          "blockingFields": 3714,
+          "changedFraction": 0,
+          "deltaE": 9.74965928401251,
+          "semanticWeightedDeltaE": 9.299258028445019
+        },
+        "after": {
+          "fields": 3910,
+          "microfields": {
+            "totalFields": 3910,
+            "singletons": 0,
+            "semanticSingletons": 0,
+            "ordinarySingletons": 0,
+            "nonManualSingletons": 0,
+            "hardMicrofields": 0,
+            "semanticHardMicrofields": 0,
+            "remainingHardMicrofields": 0,
+            "manualConflicts": 0
+          },
+          "unresolvedLabels": 2545,
+          "labelCoverage": 0.3491048593350384,
+          "thinTails": 698,
+          "brushWarnings": 3082,
+          "blockingFields": 2545,
+          "changedFraction": 0.0030462224045346062,
+          "deltaE": 9.76393596766277,
+          "semanticWeightedDeltaE": 9.343181070661748,
+          "resolution": {
+            "before": {
+              "totalFields": 5049,
+              "singletons": 496,
+              "semanticSingletons": 452,
+              "ordinarySingletons": 44,
+              "nonManualSingletons": 496,
+              "hardMicrofields": 1115,
+              "semanticHardMicrofields": 1032,
+              "remainingHardMicrofields": 1115,
+              "manualConflicts": 0
+            },
+            "newUnresolvedLabels": 0,
+            "after": {
+              "totalFields": 3910,
+              "singletons": 0,
+              "semanticSingletons": 0,
+              "ordinarySingletons": 0,
+              "nonManualSingletons": 0,
+              "hardMicrofields": 0,
+              "semanticHardMicrofields": 0,
+              "remainingHardMicrofields": 0,
+              "manualConflicts": 0
+            },
+            "resolvedByMerge": 1139,
+            "semanticResolvedByMerge": 977,
+            "resolvedByGrow": 0,
+            "resolvedByReshape": 0,
+            "grown": [],
+            "failedFeatures": [],
+            "manualConflicts": 0
+          }
+        },
+        "final": {
+          "fields": 1588,
+          "microfields": {
+            "totalFields": 1588,
+            "singletons": 0,
+            "semanticSingletons": 0,
+            "ordinarySingletons": 0,
+            "nonManualSingletons": 0,
+            "hardMicrofields": 0,
+            "semanticHardMicrofields": 0,
+            "remainingHardMicrofields": 0,
+            "manualConflicts": 0
+          },
+          "unresolvedLabels": 289,
+          "labelCoverage": 0.8180100755667506,
+          "thinTails": 344,
+          "brushWarnings": 848,
+          "blockingFields": 289,
+          "changedFraction": 0.07188455586217184,
+          "deltaE": 9.953349065193285,
+          "semanticWeightedDeltaE": 9.555207170750869
+        }
+      }
+    },
+    {
+      "id": "dogs-01",
+      "W": 838,
+      "H": 1024,
+      "sourceHash": "a032838966b4efc0a93177b3da34a8d209e91d6b85b573e22f94484b08e26274",
+      "samples": {
+        "before": {
+          "fields": 5566,
+          "microfields": {
+            "totalFields": 5566,
+            "singletons": 0,
+            "semanticSingletons": 0,
+            "ordinarySingletons": 0,
+            "nonManualSingletons": 0,
+            "hardMicrofields": 0,
+            "semanticHardMicrofields": 0,
+            "remainingHardMicrofields": 0,
+            "manualConflicts": 0
+          },
+          "unresolvedLabels": 3086,
+          "labelCoverage": 0.44556234279554435,
+          "thinTails": 607,
+          "brushWarnings": 3778,
+          "blockingFields": 3086,
+          "changedFraction": 0,
+          "deltaE": 11.244191732055782,
+          "semanticWeightedDeltaE": 11.244191732055782
+        },
+        "after": {
+          "fields": 5566,
+          "microfields": {
+            "totalFields": 5566,
+            "singletons": 0,
+            "semanticSingletons": 0,
+            "ordinarySingletons": 0,
+            "nonManualSingletons": 0,
+            "hardMicrofields": 0,
+            "semanticHardMicrofields": 0,
+            "remainingHardMicrofields": 0,
+            "manualConflicts": 0
+          },
+          "unresolvedLabels": 3086,
+          "labelCoverage": 0.44556234279554435,
+          "thinTails": 607,
+          "brushWarnings": 3778,
+          "blockingFields": 3086,
+          "changedFraction": 0,
+          "deltaE": 11.244191732055782,
+          "semanticWeightedDeltaE": 11.244191732055782,
+          "resolution": {
+            "before": {
+              "totalFields": 5566,
+              "singletons": 0,
+              "semanticSingletons": 0,
+              "ordinarySingletons": 0,
+              "nonManualSingletons": 0,
+              "hardMicrofields": 0,
+              "semanticHardMicrofields": 0,
+              "remainingHardMicrofields": 0,
+              "manualConflicts": 0
+            },
+            "newUnresolvedLabels": 0,
+            "after": {
+              "totalFields": 5566,
+              "singletons": 0,
+              "semanticSingletons": 0,
+              "ordinarySingletons": 0,
+              "nonManualSingletons": 0,
+              "hardMicrofields": 0,
+              "semanticHardMicrofields": 0,
+              "remainingHardMicrofields": 0,
+              "manualConflicts": 0
+            },
+            "resolvedByMerge": 0,
+            "semanticResolvedByMerge": 0,
+            "resolvedByGrow": 0,
+            "resolvedByReshape": 0,
+            "grown": [],
+            "failedFeatures": [],
+            "manualConflicts": 0
+          }
+        },
+        "final": {
+          "fields": 2569,
+          "microfields": {
+            "totalFields": 2569,
+            "singletons": 0,
+            "semanticSingletons": 0,
+            "ordinarySingletons": 0,
+            "nonManualSingletons": 0,
+            "hardMicrofields": 0,
+            "semanticHardMicrofields": 0,
+            "remainingHardMicrofields": 0,
+            "manualConflicts": 0
+          },
+          "unresolvedLabels": 198,
+          "labelCoverage": 0.9229272090307513,
+          "thinTails": 251,
+          "brushWarnings": 925,
+          "blockingFields": 198,
+          "changedFraction": 0.07993362171837709,
+          "deltaE": 11.605250737784893,
+          "semanticWeightedDeltaE": 11.605250737784893
+        }
+      }
+    },
+    {
+      "id": "cats-01",
+      "W": 838,
+      "H": 1024,
+      "sourceHash": "a032838966b4efc0a93177b3da34a8d209e91d6b85b573e22f94484b08e26274",
+      "samples": {
+        "before": {
+          "fields": 4974,
+          "microfields": {
+            "totalFields": 4974,
+            "singletons": 66,
+            "semanticSingletons": 65,
+            "ordinarySingletons": 1,
+            "nonManualSingletons": 66,
+            "hardMicrofields": 148,
+            "semanticHardMicrofields": 146,
+            "remainingHardMicrofields": 148,
+            "manualConflicts": 0
+          },
+          "unresolvedLabels": 2982,
+          "labelCoverage": 0.40048250904704463,
+          "thinTails": 602,
+          "brushWarnings": 3642,
+          "blockingFields": 2982,
+          "changedFraction": 0,
+          "deltaE": 9.253310889441423,
+          "semanticWeightedDeltaE": 10.083783348812696
+        },
+        "after": {
+          "fields": 4828,
+          "microfields": {
+            "totalFields": 4828,
+            "singletons": 0,
+            "semanticSingletons": 0,
+            "ordinarySingletons": 0,
+            "nonManualSingletons": 0,
+            "hardMicrofields": 0,
+            "semanticHardMicrofields": 0,
+            "remainingHardMicrofields": 0,
+            "manualConflicts": 0
+          },
+          "unresolvedLabels": 2833,
+          "labelCoverage": 0.4132145816072908,
+          "thinTails": 595,
+          "brushWarnings": 3495,
+          "blockingFields": 2833,
+          "changedFraction": 0.00033911657219570405,
+          "deltaE": 9.256350401754931,
+          "semanticWeightedDeltaE": 10.092237823096491,
+          "resolution": {
+            "before": {
+              "totalFields": 4974,
+              "singletons": 66,
+              "semanticSingletons": 65,
+              "ordinarySingletons": 1,
+              "nonManualSingletons": 66,
+              "hardMicrofields": 148,
+              "semanticHardMicrofields": 146,
+              "remainingHardMicrofields": 148,
+              "manualConflicts": 0
+            },
+            "newUnresolvedLabels": 0,
+            "after": {
+              "totalFields": 4828,
+              "singletons": 0,
+              "semanticSingletons": 0,
+              "ordinarySingletons": 0,
+              "nonManualSingletons": 0,
+              "hardMicrofields": 0,
+              "semanticHardMicrofields": 0,
+              "remainingHardMicrofields": 0,
+              "manualConflicts": 0
+            },
+            "resolvedByMerge": 146,
+            "semanticResolvedByMerge": 128,
+            "resolvedByGrow": 0,
+            "resolvedByReshape": 0,
+            "grown": [],
+            "failedFeatures": [],
+            "manualConflicts": 0
+          }
+        },
+        "final": {
+          "fields": 2059,
+          "microfields": {
+            "totalFields": 2059,
+            "singletons": 0,
+            "semanticSingletons": 0,
+            "ordinarySingletons": 0,
+            "nonManualSingletons": 0,
+            "hardMicrofields": 0,
+            "semanticHardMicrofields": 0,
+            "remainingHardMicrofields": 0,
+            "manualConflicts": 0
+          },
+          "unresolvedLabels": 138,
+          "labelCoverage": 0.9329771733851384,
+          "thinTails": 290,
+          "brushWarnings": 790,
+          "blockingFields": 138,
+          "changedFraction": 0.07984855123806682,
+          "deltaE": 9.5044465613621,
+          "semanticWeightedDeltaE": 10.445085038134723
+        }
+      }
+    },
+    {
+      "id": "picarta-7",
+      "W": 838,
+      "H": 1024,
+      "sourceHash": "a032838966b4efc0a93177b3da34a8d209e91d6b85b573e22f94484b08e26274",
+      "samples": {
+        "before": {
+          "fields": 2536,
+          "microfields": {
+            "totalFields": 2536,
+            "singletons": 114,
+            "semanticSingletons": 107,
+            "ordinarySingletons": 7,
+            "nonManualSingletons": 114,
+            "hardMicrofields": 209,
+            "semanticHardMicrofields": 197,
+            "remainingHardMicrofields": 209,
+            "manualConflicts": 0
+          },
+          "unresolvedLabels": 1529,
+          "labelCoverage": 0.39708201892744477,
+          "thinTails": 654,
+          "brushWarnings": 1684,
+          "blockingFields": 1529,
+          "changedFraction": 0,
+          "deltaE": 10.226266690400081,
+          "semanticWeightedDeltaE": 10.228971781187557
+        },
+        "after": {
+          "fields": 2330,
+          "microfields": {
+            "totalFields": 2330,
+            "singletons": 0,
+            "semanticSingletons": 0,
+            "ordinarySingletons": 0,
+            "nonManualSingletons": 0,
+            "hardMicrofields": 0,
+            "semanticHardMicrofields": 0,
+            "remainingHardMicrofields": 0,
+            "manualConflicts": 0
+          },
+          "unresolvedLabels": 1319,
+          "labelCoverage": 0.43390557939914165,
+          "thinTails": 634,
+          "brushWarnings": 1475,
+          "blockingFields": 1319,
+          "changedFraction": 0.0004999347404534606,
+          "deltaE": 10.230674493519198,
+          "semanticWeightedDeltaE": 10.24567572379999,
+          "resolution": {
+            "before": {
+              "totalFields": 2536,
+              "singletons": 114,
+              "semanticSingletons": 107,
+              "ordinarySingletons": 7,
+              "nonManualSingletons": 114,
+              "hardMicrofields": 209,
+              "semanticHardMicrofields": 197,
+              "remainingHardMicrofields": 209,
+              "manualConflicts": 0
+            },
+            "newUnresolvedLabels": 0,
+            "after": {
+              "totalFields": 2330,
+              "singletons": 0,
+              "semanticSingletons": 0,
+              "ordinarySingletons": 0,
+              "nonManualSingletons": 0,
+              "hardMicrofields": 0,
+              "semanticHardMicrofields": 0,
+              "remainingHardMicrofields": 0,
+              "manualConflicts": 0
+            },
+            "resolvedByMerge": 206,
+            "semanticResolvedByMerge": 188,
+            "resolvedByGrow": 0,
+            "resolvedByReshape": 0,
+            "grown": [],
+            "failedFeatures": [],
+            "manualConflicts": 0
+          }
+        },
+        "final": {
+          "fields": 1014,
+          "microfields": {
+            "totalFields": 1014,
+            "singletons": 0,
+            "semanticSingletons": 0,
+            "ordinarySingletons": 0,
+            "nonManualSingletons": 0,
+            "hardMicrofields": 0,
+            "semanticHardMicrofields": 0,
+            "remainingHardMicrofields": 0,
+            "manualConflicts": 0
+          },
+          "unresolvedLabels": 47,
+          "labelCoverage": 0.9536489151873767,
+          "thinTails": 330,
+          "brushWarnings": 337,
+          "blockingFields": 47,
+          "changedFraction": 0.05370278005668258,
+          "deltaE": 10.503694992361,
+          "semanticWeightedDeltaE": 10.512349234923166
+        }
+      }
+    },
+    {
+      "id": "picarta-10",
+      "W": 838,
+      "H": 1024,
+      "sourceHash": "a032838966b4efc0a93177b3da34a8d209e91d6b85b573e22f94484b08e26274",
+      "samples": {
+        "before": {
+          "fields": 3412,
+          "microfields": {
+            "totalFields": 3412,
+            "singletons": 253,
+            "semanticSingletons": 240,
+            "ordinarySingletons": 13,
+            "nonManualSingletons": 253,
+            "hardMicrofields": 514,
+            "semanticHardMicrofields": 499,
+            "remainingHardMicrofields": 514,
+            "manualConflicts": 0
+          },
+          "unresolvedLabels": 2144,
+          "labelCoverage": 0.3716295427901524,
+          "thinTails": 732,
+          "brushWarnings": 2581,
+          "blockingFields": 2144,
+          "changedFraction": 0,
+          "deltaE": 9.429550525438785,
+          "semanticWeightedDeltaE": 9.487066890485613
+        },
+        "after": {
+          "fields": 2905,
+          "microfields": {
+            "totalFields": 2905,
+            "singletons": 0,
+            "semanticSingletons": 0,
+            "ordinarySingletons": 0,
+            "nonManualSingletons": 0,
+            "hardMicrofields": 0,
+            "semanticHardMicrofields": 0,
+            "remainingHardMicrofields": 0,
+            "manualConflicts": 0
+          },
+          "unresolvedLabels": 1633,
+          "labelCoverage": 0.4378657487091222,
+          "thinTails": 688,
+          "brushWarnings": 2066,
+          "blockingFields": 1633,
+          "changedFraction": 0.001221285799522673,
+          "deltaE": 9.43797068630558,
+          "semanticWeightedDeltaE": 9.517111785073114,
+          "resolution": {
+            "before": {
+              "totalFields": 3412,
+              "singletons": 253,
+              "semanticSingletons": 240,
+              "ordinarySingletons": 13,
+              "nonManualSingletons": 253,
+              "hardMicrofields": 514,
+              "semanticHardMicrofields": 499,
+              "remainingHardMicrofields": 514,
+              "manualConflicts": 0
+            },
+            "newUnresolvedLabels": 0,
+            "after": {
+              "totalFields": 2905,
+              "singletons": 0,
+              "semanticSingletons": 0,
+              "ordinarySingletons": 0,
+              "nonManualSingletons": 0,
+              "hardMicrofields": 0,
+              "semanticHardMicrofields": 0,
+              "remainingHardMicrofields": 0,
+              "manualConflicts": 0
+            },
+            "resolvedByMerge": 507,
+            "semanticResolvedByMerge": 461,
+            "resolvedByGrow": 0,
+            "resolvedByReshape": 0,
+            "grown": [],
+            "failedFeatures": [],
+            "manualConflicts": 0
+          }
+        },
+        "final": {
+          "fields": 1377,
+          "microfields": {
+            "totalFields": 1377,
+            "singletons": 0,
+            "semanticSingletons": 0,
+            "ordinarySingletons": 0,
+            "nonManualSingletons": 0,
+            "hardMicrofields": 0,
+            "semanticHardMicrofields": 0,
+            "remainingHardMicrofields": 0,
+            "manualConflicts": 0
+          },
+          "unresolvedLabels": 126,
+          "labelCoverage": 0.9084967320261438,
+          "thinTails": 329,
+          "brushWarnings": 586,
+          "blockingFields": 126,
+          "changedFraction": 0.05177063133949881,
+          "deltaE": 9.664676386843901,
+          "semanticWeightedDeltaE": 9.739994828411072
+        }
+      }
+    }
+  ],
+  "syntheticEye": {
+    "before": {
+      "totalFields": 3,
+      "singletons": 1,
+      "semanticSingletons": 1,
+      "ordinarySingletons": 0,
+      "nonManualSingletons": 1,
+      "hardMicrofields": 1,
+      "semanticHardMicrofields": 1,
+      "remainingHardMicrofields": 1,
+      "manualConflicts": 0
+    },
+    "newUnresolvedLabels": 0,
+    "after": {
+      "totalFields": 3,
+      "singletons": 0,
+      "semanticSingletons": 0,
+      "ordinarySingletons": 0,
+      "nonManualSingletons": 0,
+      "hardMicrofields": 0,
+      "semanticHardMicrofields": 0,
+      "remainingHardMicrofields": 0,
+      "manualConflicts": 0
+    },
+    "resolvedByMerge": 0,
+    "semanticResolvedByMerge": 0,
+    "resolvedByGrow": 1,
+    "resolvedByReshape": 0,
+    "grown": [
+      {
+        "seed": 1769,
+        "tag": 15,
+        "pixels": 29,
+        "cost": 1374.1915436561353,
+        "feature": 1
+      }
+    ],
+    "failedFeatures": [],
+    "manualConflicts": 0
+  },
+  "physical": [
+    {
+      "id": "picarta-7",
+      "sourceHash": "1f1ecec0ed81d5185c5ff177ab98187215801b0d2e737b3c78c729d8cb609af0",
+      "finalMicrofields": {
+        "totalFields": 1010,
+        "singletons": 0,
+        "semanticSingletons": 0,
+        "ordinarySingletons": 0,
+        "nonManualSingletons": 0,
+        "hardMicrofields": 0,
+        "semanticHardMicrofields": 0,
+        "remainingHardMicrofields": 0,
+        "manualConflicts": 0
+      },
+      "unresolvedLabels": 43,
+      "blockingFields": 43
+    }
+  ]
+}

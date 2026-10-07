@@ -505,7 +505,7 @@ function showProblemField() {
   ctx.stroke(new Path2D(PBN.pathData(R.geometry.paths[id])));
   ctx.restore();
   $("problem-description").textContent =
-    `Pole ${id}, farba ${l.text}. ${f.priority >= 7 ? "Chroniony detal — nie wolno go usuwać dla numeru. " : ""}${l.unresolved ? "Numer nie mieści się z wymaganym marginesem." : "Pole jest za wąskie dla ustawionego pędzla."} Zmień kadr, popraw pole lub ustawienia czytelności, a następnie ponownie sprawdź wynik.`;
+    `Pole ${id}, farba ${l.text}. ${f.priority >= 7 ? "Ważna struktura — jej granice mogą wymagać lokalnej korekty. " : ""}${l.unresolved ? "Numer nie mieści się z wymaganym marginesem." : "Pole jest za wąskie dla ustawionego pędzla."} Zmień kadr, popraw pole lub ustawienia czytelności, a następnie ponownie sprawdź wynik.`;
   if (R.quality.paintabilityBudget) {
     const names = {
       unresolvedLabel: "numer nie mieści się",
@@ -583,6 +583,8 @@ reportButton.onclick = () => {
               quality: R.quality,
               paintability: R.paintabilityDiagnostic,
               repair: R.productionRepair,
+              microfieldResolution: R.microfieldResolution,
+              finalMicrofields: Paintability.microfieldMetrics(R),
               fields: R.a.fields.map((f) => ({
                 id: f.id,
                 number: R.num[f.color],

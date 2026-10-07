@@ -1,5 +1,298 @@
 // Post-processing only: never changes quantization, working resolution or palette.
 function createPaintability(P) {
+  // Manual masks own pixels. Automatic tags describe features, not ownership.
+  function microfieldMetrics(r, hardMinAreaMm2 = 2.75) {
+    const a = P.facets(r.cm, r.W, r.H, r.pri),
+      threshold = hardMinAreaMm2 * (r.px / 10) ** 2;
+    const m = {
+      totalFields: a.n,
+      singletons: 0,
+      semanticSingletons: 0,
+      ordinarySingletons: 0,
+      nonManualSingletons: 0,
+      hardMicrofields: 0,
+      semanticHardMicrofields: 0,
+      remainingHardMicrofields: 0,
+      manualConflicts: 0,
+    };
+    for (const f of a.fields) {
+      let manual = false;
+      for (let j = a.off[f.id]; j < a.off[f.id + 1]; j++)
+        manual ||= !!r.protect?.[a.od[j]];
+      const hard = f.area === 1 || f.area < threshold;
+      if (hard) {
+        m.hardMicrofields++;
+        if (f.priority >= 3) m.semanticHardMicrofields++;
+        if (manual) m.manualConflicts++;
+        else m.remainingHardMicrofields++;
+      }
+      if (f.area === 1) {
+        m.singletons++;
+        m[f.priority >= 3 ? "semanticSingletons" : "ordinarySingletons"]++;
+        if (!manual) m.nonManualSingletons++;
+      }
+    }
+    return m;
+  }
+  function featureInstances(r) {
+    const { W, H, pri } = r,
+      seen = new Uint8Array(W * H),
+      features = [];
+    const family = (t) => ([7, 12, 15].includes(t) ? 100 : t >= 3 ? t : 0);
+    const adjacent = (p) =>
+      [p % W ? p - 1 : -1, p % W < W - 1 ? p + 1 : -1, p - W, p + W].filter(
+        (q) => q >= 0 && q < W * H,
+      );
+    for (let seed = 0; seed < seen.length; seed++) {
+      const kind = family(pri?.[seed]);
+      if (!kind || seen[seed]) continue;
+      const pixels = [seed],
+        components = new Map();
+      seen[seed] = 1;
+      for (let j = 0; j < pixels.length; j++) {
+        const p = pixels[j],
+          tag = pri[p];
+        if (!components.has(tag)) components.set(tag, new Map());
+        const fields = components.get(tag),
+          id = r.a.id[p];
+        fields.set(id, (fields.get(id) || 0) + 1);
+        for (const q of adjacent(p))
+          if (!seen[q] && family(pri[q]) === kind) {
+            seen[q] = 1;
+            pixels.push(q);
+          }
+      }
+      // A solitary detector fleck is not evidence of a complete anatomical part.
+      const supported =
+        pixels.length >= Math.max(4, Math.ceil(2.75 * (r.px / 10) ** 2));
+      const parts = [...components].map(([tag, fields]) => {
+        const [id] = [...fields].sort((a, b) => b[1] - a[1] || a[0] - b[0])[0];
+        const candidates = pixels.filter(
+          (p) => pri[p] === tag && r.a.id[p] === id,
+        );
+        const anchor = candidates.reduce(
+          (best, p) => (r.a.D[p] > r.a.D[best] ? p : best),
+          candidates[0],
+        );
+        return { tag, seed: anchor, color: r.a.fields[id].color };
+      });
+      features.push({
+        id: features.length + 1,
+        kind,
+        supported,
+        parts,
+        pixels,
+      });
+    }
+    return features;
+  }
+  function growSemanticMicrofield(r, part, features, measure, refresh) {
+    const id = r.a.id[part.seed],
+      f = r.a.fields[id],
+      hard = 2.75 * (r.px / 10) ** 2;
+    if (f.area >= hard && f.area > 1) return null;
+    const font = ((r.minFontPt || 4.5) / 72) * 2.54 * r.px,
+      m = measure(String(r.num[f.color]), font),
+      pad = (0.3 * r.px) / 10;
+    const w0 = Math.max(2, Math.ceil(m.width + pad + 1)),
+      h0 = Math.max(2, Math.ceil(m.height + pad + 1));
+    const cx = part.seed % r.W,
+      cy = Math.floor(part.seed / r.W),
+      original = r.originalCM || r.cm;
+    const protectedFields = new Set();
+    for (let p = 0; p < r.cm.length; p++)
+      if (r.protect?.[p]) protectedFields.add(r.a.id[p]);
+    if (protectedFields.has(id)) return null;
+    const before = microfieldMetrics(r),
+      beforeTail = terminalTails(r),
+      important = features.flatMap((v) => (v.supported ? v.parts : []));
+    const candidates = [];
+    for (let extra = 0; extra < 3; extra++)
+      for (const [dx, dy] of [
+        [0, 0],
+        [-1, 0],
+        [1, 0],
+        [0, -1],
+        [0, 1],
+      ]) {
+        const w = w0 + extra,
+          h = Math.max(h0 + extra, Math.ceil(hard / w)),
+          x0 = cx - Math.floor(w / 2) + dx,
+          y0 = cy - Math.floor(h / 2) + dy;
+        if (x0 < 1 || y0 < 1 || x0 + w >= r.W || y0 + h >= r.H) continue;
+        const pixels = [];
+        let cost = 0,
+          safe = true;
+        for (let y = y0; y < y0 + h; y++)
+          for (let x = x0; x < x0 + w; x++) {
+            const p = y * r.W + x;
+            if (r.cm[p] === f.color) continue;
+            if (
+              protectedFields.has(r.a.id[p]) ||
+              important.some((v) => v.seed === p && v.color !== f.color)
+            ) {
+              safe = false;
+              break;
+            }
+            pixels.push(p);
+            cost += Math.sqrt(P.delta2(r.pal[original[p]].l, r.pal[f.color].l));
+          }
+        if (
+          !safe ||
+          !pixels.length ||
+          (!pixels.includes(part.seed) &&
+            !(cx >= x0 && cx < x0 + w && cy >= y0 && cy < y0 + h))
+        )
+          continue;
+        // Local, bounded fidelity budget; high-contrast pupil expansion is allowed.
+        if (
+          cost * (10 / r.px) ** 2 > 500 ||
+          pixels.length > Math.ceil(12 * (r.px / 10) ** 2)
+        )
+          continue;
+        candidates.push({ pixels, cost });
+      }
+    candidates.sort(
+      (a, b) => a.pixels.length - b.pixels.length || a.cost - b.cost,
+    );
+    for (const c of candidates) {
+      const cm = r.cm.slice();
+      for (const p of c.pixels) cm[p] = f.color;
+      const trial = { ...r, cm };
+      refresh(trial);
+      const metrics = microfieldMetrics(trial),
+        tid = trial.a.id[part.seed],
+        q = trial.quality.fields[tid];
+      if (
+        trial.a.fields[tid].area < hard ||
+        q.unresolvedLabel ||
+        q.maxInscribedDiameterMm < (r.brushMm || 1) ||
+        q.brushInaccessibleFraction > 0.15
+      )
+        continue;
+      if (
+        metrics.nonManualSingletons > before.nonManualSingletons ||
+        metrics.remainingHardMicrofields >= before.remainingHardMicrofields
+      )
+        continue;
+      if (important.some((v) => trial.cm[v.seed] !== v.color)) continue;
+      const touched = new Set(c.pixels.map((p) => r.a.id[p]));
+      let valid = true;
+      for (const donor of touched) {
+        const old = r.a.fields[donor],
+          surviving = new Set();
+        for (let j = r.a.off[donor]; j < r.a.off[donor + 1]; j++) {
+          const p = r.a.od[j];
+          if (cm[p] === old.color) surviving.add(trial.a.id[p]);
+        }
+        if (surviving.size > 1) {
+          valid = false;
+          break;
+        }
+        for (const next of surviving) {
+          const nq = trial.quality.fields[next],
+            oq = r.quality.fields[donor];
+          if (
+            (!oq.unresolvedLabel && nq.unresolvedLabel) ||
+            trial.a.fields[next].area < hard ||
+            nq.brushInaccessibleFraction >
+              (oq.brushInaccessibleFraction || 0) + 0.01
+          ) {
+            valid = false;
+            break;
+          }
+        }
+      }
+      const afterTail = terminalTails(trial);
+      if (afterTail.has(tid) || afterTail.size > beforeTail.size) valid = false;
+      // Check all previously readable fields; contour junctions can change labels.
+      if (
+        r.labels.some(
+          (l) =>
+            !l.unresolved &&
+            trial.quality.fields[trial.a.id[r.a.pos[l.r]]].unresolvedLabel,
+        )
+      )
+        valid = false;
+      if (!valid) continue;
+      Object.assign(r, trial);
+      return {
+        seed: part.seed,
+        tag: part.tag,
+        pixels: c.pixels.length,
+        cost: c.cost,
+      };
+    }
+    return null;
+  }
+  function resolveMicrofields(r, measure, refresh) {
+    refresh(r);
+    const before = microfieldMetrics(r),
+      features = featureInstances(r),
+      grown = [],
+      failedFeatures = [];
+    for (const feature of features.filter((f) => f.supported))
+      for (const part of feature.parts) {
+        const f = r.a.fields[r.a.id[part.seed]];
+        if (f.area >= 2.75 * (r.px / 10) ** 2 && f.area > 1) continue;
+        const step = growSemanticMicrofield(
+          r,
+          part,
+          features,
+          measure,
+          refresh,
+        );
+        if (step) grown.push({ ...step, feature: feature.id });
+        else failedFeatures.push(part);
+      }
+    const automaticFailures = failedFeatures.filter((part) => {
+      const id = r.a.id[part.seed];
+      for (let j = r.a.off[id]; j < r.a.off[id + 1]; j++)
+        if (r.protect?.[r.a.od[j]]) return false;
+      return true;
+    });
+    if (automaticFailures.length)
+      throw Error(
+        "Nie udało się bezpiecznie powiększyć " +
+          automaticFailures.length +
+          " ważnych mikropól. Wynik nie został zaakceptowany; wymagana korekta lokalna.",
+      );
+    const readableSeeds = r.labels
+      .filter((l) => !l.unresolved)
+      .map((l) => r.a.pos[l.r]);
+    const merged = P.microfieldCleanup(r.cm, r.W, r.H, r.pal, {
+      px: r.px,
+      pri: r.pri,
+      protect: r.protect,
+      originalCM: r.originalCM,
+      resolveHardMicrofields: true,
+    });
+    refresh(r);
+    const final = microfieldMetrics(r);
+    const newUnresolvedLabels = readableSeeds.filter(
+      (p) => r.quality.fields[r.a.id[p]].unresolvedLabel,
+    ).length;
+    if (newUnresolvedLabels)
+      throw Error(
+        "Scalanie mikropól pogorszyło czytelność sąsiada. Wynik nie został zaakceptowany.",
+      );
+    if (final.remainingHardMicrofields)
+      throw Error(
+        "Nie można usunąć mikropól bez naruszenia ręcznych blokad. Wynik nie został zaakceptowany.",
+      );
+    return {
+      before,
+      newUnresolvedLabels,
+      after: microfieldMetrics(r),
+      resolvedByMerge: merged.merged,
+      semanticResolvedByMerge: merged.semanticMerged,
+      resolvedByGrow: grown.length,
+      resolvedByReshape: 0,
+      grown,
+      failedFeatures,
+      manualConflicts: microfieldMetrics(r).manualConflicts,
+    };
+  }
   const reasons = [
     "unresolvedLabel",
     "belowMinArea",
@@ -502,7 +795,17 @@ function createPaintability(P) {
     }
     return { accepted: [], state };
   }
-  return { diagnose, repairBatch, unionQuality, repairTip, terminalTails };
+  return {
+    diagnose,
+    repairBatch,
+    unionQuality,
+    repairTip,
+    terminalTails,
+    microfieldMetrics,
+    featureInstances,
+    growSemanticMicrofield,
+    resolveMicrofields,
+  };
 }
 if (typeof module !== "undefined")
   module.exports = createPaintability(require("./core.js"));
