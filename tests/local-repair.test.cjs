@@ -108,6 +108,59 @@ test("High contrast micro-island is not erased for a fake zero", () => {
   assert.equal(result.accepted.length, 0);
   assert.equal(Q.diagnose(r, result.blocked).counts.noSafeMerge, 1);
 });
+test("Candidate glyph fit retains real multi-color junctions and matches full export", () => {
+  const random = P.random(91);
+  for (let trial = 0; trial < 12; trial++) {
+    const r = fixture();
+    r.W = 48;
+    r.H = 40;
+    r.cm = new Uint8Array(r.W * r.H);
+    r.pri = new Uint8Array(r.cm.length);
+    r.pal.push({ c: [130, 130, 130], l: [54, 0, 0] });
+    r.num[2] = 30;
+    r.toleranceMm = 0.25;
+    for (let y = 0; y < r.H; y += 4)
+      for (let x = 0; x < r.W; x += 4) {
+        const c = Math.floor(random() * 3);
+        for (let yy = y; yy < Math.min(r.H, y + 4); yy++)
+          for (let xx = x; xx < x + 4; xx++) r.cm[yy * r.W + xx] = c;
+      }
+    assess(r);
+    const f = r.a.fields.find((f) => f.neighbors.size),
+      color = r.a.fields[[...f.neighbors.keys()][0]].color,
+      ids = [
+        f.id,
+        ...[...f.neighbors.keys()].filter(
+          (id) => r.a.fields[id].color === color,
+        ),
+      ],
+      candidate = Q.unionQuality(r, ids, color, measure),
+      seed = r.a.pos[f.id];
+    for (let j = r.a.off[f.id]; j < r.a.off[f.id + 1]; j++)
+      r.cm[r.a.od[j]] = color;
+    r.a = P.facets(r.cm, r.W, r.H, r.pri);
+    r.geometry = P.geometry(r.a, r.W, r.H, (r.toleranceMm * r.px) / 10);
+    r.labels = P.labels(
+      r.a,
+      r.geometry,
+      r.cm,
+      r.num,
+      r.px,
+      measure,
+      {},
+      r.minFontPt,
+    );
+    const actual = P.quality(r.a, r.labels, r.px, 1, { minAreaMm2: 6.45 })
+      .fields[r.a.id[seed]];
+    assert.equal(candidate.unresolvedLabel, actual.unresolvedLabel);
+    assert.equal(candidate.areaMm2, actual.areaMm2);
+    assert.ok(
+      Math.abs(
+        candidate.brushInaccessibleFraction - actual.brushInaccessibleFraction,
+      ) < 1e-8,
+    );
+  }
+});
 test("A terminal tip can be shortened without merging the important body", () => {
   const r = fixture();
   r.W = 200;

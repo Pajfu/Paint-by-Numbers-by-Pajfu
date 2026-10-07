@@ -94,7 +94,7 @@ function productionProblems(r) {
   if (r.quality.paintabilityBudget) {
     r.paintabilityDiagnostic = Paintability.diagnose(r, r.repairBlocked);
     return r.paintabilityDiagnostic.fields
-      .filter((f) => f.reasons.length)
+      .filter((f) => f.blocking.length)
       .map((f) => f.id);
   }
   const missing = new Set(r.labels.filter((l) => l.unresolved).map((l) => l.r));
@@ -119,7 +119,7 @@ function productionReady(r, silent = false) {
   const problems = productionProblems(r);
   if (problems.length && !silent)
     msg(
-      `Eksport zablokowany: ${problems.length} pól wymaga poprawy numeru, powierzchni lub dostępności pędzla. Popraw pola zaznaczone w edytorze; ważne detale pozostają chronione.`,
+      `Eksport zablokowany: ${problems.length} pól nie mieści numeru lub jest niedostępne dla pędzla na całej powierzchni. Popraw pola zaznaczone w edytorze. Lokalne ostrzeżenia nie blokują eksportu.`,
     );
   return problems.length === 0;
 }
@@ -138,18 +138,7 @@ async function prepareProduction(r) {
     const state = r.repairState || { pixels: 0, cost: 0, semanticCost: 0 },
       accepted = [],
       token = operation;
-    const context = document.createElement("canvas").getContext("2d");
-    const measure = (text, font) => {
-      context.font = font + "px sans-serif";
-      const m = context.measureText(text);
-      return {
-        width: m.width,
-        height: Math.max(
-          font,
-          m.actualBoundingBoxAscent + m.actualBoundingBoxDescent,
-        ),
-      };
-    };
+    for (const key of ["pixels", "cost", "semanticCost"]) state[key] ||= 0;
     let initial,
       stopReason = "roundLimit";
     for (let pass = 0; pass < 24; pass++) {
@@ -157,8 +146,8 @@ async function prepareProduction(r) {
       rf(r);
       const diagnostic = Paintability.diagnose(r);
       initial ||= diagnostic;
-      if (!diagnostic.total || !diagnostic.brushKnown) {
-        stopReason = diagnostic.total ? "unknownBrush" : "complete";
+      if (!diagnostic.blockingTotal || !diagnostic.brushKnown) {
+        stopReason = diagnostic.blockingTotal ? "unknownBrush" : "complete";
         break;
       }
       msg(`Lokalna naprawa: ${diagnostic.total} pól, przebieg ${pass + 1}…`);
@@ -170,9 +159,17 @@ async function prepareProduction(r) {
         readableAnchors = r.labels
           .filter((l) => !l.unresolved)
           .map((l) => r.a.pos[l.r]);
-      const step = Paintability.repairBatch(r, measure, state);
+      const worked = await runPaintabilityBatch(r, state);
+      checkOperation(token);
+      r.cm.set(worked.cm);
+      Object.assign(state, worked.step.state);
+      const step = worked.step;
       if (!step.accepted.length) {
-        const tip = Paintability.repairTip(r, rf, state);
+        const workedTip = await runPaintabilityBatch(r, state, "tip");
+        checkOperation(token);
+        r.cm.set(workedTip.cm);
+        Object.assign(state, workedTip.step.state);
+        const tip = workedTip.step;
         if (tip.accepted.length) {
           accepted.push(...tip.accepted);
           r.repairBlocked = {};
@@ -189,8 +186,14 @@ async function prepareProduction(r) {
         r.labels.filter((l) => l.unresolved).map((l) => l.r),
       );
       const retained = [];
+      const lostReadable = readableAnchors
+        .filter((i) => unresolved.has(r.a.id[i]))
+        .map((i) => savedA.id[i]);
       for (const change of step.accepted) {
-        if (!unresolved.has(r.a.id[savedA.pos[change.field]])) {
+        if (
+          !unresolved.has(r.a.id[savedA.pos[change.field]]) &&
+          !lostReadable.some((id) => change.affectedFields?.includes(id))
+        ) {
           retained.push(change);
           continue;
         }
@@ -244,6 +247,8 @@ async function prepareProduction(r) {
     }
     rf(r);
     delete state.rejectedSeeds;
+    for (const key of ["pixels", "cost", "semanticCost"])
+      state[key] = Math.max(0, state[key]);
     r.repairState = state;
     r.paintabilityDiagnostic = Paintability.diagnose(r, r.repairBlocked);
     r.productionRepair = {
@@ -487,7 +492,7 @@ function updateQuality() {
   $("quality").textContent =
     `Pola: ${q.facets} · numery w polach: ${(q.labelCoverage * 100).toFixed(1)}% · ${productionProblems(R).length ? productionProblems(R).length + " pól do poprawy (czerwone w edytorze); eksport zablokowany" : "numery mieszczą się w polach; sprawdź ocenę pędzla"} · ${R.stats?.totalMs || 0} ms (rdzeń)` +
     (q.paintabilityBudget
-      ? ` · orientacyjny cel: ${q.paintabilityBudget.targetFacets} pól (nie wymusza scaleń) · brak numeru: ${R.paintabilityDiagnostic.counts.unresolvedLabel}, mała powierzchnia: ${R.paintabilityDiagnostic.counts.belowMinArea}, za wąskie: ${R.paintabilityDiagnostic.counts.brushTooNarrow}, niedostępne fragmenty: ${R.paintabilityDiagnostic.counts.brushInaccessible}, bez bezpiecznego scalenia: ${R.paintabilityDiagnostic.counts.noSafeMerge}, limit zmian: ${R.paintabilityDiagnostic.counts.changeBudgetExceeded} (przyczyny mogą się nakładać)`
+      ? ` · ostrzeżenia bez blokady: ${R.paintabilityDiagnostic.warningOnlyTotal} · orientacyjny cel: ${q.paintabilityBudget.targetFacets} pól (nie wymusza scaleń) · brak numeru: ${R.paintabilityDiagnostic.counts.unresolvedLabel}, mała powierzchnia: ${R.paintabilityDiagnostic.counts.belowMinArea}, za wąskie: ${R.paintabilityDiagnostic.counts.brushTooNarrow}, niedostępne fragmenty: ${R.paintabilityDiagnostic.counts.brushInaccessible}, bez bezpiecznego scalenia: ${R.paintabilityDiagnostic.counts.noSafeMerge}, limit zmian: ${R.paintabilityDiagnostic.counts.changeBudgetExceeded} (przyczyny mogą się nakładać)`
       : "") +
     (q.widthMetricReliable
       ? ` · szacowana powierzchnia trudno dostępna dla pędzla: ${(q.brushInaccessibleFraction * 100).toFixed(1)}%${q.brushSamplingScale > 1 ? " (pomocnicza siatka ×" + q.brushSamplingScale + ")" : ""}`

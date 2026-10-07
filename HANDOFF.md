@@ -1,4 +1,40 @@
-## Aktualny kierunek: lokalna naprawa (2026-10-07)
+## Najnowszy checkpoint: microfield cleanup (2026-10-07)
+
+Ten wpis zastępuje plan growUnreadable poniżej. Najnowsza prośba użytkownika: usunąć mikropola u źródła segmentacji, zmierzyć sam cleanup, pokazać BEFORE/AFTER, commit i push paintability-budget; nie merge do main i nie zaczynać dużego kolejnego etapu przed oceną.
+
+Przeczytaj benchmark/MICROFIELD-CLEANUP.md i benchmark/microfield-summary.json. Zaimplementowano wspólny semanticNoiseCleanup + smallest-first microfieldCleanup w core, próbne 2,75 mm², blokady ręczne, scala odcienie w jednej klasie automatycznej. Początkowe umieszczenie przed reducerem pogorszyło psa; finalnie cleanup jest po bazowym reducerze/refinement, przed QA i naprawą. Porównano 2,5/2,75/3 mm² i stare 0/1/2/3 cleanStrips na5 zdjęciach. Historia 9edc95f/4eed865 zbadana bez checkoutu; kontrolowana ablacja 2×2×2 używa tej samej mapy i masek.
+
+Bez późniejszej naprawy: brak numeru portret14449→3714, pies3216→3086, kot3444→2982, Picarta7 2289→1529, Picarta10 3698→2144. To surowy baseline przed naprawą; NIE porównywać bezpośrednio z wcześniejszymi liczbami po prepareProduction. Zmiana0,32–2,35% pikseli. Nadal pozostają hard-micro konflikty i dużo brakujących numerów; NIE deklarować pełnego sukcesu ani produkcyjności. Zachowane obrazy lokalnie benchmark/outputs/microfield/gallery.html, prywatnych zdjęć nie commitować.
+
+QA: belowMinArea6,45, lokalne ogony i >15% niedostępności to warning, nie automatyczna blokada eksportu. Blocking: brak numeru lub prawie całkowita niedostępność przy zbyt małej szerokości (modelowe ≥99%). Pędzel1mm i font4,5pt bez zmian. Naprawa całych pól wybiera blocking; metryki ostrzeżeń pozostają widoczne.
+
+Walidacja:52 unit, browser, exports, worker i końcowy production-browser PASS. Wcześniejsze lokalne zmiany Workera/naprawy zostały zachowane i są częścią checkpointu. Następny krok dopiero po ocenie galerii: rozwiązać pozostałe ważne mikrostruktury/mieszane maski i większe pola bez miejsca na numer, bez powrotu do globalnego agresywnego reducera. Aktualny HEAD odczytaj z Git.
+
+## Przejęcie po zmianie konta — najnowsze ustalenia 2026-10-07
+
+Użytkownik potwierdził, że po zmianie konta historia tego czatu pozostaje na tym samym komputerze. Prośba „Kontynuuj pracę” oznacza dalszą pracę nad poniższym celem, a nie ponowny audyt od zera. Jest też `AGENTS.md`, żeby nowy czat odnalazł instrukcje. Gałąź nadal `paintability-budget`, draft PR #2; nie merge do main. Stabilny pierwszy etap został wypchnięty w `460b78f`; nowszy etap jest opisany w bieżącym HEAD/logu.
+
+**Cel NIE jest jeszcze osiągnięty:** zostało wiele problematycznych pól. Nie nazywać generatora gotowym produkcyjnie. Użytkownik ponownie podkreślił, że chce wyeliminować wszystkie niemalowalne pola i porównuje z drakarah/paintbynumbersgenerator.
+
+**NOWE ZEZWOLENIE:** ważne automatycznie wykryte detale mogą zostać zmienione, także powiększone/poszerzone i z przesuniętą granicą, jeżeli zachowają rozpoznawalność i dobry wygląd oraz znikną problemy malowania. Obecny kod nadal zachowuje wiele granic zbyt konserwatywnie. Ręczna ochrona nadal twarda. Nie zmniejszać pędzla 1 mm/czcionki 4,5 pt. Brak zgody na krzyżyki/atlas. Nie robić smoothingu.
+
+### Najważniejsze następne zadanie — JESZCZE NIE ZAIMPLEMENTOWANE
+
+Kontrolowany wzrost pola pod prawdziwy prostokąt numeru: zostawić istniejące piksele źrenicy/małego pola i dodać niewielki lokalny obszar, zamiast usuwać cały detal. Ocena ma uwzględniać wygląd oka/twarzy, zachowanie sąsiadujących struktur, budżet wizualny i rzeczywistą czytelność donorów. Sprawdzać, czy nie usunięto tęczówki/białka, nie rozbito sąsiada, nie powstały nowe problemy pędzla. Zaplanowano operację `growUnreadable`, ale **nie napisano jej**. Zacząć od testowego małego ważnego pola, którego nie można bezpiecznie scalić, a można lekko powiększyć. Następnie prywatne Picarta 7/10 i galeria przed/po; zmiany ważnych detali wymagają oceny wizualnej.
+
+### Referencja — ustalenie z kodu, pomiar zdjęć nadal do zrobienia
+
+Lokalny adapter `benchmark/reference.cjs` i pobrany `benchmark/reference/main.js` są dostępne. W upstream `createSVG` około linii 2985 font to `fontSize / nrOfDigits`, następnie skaluje się wraz z `labelBounds` w zagnieżdżonym SVG o viewBox 100×100; użyto również `overflow=visible`. Brak zgłoszenia problemu nie dowodzi minimum 4,5 pt ani zgodności z naszym QA. **Nie wykonano jeszcze nowego pomiaru tego samego rastra referencji ze wspólną QA ani rozkładu rzeczywistego fontu.** To trzeba zrobić, a nie twierdzić z góry, że referencja jest gorsza. Ustawienia użytkownika: RGB, 30 kolorów Picarta, 1024/16 lub 2000/13, smallest-first, max 100000.
+
+### Zapisane wyniki i walidacja
+
+`benchmark/local-repair-summary.json` zawiera 5 porównań 1024 oraz Picarta 7/2000; brak prywatnych zdjęć. Lokalna galeria: `benchmark/outputs/local-repair/gallery.html`. 1024: problemy baseline → nowa naprawa: portret 3678→3225, pies 1210→785, kot 1151→893, Picarta 7 732→587, Picarta 10 1167→936. 2000 Picarta 7: 678→497. Liczby bez numeru poprawiają się mniej, szczególnie w ważnych detalach — to priorytet. Metryki 2000 są sprzed końcowej poprawki kontekstu kandydatów; JSON ma jawną uwagę. Nie przedstawiać tej próbki jako pełnej walidacji całego zbioru ani odtworzenia zgłoszenia 600/50 użytkownika (nazwa jego pliku nadal nieznana).
+
+Nowe rzeczy po pierwszym checkpointcie: kontekst wszystkich kolorów w hipotetycznej geometrii, wycofywanie tylko napraw szkodzących czytelności sąsiadów, zachowanie skumulowanego budżetu i referencji w projektach, rozróżnienie limitu wyszukiwania/limitów przebiegów, kosztowne lokalne naprawy przeniesione do anulowalnego Workera z OffscreenCanvas i rzeczywistym pomiarem fontu. Test `tests/paintability-worker.cjs` potwierdza zgodność pomiaru z głównym wątkiem, zachowanie buforów i anulowanie. Rdzeń: 44 testy przeszły. Pełne browser/exports/production testy również przechodziły; sprawdź końcowy log `benchmark/outputs/production-handoff.log` i commit walidacji.
+
+Benchmarky są zakończone; nie trzeba wznawiać starych identyfikatorów procesów. `PBN_REUSE_OLD=1` używa historycznego B, `PBN_RESOLUTION=2000` zmienia profil, `PBN_IDS` wybiera przypadki. Wyniki prywatne ignorowane. Nie podmieniaj automatycznie dobrego baseline na wieloprzebiegowe czyszczenie: eksperyment 0/1/2/3 na jednym portrecie jest obiecujący, ale nie ma jeszcze pełnej oceny włosów/oczu całego zbioru.
+
+## Aktualny kierunek: lokalna naprawa (2026-10-07, wcześniejszy wpis)
 
 Nowe instrukcje zastępują wcześniejszy globalny budżet Physical. UI/CLI zachowują dobry baseline, a potem lokalnie naprawiają problemy. Szczegóły, progi, ograniczenia i reprodukcja: [benchmark/LOCAL-REPAIR.md](benchmark/LOCAL-REPAIR.md). Stary globalny reducer pozostaje tylko do porównań. Nie wykonywać smoothingu przed rozwiązaniem jakości segmentacji. Nie deklarować produkcyjności przy konfliktach.
 
