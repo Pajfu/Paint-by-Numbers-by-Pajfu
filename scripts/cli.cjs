@@ -40,6 +40,34 @@ async function convert(input, output, settings = {}) {
   const numberById = P.stableNumbers(r.pal),
     num = {};
   r.pal.forEach((p, i) => (num[i] = numberById[p.id]));
+  Object.assign(r, {
+    num,
+    px,
+    brushMm: options.brushMm,
+    minFontPt: settings.minFontPt || 4.5,
+    toleranceMm: settings.toleranceMm ?? 0.25,
+  });
+  const microMeasure = (t, f) => ({ width: t.length * f * 0.7, height: f });
+  const microRefresh = (c) => {
+    c.a = P.facets(c.cm, W, H, c.pri);
+    c.geometry = P.geometry(c.a, W, H, (c.toleranceMm * px) / 10);
+    c.labels = P.labels(
+      c.a,
+      c.geometry,
+      c.cm,
+      num,
+      px,
+      microMeasure,
+      {},
+      c.minFontPt,
+    );
+    c.quality = P.quality(c.a, c.labels, px, c.brushMm);
+  };
+  r.microfieldResolution = Paintability.resolveMicrofields(
+    r,
+    microMeasure,
+    microRefresh,
+  );
   // Without browser font metrics use a conservative 0.7 em width.
   const originalCM = r.originalCM || r.cm.slice();
   let a,

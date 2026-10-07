@@ -109,6 +109,16 @@ function productionProblems(r) {
 function productionReady(r, silent = false) {
   if (!r) return false;
   if (!r.geometry) rf(r);
+  // Also enforce the invariant for loaded/edited projects that have not just
+  // passed through prepareProduction. Automatic priority never bypasses it.
+  const microfields = Paintability.microfieldMetrics(r);
+  if (microfields.remainingHardMicrofields) {
+    if (!silent)
+      msg(
+        `Eksport zablokowany: ${microfields.remainingHardMicrofields} mikropól poza ręczną ochroną. Uruchom ponowne przygotowanie pól.`,
+      );
+    return false;
+  }
   if (r.quality.paintabilityBudget && !r.quality.widthMetricReliable) {
     if (!silent)
       msg(
@@ -124,6 +134,27 @@ function productionReady(r, silent = false) {
   return problems.length === 0;
 }
 async function prepareProduction(r) {
+  if (!r._microResolving) {
+    r._microResolving = true;
+    try {
+      const token = operation;
+      rf(r);
+      const worked = await runPaintabilityBatch(r, {}, "micro");
+      checkOperation(token);
+      r.cm.set(worked.cm);
+      r.microfieldResolution = worked.step;
+      const result = await prepareProduction(r);
+      rf(r);
+      r.finalMicrofields = Paintability.microfieldMetrics(r);
+      if (r.finalMicrofields.remainingHardMicrofields)
+        throw Error(
+          "Nieprawidłowy wynik: pozostały mikropola poza ręczną ochroną.",
+        );
+      return result;
+    } finally {
+      delete r._microResolving;
+    }
+  }
   if (r.settings?.["paintability-mode"]?.value === "physical") {
     // Obtain exactly the visual baseline users already get before physical QA.
     const mode = r.settings["paintability-mode"].value;
@@ -497,6 +528,9 @@ function updateQuality() {
     (q.widthMetricReliable
       ? ` · szacowana powierzchnia trudno dostępna dla pędzla: ${(q.brushInaccessibleFraction * 100).toFixed(1)}%${q.brushSamplingScale > 1 ? " (pomocnicza siatka ×" + q.brushSamplingScale + ")" : ""}`
       : " · ocena pędzla wymaga większej dokładności konturów (co najmniej 2 px na szerokość pędzla)") +
+    (R.finalMicrofields?.manualConflicts
+      ? ` · konflikty mikropól z ręczną ochroną: ${R.finalMicrofields.manualConflicts}`
+      : "") +
     (R.semanticWarnings?.length ? " · " + R.semanticWarnings.join(" ") : "");
   $("editor-tools").hidden = false;
   updateProblemInspector();

@@ -1,3 +1,15 @@
+## Najnowszy checkpoint — semantic singleton invariant (2026-10-07)
+
+Użytkownik zatwierdził kontynuację po prośbie o zatrzymanie i wyjaśnienie planu (odpowiedź: Wykonać). Bieżące zadanie: zachowanie feature zamiast automatycznego zamrażania mikropól. Raport: benchmark/SEMANTIC-MICROFIELDS.md, liczby: benchmark/semantic-microfield-summary.json. Ten wpis zastępuje dawne instrukcje odraczające growUnreadable.
+
+Dodano microfieldMetrics, minimalne featureInstances (wspólna rodzina7/12/15), growSemanticMicrofield i wspólny resolveMicrofields w Workerze oraz CLI. Automatyczny tag/kontrast nie blokuje mandatory merge. Ważny główny komponent dostaje najpierw lokalną próbę wzrostu z pełnym QA. Brak bezpiecznego rozwiązania kończy się jawnym błędem, nie akceptacją automatycznie chronionego singletona. Ręczne blokady są osobno raportowane. Nie ma ogólnego reshape; licznik0 jest celowy.
+
+Pięć zdjęć1024,45x55: singletony929→0, hard micro1986→0; zero również po prepareProduction. Na realnych zdjęciach grow0, bo główne struktury były już większe, a scalono tonalne odpryski. Grow źrenicy i tęczówki zweryfikowany syntetycznie, także2×gęstość i realny font przeglądarki/Worker. Pozostały większe pola bez numeru: portret289, pies198, kot138, Picarta7 47, Picarta10 126 po legacy; Physical Picarta7 43. Nie nazywać programu w pełni gotowym produkcyjnie.
+
+Wizualnie: oczy/brwi zachowane; Picarta7 straciła drobny refleks w jednym oku — jawnie odnotowane ograniczenie. Galeria lokalna benchmark/outputs/semantic-microfield/gallery.html; eye-comparison.png pokazuje powiększenia. Prywatnych obrazów NIE commitować. Stan sprawdź git status/log, nie resetuj. Gałąź paintability-budget, bez main merge.
+
+Walidacja:58 unit, browser, exports, production-browser, paintability-worker, semantic-worker. Logi outputs/semantic-*.log. Kontrola końcowa nie akceptuje nowych hard-micro pól po naprawie; kontrola readableSeeds odrzuca pogorszenie wcześniej czytelnych sąsiadów po merge. Przywrócenie sesji nie oznacza automatycznej zgody na smoothing. Najbliższa praca dotyczy większych pól bez numeru i estetyki zachowania refleksów, z oceną zdjęć i bez obniżania1mm/4,5pt.
+
 ## Najnowszy checkpoint: microfield cleanup (2026-10-07)
 
 Ten wpis zastępuje plan growUnreadable poniżej. Najnowsza prośba użytkownika: usunąć mikropola u źródła segmentacji, zmierzyć sam cleanup, pokazać BEFORE/AFTER, commit i push paintability-budget; nie merge do main i nie zaczynać dużego kolejnego etapu przed oceną.

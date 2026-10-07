@@ -44,6 +44,8 @@ const root = path.join(__dirname, "..");
         cm: Array.from(R.cm),
         pal: R.pal.map((p) => p.c),
         strips: R.stats.strips,
+        nonManualSingletons:
+          Paintability.microfieldMetrics(R).nonManualSingletons,
       }));
     };
     await load();
@@ -51,12 +53,33 @@ const root = path.join(__dirname, "..");
     assert.equal(first.W, 1024);
     assert.equal(first.H, 1024);
     assert.equal(first.strips, 0);
+    assert.equal(first.nonManualSingletons, 0);
+    const automaticSingletons = await p.evaluate(async () => {
+      const r = {
+        ...R,
+        cm: R.cm.slice(),
+        pri: new Uint8Array(R.cm.length),
+        protect: null,
+      };
+      const p = 5 * r.W + 5;
+      r.cm[p] = (r.cm[p] + 1) % r.pal.length;
+      r.pri[p] = 15;
+      await prepareProduction(r);
+      return Paintability.microfieldMetrics(r).nonManualSingletons;
+    });
+    assert.equal(
+      automaticSingletons,
+      0,
+      "Full prepareProduction must remove automatic singleton",
+    );
     const blocked = await p.evaluate(async () => {
       const original = R,
         bad = { ...R, cm: R.cm.slice(), pri: new Uint8Array(R.cm.length) };
       const pixel = 5 * bad.W + 5;
       bad.cm[pixel] = (bad.cm[pixel] + 1) % bad.pal.length;
       bad.pri[pixel] = 15;
+      bad.protect = new Uint8Array(bad.cm.length);
+      bad.protect[pixel] = 1;
       const expected = bad.cm[pixel];
       await prepareProduction(bad);
       R = bad;
