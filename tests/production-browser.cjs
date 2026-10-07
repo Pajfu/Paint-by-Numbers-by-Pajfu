@@ -148,6 +148,15 @@ const root = path.join(__dirname, "..");
         throw Error(
           "Original color reference changed during project roundtrip",
         );
+      if (
+        JSON.stringify(Array.from(R.repairReferenceCM)) !==
+          JSON.stringify(saved.result.repairReferenceCM) ||
+        JSON.stringify(R.repairState) !==
+          JSON.stringify(saved.result.repairState)
+      )
+        throw Error(
+          "Local repair reference or cumulative budget changed during project roundtrip",
+        );
     });
     assert.equal(
       await p.locator("#paintability-mode").inputValue(),

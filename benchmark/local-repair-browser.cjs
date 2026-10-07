@@ -2,9 +2,19 @@
 const fs = require("node:fs"),
   path = require("node:path"),
   { chromium } = require("playwright");
+const crypto = require("node:crypto");
 const root = path.join(__dirname, ".."),
-  out = path.join(__dirname, "outputs", "local-repair");
+  resolution = process.env.PBN_RESOLUTION || "1024",
+  out = path.join(
+    __dirname,
+    "outputs",
+    resolution === "1024" ? "local-repair" : "local-repair-" + resolution,
+  );
 fs.mkdirSync(out, { recursive: true });
+const sourceHash = crypto
+  .createHash("sha256")
+  .update(fs.readFileSync(path.join(root, "malowanie-po-numerach.html")))
+  .digest("hex");
 const all = [
   ...require("./manifest.json").map((r) => ({ ...r, file: r.file })),
   ...(fs.existsSync(path.join(__dirname, "local-pairs.json"))
@@ -17,6 +27,15 @@ const all = [
 const ids = (
   process.env.PBN_IDS || "portraits-01,dogs-01,cats-01,picarta-7,picarta-10"
 ).split(",");
+const reuse = process.env.PBN_REUSE_OLD === "1";
+const cachedRecords = reuse
+  ? ["first-cases.json", "remaining-cases.json", "results.json"].flatMap(
+      (name) =>
+        fs.existsSync(path.join(out, name))
+          ? JSON.parse(fs.readFileSync(path.join(out, name), "utf8"))
+          : [],
+    )
+  : [];
 (async () => {
   const b = await chromium.launch({
       headless: true,
@@ -45,9 +64,9 @@ const ids = (
       await p.waitForFunction((n) => imgSeq > n, seq);
       console.log("START", id);
       const result = await p.evaluate(
-        async ({ id }) => {
+        async ({ id, resolution, cachedB }) => {
           $("size").value = "45x55";
-          $("production-profile").value = "1024";
+          $("production-profile").value = resolution;
           $("production-profile").onchange();
           $("paintability-mode").value = "legacy";
           $("max-facets").value = "100000";
@@ -114,43 +133,47 @@ const ids = (
             const a = summary(A);
             await prepareProduction(C);
             const c = summary(C);
-            const old = PBN.process(input.data, input.W, input.H, {
-              ...input.options,
-              minAreaMm2: 6.45,
-              fieldsPerDm2: 41,
-              maxFacets: undefined,
-            });
-            const B = {
-              ...clone(raw),
-              cm: old.cm,
-              pal: old.pal,
-              originalCM: old.originalCM,
-            };
-            B.settings["paintability-mode"].value = "physical";
-            rf(B);
-            const before = B.cm.slice();
-            let pixels = 0;
-            for (let pass = 0; pass < 24; pass++) {
+            let oldResult = cachedB;
+            if (!cachedB) {
+              const old = PBN.process(input.data, input.W, input.H, {
+                ...input.options,
+                minAreaMm2: 6.45,
+                fieldsPerDm2: 41,
+                maxFacets: undefined,
+              });
+              const B = {
+                ...clone(raw),
+                cm: old.cm,
+                pal: old.pal,
+                originalCM: old.originalCM,
+              };
+              B.settings["paintability-mode"].value = "physical";
               rf(B);
-              const failed = productionProblems(B);
-              if (!failed.length) break;
-              const step = PBN.mergeUnreadable(
-                B.cm,
-                B.a,
-                B.pal,
-                failed,
-                B.protect,
-                Infinity,
-                Math.max(0, B.cm.length * 0.08 - pixels),
-                B.pri,
-                B.originalCM,
-                { px: B.px, brushMm: 1, minAreaMm2: 6.45 },
-              );
-              if (!step.merged) break;
-              pixels += step.pixels;
+              const before = B.cm.slice();
+              let pixels = 0;
+              for (let pass = 0; pass < 24; pass++) {
+                rf(B);
+                const failed = productionProblems(B);
+                if (!failed.length) break;
+                const step = PBN.mergeUnreadable(
+                  B.cm,
+                  B.a,
+                  B.pal,
+                  failed,
+                  B.protect,
+                  Infinity,
+                  Math.max(0, B.cm.length * 0.08 - pixels),
+                  B.pri,
+                  B.originalCM,
+                  { px: B.px, brushMm: 1, minAreaMm2: 6.45 },
+                );
+                if (!step.merged) break;
+                pixels += step.pixels;
+              }
+              oldResult = summary(B);
             }
             const cleanup = [];
-            if (id === "portraits-01") {
+            if (id === "portraits-01" && !cachedB) {
               for (const passes of [0, 1, 2, 3]) {
                 const generated = PBN.process(input.data, input.W, input.H, {
                   ...input.options,
@@ -197,7 +220,7 @@ const ids = (
               W: raw.W,
               H: raw.H,
               A: a,
-              B: summary(B),
+              B: oldResult,
               C: c,
               cleanup,
             };
@@ -205,15 +228,22 @@ const ids = (
           if (!result) throw Error($("st").textContent);
           return result;
         },
-        { id },
+        {
+          id,
+          resolution,
+          cachedB: cachedRecords.filter((r) => r.id === id).at(-1)?.B || null,
+        },
       );
       for (const key of ["A", "B", "C"]) {
+        if (!result[key].image) continue;
         fs.writeFileSync(
           path.join(out, id + "-" + key + ".png"),
           Buffer.from(result[key].image, "base64"),
         );
         delete result[key].image;
       }
+      result.sourceHash = sourceHash;
+      result.resolution = resolution;
       records.push(result);
       fs.writeFileSync(
         path.join(out, "results.json"),

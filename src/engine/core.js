@@ -626,6 +626,264 @@ function createPBN() {
     }
     return { merged, conflicts };
   }
+  function semanticNoiseCleanup(cm, W, H, palette, opts) {
+    const a = facets(cm, W, H, opts.pri),
+      locked = new Set();
+    for (let p = 0; p < cm.length; p++)
+      if (opts.protect?.[p]) locked.add(a.id[p]);
+    let changed = 0;
+    // Sequential edits avoid simultaneous erosion of opposite sides of a strand.
+    // Three matching neighbors remove isolated noise/terminal spurs, not a
+    // two-sided contour or a bridge. Keep semantic transitions and manual fields.
+    for (let y = 1; y < H - 1; y++)
+      for (let x = 1; x < W - 1; x++) {
+        const p = y * W + x;
+        if (locked.has(a.id[p])) continue;
+        const ns = [p - 1, p + 1, p - W, p + W];
+        const counts = new Map();
+        for (const q of ns) counts.set(cm[q], (counts.get(cm[q]) || 0) + 1);
+        const target = [...counts].find(([c, n]) => c !== cm[p] && n >= 3)?.[0];
+        if (target === undefined) continue;
+        const tag = opts.pri?.[p] >= 3 ? opts.pri[p] : 0;
+        if (
+          ns.some(
+            (q) =>
+              cm[q] === target &&
+              (locked.has(a.id[q]) ||
+                (opts.pri?.[q] >= 3 ? opts.pri[q] : 0) !== tag),
+          )
+        )
+          continue;
+        if (
+          Math.sqrt(
+            delta2(palette[(opts.originalCM || cm)[p]].l, palette[target].l),
+          ) > 8
+        )
+          continue;
+        cm[p] = target;
+        changed++;
+      }
+    return changed;
+  }
+  function microfieldCleanup(cm, W, H, palette, opts) {
+    const pri = opts.pri,
+      protect = opts.protect,
+      px = opts.px;
+    if (!Number.isFinite(px) || px <= 0)
+      throw Error("Microfield cleanup requires px/cm");
+    const hardMinAreaMm2 = opts.hardMinAreaMm2 ?? 2.75;
+    if (!Number.isFinite(hardMinAreaMm2) || hardMinAreaMm2 <= 0)
+      throw Error("Invalid hard microfield area");
+    const minArea = hardMinAreaMm2 * (px / 10) ** 2;
+    const original = opts.originalCM || cm.slice();
+    let pixelsChanged = 0;
+    let merged = 0,
+      conflicts = 0;
+    // Incremental region graph: every merge immediately repairs neighbor contacts.
+    // Pixel linked lists avoid per-region JS pixel arrays and full-image rebuilds per edit.
+    for (let pass = 0; pass < 1; pass++) {
+      const a = facets(cm, W, H, pri),
+        next = new Int32Array(cm.length).fill(-1),
+        nodes = a.fields,
+        heap = [];
+      let count = a.n,
+        changed = 0;
+      const push = (f) => {
+        const entry = { id: f.id, area: f.area, version: f.version };
+        heap.push(entry);
+        let i = heap.length - 1;
+        while (i) {
+          const p = (i - 1) >> 1;
+          if (heap[p].area <= entry.area) break;
+          heap[i] = heap[p];
+          i = p;
+        }
+        heap[i] = entry;
+      };
+      const pop = () => {
+        const first = heap[0],
+          last = heap.pop();
+        if (heap.length) {
+          let i = 0;
+          while (i * 2 + 1 < heap.length) {
+            let child = i * 2 + 1;
+            if (
+              child + 1 < heap.length &&
+              heap[child + 1].area < heap[child].area
+            )
+              child++;
+            if (heap[child].area >= last.area) break;
+            heap[i] = heap[child];
+            i = child;
+          }
+          heap[i] = last;
+        }
+        return first;
+      };
+      for (const f of nodes) {
+        f.active = true;
+        f.version = 0;
+        f.tags = new Set();
+        f.head = a.od[a.off[f.id]];
+        f.tail = a.od[a.off[f.id + 1] - 1];
+        f.locked = false;
+        for (let q = a.off[f.id]; q < a.off[f.id + 1]; q++) {
+          const pixel = a.od[q];
+          f.tags.add(pri?.[pixel] >= 3 ? pri[pixel] : 0);
+          if (protect?.[pixel]) f.locked = true;
+          if (q + 1 < a.off[f.id + 1]) next[pixel] = a.od[q + 1];
+        }
+        push(f);
+      }
+      function absorb(source, target) {
+        const contact = source.neighbors.get(target.id) || 0;
+        for (let p = source.head; p >= 0; p = next[p]) {
+          if (cm[p] !== target.color) pixelsChanged++;
+          cm[p] = target.color;
+        }
+        next[target.tail] = source.head;
+        target.tail = source.tail;
+        target.area += source.area;
+        for (const tag of source.tags) target.tags.add(tag);
+        target.perimeter += source.perimeter - 2 * contact;
+        target.priority = Math.max(target.priority, source.priority);
+        target.locked = target.locked || source.locked;
+        target.neighbors.delete(source.id);
+        for (const [nid, length] of source.neighbors) {
+          if (nid === target.id) continue;
+          const neighbor = nodes[nid];
+          if (!neighbor.active) continue;
+          neighbor.neighbors.delete(source.id);
+          neighbor.neighbors.set(
+            target.id,
+            (neighbor.neighbors.get(target.id) || 0) + length,
+          );
+          target.neighbors.set(nid, (target.neighbors.get(nid) || 0) + length);
+          neighbor.version++;
+          push(neighbor);
+        }
+        source.active = false;
+        source.neighbors.clear();
+        target.version++;
+        push(target);
+        count--;
+        merged++;
+        changed++;
+      }
+      while (heap.length) {
+        const entry = pop(),
+          f = nodes[entry.id];
+        if (!f.active || entry.version !== f.version) continue;
+        // Exact area/perimeter are refreshed after every union. A one-cell strand
+        // has perimeter ~= 2*area+2; no stale radius or binary 1 mm rule is used.
+        const thin =
+          f.area >= minArea &&
+          f.area <= minArea * 8 &&
+          f.perimeter >= 1.8 * f.area &&
+          f.area >= 4;
+        if (f.area >= minArea && !thin) continue;
+        if (f.locked) {
+          conflicts++;
+          continue;
+        }
+        let target = null,
+          best = null;
+        for (const [nid, contact] of f.neighbors) {
+          const n = nodes[nid];
+          if (!n.active || n.locked) continue;
+          // Priority codes are not anatomical instance IDs. Preserve any
+          // observed class boundary, but permit shade islands within a class.
+          const same =
+            f.tags.size === 1 &&
+            n.tags.size === 1 &&
+            [...f.tags][0] === [...n.tags][0];
+          if (f.priority >= 3 && !same) continue;
+          let safe = true,
+            cost = 0;
+          for (let p = f.head; p >= 0 && safe; p = next[p]) {
+            const tag = pri?.[p] >= 3 ? pri[p] : 0;
+            cost += Math.sqrt(
+              delta2(palette[original[p]].l, palette[n.color].l),
+            );
+            const x = p % W;
+            for (const q of [
+              x ? p - 1 : -1,
+              x < W - 1 ? p + 1 : -1,
+              p >= W ? p - W : -1,
+              p + W < cm.length ? p + W : -1,
+            ]) {
+              if (q < 0 || cm[q] !== n.color) continue;
+              const qt = pri?.[q] >= 3 ? pri[q] : 0;
+              if (protect?.[q] || ((tag || qt) && tag !== qt)) {
+                safe = false;
+                break;
+              }
+            }
+          }
+          if (!safe) continue;
+          cost /= f.area;
+          // A genuine high-contrast tiny feature is not assumed to be noise.
+          if (cost > (f.priority >= 3 ? 18 : 32)) continue;
+          const joins = [...f.neighbors.keys()]
+            .map((i) => nodes[i])
+            .filter((v) => v.active && v.color === n.color);
+          if (joins.some((v) => v.locked)) continue;
+          const unionArea = f.area + joins.reduce((s, v) => s + v.area, 0);
+          const unionPerimeter =
+            f.perimeter +
+            joins.reduce(
+              (s, v) => s + v.perimeter - 2 * (f.neighbors.get(v.id) || 0),
+              0,
+            );
+          const compact =
+            (4 * Math.PI * unionArea) / (unionPerimeter * unionPerimeter);
+          // Reject a merge that only extends an already thin strand.
+          if (thin && unionPerimeter / unionArea >= f.perimeter / f.area)
+            continue;
+          const rank = [same ? 0 : 1, cost, -contact, -compact, nid];
+          if (
+            !best ||
+            rank.some(
+              (v, i) =>
+                v < best[i] && rank.slice(0, i).every((w, j) => w === best[j]),
+            )
+          ) {
+            best = rank;
+            target = n;
+          }
+        }
+        if (!target) {
+          conflicts++;
+          continue;
+        }
+        absorb(f, target);
+        // Newly connected fields with the same color are a single component.
+        let same;
+        while (
+          (same = [...target.neighbors.keys()]
+            .map((i) => nodes[i])
+            .find((n) => n.active && n.color === target.color))
+        )
+          absorb(same, target);
+        opts.onMicroMerge?.({
+          seed: target.head,
+          area: target.area,
+          perimeter: target.perimeter,
+          sourceArea: entry.area,
+        });
+      }
+      if (!changed) break;
+    }
+    const after = facets(cm, W, H, pri);
+    return {
+      merged,
+      conflicts,
+      pixelsChanged,
+      hardMinAreaMm2,
+      remainingHardMicrofields: after.fields.filter((f) => f.area < minArea)
+        .length,
+    };
+  }
   // Physical-mode reducer. Geometry is measured on the complete candidate union,
   // not inferred from max(old radii). Cached measurements are invalidated on absorb.
   function reduceGeometry(cm, W, H, palette, opts = {}) {
@@ -1163,8 +1421,10 @@ function createPBN() {
       q = quantize(data, W, H, options, L),
       qt = Date.now();
     progress("Porządkowanie pól");
+    const originalCM = options.originalCM || q.cm.slice();
     let strips = 0;
-    // Area-only mode must not erase a long, thin strand before measuring its area.
+    // Historical strip passes remain available for controlled ablations.
+    // The shared cleanup below runs after base segmentation, before any QA/repair.
     for (
       let i = 0;
       i <
@@ -1176,7 +1436,6 @@ function createPBN() {
       i++
     )
       strips += cleanStrips(q.cm, W, H, options.pri, options.protect);
-    const originalCM = options.originalCM || q.cm.slice();
     const reduction = reduce(q.cm, W, H, q.pal, { ...options, originalCM });
     const refinement =
       options.refineColors !== false &&
@@ -1184,6 +1443,14 @@ function createPBN() {
       options.fieldsPerDm2 === undefined
         ? refineFieldColors(q.cm, W, H, q.pal, L, options)
         : {};
+    const semanticNoise =
+      options.microfieldCleanup === false
+        ? 0
+        : semanticNoiseCleanup(q.cm, W, H, q.pal, { ...options, originalCM });
+    const microfields =
+      options.microfieldCleanup === false
+        ? null
+        : microfieldCleanup(q.cm, W, H, q.pal, { ...options, originalCM });
     let paintabilityBudget;
     if (
       options.minAreaMm2 !== undefined ||
@@ -1213,6 +1480,8 @@ function createPBN() {
         quantizationMs: qt - start,
         totalMs: Date.now() - start,
         strips,
+        microfields,
+        semanticNoise,
         ...reduction,
         ...refinement,
         ...(paintabilityBudget ? { paintabilityBudget } : {}),
@@ -1955,6 +2224,8 @@ function createPBN() {
     refineFieldColors,
     facets,
     cleanStrips,
+    microfieldCleanup,
+    semanticNoiseCleanup,
     reduce,
     reduceGeometry,
     physicalBudget,

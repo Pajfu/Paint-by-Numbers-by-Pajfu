@@ -12,10 +12,11 @@ function createPaintability(P) {
     "changeBudgetExceeded",
     "noSafeMerge",
   ];
-  function terminalTails(r) {
+  function terminalTails(r, selected = null) {
     const found = new Set(),
       { a, W, H, px } = r,
       brush = r.brushMm || 1;
+    found.seeds = {};
     if (10 / px >= brush) return found;
     const limit = Math.ceil((2 * brush * px) / 10),
       id = a.id;
@@ -24,7 +25,12 @@ function createPaintability(P) {
         (n) => n >= 0 && n < W * H && id[n] === id[i],
       );
     for (let i = 0; i < id.length; i++) {
-      if (found.has(id[i]) || a.D[i] > 0.5 || adjacent(i).length !== 1)
+      if (
+        (selected !== null && id[i] !== selected) ||
+        found.has(id[i]) ||
+        a.D[i] > 0.5 ||
+        adjacent(i).length !== 1
+      )
         continue;
       let current = i,
         previous = -1,
@@ -36,7 +42,10 @@ function createPaintability(P) {
         previous = current;
         current = next[0];
       }
-      if (length >= limit) found.add(id[i]);
+      if (length >= limit) {
+        found.add(id[i]);
+        found.seeds[id[i]] = i;
+      }
     }
     return found;
   }
@@ -69,32 +78,60 @@ function createPaintability(P) {
         const key = flags.slice().sort().join(" + ");
         overlap[key] = (overlap[key] || 0) + 1;
       }
-      return { id: f.id, reasons: flags };
+      // Area and local brush-opening defects are advisory: a pointed brush
+      // can reach a short tail. Only whole-field inaccessibility blocks here.
+      const blocking = flags.filter(
+        (k) =>
+          k === "unresolvedLabel" ||
+          (k === "brushTooNarrow" && f.brushInaccessibleFraction >= 0.99),
+      );
+      return {
+        id: f.id,
+        reasons: flags,
+        blocking,
+        warnings: flags.filter((k) => !blocking.includes(k)),
+      };
     });
     return {
       total: fields.filter((f) => f.reasons.length).length,
+      blockingTotal: fields.filter((f) => f.blocking.length).length,
+      warningOnlyTotal: fields.filter(
+        (f) => f.reasons.length && !f.blocking.length,
+      ).length,
       counts,
       overlap,
       fields,
       brushKnown: r.quality.widthMetricReliable,
+      tailSeeds: tails.seeds || {},
     };
   }
   // Candidate union uses the same polygon builder, glyph metrics, margin and
-  // rotations as export. A padded binary crop retains the complete union/holes.
+  // rotations as export. Preserve surrounding colors and semantic classes:
+  // a binary mask loses shared-chain junctions and can overestimate glyph fit.
   function unionQuality(r, ids, color, measure) {
     const boxes = ids.map((id) => r.a.fields[id].bbox);
     const x0 = Math.min(...boxes.map((b) => b[0])) - 1,
       y0 = Math.min(...boxes.map((b) => b[1])) - 1,
       W = Math.max(...boxes.map((b) => b[2])) - x0 + 2,
       H = Math.max(...boxes.map((b) => b[3])) - y0 + 2;
-    const cm = new Uint8Array(W * H),
+    const cm = new Uint16Array(W * H).fill(256),
       pri = new Uint8Array(W * H);
+    for (let y = 0; y < H; y++)
+      for (let x = 0; x < W; x++) {
+        const xx = x + x0,
+          yy = y + y0;
+        if (xx < 0 || xx >= r.W || yy < 0 || yy >= r.H) continue;
+        const i = yy * r.W + xx,
+          k = y * W + x;
+        cm[k] = r.cm[i];
+        pri[k] = r.pri?.[i] || 0;
+      }
     let seed = 0;
     for (const id of ids)
       for (let j = r.a.off[id]; j < r.a.off[id + 1]; j++) {
         const i = r.a.od[j],
           k = (Math.floor(i / r.W) - y0) * W + (i % r.W) - x0;
-        cm[k] = 1;
+        cm[k] = color;
         pri[k] = r.pri?.[i] || 0;
         seed = k;
       }
@@ -105,7 +142,7 @@ function createPaintability(P) {
         a,
         g,
         cm,
-        { 0: 0, 1: r.num[color] },
+        r.num,
         r.px,
         measure,
         {},
@@ -115,13 +152,16 @@ function createPaintability(P) {
       q = P.quality(a, labels, r.px, r.brushMm || 1, {
         minAreaMm2: r.quality.paintabilityBudget?.minAreaMm2 || 0,
       });
-    q.fields[id].thinTail = terminalTails({
-      a,
-      W,
-      H,
-      px: r.px,
-      brushMm: r.brushMm,
-    }).has(id);
+    q.fields[id].thinTail = terminalTails(
+      {
+        a,
+        W,
+        H,
+        px: r.px,
+        brushMm: r.brushMm,
+      },
+      id,
+    ).has(id);
     return q.fields[id];
   }
   function repairBatch(r, measure, state = {}) {
@@ -140,7 +180,7 @@ function createPaintability(P) {
       if (!blocked[id].includes(reason)) blocked[id].push(reason);
     };
     for (const issue of diagnosis.fields
-      .filter((f) => f.reasons.length)
+      .filter((f) => f.blocking.length)
       .sort((a, b) => r.a.fields[a.id].area - r.a.fields[b.id].area)) {
       const f = r.a.fields[issue.id];
       if (touched.has(f.id)) continue;
@@ -161,6 +201,25 @@ function createPaintability(P) {
           ),
         ];
         if (ids.some((id) => touched.has(id))) continue;
+        // A distant existing tail cannot be removed by repainting this source.
+        // Reject before constructing costly full-context union geometry.
+        const reach = Math.ceil((2 * (r.brushMm || 1) * r.px) / 10) + 2;
+        if (
+          ids.slice(1).some((id) => {
+            const seed = diagnosis.tailSeeds[id];
+            if (seed === undefined) return false;
+            const x = seed % r.W,
+              y = Math.floor(seed / r.W),
+              b = f.bbox;
+            return (
+              x < b[0] - reach ||
+              x > b[2] + reach ||
+              y < b[1] - reach ||
+              y > b[3] + reach
+            );
+          })
+        )
+          continue;
         let cost = 0,
           semanticCost = 0,
           safe = true;
@@ -260,6 +319,14 @@ function createPaintability(P) {
       state.semanticCost += winner.semanticCost;
       accepted.push({
         field: f.id,
+        affectedFields: [
+          ...new Set(
+            winner.ids.flatMap((id) => [
+              id,
+              ...r.a.fields[id].neighbors.keys(),
+            ]),
+          ),
+        ],
         operation: "merge",
         pixels: f.area,
         problemBefore: issue.reasons,
@@ -327,7 +394,11 @@ function createPaintability(P) {
           patch.add(i);
           i = next[0];
         }
-        if (!patch.size || f.area - patch.size < 6.45 * (r.px / 10) ** 2)
+        if (
+          !patch.size ||
+          f.area - patch.size <
+            (r.quality.paintabilityBudget?.minAreaMm2 || 0) * (r.px / 10) ** 2
+        )
           continue;
         const contacts = new Map();
         for (const p of patch)
@@ -340,7 +411,20 @@ function createPaintability(P) {
             safe = true;
           for (const p of patch) {
             const tag = r.pri?.[p] >= 3 ? r.pri[p] : 0,
-              d = Math.sqrt(P.delta2(r.pal[ref[p]].l, r.pal[color].l));
+              d = Math.max(
+                Math.sqrt(P.delta2(r.pal[ref[p]].l, r.pal[color].l)),
+                r.originalCM
+                  ? Math.max(
+                      0,
+                      Math.sqrt(
+                        P.delta2(r.pal[r.originalCM[p]].l, r.pal[color].l),
+                      ) -
+                        Math.sqrt(
+                          P.delta2(r.pal[r.originalCM[p]].l, r.pal[r.cm[p]].l),
+                        ),
+                    )
+                  : 0,
+              );
             if (d > (tag ? 8 : 12)) {
               safe = false;
               break;
@@ -379,6 +463,9 @@ function createPaintability(P) {
             candidate.a.n > r.a.n ||
             after.total > before.total ||
             after.counts.unresolvedLabel > before.counts.unresolvedLabel ||
+            after.counts.belowMinArea > before.counts.belowMinArea ||
+            after.counts.brushTooNarrow > before.counts.brushTooNarrow ||
+            after.counts.thinTail > before.counts.thinTail ||
             newArea >= oldArea - 1e-6
           )
             continue;

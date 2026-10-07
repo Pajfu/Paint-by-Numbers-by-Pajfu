@@ -31,6 +31,9 @@ async function convert(input, output, settings = {}) {
     ...settings,
   };
   const baselineOptions = { ...options };
+  if (baselineOptions.maxFacets === 0) baselineOptions.maxFacets = 100000;
+  if (options.fieldsPerDm2 !== undefined && options.minAreaMm2 === undefined)
+    options.minAreaMm2 = 6.45;
   delete baselineOptions.minAreaMm2;
   delete baselineOptions.fieldsPerDm2;
   const r = P.process(data, W, H, baselineOptions);
@@ -101,12 +104,33 @@ async function convert(input, output, settings = {}) {
       r.quality = P.quality(a, labels, px, options.brushMm, options);
       r.quality.paintabilityBudget = { minAreaMm2: options.minAreaMm2 };
       failed = Paintability.diagnose(r)
-        .fields.filter((f) => f.reasons.length)
+        .fields.filter((f) => f.blocking.length)
         .map((f) => f.id);
       if (!failed.length || pass === 24 || !r.quality.widthMetricReliable)
         break;
+      const before = r.cm.slice(),
+        readable = labels.filter((l) => !l.unresolved).map((l) => a.pos[l.r]);
       const step = Paintability.repairBatch(r, measure, state);
       if (!step.accepted.length) break;
+      const candidateA = P.facets(r.cm, W, H, options.pri),
+        candidateG = P.geometry(candidateA, W, H, (r.toleranceMm * px) / 10),
+        candidateLabels = P.labels(
+          candidateA,
+          candidateG,
+          r.cm,
+          num,
+          px,
+          measure,
+          {},
+          r.minFontPt,
+        ),
+        unresolved = new Set(
+          candidateLabels.filter((l) => l.unresolved).map((l) => l.r),
+        );
+      if (readable.some((i) => unresolved.has(candidateA.id[i]))) {
+        r.cm.set(before);
+        break;
+      }
     }
   }
   if (failed.length)
