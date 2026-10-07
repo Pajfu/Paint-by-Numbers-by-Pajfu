@@ -72,6 +72,31 @@ const root = path.join(__dirname, "..");
       0,
       "Full prepareProduction must remove automatic singleton",
     );
+    const conflictPreview = await p.evaluate(async () => {
+      const r = {
+        ...R,
+        cm: R.cm.slice(),
+        pri: new Uint8Array(R.cm.length),
+        protect: new Uint8Array(R.cm.length).fill(1),
+      };
+      const pixel = 5 * r.W + 5;
+      r.protect[pixel] = 0;
+      r.pri[pixel] = 15;
+      r.cm[pixel] = (r.cm[pixel] + 1) % r.pal.length;
+      await prepareProduction(r);
+      return {
+        preview: !!r.geometry,
+        conflict: r.microfieldResolution.warnings.includes(
+          "noAdmissibleMicrofieldMerge",
+        ),
+        exportReady: productionReady(r, true),
+      };
+    });
+    assert.deepEqual(conflictPreview, {
+      preview: true,
+      conflict: true,
+      exportReady: false,
+    });
     const blocked = await p.evaluate(async () => {
       const original = R,
         bad = { ...R, cm: R.cm.slice(), pri: new Uint8Array(R.cm.length) };

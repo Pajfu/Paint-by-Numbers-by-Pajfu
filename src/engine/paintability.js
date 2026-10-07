@@ -230,67 +230,99 @@ function createPaintability(P) {
     const before = microfieldMetrics(r),
       features = featureInstances(r),
       grown = [],
-      failedFeatures = [];
-    for (const feature of features.filter((f) => f.supported))
-      for (const part of feature.parts) {
-        const f = r.a.fields[r.a.id[part.seed]];
-        if (f.area >= 2.75 * (r.px / 10) ** 2 && f.area > 1) continue;
-        const step = growSemanticMicrofield(
-          r,
-          part,
-          features,
-          measure,
-          refresh,
-        );
-        if (step) grown.push({ ...step, feature: feature.id });
-        else failedFeatures.push(part);
-      }
-    const automaticFailures = failedFeatures.filter((part) => {
-      const id = r.a.id[part.seed];
-      for (let j = r.a.off[id]; j < r.a.off[id + 1]; j++)
-        if (r.protect?.[r.a.od[j]]) return false;
-      return true;
-    });
-    if (automaticFailures.length)
-      throw Error(
-        "Nie udało się bezpiecznie powiększyć " +
-          automaticFailures.length +
-          " ważnych mikropól. Wynik nie został zaakceptowany; wymagana korekta lokalna.",
-      );
+      failedFeatures = [],
+      deferMerge = new Uint8Array(r.cm.length),
+      exceptions = [];
+    const hard = 2.75 * (r.px / 10) ** 2;
     const readableSeeds = r.labels
       .filter((l) => !l.unresolved)
       .map((l) => r.a.pos[l.r]);
-    const merged = P.microfieldCleanup(r.cm, r.W, r.H, r.pal, {
+    // MERGE first. A tag, contrast, or largest component alone is not evidence
+    // of feature loss. Singleton fields always merge, including semantic ones.
+    for (const feature of features.filter(
+      (f) => f.supported && f.kind === 100 && f.parts.length >= 2,
+    ))
+      for (const part of feature.parts) {
+        if (![12, 15].includes(part.tag)) continue;
+        const f = r.a.fields[r.a.id[part.seed]];
+        if (f.area <= 1 || f.area >= hard) continue;
+        if (
+          r.a.od
+            .subarray(r.a.off[f.id], r.a.off[f.id + 1])
+            .some((p) => r.protect?.[p])
+        )
+          continue;
+        // Only defer a multi-pixel, unique eye component when every neighboring
+        // paint would remove its distinct appearance. Tonal siblings merge first.
+        const alternatives = [...f.neighbors.keys()].some(
+          (id) =>
+            Math.sqrt(
+              P.delta2(r.pal[f.color].l, r.pal[r.a.fields[id].color].l),
+            ) <= 20,
+        );
+        const sibling = feature.pixels.some(
+          (p) =>
+            r.a.id[p] !== f.id &&
+            r.pri[p] === part.tag &&
+            Math.sqrt(P.delta2(r.pal[f.color].l, r.pal[r.cm[p]].l)) <= 12,
+        );
+        if (!alternatives && !sibling) {
+          deferMerge[part.seed] = 1;
+          exceptions.push({ part, feature: feature.id });
+        }
+      }
+    const options = {
       px: r.px,
       pri: r.pri,
       protect: r.protect,
       originalCM: r.originalCM,
       resolveHardMicrofields: true,
+    };
+    const first = P.microfieldCleanup(r.cm, r.W, r.H, r.pal, {
+      ...options,
+      deferMerge,
     });
     refresh(r);
-    const final = microfieldMetrics(r);
-    const newUnresolvedLabels = readableSeeds.filter(
-      (p) => r.quality.fields[r.a.id[p]].unresolvedLabel,
-    ).length;
-    if (newUnresolvedLabels)
-      throw Error(
-        "Scalanie mikropól pogorszyło czytelność sąsiada. Wynik nie został zaakceptowany.",
+    const survivingFeatures = featureInstances(r);
+    for (const { part, feature } of exceptions) {
+      const f = r.a.fields[r.a.id[part.seed]];
+      if (f.area >= hard) continue;
+      const step = growSemanticMicrofield(
+        r,
+        part,
+        survivingFeatures,
+        measure,
+        refresh,
       );
-    if (final.remainingHardMicrofields)
-      throw Error(
-        "Nie można usunąć mikropól bez naruszenia ręcznych blokad. Wynik nie został zaakceptowany.",
-      );
+      if (step) grown.push({ ...step, feature });
+      else failedFeatures.push(part);
+    }
+    // Failure to grow is never an image-generation error. Remove the deferral
+    // and choose the best merge, including across automatic semantic classes.
+    const fallback = P.microfieldCleanup(r.cm, r.W, r.H, r.pal, options);
+    refresh(r);
+    const after = microfieldMetrics(r),
+      newUnresolvedLabels = readableSeeds.filter(
+        (p) => r.quality.fields[r.a.id[p]].unresolvedLabel,
+      ).length;
+    const warnings = [];
+    if (failedFeatures.length) warnings.push("growFallbackToMerge");
+    if (after.remainingHardMicrofields)
+      warnings.push("noAdmissibleMicrofieldMerge");
+    if (newUnresolvedLabels) warnings.push("neighborLabelNeedsRepair");
     return {
       before,
+      after,
       newUnresolvedLabels,
-      after: microfieldMetrics(r),
-      resolvedByMerge: merged.merged,
-      semanticResolvedByMerge: merged.semanticMerged,
+      warnings,
+      resolvedByMerge: first.merged + fallback.merged,
+      semanticResolvedByMerge: first.semanticMerged + fallback.semanticMerged,
       resolvedByGrow: grown.length,
       resolvedByReshape: 0,
       grown,
       failedFeatures,
-      manualConflicts: microfieldMetrics(r).manualConflicts,
+      growAttempts: exceptions.length,
+      manualConflicts: after.manualConflicts,
     };
   }
   const reasons = [

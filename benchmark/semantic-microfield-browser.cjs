@@ -6,12 +6,13 @@ const crypto = require("node:crypto");
 const root = path.join(__dirname, ".."),
   resolution = process.env.PBN_RESOLUTION || "1024",
   repairMode = process.env.PBN_REPAIR_MODE || "legacy",
+  outputTag = process.env.PBN_OUTPUT_TAG || "semantic-microfield",
   out = path.join(
     __dirname,
     "outputs",
     resolution === "1024"
-      ? "semantic-microfield" + (repairMode === "physical" ? "-physical" : "")
-      : "semantic-microfield-" + resolution,
+      ? outputTag + (repairMode === "physical" ? "-physical" : "")
+      : outputTag + "-" + resolution,
   );
 fs.mkdirSync(out, { recursive: true });
 const sourceHash = crypto

@@ -728,10 +728,12 @@ function createPBN() {
         f.head = a.od[a.off[f.id]];
         f.tail = a.od[a.off[f.id + 1] - 1];
         f.locked = false;
+        f.deferred = false;
         for (let q = a.off[f.id]; q < a.off[f.id + 1]; q++) {
           const pixel = a.od[q];
           f.tags.add(pri?.[pixel] >= 3 ? pri[pixel] : 0);
           if (protect?.[pixel]) f.locked = true;
+          if (opts.deferMerge?.[pixel]) f.deferred = true;
           if (q + 1 < a.off[f.id + 1]) next[pixel] = a.od[q + 1];
         }
         push(f);
@@ -749,6 +751,7 @@ function createPBN() {
         target.perimeter += source.perimeter - 2 * contact;
         target.priority = Math.max(target.priority, source.priority);
         target.locked = target.locked || source.locked;
+        target.deferred ||= source.deferred;
         target.neighbors.delete(source.id);
         for (const [nid, length] of source.neighbors) {
           if (nid === target.id) continue;
@@ -785,6 +788,7 @@ function createPBN() {
         const mandatory =
           opts.resolveHardMicrofields && (f.area === 1 || f.area < minArea);
         if (f.area !== 1 && f.area >= minArea && !thin) continue;
+        if (f.deferred) continue;
         if (f.locked) {
           conflicts++;
           continue;
