@@ -1,3 +1,9 @@
+## Najnowsza korekta: MERGE-FIRST (2026-10-07)
+
+Przeczytaj benchmark/MERGE-FIRST.md. Użytkownik odwołał grow-first/abort: semantyczne mikropola mają przede wszystkim być scalane. Singleton zawsze merge bez grow; wyjątkowy grow dla wielopikselowego, unikalnego iris/pupil po sprawdzeniu sąsiadów i tonalnych odpowiedników. Porażka grow wraca do merge. Brak odbiorcy zostawia QA i obraz; nie rzuca błędu przygotowania. Eksport nadal kontrolowany. Poprzednie wpisy o odrzucaniu obrazu są historyczne.
+
+62 unit; test dokładnego komunikatu o2mikropolach na kontrolowanym przypadku starego resolvera oraz brak abortu w nowym. Zdjęcie użytkownika nie zostało wskazane mimo pytania — nie twierdzić, że dokładnie odtworzono jego wejście. Pięć benchmarków nadal0singletonów/hard micro;15PNG identycznych z poprzednim checkpointem. Logi merge-first-*.log, summary i galeria zapisane. Nie resetuj lokalnych zmian, nie merge do main.
+
 ## Najnowszy checkpoint — semantic singleton invariant (2026-10-07)
 
 Użytkownik zatwierdził kontynuację po prośbie o zatrzymanie i wyjaśnienie planu (odpowiedź: Wykonać). Bieżące zadanie: zachowanie feature zamiast automatycznego zamrażania mikropól. Raport: benchmark/SEMANTIC-MICROFIELDS.md, liczby: benchmark/semantic-microfield-summary.json. Ten wpis zastępuje dawne instrukcje odraczające growUnreadable.

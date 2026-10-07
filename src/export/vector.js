@@ -146,10 +146,8 @@ async function prepareProduction(r) {
       const result = await prepareProduction(r);
       rf(r);
       r.finalMicrofields = Paintability.microfieldMetrics(r);
-      if (r.finalMicrofields.remainingHardMicrofields)
-        throw Error(
-          "Nieprawidłowy wynik: pozostały mikropola poza ręczną ochroną.",
-        );
+      // Keep a generated preview even when manual geometry prevents cleanup.
+      // productionReady still rejects unresolved microfields for template export.
       return result;
     } finally {
       delete r._microResolving;
@@ -528,6 +526,9 @@ function updateQuality() {
     (q.widthMetricReliable
       ? ` · szacowana powierzchnia trudno dostępna dla pędzla: ${(q.brushInaccessibleFraction * 100).toFixed(1)}%${q.brushSamplingScale > 1 ? " (pomocnicza siatka ×" + q.brushSamplingScale + ")" : ""}`
       : " · ocena pędzla wymaga większej dokładności konturów (co najmniej 2 px na szerokość pędzla)") +
+    (R.finalMicrofields?.remainingHardMicrofields
+      ? ` · mikropola wymagające korekty: ${R.finalMicrofields.remainingHardMicrofields} (podgląd dostępny)`
+      : "") +
     (R.finalMicrofields?.manualConflicts
       ? ` · konflikty mikropól z ręczną ochroną: ${R.finalMicrofields.manualConflicts}`
       : "") +

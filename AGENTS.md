@@ -1,3 +1,5 @@
+Najnowsza polityka: benchmark/MERGE-FIRST.md. MICROFIELD → MERGE. Grow tylko wyjątkowo po ocenie utraty całej cechy; nieudany grow nigdy sam nie abortuje generowania. Pozostały konflikt QA może blokować eksport szablonu, ale nie podgląd. Instrukcja ta zastępuje wcześniejsze grow-first/fail-closed.
+
 # Kontynuacja projektu
 
 Przy prośbie „Kontynuuj pracę” najpierw przeczytaj najnowszą sekcję `HANDOFF.md`, `benchmark/LOCAL-REPAIR.md` i `benchmark/local-repair-summary.json`, a następnie sprawdź status, diff i HEAD. Zachowaj lokalne zmiany. Pracuj na `paintability-budget`; nie scalaj do main i nie zamykaj istniejącego draft PR #2.

@@ -25,6 +25,8 @@ const { chromium } = require("playwright"),
           pri[y * W + x] = 12;
         }
       cm[29 * W + 29] = 2;
+      cm[29 * W + 30] = 2;
+      pri[29 * W + 30] = 15;
       pri[29 * W + 29] = 15;
       const r = {
         W,
@@ -95,7 +97,7 @@ const { chromium } = require("playwright"),
         report: actual.step,
         untouched:
           r.cm[29 * W + 29] === 2 &&
-          PBN.facets(r.cm, W, H).fields.some((f) => f.area === 1),
+          PBN.facets(r.cm, W, H).fields.some((f) => f.area === 2),
         directGrow: direct.resolvedByGrow,
       };
     });
