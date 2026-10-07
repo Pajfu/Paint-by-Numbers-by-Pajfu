@@ -552,13 +552,15 @@
           >Kontrola trudności
           <select id="paintability-mode">
             <option value="legacy">Dotychczasowe ustawienia</option>
-            <option value="physical">Fizyczny budżet pól — próbny</option>
+            <option value="physical">
+              Lokalna naprawa malowalności — próbna
+            </option>
           </select>
         </label>
         <small
-          >Tryb próbny utrzymuje powierzchnię pól w mm² niezależnie od
-          rozdzielczości. Wartości wymagają jeszcze porównania zdjęć i prób
-          malowania.</small
+          >Sprawdza wynik metody podstawowej i naprawia tylko problematyczne
+          pola. Nie zmienia rozdzielczości ani doboru kolorów. Wymaga oceny
+          podglądu i próby malowania.</small
         >
         <label
           >Minimalna powierzchnia (mm²; tryb próbny)
@@ -572,7 +574,7 @@
           />
         </label>
         <label
-          >Pola na dm² (automatyczny budżet; tryb próbny)
+          >Pola na dm² (informacyjny cel, bez wymuszania scaleń)
           <input
             id="fields-per-dm2"
             type="number"
@@ -602,7 +604,7 @@
             step="0.1"
             value="1" /></label
         ><label
-          >Docelowy limit pól (0 = automatyczny w trybie próbnym; detale mogą go
+          >Limit pól (0 = brak dodatkowego limitu; detale mogą go
           przekroczyć)<input
             id="max-facets"
             type="number"
@@ -1550,7 +1552,7 @@ function createPBN() {
       // At an unresolved brush sampling density there is no brush/radius decision.
       // Area and perimeter of the union are exact from the current contact graph;
       // leave radius unknown rather than retaining an obsolete maximum.
-      if ((brush * px) / 10 < 2) {
+      if (!initialQuality.widthMetricReliable) {
         return {
           areaMm2: area * (10 / px) ** 2,
           perimeterMm: (perimeter * 10) / px,
@@ -1583,9 +1585,23 @@ function createPBN() {
                 mask[i] = 1;
                 union[i] = 1;
               }
-          oldLocal += measureMask(mask, w, h, px, brush).inaccessibleAreaMm2;
+          oldLocal += measureMask(
+            mask,
+            w,
+            h,
+            px,
+            brush,
+            initialQuality.brushSamplingScale,
+          ).inaccessibleAreaMm2;
         }
-        const measured = measureMask(union, w, h, px, brush),
+        const measured = measureMask(
+            union,
+            w,
+            h,
+            px,
+            brush,
+            initialQuality.brushSamplingScale,
+          ),
           inaccessible =
             group.reduce((s, f) => s + refresh(f).inaccessibleAreaMm2, 0) +
             measured.inaccessibleAreaMm2 -
@@ -1619,7 +1635,14 @@ function createPBN() {
           seed = (Math.floor(p / W) - box[1] + 1) * w + (p % W) - box[0] + 1;
           mask[seed] = 1;
         }
-      return measureMask(mask, w, h, px, brush);
+      return measureMask(
+        mask,
+        w,
+        h,
+        px,
+        brush,
+        initialQuality.brushSamplingScale,
+      );
     }
     function refresh(f) {
       if (!f.metric) f.metric = measure([f]);
@@ -1853,7 +1876,15 @@ function createPBN() {
   }
   // Same chamfer/opening convention as quality(), without building background
   // components for every candidate. Mask must have a one-pixel zero padding.
-  function measureMask(mask, W, H, px, brushMm) {
+  function measureMask(mask, W, H, px, brushMm, scale = 1) {
+    if (scale > 1)
+      return measureMask(
+        expandGrid(mask, W, H, scale, Uint8Array),
+        W * scale,
+        H * scale,
+        px * scale,
+        brushMm,
+      );
     const D = new Float32Array(mask.length).fill(0.5),
       mm = 10 / px,
       r = (brushMm * px) / 20;
@@ -1923,7 +1954,7 @@ function createPBN() {
             reach[i + W - 1] + Math.SQRT2,
             reach[i + W + 1] + Math.SQRT2,
           );
-          if (reach[i] > r) inaccessible++;
+          if (reach[i] > r + 0.5) inaccessible++;
         }
     }
     return {
@@ -2318,9 +2349,20 @@ function createPBN() {
       }
     return true;
   }
-  function labels(a, g, cm, num, px, measure, overrides = {}, minFontPt = 6) {
+  function labels(
+    a,
+    g,
+    cm,
+    num,
+    px,
+    measure,
+    overrides = {},
+    minFontPt = 6,
+    selected = null,
+  ) {
     const result = [];
     for (let r = 0; r < a.n; r++) {
+      if (selected && !selected.has(r)) continue;
       const p = a.pos[r],
         text = String(num[cm[p]]),
         fontMin = (clamp(minFontPt, 4, 12) / 72) * 2.54 * px,
@@ -2376,6 +2418,29 @@ function createPBN() {
           }
           if (chosen) break;
         }
+      }
+      if (chosen) {
+        const size = measure(text, fontMin),
+          width = chosen.angle ? size.height : size.width,
+          height = chosen.angle ? size.width : size.height;
+        let low = 0.15,
+          high = 2.15;
+        for (let n = 0; n < 8; n++) {
+          const m = (low + high) / 2;
+          if (
+            labelFits(
+              g.paths[r],
+              chosen.x,
+              chosen.y,
+              width,
+              height,
+              (m * px) / 10,
+            )
+          )
+            low = m;
+          else high = m;
+        }
+        chosen.fitMarginMm = low - 0.15;
       }
       result.push(
         chosen || {
@@ -2544,7 +2609,98 @@ function createPBN() {
       )
       .join("");
   }
+  function expandGrid(grid, W, H, scale, Type = Int32Array) {
+    const out = new Type(W * H * scale * scale),
+      w = W * scale;
+    for (let y = 0; y < H; y++) {
+      for (let x = 0; x < W; x++)
+        out.fill(
+          grid[y * W + x],
+          y * scale * w + x * scale,
+          y * scale * w + (x + 1) * scale,
+        );
+      for (let j = 1; j < scale; j++)
+        out.copyWithin((y * scale + j) * w, y * scale * w, (y * scale + 1) * w);
+    }
+    return out;
+  }
+  function distanceGrid(id, W, H) {
+    const D = new Float32Array(id.length);
+    for (let y = 0; y < H; y++)
+      for (let x = 0; x < W; x++) {
+        const i = y * W + x;
+        D[i] =
+          !x ||
+          !y ||
+          x === W - 1 ||
+          y === H - 1 ||
+          id[i] !== id[i - 1] ||
+          id[i] !== id[i + 1] ||
+          id[i] !== id[i - W] ||
+          id[i] !== id[i + W]
+            ? 0.5
+            : 1e6;
+        if (x) D[i] = Math.min(D[i], D[i - 1] + 1);
+        if (y) {
+          D[i] = Math.min(D[i], D[i - W] + 1);
+          if (x) D[i] = Math.min(D[i], D[i - W - 1] + Math.SQRT2);
+          if (x < W - 1) D[i] = Math.min(D[i], D[i - W + 1] + Math.SQRT2);
+        }
+      }
+    for (let y = H - 1; y >= 0; y--)
+      for (let x = W - 1; x >= 0; x--) {
+        const i = y * W + x;
+        if (x < W - 1) D[i] = Math.min(D[i], D[i + 1] + 1);
+        if (y < H - 1) {
+          D[i] = Math.min(D[i], D[i + W] + 1);
+          if (x) D[i] = Math.min(D[i], D[i + W - 1] + Math.SQRT2);
+          if (x < W - 1) D[i] = Math.min(D[i], D[i + W + 1] + Math.SQRT2);
+        }
+      }
+    return D;
+  }
   function quality(a, labels, px, brushMm, options = {}) {
+    const widthPixels = (brushMm * px) / 10,
+      scale = Math.ceil(2 / widthPixels);
+    // Evaluate the same pixel-cell geometry on a denser auxiliary lattice.
+    // This adds sampling points, not photographic detail; cap temporary memory.
+    if (
+      widthPixels > 0 &&
+      widthPixels < 2 &&
+      scale <= 4 &&
+      a.W &&
+      a.id.length * scale * scale <= 16000000
+    ) {
+      const W = a.W * scale,
+        H = a.H * scale,
+        id = expandGrid(a.id, a.W, a.H, scale),
+        D = distanceGrid(id, W, H),
+        best = new Float32Array(a.n);
+      for (let i = 0; i < id.length; i++)
+        best[id[i]] = Math.max(best[id[i]], D[i]);
+      const fields = a.fields.map((f) => ({
+        ...f,
+        area: f.area * scale * scale,
+        perimeter: f.perimeter * scale,
+        bbox: [
+          f.bbox[0] * scale,
+          f.bbox[1] * scale,
+          (f.bbox[2] + 1) * scale - 1,
+          (f.bbox[3] + 1) * scale - 1,
+        ],
+      }));
+      const q = quality(
+        { W, H, id, D, best, n: a.n, fields },
+        labels,
+        px * scale,
+        brushMm,
+        options,
+      );
+      q.brushSamplingScale = scale;
+      q.brushWidthPixels = widthPixels;
+      q.brushMetricMethod = "auxiliary pixel-cell chamfer opening";
+      return q;
+    }
     const threshold = (brushMm * px) / 20;
     let thin = 0;
     for (const d of a.D) if (d < threshold) thin++;
@@ -2584,7 +2740,10 @@ function createPBN() {
         }
       inaccessible = 0;
       for (let i = 0; i < reach.length; i++)
-        if (reach[i] > threshold) {
+        // Pixel cells have half-cell extent. Omitting it leaves entire straight
+        // rectangle edges falsely unreachable for non-integer brush radii.
+        // This corrects lattice phase, not the physical brush diameter.
+        if (reach[i] > threshold + 0.5) {
           inaccessible++;
           inaccessiblePixels[a.id[i]]++;
         }
@@ -2650,6 +2809,11 @@ function createPBN() {
         fields.reduce((s, f) => s + f.compactness, 0) /
         Math.max(1, fields.length),
       widthMetricReliable: reliable,
+      brushSamplingScale: 1,
+      brushEvaluationWidthPixels: widthPixels,
+      brushMetricMethod: reliable
+        ? "native chamfer opening"
+        : "unknown: insufficient sampling or auxiliary memory limit",
       brushInaccessibleFraction: inaccessible,
       brushWidthPixels: (brushMm * px) / 10,
       thinAreaFraction: thin / a.id.length,
@@ -2689,6 +2853,431 @@ function createPBN() {
 }
 const PBN = createPBN();
 if (typeof module !== "undefined") module.exports = PBN;
+
+
+// Source: engine/paintability.js
+// Post-processing only: never changes quantization, working resolution or palette.
+function createPaintability(P) {
+  const reasons = [
+    "unresolvedLabel",
+    "belowMinArea",
+    "brushTooNarrow",
+    "brushInaccessible",
+    "thinTail",
+    "semanticConflict",
+    "mixedSemanticField",
+    "manualProtectionConflict",
+    "changeBudgetExceeded",
+    "noSafeMerge",
+  ];
+  function terminalTails(r) {
+    const found = new Set(),
+      { a, W, H, px } = r,
+      brush = r.brushMm || 1;
+    if (10 / px >= brush) return found;
+    const limit = Math.ceil((2 * brush * px) / 10),
+      id = a.id;
+    const adjacent = (i) =>
+      [i % W ? i - 1 : -1, i % W < W - 1 ? i + 1 : -1, i - W, i + W].filter(
+        (n) => n >= 0 && n < W * H && id[n] === id[i],
+      );
+    for (let i = 0; i < id.length; i++) {
+      if (found.has(id[i]) || a.D[i] > 0.5 || adjacent(i).length !== 1)
+        continue;
+      let current = i,
+        previous = -1,
+        length = 0;
+      while (length < limit && a.D[current] <= 0.5) {
+        const next = adjacent(current).filter((n) => n !== previous);
+        if (next.length !== 1) break;
+        length++;
+        previous = current;
+        current = next[0];
+      }
+      if (length >= limit) found.add(id[i]);
+    }
+    return found;
+  }
+  function diagnose(r, blocked = {}) {
+    const counts = Object.fromEntries(reasons.map((k) => [k, 0])),
+      overlap = {},
+      tails = r.quality.widthMetricReliable ? terminalTails(r) : new Set();
+    const fields = r.quality.fields.map((f) => {
+      const flags = [];
+      if (f.unresolvedLabel) flags.push("unresolvedLabel");
+      if (f.belowMinArea) flags.push("belowMinArea");
+      if (tails.has(f.id)) flags.push("thinTail");
+      if (r.quality.widthMetricReliable) {
+        if (f.maxInscribedDiameterMm < (r.brushMm || 1))
+          flags.push("brushTooNarrow");
+        if (f.brushInaccessibleFraction > 0.15) flags.push("brushInaccessible");
+      }
+      if (flags.length) {
+        const tags = new Set();
+        let manual = false;
+        for (let j = r.a.off[f.id]; j < r.a.off[f.id + 1]; j++) {
+          const i = r.a.od[j];
+          tags.add(r.pri?.[i] >= 3 ? r.pri[i] : 0);
+          manual ||= !!r.protect?.[i];
+        }
+        if (tags.size > 1) flags.push("mixedSemanticField");
+        if (manual) flags.push("manualProtectionConflict");
+        flags.push(...(blocked[f.id] || []).filter((k) => !flags.includes(k)));
+        for (const k of flags) counts[k]++;
+        const key = flags.slice().sort().join(" + ");
+        overlap[key] = (overlap[key] || 0) + 1;
+      }
+      return { id: f.id, reasons: flags };
+    });
+    return {
+      total: fields.filter((f) => f.reasons.length).length,
+      counts,
+      overlap,
+      fields,
+      brushKnown: r.quality.widthMetricReliable,
+    };
+  }
+  // Candidate union uses the same polygon builder, glyph metrics, margin and
+  // rotations as export. A padded binary crop retains the complete union/holes.
+  function unionQuality(r, ids, color, measure) {
+    const boxes = ids.map((id) => r.a.fields[id].bbox);
+    const x0 = Math.min(...boxes.map((b) => b[0])) - 1,
+      y0 = Math.min(...boxes.map((b) => b[1])) - 1,
+      W = Math.max(...boxes.map((b) => b[2])) - x0 + 2,
+      H = Math.max(...boxes.map((b) => b[3])) - y0 + 2;
+    const cm = new Uint8Array(W * H),
+      pri = new Uint8Array(W * H);
+    let seed = 0;
+    for (const id of ids)
+      for (let j = r.a.off[id]; j < r.a.off[id + 1]; j++) {
+        const i = r.a.od[j],
+          k = (Math.floor(i / r.W) - y0) * W + (i % r.W) - x0;
+        cm[k] = 1;
+        pri[k] = r.pri?.[i] || 0;
+        seed = k;
+      }
+    const a = P.facets(cm, W, H, pri),
+      id = a.id[seed],
+      g = P.geometry(a, W, H, ((r.toleranceMm || 0) * r.px) / 10),
+      labels = P.labels(
+        a,
+        g,
+        cm,
+        { 0: 0, 1: r.num[color] },
+        r.px,
+        measure,
+        {},
+        r.minFontPt || 4.5,
+        new Set([id]),
+      ),
+      q = P.quality(a, labels, r.px, r.brushMm || 1, {
+        minAreaMm2: r.quality.paintabilityBudget?.minAreaMm2 || 0,
+      });
+    q.fields[id].thinTail = terminalTails({
+      a,
+      W,
+      H,
+      px: r.px,
+      brushMm: r.brushMm,
+    }).has(id);
+    return q.fields[id];
+  }
+  function repairBatch(r, measure, state = {}) {
+    state.pixels ||= 0;
+    state.cost ||= 0;
+    state.semanticCost ||= 0;
+    const diagnosis = diagnose(r),
+      blocked = {},
+      accepted = [],
+      touched = new Set(),
+      ref = r.repairReferenceCM || r.originalCM || r.cm,
+      labs = r.pal.map((p) => p.l || P.lab(p.c)),
+      maxPixels = Math.floor(r.cm.length * 0.08);
+    const reject = (id, reason) => {
+      blocked[id] ||= [];
+      if (!blocked[id].includes(reason)) blocked[id].push(reason);
+    };
+    for (const issue of diagnosis.fields
+      .filter((f) => f.reasons.length)
+      .sort((a, b) => r.a.fields[a.id].area - r.a.fields[b.id].area)) {
+      const f = r.a.fields[issue.id];
+      if (touched.has(f.id)) continue;
+      if (state.rejectedSeeds?.some((i) => r.a.id[i] === f.id)) {
+        reject(f.id, "noSafeMerge");
+        continue;
+      }
+      if (issue.reasons.includes("manualProtectionConflict")) continue;
+      let winner = null;
+      const colors = [
+        ...new Set([...f.neighbors.keys()].map((id) => r.a.fields[id].color)),
+      ];
+      for (const color of colors) {
+        const ids = [
+          f.id,
+          ...[...f.neighbors.keys()].filter(
+            (id) => r.a.fields[id].color === color,
+          ),
+        ];
+        if (ids.some((id) => touched.has(id))) continue;
+        let cost = 0,
+          semanticCost = 0,
+          safe = true;
+        for (const id of ids)
+          for (let j = r.a.off[id]; j < r.a.off[id + 1]; j++)
+            if (r.protect?.[r.a.od[j]]) safe = false;
+        if (!safe) {
+          reject(f.id, "manualProtectionConflict");
+          continue;
+        }
+        for (let j = r.a.off[f.id]; j < r.a.off[f.id + 1]; j++) {
+          const i = r.a.od[j],
+            tag = r.pri?.[i] >= 3 ? r.pri[i] : 0,
+            d = Math.max(
+              Math.sqrt(P.delta2(labs[ref[i]], labs[color])),
+              r.originalCM
+                ? Math.max(
+                    0,
+                    Math.sqrt(P.delta2(labs[r.originalCM[i]], labs[color])) -
+                      Math.sqrt(P.delta2(labs[r.originalCM[i]], labs[r.cm[i]])),
+                  )
+                : 0,
+            );
+          // Conservative local thresholds; not a claim of perceptual equivalence.
+          if (d > (tag ? 8 : 12)) {
+            safe = false;
+            break;
+          }
+          cost += d;
+          semanticCost += tag ? d * 4 : 0;
+          for (const n of [
+            i % r.W ? i - 1 : -1,
+            i % r.W < r.W - 1 ? i + 1 : -1,
+            i - r.W,
+            i + r.W,
+          ]) {
+            if (n < 0 || n >= r.cm.length || r.a.id[n] === f.id) continue;
+            const nt = r.pri?.[n] >= 3 ? r.pri[n] : 0;
+            if (tag !== nt && (tag || nt) && r.cm[n] === color) {
+              safe = false;
+              reject(f.id, "semanticConflict");
+            }
+          }
+        }
+        if (!safe) continue;
+        // Budget flags report candidate rejection, not proof that budget is the
+        // only possible obstacle. Avoid expensive geometry for forbidden edits.
+        if (
+          state.pixels + f.area > maxPixels ||
+          cost / r.cm.length > 0.01 ||
+          (state.cost + cost) / r.cm.length > 0.25 ||
+          (state.semanticCost + semanticCost) / r.cm.length > 0.04
+        ) {
+          reject(f.id, "changeBudgetExceeded");
+          continue;
+        }
+        const after = unionQuality(r, ids, color, measure),
+          before = ids.map((id) => r.quality.fields[id]);
+        if (
+          after.unresolvedLabel ||
+          after.thinTail ||
+          after.belowMinArea ||
+          after.brushInaccessibleFraction === null
+        )
+          continue;
+        if (after.maxInscribedDiameterMm < (r.brushMm || 1)) continue;
+        const oldInaccessible = before.reduce(
+          (s, q) => s + (q.inaccessibleAreaMm2 || 0),
+          0,
+        );
+        if (after.inaccessibleAreaMm2 > oldInaccessible + 1e-6) continue;
+        // An already difficult recipient may improve over several local steps.
+        // Never introduce a brush failure into a previously accessible union.
+        if (
+          after.brushInaccessibleFraction > 0.15 &&
+          (!before.some((q) => q.brushInaccessibleFraction > 0.15) ||
+            oldInaccessible - after.inaccessibleAreaMm2 < (10 / r.px) ** 2)
+        )
+          continue;
+        const score = cost / Math.max(1, f.area) + cost / 100;
+        if (!winner || score < winner.score)
+          winner = { color, ids, cost, semanticCost, score, after, before };
+      }
+      if (!winner) {
+        reject(f.id, "noSafeMerge");
+        continue;
+      }
+      for (let j = r.a.off[f.id]; j < r.a.off[f.id + 1]; j++)
+        r.cm[r.a.od[j]] = winner.color;
+      // Freeze neighbours for this batch: no decisions on obsolete geometry.
+      for (const id of winner.ids) {
+        touched.add(id);
+        for (const n of r.a.fields[id].neighbors.keys()) touched.add(n);
+      }
+      state.pixels += f.area;
+      state.cost += winner.cost;
+      state.semanticCost += winner.semanticCost;
+      accepted.push({
+        field: f.id,
+        operation: "merge",
+        pixels: f.area,
+        problemBefore: issue.reasons,
+        problemAfter:
+          winner.after.brushInaccessibleFraction > 0.15
+            ? ["brushInaccessible"]
+            : [],
+        fidelityCost: winner.cost,
+        semanticCost: winner.semanticCost,
+        geometryGain: {
+          unresolvedLabels: winner.before.filter((q) => q.unresolvedLabel)
+            .length,
+          inaccessibleAreaMm2:
+            winner.before.reduce(
+              (s, q) => s + (q.inaccessibleAreaMm2 || 0),
+              0,
+            ) - winner.after.inaccessibleAreaMm2,
+        },
+      });
+    }
+    return { accepted, blocked, state };
+  }
+  // Short terminal branches only; no skeleton/neck claims. Full QA validates
+  // every candidate, including the surviving source and all recipients.
+  function repairTip(r, refresh, state = {}) {
+    state.pixels ||= 0;
+    state.cost ||= 0;
+    state.semanticCost ||= 0;
+    let trials = 0;
+    const before = diagnose(r),
+      ref = r.repairReferenceCM || r.originalCM || r.cm,
+      neighbors = (i) =>
+        [
+          i % r.W ? i - 1 : -1,
+          i % r.W < r.W - 1 ? i + 1 : -1,
+          i - r.W,
+          i + r.W,
+        ].filter((n) => n >= 0 && n < r.cm.length),
+      oldArea = r.quality.fields.reduce(
+        (s, f) => s + (f.inaccessibleAreaMm2 || 0),
+        0,
+      ),
+      locked = new Set();
+    if (r.protect)
+      for (let i = 0; i < r.protect.length; i++)
+        if (r.protect[i]) locked.add(r.a.id[i]);
+    for (const issue of before.fields.filter(
+      (f) =>
+        f.reasons.includes("brushInaccessible") ||
+        f.reasons.includes("thinTail"),
+    )) {
+      const f = r.a.fields[issue.id];
+      if (issue.reasons.includes("manualProtectionConflict")) continue;
+      for (let j = r.a.off[f.id]; j < r.a.off[f.id + 1]; j++) {
+        const start = r.a.od[j];
+        if (neighbors(start).filter((n) => r.cm[n] === f.color).length !== 1)
+          continue;
+        const patch = new Set();
+        let i = start;
+        for (let step = 0; step < Math.max(1, Math.ceil(r.px / 10)); step++) {
+          const next = neighbors(i).filter(
+            (n) => r.cm[n] === f.color && !patch.has(n),
+          );
+          if (next.length !== 1) break;
+          patch.add(i);
+          i = next[0];
+        }
+        if (!patch.size || f.area - patch.size < 6.45 * (r.px / 10) ** 2)
+          continue;
+        const contacts = new Map();
+        for (const p of patch)
+          for (const n of neighbors(p))
+            if (r.cm[n] !== f.color)
+              contacts.set(r.cm[n], (contacts.get(r.cm[n]) || 0) + 1);
+        for (const [color] of [...contacts].sort((a, b) => b[1] - a[1])) {
+          let cost = 0,
+            semanticCost = 0,
+            safe = true;
+          for (const p of patch) {
+            const tag = r.pri?.[p] >= 3 ? r.pri[p] : 0,
+              d = Math.sqrt(P.delta2(r.pal[ref[p]].l, r.pal[color].l));
+            if (d > (tag ? 8 : 12)) {
+              safe = false;
+              break;
+            }
+            cost += d;
+            semanticCost += tag ? d * 4 : 0;
+            for (const n of neighbors(p)) {
+              const nt = r.pri?.[n] >= 3 ? r.pri[n] : 0;
+              if (
+                locked.has(r.a.id[n]) ||
+                (tag !== nt && (tag || nt) && r.cm[n] === color)
+              )
+                safe = false;
+            }
+          }
+          if (
+            !safe ||
+            state.pixels + patch.size > r.cm.length * 0.08 ||
+            cost / r.cm.length > 0.01 ||
+            (state.cost + cost) / r.cm.length > 0.25 ||
+            (state.semanticCost + semanticCost) / r.cm.length > 0.04
+          )
+            continue;
+          // Bound full-raster evaluations so difficult images remain usable.
+          // Unsearched candidates remain unresolved; this does not certify QA.
+          if (++trials > 24) return { accepted: [], state, searchLimit: true };
+          const candidate = { ...r, cm: r.cm.slice(), repairBlocked: {} };
+          for (const p of patch) candidate.cm[p] = color;
+          refresh(candidate);
+          const after = diagnose(candidate),
+            newArea = candidate.quality.fields.reduce(
+              (s, f) => s + (f.inaccessibleAreaMm2 || 0),
+              0,
+            );
+          if (
+            candidate.a.n > r.a.n ||
+            after.total > before.total ||
+            after.counts.unresolvedLabel > before.counts.unresolvedLabel ||
+            newArea >= oldArea - 1e-6
+          )
+            continue;
+          const missing = new Set(
+            candidate.labels.filter((l) => l.unresolved).map((l) => l.r),
+          );
+          if (
+            r.labels.some(
+              (l) => !l.unresolved && missing.has(candidate.a.id[r.a.pos[l.r]]),
+            )
+          )
+            continue;
+          r.cm.set(candidate.cm);
+          state.pixels += patch.size;
+          state.cost += cost;
+          state.semanticCost += semanticCost;
+          return {
+            accepted: [
+              {
+                field: f.id,
+                operation: "terminal-tip",
+                pixels: patch.size,
+                problemBefore: before.counts,
+                problemAfter: after.counts,
+                fidelityCost: cost,
+                semanticCost,
+                geometryGain: { inaccessibleAreaMm2: oldArea - newArea },
+              },
+            ],
+            state,
+          };
+        }
+      }
+    }
+    return { accepted: [], state };
+  }
+  return { diagnose, repairBatch, unionQuality, repairTip, terminalTails };
+}
+if (typeof module !== "undefined")
+  module.exports = createPaintability(require("./core.js"));
+else globalThis.Paintability = createPaintability(PBN);
 
 
 // Source: app/setup.js
@@ -3094,16 +3683,11 @@ $("production-profile").onchange = () => {
   const profile = $("production-profile").value;
   if (profile !== "physical") {
     $("min-facet-pixels").value = profile === "2000" ? 13 : 16;
-    if ($("paintability-mode").value === "legacy")
-      $("max-facets").value = 100000;
     $("nc").value = 30;
     $("ncv").textContent = 30;
   }
 };
-$("paintability-mode").onchange = () => {
-  $("max-facets").value =
-    $("paintability-mode").value === "physical" ? 0 : 100000;
-};
+// Paintability is a post-processing choice, not an input/preset change.
 function wk(px, nb, tr) {
   const [w, h] = dm($("size").value, $("land").checked),
     c = document.createElement("canvas");
@@ -5998,18 +6582,11 @@ async function build(seed, px, ov) {
     palette: free ? null : pal,
     excluded: [...excl],
     brushMm: +$("brush-mm").value,
-    maxFacets: +$("max-facets").value,
+    maxFacets: +$("max-facets").value || 100000,
     minFacetPixels:
       $("production-profile").value === "physical"
         ? undefined
         : +$("min-facet-pixels").value,
-    ...($("paintability-mode").value === "physical"
-      ? {
-          minAreaMm2: +$("min-area-mm2").value,
-          fieldsPerDm2: +$("fields-per-dm2").value,
-          maxFacets: +$("max-facets").value || undefined,
-        }
-      : {}),
   });
   checkOperation(token);
   const cm = result.cm,
@@ -6637,7 +7214,7 @@ function rf(r) {
       px: r.px,
       minAreaMm2: +r.settings["min-area-mm2"].value,
       fieldsPerDm2: +r.settings["fields-per-dm2"].value,
-      maxFacets: +r.settings["max-facets"].value || undefined,
+      maxFacets: undefined,
     });
     r.quality.paintabilityBudget = {
       ...budget,
@@ -6647,6 +7224,12 @@ function rf(r) {
   }
 }
 function productionProblems(r) {
+  if (r.quality.paintabilityBudget) {
+    r.paintabilityDiagnostic = Paintability.diagnose(r, r.repairBlocked);
+    return r.paintabilityDiagnostic.fields
+      .filter((f) => f.reasons.length)
+      .map((f) => f.id);
+  }
   const missing = new Set(r.labels.filter((l) => l.unresolved).map((l) => l.r));
   const radius = ((r.brushMm || 1) * r.px) / 20;
   for (const f of r.a.fields) if (r.a.best[f.id] < radius) missing.add(f.id);
@@ -6659,6 +7242,13 @@ function productionProblems(r) {
 function productionReady(r, silent = false) {
   if (!r) return false;
   if (!r.geometry) rf(r);
+  if (r.quality.paintabilityBudget && !r.quality.widthMetricReliable) {
+    if (!silent)
+      msg(
+        "Eksport zablokowany: za mała dokładność do oceny wybranego pędzla. Zwiększ rozdzielczość roboczą lub sprawdź rzeczywistą szerokość pędzla.",
+      );
+    return false;
+  }
   const problems = productionProblems(r);
   if (problems.length && !silent)
     msg(
@@ -6667,6 +7257,140 @@ function productionReady(r, silent = false) {
   return problems.length === 0;
 }
 async function prepareProduction(r) {
+  if (r.settings?.["paintability-mode"]?.value === "physical") {
+    // Obtain exactly the visual baseline users already get before physical QA.
+    const mode = r.settings["paintability-mode"].value;
+    try {
+      r.settings["paintability-mode"].value = "legacy";
+      if (!r.repairReferenceCM) await prepareProduction(r);
+    } finally {
+      r.settings["paintability-mode"].value = mode;
+    }
+    const baselineRepair = r.productionRepair;
+    r.repairReferenceCM ||= r.cm.slice();
+    const state = r.repairState || { pixels: 0, cost: 0, semanticCost: 0 },
+      accepted = [],
+      token = operation;
+    const context = document.createElement("canvas").getContext("2d");
+    const measure = (text, font) => {
+      context.font = font + "px sans-serif";
+      const m = context.measureText(text);
+      return {
+        width: m.width,
+        height: Math.max(
+          font,
+          m.actualBoundingBoxAscent + m.actualBoundingBoxDescent,
+        ),
+      };
+    };
+    let initial,
+      stopReason = "roundLimit";
+    for (let pass = 0; pass < 24; pass++) {
+      checkOperation(token);
+      rf(r);
+      const diagnostic = Paintability.diagnose(r);
+      initial ||= diagnostic;
+      if (!diagnostic.total || !diagnostic.brushKnown) {
+        stopReason = diagnostic.total ? "unknownBrush" : "complete";
+        break;
+      }
+      msg(`Lokalna naprawa: ${diagnostic.total} pól, przebieg ${pass + 1}…`);
+      await tick();
+      checkOperation(token);
+      const savedCM = r.cm.slice(),
+        savedA = r.a,
+        savedState = { ...state },
+        readableAnchors = r.labels
+          .filter((l) => !l.unresolved)
+          .map((l) => r.a.pos[l.r]);
+      const step = Paintability.repairBatch(r, measure, state);
+      if (!step.accepted.length) {
+        const tip = Paintability.repairTip(r, rf, state);
+        if (tip.accepted.length) {
+          accepted.push(...tip.accepted);
+          r.repairBlocked = {};
+          continue;
+        }
+        r.repairBlocked = step.blocked;
+        stopReason = tip.searchLimit
+          ? "candidateSearchLimit"
+          : "noAdmissibleRepair";
+        break;
+      }
+      rf(r);
+      const unresolved = new Set(
+        r.labels.filter((l) => l.unresolved).map((l) => l.r),
+      );
+      const retained = [];
+      for (const change of step.accepted) {
+        if (!unresolved.has(r.a.id[savedA.pos[change.field]])) {
+          retained.push(change);
+          continue;
+        }
+        for (
+          let j = savedA.off[change.field];
+          j < savedA.off[change.field + 1];
+          j++
+        ) {
+          const i = savedA.od[j];
+          r.cm[i] = savedCM[i];
+        }
+        state.pixels -= change.pixels;
+        state.cost -= change.fidelityCost;
+        state.semanticCost -= change.semanticCost;
+        (state.rejectedSeeds ||= []).push(savedA.pos[change.field]);
+        r.repairGeometryRejected = (r.repairGeometryRejected || 0) + 1;
+      }
+      if (retained.length !== step.accepted.length) rf(r);
+      step.accepted = retained;
+      const remainingUnresolved = new Set(
+        r.labels.filter((l) => l.unresolved).map((l) => l.r),
+      );
+      if (readableAnchors.some((i) => remainingUnresolved.has(r.a.id[i]))) {
+        // Shared contour junctions can differ from the isolated candidate crop.
+        // The full export geometry is authoritative; never keep a new failure.
+        r.cm.set(savedCM);
+        Object.assign(state, savedState);
+        rf(r);
+        r.repairBlocked = Object.fromEntries(
+          diagnostic.fields
+            .filter((f) => f.reasons.length)
+            .map((f) => [f.id, ["noSafeMerge"]]),
+        );
+        r.repairGeometryRejected =
+          (r.repairGeometryRejected || 0) + step.accepted.length;
+        stopReason = "fullGeometryRejected";
+        break;
+      }
+      if (!step.accepted.length) {
+        stopReason = "fullGeometryRejected";
+        r.repairBlocked = Object.fromEntries(
+          diagnostic.fields
+            .filter((f) => f.reasons.length)
+            .map((f) => [f.id, ["noSafeMerge"]]),
+        );
+        break;
+      }
+      accepted.push(...step.accepted);
+      r.labelOverrides = {};
+      r.repairBlocked = {};
+    }
+    rf(r);
+    delete state.rejectedSeeds;
+    r.repairState = state;
+    r.paintabilityDiagnostic = Paintability.diagnose(r, r.repairBlocked);
+    r.productionRepair = {
+      baselineRepair,
+      initial,
+      accepted,
+      changedPixels: state.pixels || 0,
+      changedFraction: (state.pixels || 0) / r.cm.length,
+      remaining: r.paintabilityDiagnostic.total,
+      stopReason,
+      fullGeometryRejected: r.repairGeometryRejected || 0,
+    };
+    return r;
+  }
   const token = operation,
     before = r.cm.slice();
   let merged = 0,
@@ -6896,10 +7620,10 @@ function updateQuality() {
   $("quality").textContent =
     `Pola: ${q.facets} · numery w polach: ${(q.labelCoverage * 100).toFixed(1)}% · ${productionProblems(R).length ? productionProblems(R).length + " pól do poprawy (czerwone w edytorze); eksport zablokowany" : "numery mieszczą się w polach; sprawdź ocenę pędzla"} · ${R.stats?.totalMs || 0} ms (rdzeń)` +
     (q.paintabilityBudget
-      ? ` · budżet: ${q.paintabilityBudget.targetFacets}, przekroczenie: ${q.paintabilityBudget.overBudget} · trudne pola: ${q.difficultFields}`
+      ? ` · orientacyjny cel: ${q.paintabilityBudget.targetFacets} pól (nie wymusza scaleń) · brak numeru: ${R.paintabilityDiagnostic.counts.unresolvedLabel}, mała powierzchnia: ${R.paintabilityDiagnostic.counts.belowMinArea}, za wąskie: ${R.paintabilityDiagnostic.counts.brushTooNarrow}, niedostępne fragmenty: ${R.paintabilityDiagnostic.counts.brushInaccessible}, bez bezpiecznego scalenia: ${R.paintabilityDiagnostic.counts.noSafeMerge}, limit zmian: ${R.paintabilityDiagnostic.counts.changeBudgetExceeded} (przyczyny mogą się nakładać)`
       : "") +
     (q.widthMetricReliable
-      ? ` · szacowana powierzchnia trudno dostępna dla pędzla: ${(q.brushInaccessibleFraction * 100).toFixed(1)}%`
+      ? ` · szacowana powierzchnia trudno dostępna dla pędzla: ${(q.brushInaccessibleFraction * 100).toFixed(1)}%${q.brushSamplingScale > 1 ? " (pomocnicza siatka ×" + q.brushSamplingScale + ")" : ""}`
       : " · ocena pędzla wymaga większej dokładności konturów (co najmniej 2 px na szerokość pędzla)") +
     (R.semanticWarnings?.length ? " · " + R.semanticWarnings.join(" ") : "");
   $("editor-tools").hidden = false;
@@ -7489,11 +8213,15 @@ $("vb").onclick = () =>
         u = new Set(r.cm).size,
         runs = encodeRuns(r.cm),
         priorityRuns = encodeRuns(r.pri),
-        originalRuns = encodeRuns(r.originalCM || r.cm);
+        originalRuns = encodeRuns(r.originalCM || r.cm),
+        repairRuns = r.repairReferenceCM
+          ? encodeRuns(r.repairReferenceCM)
+          : null;
       r.fm = null;
       r.cm = null;
       r.pri = null;
       r.originalCM = null;
+      r.repairReferenceCM = null;
       r.a = null;
       r.geometry = null;
       r.labels = null;
@@ -7511,6 +8239,9 @@ $("vb").onclick = () =>
           cm: decodeRuns(runs, r.W * r.H),
           pri: decodeRuns(priorityRuns, r.W * r.H),
           originalCM: decodeRuns(originalRuns, r.W * r.H),
+          repairReferenceCM: repairRuns
+            ? decodeRuns(repairRuns, r.W * r.H)
+            : null,
         };
         hist = [];
         redoStack = [];
@@ -7734,6 +8465,10 @@ function editSnapshot() {
     minFontPt: R.minFontPt,
     brushMm: R.brushMm,
     productionRepair: structuredClone(R.productionRepair || null),
+    repairState: structuredClone(R.repairState || null),
+    repairReferenceCM: R.repairReferenceCM?.slice(),
+    repairBlocked: structuredClone(R.repairBlocked || {}),
+    settings: structuredClone(R.settings || {}),
   };
 }
 function rememberEdit() {
@@ -7783,6 +8518,7 @@ function resultData(r) {
     "toleranceMm",
     "minFontPt",
     "productionRepair",
+    "repairState",
     "stats",
     "settings",
     "pal",
@@ -7793,7 +8529,7 @@ function resultData(r) {
     "frameKey",
   ];
   const o = Object.fromEntries(keys.map((k) => [k, r[k]]));
-  for (const k of ["cm", "pri", "protect", "originalCM"])
+  for (const k of ["cm", "pri", "protect", "originalCM", "repairReferenceCM"])
     if (r[k]) o[k] = Array.from(r[k]);
   return o;
 }
@@ -7818,11 +8554,17 @@ function projectData() {
       ...s,
       cm: Array.from(s.cm),
       protect: s.protect ? Array.from(s.protect) : null,
+      repairReferenceCM: s.repairReferenceCM
+        ? Array.from(s.repairReferenceCM)
+        : null,
     })),
     redo: redoStack.map((s) => ({
       ...s,
       cm: Array.from(s.cm),
       protect: s.protect ? Array.from(s.protect) : null,
+      repairReferenceCM: s.repairReferenceCM
+        ? Array.from(s.repairReferenceCM)
+        : null,
     })),
   };
 }
@@ -7867,7 +8609,7 @@ function decodeResult(r) {
     r.cm.some((v) => !Number.isInteger(v) || v < 0 || v >= r.pal.length)
   )
     throw Error("Nieprawidłowa mapa pól.");
-  for (const k of ["cm", "pri", "protect", "originalCM"])
+  for (const k of ["cm", "pri", "protect", "originalCM", "repairReferenceCM"])
     if (r[k]) {
       if (
         r[k].length !== n ||
@@ -7876,13 +8618,19 @@ function decodeResult(r) {
             !Number.isInteger(v) ||
             v < 0 ||
             v > 255 ||
-            (k === "originalCM" && v >= r.pal.length),
+            ((k === "originalCM" || k === "repairReferenceCM") &&
+              v >= r.pal.length),
         )
       )
         throw Error("Nieprawidłowa mapa " + k);
       r[k] = Uint8Array.from(r[k]);
     }
   r.originalCM ||= r.cm.slice();
+  if (r.repairState) {
+    for (const k of ["pixels", "cost", "semanticCost"])
+      if (!Number.isFinite(r.repairState[k]) || r.repairState[k] < 0)
+        throw Error("Nieprawidłowy budżet lokalnej naprawy.");
+  }
   return r;
 }
 async function openProject(file) {
@@ -7915,6 +8663,10 @@ async function openProject(file) {
         minFontPt: h.minFontPt,
         brushMm: h.brushMm,
         productionRepair: h.productionRepair,
+        repairReferenceCM: h.repairReferenceCM,
+        repairState: h.repairState,
+        repairBlocked: {},
+        settings: h.settings,
       };
     });
   const newHistory = result ? restoreHistory(p.history) : [];
@@ -8211,6 +8963,26 @@ function showProblemField() {
   ctx.restore();
   $("problem-description").textContent =
     `Pole ${id}, farba ${l.text}. ${f.priority >= 7 ? "Chroniony detal — nie wolno go usuwać dla numeru. " : ""}${l.unresolved ? "Numer nie mieści się z wymaganym marginesem." : "Pole jest za wąskie dla ustawionego pędzla."} Zmień kadr, popraw pole lub ustawienia czytelności, a następnie ponownie sprawdź wynik.`;
+  if (R.quality.paintabilityBudget) {
+    const names = {
+      unresolvedLabel: "numer nie mieści się",
+      belowMinArea: "za mała powierzchnia",
+      brushTooNarrow: "za wąskie dla pędzla",
+      brushInaccessible: "niedostępne fragmenty",
+      thinTail: "długi cienki ogon",
+      semanticConflict: "scalenie usunęłoby granicę ważnego detalu",
+      mixedSemanticField: "pole przecina różne detale",
+      manualProtectionConflict: "ręczna ochrona",
+      changeBudgetExceeded: "przekroczenie dopuszczalnej zmiany obrazu",
+      noSafeMerge: "brak bezpiecznego scalenia",
+    };
+    $("problem-description").textContent =
+      `Pole ${id}, farba ${l.text}: ` +
+      (R.paintabilityDiagnostic?.fields[id]?.reasons || [])
+        .map((k) => names[k] || k)
+        .join("; ") +
+      ".";
+  }
 }
 function updateProblemInspector() {
   const ids = R ? productionProblems(R) : [];
@@ -8238,6 +9010,8 @@ repairButton.onclick = () =>
       labelOverrides: structuredClone(R.labelOverrides || {}),
       minFontPt: +$("min-font-pt").value,
       brushMm: +$("brush-mm").value,
+      settings: structuredClone(captureInput().controls),
+      repairState: structuredClone(R.repairState || {}),
     };
     await prepareProduction(candidate);
     rememberEdit();
@@ -8246,7 +9020,9 @@ repairButton.onclick = () =>
     msg(
       productionReady(R, true)
         ? "Wszystkie pola mieszczą numer i pędzel."
-        : `Pozostało ${productionProblems(R).length} pól. Chronione detale i silne kontrasty nie zostały usunięte.`,
+        : R.quality.paintabilityBudget && !R.quality.widthMetricReliable
+          ? "Eksport zablokowany: zwiększ rozdzielczość do oceny wybranego pędzla."
+          : `Pozostało ${productionProblems(R).length} pól. Chronione detale i silne kontrasty nie zostały usunięte.`,
     );
   });
 $("bar").append(repairButton);
@@ -8262,6 +9038,8 @@ reportButton.onclick = () => {
           JSON.stringify(
             {
               quality: R.quality,
+              paintability: R.paintabilityDiagnostic,
+              repair: R.productionRepair,
               fields: R.a.fields.map((f) => ({
                 id: f.id,
                 number: R.num[f.color],

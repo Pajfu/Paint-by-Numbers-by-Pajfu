@@ -1,6 +1,25 @@
+## Aktualny kierunek: lokalna naprawa (2026-10-07)
+
+Nowe instrukcje zastępują wcześniejszy globalny budżet Physical. UI/CLI zachowują dobry baseline, a potem lokalnie naprawiają problemy. Szczegóły, progi, ograniczenia i reprodukcja: [benchmark/LOCAL-REPAIR.md](benchmark/LOCAL-REPAIR.md). Stary globalny reducer pozostaje tylko do porównań. Nie wykonywać smoothingu przed rozwiązaniem jakości segmentacji. Nie deklarować produkcyjności przy konfliktach.
+
+Zachowano i rozszerzono pomocniczą siatkę pędzla. Nowy moduł: src/engine/paintability.js. Raporty i prywatna galeria: benchmark/outputs/local-repair (ignorowane). Pełna walidacja końcowego etapu i podsumowanie wyników są wykonywane w bieżącej sesji; wcześniejsze liczby poniżej dotyczą historycznych checkpointów.
 # Przejęcie pracy — 2026-10-06
 
 ## Zacznij tutaj — aktualny stan
+
+### Najnowszy etap — pomocnicza siatka pędzla (po 0b7c7dc)
+
+Ostatni wysłany checkpoint reducera: `0b7c7dc`. Aktualny HEAD odczytaj `git rev-parse HEAD`. Ten wpis ma pierwszeństwo przed historycznymi ograniczeniami pomiaru poniżej.
+
+DONE: quality() dla pędzla poniżej2px próbuje siatki pomocniczej ze skalą ceil(2/widthPixels), maksymalnie4× i16 mln komórek. To próbkowanie tych samych komórek geometrycznych, nie dodatkowy detal zdjęcia. Raport zawiera brushSamplingScale, brushEvaluationWidthPixels i brushMetricMethod. Przy przekroczeniu limitów wynik pozostaje unknown/null. Fizyczny eksport UI/CLI w takim przypadku jest blokowany, nawet jeśli wszystkie etykiety mieszczą się w polach. Legacy nie otrzymało dodatkowej blokady. Parametry1mm/6,45mm²/41pól na dm²/15% pozostają próbne.
+
+DONE: lokalna ocena kandydatów reducera stosuje tę samą siatkę pomocniczą co raport. Test identycznego fizycznego cienkiego ogona na siatce1× i2× uzyskuje tę samą niedostępną frakcję. Dziesięć nieregularnych map sprawdza metryki po KAŻDYM merge względem pełnego przeliczenia, w tym pięć przy pomocniczym próbkowaniu. Są to testy modelu geometrii, nie fizycznej pracy pędzla ani dowód równoważności różnych segmentacji1024/2000.
+
+NOT DONE: smoothing, pełny benchmark zdjęć oraz strojenie pozostają do wykonania. Zmiana oceny pędzla może zwiększyć liczbę scaleń przy1024; potrzebne nowe porównanie wizualne, w tym prywatne pary. Dotychczasowy paintability-smoke.json identyfikuje STARY rdzeń swoim hashem i nie dowodzi jakości obecnej wersji. Portret2000/112s i551 pól opisany poniżej dotyczy poprzedniego checkpointu0b7c7dc, nie pomiaru tego etapu.
+
+Dokładny następny krok: odtworzyć pełne UI na wybranym portrecie Picarta45×65 przy1024 i2000 (tryb physical,30kolorów,seed42,budżet1200). Zapisać lokalne obrazy przed/po i jakość: brakujące numery, powierzchnie, niedostępność, granice oka/brwi oraz czas. Zbadać ewentualne nadmierne scalanie przed szerokim benchmarkiem i smoothingiem. Nie podwyższać progu15% ani limitu koloru tylko dla lepszego wyniku testów.
+
+Stan limitów w trakcie etapu:91% okna5h,14% tygodnia; stabilny checkpoint ma pierwszeństwo przed rozpoczynaniem dużego smoothingu. Odtworzenie baseline zostało wykonane na aaf202f i jest opisane niżej.
 
 ### Kontynuacja od aaf202f — reducer geometrii i miękka semantyka
 

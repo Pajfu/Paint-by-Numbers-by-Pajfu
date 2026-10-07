@@ -110,12 +110,30 @@ const root = path.join(__dirname, "..");
       .locator("#paintability-mode")
       .evaluate((el) => (el.closest("details").open = true));
     await p.selectOption("#paintability-mode", "physical");
-    assert.equal(await p.locator("#max-facets").inputValue(), "0");
+    const identicalBaseline = await p.evaluate(async () => {
+      $("paintability-mode").value = "legacy";
+      const a = await build(42, outputPx());
+      $("paintability-mode").value = "physical";
+      const b = await build(42, outputPx());
+      return (
+        a.W === b.W &&
+        a.H === b.H &&
+        a.cm.every((v, i) => v === b.cm[i]) &&
+        JSON.stringify(a.pal) === JSON.stringify(b.pal) &&
+        a.stats.strips === b.stats.strips
+      );
+    });
+    assert.equal(
+      identicalBaseline,
+      true,
+      "Mode must not change the visual baseline, palette or raster",
+    );
+    assert.equal(await p.locator("#max-facets").inputValue(), "100000");
     await generate();
     const budget1024 = await p.evaluate(() => R.quality.paintabilityBudget);
     assert.ok(budget1024.targetFacets < 2000);
     await p.selectOption("#production-profile", "2000");
-    assert.equal(await p.locator("#max-facets").inputValue(), "0");
+    assert.equal(await p.locator("#max-facets").inputValue(), "100000");
     await generate();
     const budget2000 = await p.evaluate(() => R.quality.paintabilityBudget);
     assert.ok(Math.abs(budget1024.minAreaMm2 - budget2000.minAreaMm2) < 1e-9);
@@ -160,6 +178,31 @@ const root = path.join(__dirname, "..");
       "physical",
     );
     assert.equal(await p.locator("#paintability-mode").inputValue(), "legacy");
+    const unknown = await p.evaluate(() => {
+      const r = {
+        ...R,
+        W: 20,
+        H: 20,
+        px: 1,
+        cm: new Uint8Array(400),
+        pri: null,
+        brushMm: 0.2,
+        settings: {
+          ...R.settings,
+          "paintability-mode": { value: "physical" },
+          "min-area-mm2": { value: "6.45" },
+          "fields-per-dm2": { value: "41" },
+          "max-facets": { value: "0" },
+        },
+      };
+      rf(r);
+      return {
+        reliable: r.quality.widthMetricReliable,
+        problems: productionProblems(r).length,
+        ready: productionReady(r, true),
+      };
+    });
+    assert.deepEqual(unknown, { reliable: false, problems: 0, ready: false });
     console.log(
       "PASS production: 1024/16, 2000/13, thin-strip cleanup disabled, profile switches and refresh deterministic.",
     );

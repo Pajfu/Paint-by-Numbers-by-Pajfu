@@ -400,16 +400,11 @@ $("production-profile").onchange = () => {
   const profile = $("production-profile").value;
   if (profile !== "physical") {
     $("min-facet-pixels").value = profile === "2000" ? 13 : 16;
-    if ($("paintability-mode").value === "legacy")
-      $("max-facets").value = 100000;
     $("nc").value = 30;
     $("ncv").textContent = 30;
   }
 };
-$("paintability-mode").onchange = () => {
-  $("max-facets").value =
-    $("paintability-mode").value === "physical" ? 0 : 100000;
-};
+// Paintability is a post-processing choice, not an input/preset change.
 function wk(px, nb, tr) {
   const [w, h] = dm($("size").value, $("land").checked),
     c = document.createElement("canvas");

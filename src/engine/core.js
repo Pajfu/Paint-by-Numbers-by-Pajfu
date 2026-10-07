@@ -671,7 +671,7 @@ function createPBN() {
       // At an unresolved brush sampling density there is no brush/radius decision.
       // Area and perimeter of the union are exact from the current contact graph;
       // leave radius unknown rather than retaining an obsolete maximum.
-      if ((brush * px) / 10 < 2) {
+      if (!initialQuality.widthMetricReliable) {
         return {
           areaMm2: area * (10 / px) ** 2,
           perimeterMm: (perimeter * 10) / px,
@@ -704,9 +704,23 @@ function createPBN() {
                 mask[i] = 1;
                 union[i] = 1;
               }
-          oldLocal += measureMask(mask, w, h, px, brush).inaccessibleAreaMm2;
+          oldLocal += measureMask(
+            mask,
+            w,
+            h,
+            px,
+            brush,
+            initialQuality.brushSamplingScale,
+          ).inaccessibleAreaMm2;
         }
-        const measured = measureMask(union, w, h, px, brush),
+        const measured = measureMask(
+            union,
+            w,
+            h,
+            px,
+            brush,
+            initialQuality.brushSamplingScale,
+          ),
           inaccessible =
             group.reduce((s, f) => s + refresh(f).inaccessibleAreaMm2, 0) +
             measured.inaccessibleAreaMm2 -
@@ -740,7 +754,14 @@ function createPBN() {
           seed = (Math.floor(p / W) - box[1] + 1) * w + (p % W) - box[0] + 1;
           mask[seed] = 1;
         }
-      return measureMask(mask, w, h, px, brush);
+      return measureMask(
+        mask,
+        w,
+        h,
+        px,
+        brush,
+        initialQuality.brushSamplingScale,
+      );
     }
     function refresh(f) {
       if (!f.metric) f.metric = measure([f]);
@@ -974,7 +995,15 @@ function createPBN() {
   }
   // Same chamfer/opening convention as quality(), without building background
   // components for every candidate. Mask must have a one-pixel zero padding.
-  function measureMask(mask, W, H, px, brushMm) {
+  function measureMask(mask, W, H, px, brushMm, scale = 1) {
+    if (scale > 1)
+      return measureMask(
+        expandGrid(mask, W, H, scale, Uint8Array),
+        W * scale,
+        H * scale,
+        px * scale,
+        brushMm,
+      );
     const D = new Float32Array(mask.length).fill(0.5),
       mm = 10 / px,
       r = (brushMm * px) / 20;
@@ -1044,7 +1073,7 @@ function createPBN() {
             reach[i + W - 1] + Math.SQRT2,
             reach[i + W + 1] + Math.SQRT2,
           );
-          if (reach[i] > r) inaccessible++;
+          if (reach[i] > r + 0.5) inaccessible++;
         }
     }
     return {
@@ -1439,9 +1468,20 @@ function createPBN() {
       }
     return true;
   }
-  function labels(a, g, cm, num, px, measure, overrides = {}, minFontPt = 6) {
+  function labels(
+    a,
+    g,
+    cm,
+    num,
+    px,
+    measure,
+    overrides = {},
+    minFontPt = 6,
+    selected = null,
+  ) {
     const result = [];
     for (let r = 0; r < a.n; r++) {
+      if (selected && !selected.has(r)) continue;
       const p = a.pos[r],
         text = String(num[cm[p]]),
         fontMin = (clamp(minFontPt, 4, 12) / 72) * 2.54 * px,
@@ -1497,6 +1537,29 @@ function createPBN() {
           }
           if (chosen) break;
         }
+      }
+      if (chosen) {
+        const size = measure(text, fontMin),
+          width = chosen.angle ? size.height : size.width,
+          height = chosen.angle ? size.width : size.height;
+        let low = 0.15,
+          high = 2.15;
+        for (let n = 0; n < 8; n++) {
+          const m = (low + high) / 2;
+          if (
+            labelFits(
+              g.paths[r],
+              chosen.x,
+              chosen.y,
+              width,
+              height,
+              (m * px) / 10,
+            )
+          )
+            low = m;
+          else high = m;
+        }
+        chosen.fitMarginMm = low - 0.15;
       }
       result.push(
         chosen || {
@@ -1665,7 +1728,98 @@ function createPBN() {
       )
       .join("");
   }
+  function expandGrid(grid, W, H, scale, Type = Int32Array) {
+    const out = new Type(W * H * scale * scale),
+      w = W * scale;
+    for (let y = 0; y < H; y++) {
+      for (let x = 0; x < W; x++)
+        out.fill(
+          grid[y * W + x],
+          y * scale * w + x * scale,
+          y * scale * w + (x + 1) * scale,
+        );
+      for (let j = 1; j < scale; j++)
+        out.copyWithin((y * scale + j) * w, y * scale * w, (y * scale + 1) * w);
+    }
+    return out;
+  }
+  function distanceGrid(id, W, H) {
+    const D = new Float32Array(id.length);
+    for (let y = 0; y < H; y++)
+      for (let x = 0; x < W; x++) {
+        const i = y * W + x;
+        D[i] =
+          !x ||
+          !y ||
+          x === W - 1 ||
+          y === H - 1 ||
+          id[i] !== id[i - 1] ||
+          id[i] !== id[i + 1] ||
+          id[i] !== id[i - W] ||
+          id[i] !== id[i + W]
+            ? 0.5
+            : 1e6;
+        if (x) D[i] = Math.min(D[i], D[i - 1] + 1);
+        if (y) {
+          D[i] = Math.min(D[i], D[i - W] + 1);
+          if (x) D[i] = Math.min(D[i], D[i - W - 1] + Math.SQRT2);
+          if (x < W - 1) D[i] = Math.min(D[i], D[i - W + 1] + Math.SQRT2);
+        }
+      }
+    for (let y = H - 1; y >= 0; y--)
+      for (let x = W - 1; x >= 0; x--) {
+        const i = y * W + x;
+        if (x < W - 1) D[i] = Math.min(D[i], D[i + 1] + 1);
+        if (y < H - 1) {
+          D[i] = Math.min(D[i], D[i + W] + 1);
+          if (x) D[i] = Math.min(D[i], D[i + W - 1] + Math.SQRT2);
+          if (x < W - 1) D[i] = Math.min(D[i], D[i + W + 1] + Math.SQRT2);
+        }
+      }
+    return D;
+  }
   function quality(a, labels, px, brushMm, options = {}) {
+    const widthPixels = (brushMm * px) / 10,
+      scale = Math.ceil(2 / widthPixels);
+    // Evaluate the same pixel-cell geometry on a denser auxiliary lattice.
+    // This adds sampling points, not photographic detail; cap temporary memory.
+    if (
+      widthPixels > 0 &&
+      widthPixels < 2 &&
+      scale <= 4 &&
+      a.W &&
+      a.id.length * scale * scale <= 16000000
+    ) {
+      const W = a.W * scale,
+        H = a.H * scale,
+        id = expandGrid(a.id, a.W, a.H, scale),
+        D = distanceGrid(id, W, H),
+        best = new Float32Array(a.n);
+      for (let i = 0; i < id.length; i++)
+        best[id[i]] = Math.max(best[id[i]], D[i]);
+      const fields = a.fields.map((f) => ({
+        ...f,
+        area: f.area * scale * scale,
+        perimeter: f.perimeter * scale,
+        bbox: [
+          f.bbox[0] * scale,
+          f.bbox[1] * scale,
+          (f.bbox[2] + 1) * scale - 1,
+          (f.bbox[3] + 1) * scale - 1,
+        ],
+      }));
+      const q = quality(
+        { W, H, id, D, best, n: a.n, fields },
+        labels,
+        px * scale,
+        brushMm,
+        options,
+      );
+      q.brushSamplingScale = scale;
+      q.brushWidthPixels = widthPixels;
+      q.brushMetricMethod = "auxiliary pixel-cell chamfer opening";
+      return q;
+    }
     const threshold = (brushMm * px) / 20;
     let thin = 0;
     for (const d of a.D) if (d < threshold) thin++;
@@ -1705,7 +1859,10 @@ function createPBN() {
         }
       inaccessible = 0;
       for (let i = 0; i < reach.length; i++)
-        if (reach[i] > threshold) {
+        // Pixel cells have half-cell extent. Omitting it leaves entire straight
+        // rectangle edges falsely unreachable for non-integer brush radii.
+        // This corrects lattice phase, not the physical brush diameter.
+        if (reach[i] > threshold + 0.5) {
           inaccessible++;
           inaccessiblePixels[a.id[i]]++;
         }
@@ -1771,6 +1928,11 @@ function createPBN() {
         fields.reduce((s, f) => s + f.compactness, 0) /
         Math.max(1, fields.length),
       widthMetricReliable: reliable,
+      brushSamplingScale: 1,
+      brushEvaluationWidthPixels: widthPixels,
+      brushMetricMethod: reliable
+        ? "native chamfer opening"
+        : "unknown: insufficient sampling or auxiliary memory limit",
       brushInaccessibleFraction: inaccessible,
       brushWidthPixels: (brushMm * px) / 10,
       thinAreaFraction: thin / a.id.length,

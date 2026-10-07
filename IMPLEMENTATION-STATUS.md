@@ -1,4 +1,11 @@
+## Aktualny kierunek: lokalna naprawa (2026-10-07)
+
+Nowe instrukcje zastępują wcześniejszy globalny budżet Physical. UI/CLI zachowują dobry baseline, a potem lokalnie naprawiają problemy. Szczegóły, progi, ograniczenia i reprodukcja: [benchmark/LOCAL-REPAIR.md](benchmark/LOCAL-REPAIR.md). Stary globalny reducer pozostaje tylko do porównań. Nie wykonywać smoothingu przed rozwiązaniem jakości segmentacji. Nie deklarować produkcyjności przy konfliktach.
+
+Zachowano i rozszerzono pomocniczą siatkę pędzla. Nowy moduł: src/engine/paintability.js. Raporty i prywatna galeria: benchmark/outputs/local-repair (ignorowane). Pełna walidacja końcowego etapu i podsumowanie wyników są wykonywane w bieżącej sesji; wcześniejsze liczby poniżej dotyczą historycznych checkpointów.
 # Stan realizacji audytu
+
+**Pomocniczy pomiar pędzla (po0b7c7dc):** przy niskiej gęstości roboczej dodano ograniczoną pamięciowo siatkę pomiarową tych samych pól. Niewystarczająca ocena pozostaje unknown i blokuje fizyczny eksport.36 testów jednostkowych obejmuje równoważny ogon na1×/2× oraz zgodność lokalnych metryk po merge. Smoothing i pełny benchmark obecnego rdzenia nadal NIE są gotowe; stare liczby benchmarku pozostają historyczne.
 
 **Kontynuacja po aaf202f (2026-10-06):** tryb fizyczny ma reducer wybierający i oceniający scalenia na podstawie geometrii i dostępności pędzla, z aktualizacją lokalnych pomiarów po zmianach. Automatyczne jednorodne klasy semantyczne dopuszczają bezpieczne wewnętrzne scalenia; ręczna ochrona pozostaje twarda.35 testów jednostkowych oraz build/browser/exports/production-browser przeszły. OriginalCM jest zachowywane w projekcie i wariantach. Pozostają problemy niskiej rozdzielczości pędzla, mieszanych masek, czasu działania (kontrolne2000:112s), smoothing i pełna walidacja. Starsze opisy braku geometry-aware reducera poniżej są historyczne.
 

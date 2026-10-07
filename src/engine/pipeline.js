@@ -194,18 +194,11 @@ async function build(seed, px, ov) {
     palette: free ? null : pal,
     excluded: [...excl],
     brushMm: +$("brush-mm").value,
-    maxFacets: +$("max-facets").value,
+    maxFacets: +$("max-facets").value || 100000,
     minFacetPixels:
       $("production-profile").value === "physical"
         ? undefined
         : +$("min-facet-pixels").value,
-    ...($("paintability-mode").value === "physical"
-      ? {
-          minAreaMm2: +$("min-area-mm2").value,
-          fieldsPerDm2: +$("fields-per-dm2").value,
-          maxFacets: +$("max-facets").value || undefined,
-        }
-      : {}),
   });
   checkOperation(token);
   const cm = result.cm,
