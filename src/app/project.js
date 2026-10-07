@@ -8,6 +8,10 @@ function editSnapshot() {
     minFontPt: R.minFontPt,
     brushMm: R.brushMm,
     productionRepair: structuredClone(R.productionRepair || null),
+    repairState: structuredClone(R.repairState || null),
+    repairReferenceCM: R.repairReferenceCM?.slice(),
+    repairBlocked: structuredClone(R.repairBlocked || {}),
+    settings: structuredClone(R.settings || {}),
   };
 }
 function rememberEdit() {
@@ -57,6 +61,7 @@ function resultData(r) {
     "toleranceMm",
     "minFontPt",
     "productionRepair",
+    "repairState",
     "stats",
     "settings",
     "pal",
@@ -67,7 +72,7 @@ function resultData(r) {
     "frameKey",
   ];
   const o = Object.fromEntries(keys.map((k) => [k, r[k]]));
-  for (const k of ["cm", "pri", "protect", "originalCM"])
+  for (const k of ["cm", "pri", "protect", "originalCM", "repairReferenceCM"])
     if (r[k]) o[k] = Array.from(r[k]);
   return o;
 }
@@ -92,11 +97,17 @@ function projectData() {
       ...s,
       cm: Array.from(s.cm),
       protect: s.protect ? Array.from(s.protect) : null,
+      repairReferenceCM: s.repairReferenceCM
+        ? Array.from(s.repairReferenceCM)
+        : null,
     })),
     redo: redoStack.map((s) => ({
       ...s,
       cm: Array.from(s.cm),
       protect: s.protect ? Array.from(s.protect) : null,
+      repairReferenceCM: s.repairReferenceCM
+        ? Array.from(s.repairReferenceCM)
+        : null,
     })),
   };
 }
@@ -141,7 +152,7 @@ function decodeResult(r) {
     r.cm.some((v) => !Number.isInteger(v) || v < 0 || v >= r.pal.length)
   )
     throw Error("Nieprawidłowa mapa pól.");
-  for (const k of ["cm", "pri", "protect", "originalCM"])
+  for (const k of ["cm", "pri", "protect", "originalCM", "repairReferenceCM"])
     if (r[k]) {
       if (
         r[k].length !== n ||
@@ -150,13 +161,19 @@ function decodeResult(r) {
             !Number.isInteger(v) ||
             v < 0 ||
             v > 255 ||
-            (k === "originalCM" && v >= r.pal.length),
+            ((k === "originalCM" || k === "repairReferenceCM") &&
+              v >= r.pal.length),
         )
       )
         throw Error("Nieprawidłowa mapa " + k);
       r[k] = Uint8Array.from(r[k]);
     }
   r.originalCM ||= r.cm.slice();
+  if (r.repairState) {
+    for (const k of ["pixels", "cost", "semanticCost"])
+      if (!Number.isFinite(r.repairState[k]) || r.repairState[k] < 0)
+        throw Error("Nieprawidłowy budżet lokalnej naprawy.");
+  }
   return r;
 }
 async function openProject(file) {
@@ -189,6 +206,10 @@ async function openProject(file) {
         minFontPt: h.minFontPt,
         brushMm: h.brushMm,
         productionRepair: h.productionRepair,
+        repairReferenceCM: h.repairReferenceCM,
+        repairState: h.repairState,
+        repairBlocked: {},
+        settings: h.settings,
       };
     });
   const newHistory = result ? restoreHistory(p.history) : [];
@@ -485,6 +506,26 @@ function showProblemField() {
   ctx.restore();
   $("problem-description").textContent =
     `Pole ${id}, farba ${l.text}. ${f.priority >= 7 ? "Chroniony detal — nie wolno go usuwać dla numeru. " : ""}${l.unresolved ? "Numer nie mieści się z wymaganym marginesem." : "Pole jest za wąskie dla ustawionego pędzla."} Zmień kadr, popraw pole lub ustawienia czytelności, a następnie ponownie sprawdź wynik.`;
+  if (R.quality.paintabilityBudget) {
+    const names = {
+      unresolvedLabel: "numer nie mieści się",
+      belowMinArea: "za mała powierzchnia",
+      brushTooNarrow: "za wąskie dla pędzla",
+      brushInaccessible: "niedostępne fragmenty",
+      thinTail: "długi cienki ogon",
+      semanticConflict: "scalenie usunęłoby granicę ważnego detalu",
+      mixedSemanticField: "pole przecina różne detale",
+      manualProtectionConflict: "ręczna ochrona",
+      changeBudgetExceeded: "przekroczenie dopuszczalnej zmiany obrazu",
+      noSafeMerge: "brak bezpiecznego scalenia",
+    };
+    $("problem-description").textContent =
+      `Pole ${id}, farba ${l.text}: ` +
+      (R.paintabilityDiagnostic?.fields[id]?.reasons || [])
+        .map((k) => names[k] || k)
+        .join("; ") +
+      ".";
+  }
 }
 function updateProblemInspector() {
   const ids = R ? productionProblems(R) : [];
@@ -512,6 +553,8 @@ repairButton.onclick = () =>
       labelOverrides: structuredClone(R.labelOverrides || {}),
       minFontPt: +$("min-font-pt").value,
       brushMm: +$("brush-mm").value,
+      settings: structuredClone(captureInput().controls),
+      repairState: structuredClone(R.repairState || {}),
     };
     await prepareProduction(candidate);
     rememberEdit();
@@ -520,7 +563,9 @@ repairButton.onclick = () =>
     msg(
       productionReady(R, true)
         ? "Wszystkie pola mieszczą numer i pędzel."
-        : `Pozostało ${productionProblems(R).length} pól. Chronione detale i silne kontrasty nie zostały usunięte.`,
+        : R.quality.paintabilityBudget && !R.quality.widthMetricReliable
+          ? "Eksport zablokowany: zwiększ rozdzielczość do oceny wybranego pędzla."
+          : `Pozostało ${productionProblems(R).length} pól. Chronione detale i silne kontrasty nie zostały usunięte.`,
     );
   });
 $("bar").append(repairButton);
@@ -536,6 +581,8 @@ reportButton.onclick = () => {
           JSON.stringify(
             {
               quality: R.quality,
+              paintability: R.paintabilityDiagnostic,
+              repair: R.productionRepair,
               fields: R.a.fields.map((f) => ({
                 id: f.id,
                 number: R.num[f.color],

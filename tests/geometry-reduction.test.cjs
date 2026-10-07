@@ -151,7 +151,9 @@ test("Physical reducer reports unavoidable semantic conflicts rather than erasin
 });
 
 test("Incremental opening and perimeter agree with full recomputation after irregular multi-neighbor merges", () => {
-  for (let seed = 1; seed <= 5; seed++) {
+  for (let seed = 1; seed <= 10; seed++) {
+    const px = seed <= 5 ? 20 : 1024 / 65,
+      brushMm = seed <= 5 ? 2 : 1;
     const W = 55,
       H = 44,
       cm = new Uint8Array(W * H),
@@ -167,11 +169,13 @@ test("Incremental opening and perimeter agree with full recomputation after irre
     let checked = 0;
     P.reduce(cm, W, H, colors, {
       ...options,
+      px,
+      brushMm,
       pri,
       maxFacets: 8,
       onMerge: (e) => {
         const a = P.facets(cm, W, H, pri),
-          q = P.quality(a, [], 20, 2),
+          q = P.quality(a, [], px, brushMm),
           id = a.id[initial.od[initial.off[e.target]]],
           m = q.fields[id];
         for (const k of [

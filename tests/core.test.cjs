@@ -188,7 +188,8 @@ test("Brush assessment distinguishes a thin field from the edge of a wide field"
   assert.ok(
     q.brushInaccessibleFraction >= 1 / 60 && q.brushInaccessibleFraction < 0.15,
   );
-  assert.equal(P.quality(a, [], 10, 1).brushInaccessibleFraction, null);
+  assert.equal(P.quality(a, [], 10, 0.2).brushInaccessibleFraction, null);
+  assert.equal(P.quality(a, [], 10, 1).brushSamplingScale, 2);
 });
 
 test("Simplified shared segments have no proper crossings at dense junctions", () => {

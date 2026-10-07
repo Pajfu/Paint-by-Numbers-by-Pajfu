@@ -102,8 +102,32 @@ test("Whole-field brush accessibility detects a long narrow tail despite a wide 
 
 test("Unresolved brush sampling is explicitly unknown per field", () => {
   const a = P.facets(new Uint8Array(100), 10, 10);
-  const q = P.quality(a, [], 10, 1);
+  const q = P.quality(a, [], 10, 0.2);
   assert.equal(q.widthMetricReliable, false);
   assert.equal(q.fields[0].brushInaccessibleFraction, null);
   assert.equal(q.fields[0].unresolvedLabel, null);
+});
+
+test("Auxiliary brush lattice finds the same thin tail in a physically identical doubled raster", () => {
+  const values = [];
+  for (const scale of [1, 2]) {
+    const W = 200 * scale,
+      H = 40 * scale,
+      cm = new Uint8Array(W * H);
+    for (let y = 10 * scale; y < 30 * scale; y++)
+      for (let x = 5 * scale; x < 25 * scale; x++) cm[y * W + x] = 1;
+    for (let y = 20 * scale; y < 21 * scale; y++)
+      for (let x = 25 * scale; x < 190 * scale; x++) cm[y * W + x] = 1;
+    const a = P.facets(cm, W, H),
+      q = P.quality(a, [], (1024 / 65) * scale, 1),
+      f = q.fields[a.id[15 * scale * W + 10 * scale]];
+    assert.equal(q.widthMetricReliable, true);
+    // Tail is 165 / 565 of this shape. Straight body edges are accessible.
+    assert.ok(
+      f.brushInaccessibleFraction > 0.28 && f.brushInaccessibleFraction < 0.3,
+    );
+    assert.equal(q.brushSamplingScale, scale === 1 ? 2 : 1);
+    values.push(f.brushInaccessibleFraction);
+  }
+  assert.ok(Math.abs(values[0] - values[1]) < 1e-9);
 });

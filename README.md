@@ -1,3 +1,8 @@
+## Aktualny kierunek: lokalna naprawa (2026-10-07)
+
+Nowe instrukcje zastępują wcześniejszy globalny budżet Physical. UI/CLI zachowują dobry baseline, a potem lokalnie naprawiają problemy. Szczegóły, progi, ograniczenia i reprodukcja: [benchmark/LOCAL-REPAIR.md](benchmark/LOCAL-REPAIR.md). Stary globalny reducer pozostaje tylko do porównań. Nie wykonywać smoothingu przed rozwiązaniem jakości segmentacji. Nie deklarować produkcyjności przy konfliktach.
+
+Zachowano i rozszerzono pomocniczą siatkę pędzla. Nowy moduł: src/engine/paintability.js. Raporty i prywatna galeria: benchmark/outputs/local-repair (ignorowane). Pełna walidacja końcowego etapu i podsumowanie wyników są wykonywane w bieżącej sesji; wcześniejsze liczby poniżej dotyczą historycznych checkpointów.
 # Malowanie po numerach — Engine V2
 
 **Przejęcie pracy:** przeczytaj [HANDOFF.md](HANDOFF.md). Bieżąca gałąź: `paintability-budget`. Wersja rozwojowa; trudne portrety mogą nadal wymagać korekty i mieć zablokowany eksport.
@@ -18,7 +23,7 @@ Po aktualizacji pliku źródłowego uruchom `node scripts/import-picarta.cjs` i 
 
 ## Korzystanie
 
-W ustawieniach zaawansowanych jest **„Fizyczny budżet pól — próbny”**. Utrzymuje minimalną powierzchnię 6,45 mm² przy obu rozdzielczościach. Limit 0 oznacza automatyczne 41 pól/dm² (około 1200 dla 45×65 cm); można wpisać np. 800, 1200 lub 1600. To punkty do porównania, nie zatwierdzony standard produkcyjny. Tryb pokazuje przekroczenie budżetu i mierzy dostępność pędzla dla całego pola. Znana niedostępność ponad 15% powierzchni albo pole poniżej minimum uruchamia dopasowanie i może zablokować eksport, jeśli ochrona uniemożliwia naprawę. Próg 15% jest próbny, a przy pędzlu węższym niż 2 px ocena pozostaje nieznana. Domyślnie zachowano dotychczasowy tryb do zakończenia porównań. Stare projekty nie przełączają się automatycznie.
+W ustawieniach zaawansowanych jest **„Fizyczny budżet pól — próbny”**. Utrzymuje minimalną powierzchnię 6,45 mm² przy obu rozdzielczościach. Limit 0 oznacza automatyczne 41 pól/dm² (około 1200 dla 45×65 cm); można wpisać np. 800, 1200 lub 1600. To punkty do porównania, nie zatwierdzony standard produkcyjny. Tryb pokazuje przekroczenie budżetu i mierzy dostępność pędzla dla całego pola. Znana niedostępność ponad 15% powierzchni albo pole poniżej minimum uruchamia dopasowanie i może zablokować eksport, jeśli ochrona uniemożliwia naprawę. Próg 15% jest próbny; przy pędzlu węższym niż 2 px stosowana jest ograniczona siatka pomocnicza. Brak wystarczającej oceny blokuje fizyczny eksport. Domyślnie zachowano dotychczasowy tryb do zakończenia porównań. Stare projekty nie przełączają się automatycznie.
 
 Domyślny profil **Picarta standard** ogranicza dłuższy bok kadru do 1024 px, usuwa pola mniejsze niż 16 pikseli i dobiera maksymalnie 30 kolorów. Próg można zmienić, np. na 14. Profil **Picarta szczegółowy** ustawia 2000 px i 13 pikseli. Oba zaczynają od najmniejszych pól, mają limit 100 000 i nie powiększają mniejszych wejść. Profile opisują rozdzielczość roboczą, niezależną od DPI wydruku.
 
@@ -42,7 +47,7 @@ Druk A4/A3 zapisuje HTML z podziałem na strony, legendą, skalą kontrolną 50 
 
 Numer musi zmieścić się wewnątrz pola z marginesem. Domyślne minimum to 4,5 pt (regulowane 4–12 pt), do sprawdzenia na fizycznym wydruku. Zwykłe pola są automatycznie łączone; podobne odcienie wewnątrz jednego ważnego detalu można uprościć bez usuwania jego widocznej granicy. Ręczna ochrona pozostaje nienaruszona. **Brak krzyżyków i atlasu: nierozwiązane pola blokują SVG, PNG oraz druk A4/A3.** Edytor pokazuje je na czerwono i udostępnia inspektor powiększenia. Po korekcie ustawień użyj „Dopasuj pola do numerów”; operację można cofnąć. Projekt `.pbn` można zapisać niezależnie od gotowości do druku.
 
-Ocena dostępności dla pędzla jest przybliżeniem rastrowym. Gdy pędzel ma mniej niż 2 piksele szerokości, program nie podaje tej oceny: zwiększ dokładność konturów. Nie jest to jeszcze potwierdzona badaniem fizycznym miara trudności malowania.
+Ocena dostępności dla pędzla jest przybliżeniem rastrowym. Gdy pędzel ma mniej niż2 piksele szerokości, program próbuje pomocniczej siatki pomiarowej (do4×, maksymalnie16 mln komórek), bez zmiany obrazu. Jeśli pomiar nadal jest niewystarczający, podaje brak oceny i blokuje eksport w trybie fizycznym. Raport pokazuje zastosowaną skalę. Nie jest to jeszcze potwierdzona badaniem fizycznym miara trudności malowania; szerokość pędzla pozostaje konfigurowalna.
 
 ## Rozwój i testy
 

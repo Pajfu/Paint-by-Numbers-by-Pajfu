@@ -3,7 +3,8 @@
 const fs = require("node:fs"),
   path = require("node:path"),
   sharp = require("sharp"),
-  P = require("../src/engine/core.js");
+  P = require("../src/engine/core.js"),
+  Paintability = require("../src/engine/paintability.js");
 async function convert(input, output, settings = {}) {
   const widthCm = settings.widthCm || 45,
     heightCm = settings.heightCm || 45,
@@ -29,7 +30,10 @@ async function convert(input, output, settings = {}) {
     palette: require("../palettes/picarta.json").colors,
     ...settings,
   };
-  const r = P.process(data, W, H, options);
+  const baselineOptions = { ...options };
+  delete baselineOptions.minAreaMm2;
+  delete baselineOptions.fieldsPerDm2;
+  const r = P.process(data, W, H, baselineOptions);
   const numberById = P.stableNumbers(r.pal),
     num = {};
   r.pal.forEach((p, i) => (num[i] = numberById[p.id]));
@@ -62,17 +66,6 @@ async function convert(input, output, settings = {}) {
           .map((f) => f.id),
       ]),
     ];
-    if (options.minAreaMm2 !== undefined) {
-      const quality = P.quality(a, labels, px, options.brushMm, options);
-      failed = [
-        ...new Set([
-          ...failed,
-          ...quality.fields
-            .filter((f) => f.belowMinArea || f.brushInaccessibleFraction > 0.15)
-            .map((f) => f.id),
-        ]),
-      ];
-    }
     if (!failed.length || pass === 24) break;
     const step = P.mergeUnreadable(
       r.cm,
@@ -84,14 +77,48 @@ async function convert(input, output, settings = {}) {
       Math.max(0, W * H * 0.08 - repairPixels),
       options.pri,
       originalCM,
-      options.minAreaMm2 !== undefined ? options : null,
+      null,
     );
     if (!step.merged) break;
     repairPixels += step.pixels;
   }
+  if (options.minAreaMm2 !== undefined) {
+    Object.assign(r, {
+      num,
+      px,
+      brushMm: options.brushMm,
+      minFontPt: settings.minFontPt || 4.5,
+      toleranceMm: settings.toleranceMm ?? 0.25,
+      repairReferenceCM: r.cm.slice(),
+    });
+    const state = {};
+    for (let pass = 0; pass <= 24; pass++) {
+      a = P.facets(r.cm, W, H, options.pri);
+      g = P.geometry(a, W, H, (r.toleranceMm * px) / 10);
+      const measure = (t, f) => ({ width: t.length * f * 0.7, height: f });
+      labels = P.labels(a, g, r.cm, num, px, measure, {}, r.minFontPt);
+      r.a = a;
+      r.quality = P.quality(a, labels, px, options.brushMm, options);
+      r.quality.paintabilityBudget = { minAreaMm2: options.minAreaMm2 };
+      failed = Paintability.diagnose(r)
+        .fields.filter((f) => f.reasons.length)
+        .map((f) => f.id);
+      if (!failed.length || pass === 24 || !r.quality.widthMetricReliable)
+        break;
+      const step = Paintability.repairBatch(r, measure, state);
+      if (!step.accepted.length) break;
+    }
+  }
   if (failed.length)
     throw Error(
       `Eksport zablokowany: ${failed.length} pól nie mieści numeru lub pędzla. Użyj edytora do korekty; chronione detale nie zostały usunięte.`,
+    );
+  if (
+    options.minAreaMm2 !== undefined &&
+    !P.quality(a, labels, px, options.brushMm, options).widthMetricReliable
+  )
+    throw Error(
+      "Eksport zablokowany: brak wiarygodnej oceny pędzla przy tej rozdzielczości.",
     );
   let s = `<svg xmlns="http://www.w3.org/2000/svg" width="${widthCm}cm" height="${heightCm}cm" viewBox="0 0 ${W} ${H}"><rect width="100%" height="100%" fill="white"/>`;
   if (settings.fill !== false)
