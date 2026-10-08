@@ -48,9 +48,8 @@ const ids = (process.env.PBN_IDS || "user-65,portraits-01,cats-01").split(",");
         ),
     );
     await p.goto("file:///" + entry.replace(/\\/g, "/"));
-    await p.addScriptTag({
-      path: path.join(__dirname, "design-audit-probes.js"),
-    });
+    const probeSource = fs.readFileSync(path.join(__dirname, "design-audit-probes.js"), "utf8");
+    await p.addScriptTag({content:probeSource});
     const candidateSource = fs.readFileSync(
       path.join(root, "src/engine/core.js"),
       "utf8",
@@ -81,7 +80,7 @@ const ids = (process.env.PBN_IDS || "user-65,portraits-01,cats-01").split(",");
       await p.locator("#fi").setInputFiles(file);
       await p.waitForFunction((n) => imgSeq > n, seq);
       const result = await p.evaluate(
-        async ({ id, finalOnly }) => {
+        async ({ id, finalOnly, baselineOnly }) => {
           const size = id === "user-65" ? "65x65" : "45x55";
           $("size").value = size;
           $("production-profile").value = "1024";
@@ -102,7 +101,7 @@ const ids = (process.env.PBN_IDS || "user-65,portraits-01,cats-01").split(",");
           const raw = await build(42, outputPx());
           rf(raw);
           const input = auditInput;
-          const result = await auditProbes(raw, input, finalOnly);
+          const result = await auditProbes(raw, input, finalOnly, baselineOnly);
           const digest = async (bytes) =>
             Array.from(
               new Uint8Array(await crypto.subtle.digest("SHA-256", bytes)),
@@ -124,7 +123,11 @@ const ids = (process.env.PBN_IDS || "user-65,portraits-01,cats-01").split(",");
             semanticMaskHash: raw.pri ? await digest(raw.pri) : null,
           };
         },
-        { id, finalOnly: process.env.PBN_FINAL_ONLY === "1" },
+        {
+          id,
+          finalOnly: process.env.PBN_FINAL_ONLY === "1",
+          baselineOnly: process.env.PBN_BASELINE_ONLY === "1",
+        },
       );
       result.provenance = {
         buildHash,
@@ -138,9 +141,7 @@ const ids = (process.env.PBN_IDS || "user-65,portraits-01,cats-01").split(",");
           })
           .trim(),
         candidateCoreHash: hash(candidateSource),
-        probeHash: hash(
-          fs.readFileSync(path.join(__dirname, "design-audit-probes.js")),
-        ),
+        probeHash: hash(probeSource),
       };
       results.push(result);
       fs.writeFileSync(
@@ -153,7 +154,7 @@ const ids = (process.env.PBN_IDS || "user-65,portraits-01,cats-01").split(",");
         JSON.stringify(
           result.labels
             ? { ...result.labels, records: undefined }
-            : result.final,
+            : result.final || result.baseline,
         ),
       );
     }

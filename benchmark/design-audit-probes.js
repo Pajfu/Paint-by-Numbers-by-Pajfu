@@ -1,5 +1,10 @@
 // Browser-only audit helpers. No image/palette edits escape these cloned maps.
-async function auditProbes(raw, input, finalOnly = false) {
+async function auditProbes(
+  raw,
+  input,
+  finalOnly = false,
+  baselineOnly = false,
+) {
   const P = PBN,
     { W, H, data, options } = input,
     N = W * H,
@@ -134,6 +139,8 @@ async function auditProbes(raw, input, finalOnly = false) {
         .length,
     };
   }
+  if (baselineOnly)
+    return { baseline: summarize(raw), numberById: raw.numberById };
   if (finalOnly) {
     await prepareProduction(raw);
     rf(raw);

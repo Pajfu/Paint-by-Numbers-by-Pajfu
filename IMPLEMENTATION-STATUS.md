@@ -1,3 +1,7 @@
+## Aktualizacja po 0995046: spójny stan reducera i initial numbering
+
+Naprawiono ownership, bbox i nieaktualny radius po union w bazowym reducerze. Dodano początkową propozycję numeracji sprawdzaną na realnych glyphach: wymagany spadek unresolved bez utraty wcześniej czytelnych pól, bez renumeracji zapisanych projektów.75 unit PASS. Szczegóły i pomiary: benchmark/REGION-STATE.md. To jeszcze nie jest docelowa early label-aware consolidation ani pełny wspólny region objective; generator nadal nie jest uznany za gotowy produkcyjnie.
+
 ## Aktualny kierunek: audyt architektury i prawdziwe label QA (2026-10-08)
 
 Nadrzędny raport: [benchmark/DESIGN-AUDIT-PBN.md](benchmark/DESIGN-AUDIT-PBN.md). Audyt obejmuje pipeline wejście→SVG, potwierdzone mechanizmy, hipotezy, reprodukcje i kolejność zależności. Otwarte pomiary i naprawy są jawnie wymienione; nie jest to deklaracja ukończenia audytu/produktu.

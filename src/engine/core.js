@@ -612,12 +612,25 @@ function createPBN() {
       }
       function absorb(source, target) {
         const contact = source.neighbors.get(target.id) || 0;
-        for (let p = source.head; p >= 0; p = next[p]) cm[p] = target.color;
+        for (let p = source.head; p >= 0; p = next[p]) {
+          cm[p] = target.color;
+          a.id[p] = target.id;
+        }
         next[target.tail] = source.head;
         target.tail = source.tail;
         target.area += source.area;
-        target.radius = Math.max(target.radius, source.radius);
+        // An old maximum is not the radius of the union. In area-only mode
+        // no radius is consumed; otherwise measure lazily before its next use.
+        target.radius = null;
+        target.bbox = [
+          Math.min(target.bbox[0], source.bbox[0]),
+          Math.min(target.bbox[1], source.bbox[1]),
+          Math.max(target.bbox[2], source.bbox[2]),
+          Math.max(target.bbox[3], source.bbox[3]),
+        ];
         target.perimeter += source.perimeter - 2 * contact;
+        target.compactness =
+          (4 * Math.PI * target.area) / target.perimeter ** 2;
         target.priority = Math.max(target.priority, source.priority);
         target.locked = target.locked || source.locked;
         target.neighbors.delete(source.id);
@@ -642,6 +655,21 @@ function createPBN() {
         merged++;
         changed++;
       }
+      function refreshRadius(f) {
+        if (f.radius !== null) return;
+        const [x0, y0, x1, y1] = f.bbox,
+          w = x1 - x0 + 1,
+          h = y1 - y0 + 1;
+        const local = new Int32Array(w * h).fill(-1);
+        for (let p = f.head; p >= 0; p = next[p])
+          local[(Math.floor(p / W) - y0) * w + (p % W) - x0] = f.id;
+        const distances = distanceGrid(local, w, h);
+        f.radius = 0;
+        for (let p = f.head; p >= 0; p = next[p]) {
+          const d = distances[(Math.floor(p / W) - y0) * w + (p % W) - x0];
+          if (d > f.radius) f.radius = d;
+        }
+      }
       const labelRadius =
         ((6 / 72) *
           2.54 *
@@ -653,6 +681,7 @@ function createPBN() {
         const entry = pop(),
           f = nodes[entry.id];
         if (!f.active || entry.version !== f.version) continue;
+        if (!pixelMode) refreshRadius(f);
         const threshold = pixelMode
             ? minArea
             : minArea *
@@ -700,7 +729,7 @@ function createPBN() {
               ])
                 if (
                   q >= 0 &&
-                  protect?.[q] &&
+                  nodes[a.id[q]].locked &&
                   cm[q] !== cm[p] &&
                   cm[q] === n.color
                 ) {
@@ -1890,6 +1919,78 @@ function createPBN() {
       }
     return true;
   }
+  // Only for a NEW project: propose short paint numbers using measured glyph
+  // demand, then verify the actual digits. Never sacrifice a readable field.
+  function initialLabelNumbers(
+    a,
+    g,
+    cm,
+    palette,
+    numberById,
+    px,
+    measure,
+    minFontPt,
+    baseline,
+  ) {
+    const num = Object.fromEntries(
+      palette.map((p, i) => [i, numberById[p.id]]),
+    );
+    const original =
+      baseline || labels(a, g, cm, num, px, measure, {}, minFontPt);
+    const before = original.filter((l) => l.unresolved).length;
+    const unchanged = {
+      numberById,
+      labels: original,
+      before,
+      after: before,
+      accepted: false,
+    };
+    if (!before || new Set(palette.map((p) => p.id)).size <= 9)
+      return unchanged;
+    const trial = (value) =>
+      labels(
+        a,
+        g,
+        cm,
+        Object.fromEntries(palette.map((_, i) => [i, value])),
+        px,
+        measure,
+        {},
+        minFontPt,
+      );
+    const one = trial(1),
+      two = trial(22),
+      gains = new Map();
+    for (const f of a.fields)
+      if (!one[f.id].unresolved && two[f.id].unresolved) {
+        const id = palette[f.color].id;
+        gains.set(id, (gains.get(id) || 0) + 1);
+      }
+    const ids = [...new Set(palette.map((p) => p.id))].sort(
+      (a, b) =>
+        (gains.get(b) || 0) - (gains.get(a) || 0) ||
+        numberById[a] - numberById[b],
+    );
+    const numbers = Object.values(numberById).sort((a, b) => a - b);
+    const candidate = Object.fromEntries(ids.map((id, i) => [id, numbers[i]]));
+    const candidateNum = Object.fromEntries(
+      palette.map((p, i) => [i, candidate[p.id]]),
+    );
+    const checked = labels(a, g, cm, candidateNum, px, measure, {}, minFontPt);
+    const after = checked.filter((l) => l.unresolved).length;
+    if (
+      after >= before ||
+      checked.some((l, i) => l.unresolved && !original[i].unresolved)
+    )
+      return unchanged;
+    return {
+      numberById: candidate,
+      labels: checked,
+      before,
+      after,
+      accepted: true,
+    };
+  }
   function labels(
     a,
     g,
@@ -2512,6 +2613,7 @@ function createPBN() {
     geometry,
     inside,
     labelFits,
+    initialLabelNumbers,
     labels,
     mergeUnreadable,
     stableNumbers,
