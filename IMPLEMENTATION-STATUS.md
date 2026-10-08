@@ -1,3 +1,7 @@
+## Aktualizacja po d961c5f: refleksy oczu bez brakujących numerów
+
+Użytkownik odrzucił utratę refleksów. Dodano wąską heurystykę ich zachowania i ograniczoną korektę kształtu z pełnym QA; szczegóły benchmark/EYE-HIGHLIGHTS.md. Usta nadal upraszczane. Frozen-map4→0braków, obydwa refleksy zachowane (92pxłącznie z ustami); pełne generowanie również0braków/2608pól.91unit i testy browser/worker/exports przeszły. Wizualna akceptacja większych refleksów pozostaje otwarta. Smoothing jeszcze nie wykonany.
+
 ## Aktualizacja po9f353d4: source-relative fidelity gate
 
 benchmark/SOURCE-FIDELITY.md opisuje odrzucane przez odległość palety scalenia, mimo małej zmiany względem zdjęcia. Gate z sourceRGB ocenia dodatnie pogorszenie regionu (RMS24/64 oraz peak64); legacy bezRGB zachowany. Manual i geometry/feature validation nadal obowiązują. Frozen-map repair usuwa4/4 braki zmieniając106px; pełne generowanie user-65 również0braków,0hard/singleton/whole-field blockers. KosztΔE nieznacznie rośnie. Małe refleksy oczu znikają: akceptacja wizualna użytkownika nadal potrzebna.86unit orazproduction/worker/exports PASS. Smoothing nie wykonany. Nie jest to certyfikacja wszystkich zdjęć.

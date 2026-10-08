@@ -15,7 +15,7 @@ const root = path.resolve(__dirname, "..");
         path.join(root, "malowanie-po-numerach.html").replace(/\\/g, "/"),
     );
     const report = await page.evaluate(
-      async ({ json, preview }) => {
+      async ({ json, preview, eyeExperiment }) => {
         const r = JSON.parse(json, (_, v) =>
           v?.typed
             ? new { Uint8Array, Uint16Array, Uint32Array, Float32Array }[
@@ -75,6 +75,27 @@ const root = path.resolve(__dirname, "..");
               })),
             };
           });
+        const eyeGrowth = [];
+        if (eyeExperiment) {
+          const seeds = r.a.fields
+            .filter(
+              (f) =>
+                f.priority === 15 && r.quality.fields[f.id].unresolvedLabel,
+            )
+            .map((f) => r.a.pos[f.id]);
+          for (const seed of seeds) {
+            const diagnostics = {};
+            const result = Paintability.growSemanticMicrofield(
+              r,
+              { seed, tag: 15 },
+              Paintability.featureInstances(r),
+              measure,
+              rf,
+              { labelRepair: true, diagnostics },
+            );
+            eyeGrowth.push({ result, diagnostics });
+          }
+        }
         await prepareProduction(r);
         const final = Paintability.diagnose(r);
         let changedPixels = 0;
@@ -146,6 +167,8 @@ const root = path.resolve(__dirname, "..");
           changedPixels,
           changedFraction: changedPixels / before.length,
           remaining,
+          eyeGrowth,
+          eyeRepair: r.microfieldResolution?.eyeHighlights,
           repair: r.productionRepair,
           previewPng,
         };
@@ -153,6 +176,7 @@ const root = path.resolve(__dirname, "..");
       {
         json: fs.readFileSync(input, "utf8"),
         preview: process.env.PBN_PREVIEW === "1",
+        eyeExperiment: process.env.PBN_EYE_EXPERIMENT === "1",
       },
     );
     const output =

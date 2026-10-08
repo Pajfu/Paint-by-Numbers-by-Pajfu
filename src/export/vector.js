@@ -153,6 +153,9 @@ async function prepareProduction(r) {
       checkOperation(token);
       r.cm.set(worked.cm);
       r.microfieldResolution = worked.step;
+      if (worked.repairReferenceCM)
+        r.repairReferenceCM = worked.repairReferenceCM;
+      if (worked.step.repairState) r.repairState = worked.step.repairState;
       const result = await prepareProduction(r);
       rf(r);
       r.finalMicrofields = Paintability.microfieldMetrics(r);
