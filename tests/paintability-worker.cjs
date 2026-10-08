@@ -25,6 +25,7 @@ const { chromium } = require("playwright"),
         minFontPt: 4.5,
         toleranceMm: 0.25,
         cm: new Uint8Array(1600),
+        sourceRGB: new Uint8Array(1600 * 3).fill(122),
         pri: new Uint8Array(1600),
         num: { 0: 12, 1: 23 },
         pal: [
@@ -55,7 +56,36 @@ const { chromium } = require("playwright"),
       const expected = structuredClone(r),
         step = Paintability.repairBatch(expected, measure, {});
       const actual = await runPaintabilityBatch(r, {});
-      const unchanged = r.cm[15 * 40 + 15] === 1;
+      const earlyExpected = structuredClone(r);
+      const refresh = (c) => {
+        c.a = PBN.facets(c.cm, c.W, c.H, c.pri);
+        c.geometry = PBN.geometry(c.a, c.W, c.H, (c.toleranceMm * c.px) / 10);
+        c.labels = PBN.labels(
+          c.a,
+          c.geometry,
+          c.cm,
+          c.num,
+          c.px,
+          measure,
+          {},
+          c.minFontPt,
+        );
+        c.quality = PBN.quality(c.a, c.labels, c.px, c.brushMm, {
+          minAreaMm2: 6.45,
+        });
+        c.quality.paintabilityBudget = { minAreaMm2: 6.45 };
+      };
+      const earlyStep = Paintability.consolidateRegions(
+        earlyExpected,
+        measure,
+        refresh,
+        {},
+      );
+      const earlyActual = await runPaintabilityBatch(r, {}, "consolidate");
+      const unchanged =
+        r.cm[15 * 40 + 15] === 1 &&
+        r.sourceRGB.length === 4800 &&
+        r.sourceRGB.every((v) => v === 122);
       const pending = runPaintabilityBatch(r, {});
       cancelOperation();
       let cancelled = false;
@@ -66,6 +96,9 @@ const { chromium } = require("playwright"),
       }
       return {
         same: actual.cm.every((v, i) => v === expected.cm[i]),
+        sameConsolidation:
+          earlyActual.cm.every((v, i) => v === earlyExpected.cm[i]) &&
+          earlyActual.step.finalBlockers === earlyStep.finalBlockers,
         accepted: actual.step.accepted.length,
         sameSteps:
           JSON.stringify(step.accepted) ===
@@ -77,6 +110,7 @@ const { chromium } = require("playwright"),
     });
     assert.deepEqual(result, {
       same: true,
+      sameConsolidation: true,
       accepted: 1,
       sameSteps: true,
       unchanged: true,

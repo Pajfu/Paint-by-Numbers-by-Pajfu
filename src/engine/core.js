@@ -424,17 +424,76 @@ function createPBN() {
   }
   // Shared decision contract. Early micro cleanup has no measured glyph yet;
   // later production repair supplies actual glyph and brush QA in this report.
-  function evaluateMerge(e) {
+  // Source evidence is independent of palette quantization. Inspect only
+  // changed pixels and boundaries actually removed by this recoloring.
+  function regionSourceEvidence(r, pixels, color) {
+    if (!r.sourceRGB) return { available: false };
+    if (r.sourceRGB.length !== r.cm.length * 3)
+      throw Error("Invalid source RGB dimensions");
+    const changed = new Set(pixels),
+      cache = new Map();
+    const source = (p) => {
+      if (!cache.has(p))
+        cache.set(p, lab(Array.from(r.sourceRGB.subarray(p * 3, p * 3 + 3))));
+      return cache.get(p);
+    };
+    const palette = r.pal.map((p) => p.l || lab(p.c));
+    let errorDelta = 0,
+      boundaryLoss = 0,
+      boundaryCount = 0,
+      changedPixels = 0;
+    for (const p of changed) {
+      if (r.cm[p] === color) continue;
+      changedPixels++;
+      errorDelta +=
+        Math.sqrt(delta2(source(p), palette[color])) -
+        Math.sqrt(delta2(source(p), palette[r.cm[p]]));
+      const x = p % r.W;
+      for (const q of [
+        x ? p - 1 : -1,
+        x < r.W - 1 ? p + 1 : -1,
+        p - r.W,
+        p + r.W,
+      ]) {
+        if (q < 0 || q >= r.cm.length || changed.has(q) || r.cm[q] !== color)
+          continue;
+        boundaryLoss += Math.sqrt(delta2(source(p), source(q)));
+        boundaryCount++;
+      }
+    }
+    return {
+      available: true,
+      changedPixels,
+      errorDelta,
+      meanErrorDelta: errorDelta / Math.max(1, changedPixels),
+      removedBoundaryMean: boundaryLoss / Math.max(1, boundaryCount),
+      removedBoundaryCount: boundaryCount,
+    };
+  }
+  function evaluateRegionChange(e) {
     const improvement = e.blockingAfter.length < e.blockingBefore.length;
+    const source = e.sourceEvidence;
+    const visualLoss = source?.available
+      ? Math.max(0, source.meanErrorDelta) + source.removedBoundaryMean
+      : e.fidelityMean || 0;
+    const score =
+      visualLoss +
+      (e.semanticPenalty || 0) +
+      (e.warningPenalty || 0) -
+      (e.labelReward || 0) -
+      (e.shapeReward || 0);
     return {
       ...e,
+      visualLoss,
+      score,
       admissible:
         !e.manualConflict &&
         e.featurePreserved &&
-        (improvement || (e.advisoryCleanup && e.geometryGain > 0)) &&
+        (improvement || (!!e.advisoryCleanup && e.geometryGain > 0)) &&
         (!e.requireResolvedUnion || e.blockingAfter.length === 0),
     };
   }
+  const evaluateMerge = evaluateRegionChange;
   function featureInstances(r) {
     const { W, H, pri } = r,
       seen = new Uint8Array(W * H),
@@ -1007,6 +1066,16 @@ function createPBN() {
             labelFitMarginBefore: null,
             labelFitMarginAfter: null,
             fidelityCost: cost,
+            fidelityMean: cost,
+            sourceEvidence: regionSourceEvidence(
+              { cm, W, H, pal: palette, sourceRGB: opts.sourceRGB },
+              (function* () {
+                for (let p = f.head; p >= 0; p = next[p]) yield p;
+              })(),
+              n.color,
+            ),
+            semanticPenalty: same ? 0 : cost,
+            shapeReward: 0.2 * compact,
             semanticCost: same ? 0 : cost,
             geometryGain: f.perimeter / f.area - unionPerimeter / unionArea,
             brushGain: null,
@@ -1017,8 +1086,9 @@ function createPBN() {
             advisoryCleanup: thin,
           });
           if (!decision.admissible) continue;
-          const rank =
-            mandatory && f.priority < 3
+          const rank = opts.sourceRGB
+            ? [decision.score, -contact, nid]
+            : mandatory && f.priority < 3
               ? [-contact, cost, -compact, nid]
               : [same ? 0 : 1, cost, -contact, -compact, nid];
           if (
@@ -1604,6 +1674,12 @@ function createPBN() {
       qt = Date.now();
     progress("Porządkowanie pól");
     const originalCM = options.originalCM || q.cm.slice();
+    const sourceRGB = new Uint8Array(W * H * 3);
+    for (let i = 0; i < W * H; i++) {
+      sourceRGB[i * 3] = data[i * 4];
+      sourceRGB[i * 3 + 1] = data[i * 4 + 1];
+      sourceRGB[i * 3 + 2] = data[i * 4 + 2];
+    }
     let strips = 0;
     // Historical strip passes remain available for controlled ablations.
     // The shared cleanup below runs after base segmentation, before any QA/repair.
@@ -1632,7 +1708,11 @@ function createPBN() {
     const microfields =
       options.microfieldCleanup === false
         ? null
-        : microfieldCleanup(q.cm, W, H, q.pal, { ...options, originalCM });
+        : microfieldCleanup(q.cm, W, H, q.pal, {
+            ...options,
+            originalCM,
+            sourceRGB,
+          });
     let paintabilityBudget;
     if (
       options.minAreaMm2 !== undefined ||
@@ -1658,6 +1738,7 @@ function createPBN() {
       pri: options.pri,
       protect: options.protect,
       originalCM,
+      sourceRGB,
       stats: {
         quantizationMs: qt - start,
         totalMs: Date.now() - start,
@@ -2106,7 +2187,10 @@ function createPBN() {
           sxx += x * x;
           syy += y * y;
           sxy += x * y;
-          if (a.D[i] >= Math.min(size.width, size.height) / 2) points.push(i);
+          // Later candidates move by half a pixel in each axis. A strict
+          // centre-distance filter would exclude valid even-width regions.
+          if (a.D[i] >= Math.min(size.width, size.height) / 2 - Math.SQRT1_2)
+            points.push(i);
         }
         points.sort((p, q) => a.D[q] - a.D[p]);
         const centres = [];
@@ -2605,6 +2689,8 @@ function createPBN() {
     reduce,
     featureInstances,
     evaluateMerge,
+    evaluateRegionChange,
+    regionSourceEvidence,
     preservesFeature,
     reduceGeometry,
     physicalBudget,

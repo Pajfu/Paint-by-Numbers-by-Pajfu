@@ -114,6 +114,15 @@ async function auditProbes(
       },
       stopReason: r.productionRepair?.stopReason,
       passes: r.productionRepair?.passes || r.productionRepair?.rounds,
+      consolidation: r.stats?.consolidation
+        ? {
+            initialBlockers: r.stats.consolidation.initialBlockers,
+            finalBlockers: r.stats.consolidation.finalBlockers,
+            accepted: r.stats.consolidation.accepted,
+            passes: r.stats.consolidation.passes,
+            stopReason: r.stats.consolidation.stopReason,
+          }
+        : null,
     };
   };
   function candidateLabels(r) {
