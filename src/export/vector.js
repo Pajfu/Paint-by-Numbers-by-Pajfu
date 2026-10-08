@@ -91,20 +91,10 @@ function rf(r) {
   }
 }
 function productionProblems(r) {
-  if (r.quality.paintabilityBudget) {
-    r.paintabilityDiagnostic = Paintability.diagnose(r, r.repairBlocked);
-    return r.paintabilityDiagnostic.fields
-      .filter((f) => f.blocking.length)
-      .map((f) => f.id);
-  }
-  const missing = new Set(r.labels.filter((l) => l.unresolved).map((l) => l.r));
-  const radius = ((r.brushMm || 1) * r.px) / 20;
-  for (const f of r.a.fields) if (r.a.best[f.id] < radius) missing.add(f.id);
-  if (r.quality.paintabilityBudget)
-    for (const f of r.quality.fields)
-      if (f.belowMinArea || f.brushInaccessibleFraction > 0.15)
-        missing.add(f.id);
-  return [...missing];
+  r.paintabilityDiagnostic = Paintability.diagnose(r, r.repairBlocked);
+  return r.paintabilityDiagnostic.fields
+    .filter((f) => f.blocking.length)
+    .map((f) => f.id);
 }
 function productionReady(r, silent = false) {
   if (!r) return false;
@@ -153,24 +143,17 @@ async function prepareProduction(r) {
       delete r._microResolving;
     }
   }
-  if (r.settings?.["paintability-mode"]?.value === "physical") {
-    // Obtain exactly the visual baseline users already get before physical QA.
-    const mode = r.settings["paintability-mode"].value;
-    try {
-      r.settings["paintability-mode"].value = "legacy";
-      if (!r.repairReferenceCM) await prepareProduction(r);
-    } finally {
-      r.settings["paintability-mode"].value = mode;
-    }
-    const baselineRepair = r.productionRepair;
+  {
     r.repairReferenceCM ||= r.cm.slice();
     const state = r.repairState || { pixels: 0, cost: 0, semanticCost: 0 },
       accepted = [],
       token = operation;
     for (const key of ["pixels", "cost", "semanticCost"]) state[key] ||= 0;
     let initial,
-      stopReason = "roundLimit";
-    for (let pass = 0; pass < 24; pass++) {
+      passes = 0,
+      stopReason = "emergencyCap";
+    for (let pass = 0; pass < 512; pass++) {
+      passes = pass + 1;
       checkOperation(token);
       rf(r);
       const diagnostic = Paintability.diagnose(r);
@@ -179,169 +162,67 @@ async function prepareProduction(r) {
         stopReason = diagnostic.blockingTotal ? "unknownBrush" : "complete";
         break;
       }
-      msg(`Lokalna naprawa: ${diagnostic.total} pól, przebieg ${pass + 1}…`);
+      msg(
+        `Lokalna naprawa: ${diagnostic.blockingTotal} pól, przebieg ${pass + 1}…`,
+      );
       await tick();
       checkOperation(token);
-      const savedCM = r.cm.slice(),
-        savedA = r.a,
-        savedState = { ...state },
-        readableAnchors = r.labels
-          .filter((l) => !l.unresolved)
-          .map((l) => r.a.pos[l.r]);
+      const saved = {
+        ...r,
+        cm: r.cm.slice(),
+        repairState: structuredClone(state),
+      };
       const worked = await runPaintabilityBatch(r, state);
       checkOperation(token);
       r.cm.set(worked.cm);
       Object.assign(state, worked.step.state);
       const step = worked.step;
       if (!step.accepted.length) {
-        const workedTip = await runPaintabilityBatch(r, state, "tip");
-        checkOperation(token);
-        r.cm.set(workedTip.cm);
-        Object.assign(state, workedTip.step.state);
-        const tip = workedTip.step;
-        if (tip.accepted.length) {
-          accepted.push(...tip.accepted);
-          r.repairBlocked = {};
-          continue;
-        }
         r.repairBlocked = step.blocked;
-        stopReason = tip.searchLimit
-          ? "candidateSearchLimit"
-          : "noAdmissibleRepair";
+        r.repairCandidateRejections = step.candidateRejections;
+        stopReason = "noAdmissibleRepair";
         break;
       }
-      rf(r);
-      const unresolved = new Set(
-        r.labels.filter((l) => l.unresolved).map((l) => l.r),
-      );
-      const retained = [];
-      const lostReadable = readableAnchors
-        .filter((i) => unresolved.has(r.a.id[i]))
-        .map((i) => savedA.id[i]);
-      for (const change of step.accepted) {
+      const validated = Paintability.validateBatch(r, saved, step, rf);
+      Object.assign(state, step.state);
+      r.repairGeometryRejected =
+        (r.repairGeometryRejected || 0) + validated.rejected.length;
+      if (!validated.accepted.length) {
         if (
-          !unresolved.has(r.a.id[savedA.pos[change.field]]) &&
-          !lostReadable.some((id) => change.affectedFields?.includes(id))
-        ) {
-          retained.push(change);
+          (state.rejectedCandidates?.length || 0) >
+          (saved.repairState.rejectedCandidates?.length || 0)
+        )
           continue;
-        }
-        for (
-          let j = savedA.off[change.field];
-          j < savedA.off[change.field + 1];
-          j++
-        ) {
-          const i = savedA.od[j];
-          r.cm[i] = savedCM[i];
-        }
-        state.pixels -= change.pixels;
-        state.cost -= change.fidelityCost;
-        state.semanticCost -= change.semanticCost;
-        (state.rejectedSeeds ||= []).push(savedA.pos[change.field]);
-        r.repairGeometryRejected = (r.repairGeometryRejected || 0) + 1;
-      }
-      if (retained.length !== step.accepted.length) rf(r);
-      step.accepted = retained;
-      const remainingUnresolved = new Set(
-        r.labels.filter((l) => l.unresolved).map((l) => l.r),
-      );
-      if (readableAnchors.some((i) => remainingUnresolved.has(r.a.id[i]))) {
-        // Shared contour junctions can differ from the isolated candidate crop.
-        // The full export geometry is authoritative; never keep a new failure.
-        r.cm.set(savedCM);
-        Object.assign(state, savedState);
-        rf(r);
-        r.repairBlocked = Object.fromEntries(
-          diagnostic.fields
-            .filter((f) => f.reasons.length)
-            .map((f) => [f.id, ["noSafeMerge"]]),
-        );
-        r.repairGeometryRejected =
-          (r.repairGeometryRejected || 0) + step.accepted.length;
-        stopReason = "fullGeometryRejected";
+        stopReason = validated.reason || "fullGeometryRejected";
         break;
       }
-      if (!step.accepted.length) {
-        stopReason = "fullGeometryRejected";
-        r.repairBlocked = Object.fromEntries(
-          diagnostic.fields
-            .filter((f) => f.reasons.length)
-            .map((f) => [f.id, ["noSafeMerge"]]),
-        );
-        break;
-      }
-      accepted.push(...step.accepted);
+      accepted.push(...validated.accepted);
       r.labelOverrides = {};
       r.repairBlocked = {};
+      r.repairCandidateRejections = {};
     }
     rf(r);
     delete state.rejectedSeeds;
+    delete state.rejectedCandidates;
     for (const key of ["pixels", "cost", "semanticCost"])
       state[key] = Math.max(0, state[key]);
     r.repairState = state;
     r.paintabilityDiagnostic = Paintability.diagnose(r, r.repairBlocked);
     r.productionRepair = {
-      baselineRepair,
+      passes,
+      blockingBefore: initial?.blockingTotal || 0,
+      blockingAfter: r.paintabilityDiagnostic.blockingTotal,
       initial,
       accepted,
       changedPixels: state.pixels || 0,
       changedFraction: (state.pixels || 0) / r.cm.length,
-      remaining: r.paintabilityDiagnostic.total,
+      remaining: r.paintabilityDiagnostic.blockingTotal,
       stopReason,
+      candidateRejections: r.repairCandidateRejections || {},
       fullGeometryRejected: r.repairGeometryRejected || 0,
     };
     return r;
   }
-  const token = operation,
-    before = r.cm.slice();
-  let merged = 0,
-    rounds = 0;
-  for (; rounds < 24; rounds++) {
-    checkOperation(token);
-    rf(r);
-    const failed = productionProblems(r);
-    if (!failed.length) break;
-    msg(
-      `Dopasowanie pól do numerów: ${failed.length} do sprawdzenia, przebieg ${rounds + 1}…`,
-    );
-    await tick();
-    checkOperation(token);
-    const step = PBN.mergeUnreadable(
-      r.cm,
-      r.a,
-      r.pal,
-      failed,
-      r.protect,
-      Infinity,
-      Math.max(0, r.cm.length * 0.08 - (r._repairPixels || 0)),
-      r.pri,
-      r.originalCM || before,
-      r.quality.paintabilityBudget
-        ? {
-            px: r.px,
-            brushMm: r.brushMm || 1,
-            minAreaMm2: r.quality.paintabilityBudget.minAreaMm2,
-          }
-        : null,
-    );
-    if (!step.merged) break;
-    merged += step.merged;
-    r._repairPixels = (r._repairPixels || 0) + step.pixels;
-    r.labelOverrides = {};
-  }
-  rf(r);
-  let changedPixels = 0;
-  for (let i = 0; i < before.length; i++)
-    if (before[i] !== r.cm[i]) changedPixels++;
-  r.productionRepair = {
-    merged,
-    rounds,
-    changedPixels,
-    changedFraction: changedPixels / before.length,
-    remaining: productionProblems(r).length,
-  };
-  delete r._repairPixels;
-  return r;
 }
 function drawResult(ctx, r, mode) {
   const fill = mode !== "tpl",
@@ -520,8 +401,8 @@ function updateQuality() {
   const q = R.quality;
   $("quality").textContent =
     `Pola: ${q.facets} · numery w polach: ${(q.labelCoverage * 100).toFixed(1)}% · ${productionProblems(R).length ? productionProblems(R).length + " pól do poprawy (czerwone w edytorze); eksport zablokowany" : "numery mieszczą się w polach; sprawdź ocenę pędzla"} · ${R.stats?.totalMs || 0} ms (rdzeń)` +
-    (q.paintabilityBudget
-      ? ` · ostrzeżenia bez blokady: ${R.paintabilityDiagnostic.warningOnlyTotal} · orientacyjny cel: ${q.paintabilityBudget.targetFacets} pól (nie wymusza scaleń) · brak numeru: ${R.paintabilityDiagnostic.counts.unresolvedLabel}, mała powierzchnia: ${R.paintabilityDiagnostic.counts.belowMinArea}, za wąskie: ${R.paintabilityDiagnostic.counts.brushTooNarrow}, niedostępne fragmenty: ${R.paintabilityDiagnostic.counts.brushInaccessible}, bez bezpiecznego scalenia: ${R.paintabilityDiagnostic.counts.noSafeMerge}, limit zmian: ${R.paintabilityDiagnostic.counts.changeBudgetExceeded} (przyczyny mogą się nakładać)`
+    (R.paintabilityDiagnostic
+      ? ` · całe pola niemalowalne: ${R.paintabilityDiagnostic.counts.wholeFieldUnpaintable} · ręczna ochrona: ${R.paintabilityDiagnostic.counts.manualProtectionConflict} · przebiegi naprawy: ${R.productionRepair?.passes || 0} · zatrzymanie: ${R.productionRepair?.stopReason || "—"} · ostrzeżenia bez blokady: ${R.paintabilityDiagnostic.warningOnlyTotal} · orientacyjny cel: ${q.paintabilityBudget?.targetFacets || "—"} pól (nie wymusza scaleń) · brak numeru: ${R.paintabilityDiagnostic.counts.unresolvedLabel}, mała powierzchnia: ${R.paintabilityDiagnostic.counts.belowMinArea}, za wąskie: ${R.paintabilityDiagnostic.counts.brushTooNarrow}, niedostępne fragmenty: ${R.paintabilityDiagnostic.counts.brushInaccessible}, bez bezpiecznego scalenia: ${R.paintabilityDiagnostic.counts.noSafeMerge}, limit zmian: ${R.paintabilityDiagnostic.counts.changeBudgetExceeded} (przyczyny mogą się nakładać)`
       : "") +
     (q.widthMetricReliable
       ? ` · szacowana powierzchnia trudno dostępna dla pędzla: ${(q.brushInaccessibleFraction * 100).toFixed(1)}%${q.brushSamplingScale > 1 ? " (pomocnicza siatka ×" + q.brushSamplingScale + ")" : ""}`

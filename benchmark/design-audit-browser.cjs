@@ -1,0 +1,166 @@
+// Read-only experiments on cloned maps; never changes application defaults.
+const fs = require("node:fs"),
+  path = require("node:path"),
+  crypto = require("node:crypto"),
+  cp = require("node:child_process");
+const { chromium } = require("playwright");
+const root = path.resolve(__dirname, ".."),
+  hash = (v) => crypto.createHash("sha256").update(v).digest("hex");
+const html = path.resolve(
+  root,
+  process.env.PBN_HTML || "malowanie-po-numerach.html",
+);
+const buildHash = hash(fs.readFileSync(html)),
+  commit = cp
+    .execFileSync("git", ["rev-parse", "HEAD"], { cwd: root, encoding: "utf8" })
+    .trim();
+const out = path.join(
+  __dirname,
+  "outputs",
+  process.env.PBN_OUTPUT_TAG || "design-audit",
+);
+fs.mkdirSync(out, { recursive: true });
+const records = [
+  ...require("./manifest.json"),
+  ...require("./local-pairs.json").records.map((r) => ({
+    ...r,
+    file: r.input.file,
+  })),
+  ...(process.env.PBN_USER_INPUT
+    ? [{ id: "user-65", file: process.env.PBN_USER_INPUT }]
+    : []),
+];
+const ids = (process.env.PBN_IDS || "user-65,portraits-01,cats-01").split(",");
+(async () => {
+  const b = await chromium.launch({ channel: "msedge", headless: true });
+  const results = [];
+  try {
+    const p = await b.newPage();
+    p.setDefaultTimeout(300000);
+    const entry = path.join(out, "runtime.html");
+    fs.writeFileSync(
+      entry,
+      fs
+        .readFileSync(html, "utf8")
+        .replace(
+          "<head>",
+          '<head><base href="file:///' + root.replace(/\\/g, "/") + '/">',
+        ),
+    );
+    await p.goto("file:///" + entry.replace(/\\/g, "/"));
+    await p.addScriptTag({
+      path: path.join(__dirname, "design-audit-probes.js"),
+    });
+    const candidateSource = fs.readFileSync(
+      path.join(root, "src/engine/core.js"),
+      "utf8",
+    );
+    await p.addScriptTag({
+      content:
+        "globalThis.auditLabelEngine=(" +
+        candidateSource.slice(
+          0,
+          candidateSource.indexOf("const PBN = createPBN();"),
+        ) +
+        ")();",
+    });
+    await p.evaluate(() => {
+      const run = runEngine;
+      runEngine = async (data, W, H, options) => {
+        globalThis.auditInput = { data: data.slice(), W, H, options };
+        return run(data, W, H, options);
+      };
+    });
+    for (const id of ids) {
+      console.log("AUDIT START", id);
+      const rec = records.find((r) => r.id === id);
+      if (!rec)
+        throw new Error("Unknown audit id; user-65 requires PBN_USER_INPUT");
+      const file = path.resolve(__dirname, rec.file);
+      const seq = await p.evaluate(() => imgSeq);
+      await p.locator("#fi").setInputFiles(file);
+      await p.waitForFunction((n) => imgSeq > n, seq);
+      const result = await p.evaluate(
+        async ({ id, finalOnly }) => {
+          const size = id === "user-65" ? "65x65" : "45x55";
+          $("size").value = size;
+          $("production-profile").value = "1024";
+          $("production-profile").onchange();
+          $("paintability-mode").value = "physical";
+          $("nc").value = id === "user-65" ? 26 : 30;
+          $("dt").value = 4;
+          $("sc").value =
+            id === "user-65"
+              ? "auto"
+              : id.startsWith("cats")
+                ? "animals"
+                : "people";
+          const [w, h] = dm(size, false),
+            ratio = img.naturalWidth / img.naturalHeight;
+          crop.z = Math.min(1, ratio / (w / h), w / h / ratio);
+          dc();
+          const raw = await build(42, outputPx());
+          rf(raw);
+          const input = auditInput;
+          const result = await auditProbes(raw, input, finalOnly);
+          const digest = async (bytes) =>
+            Array.from(
+              new Uint8Array(await crypto.subtle.digest("SHA-256", bytes)),
+              (b) => b.toString(16).padStart(2, "0"),
+            ).join("");
+          const priorityHistogram = {};
+          for (const code of raw.pri || [])
+            priorityHistogram[code] = (priorityHistogram[code] || 0) + 1;
+          return {
+            id,
+            ...result,
+            settings: captureInput().controls,
+            W: raw.W,
+            H: raw.H,
+            seed: 42,
+            profile: "1024",
+            detector: { faces: raw.nf, mode: raw.mode, priorityHistogram },
+            preparedRasterHash: await digest(input.data),
+            semanticMaskHash: raw.pri ? await digest(raw.pri) : null,
+          };
+        },
+        { id, finalOnly: process.env.PBN_FINAL_ONLY === "1" },
+      );
+      result.provenance = {
+        buildHash,
+        inputHash: hash(fs.readFileSync(file)),
+        settingsHash: hash(JSON.stringify(result.settings)),
+        workspaceHead: commit,
+        dirty: !!cp
+          .execFileSync("git", ["status", "--porcelain"], {
+            cwd: root,
+            encoding: "utf8",
+          })
+          .trim(),
+        candidateCoreHash: hash(candidateSource),
+        probeHash: hash(
+          fs.readFileSync(path.join(__dirname, "design-audit-probes.js")),
+        ),
+      };
+      results.push(result);
+      fs.writeFileSync(
+        path.join(out, "results.json"),
+        JSON.stringify(results, null, 2),
+      );
+      console.log(
+        "AUDIT DONE",
+        id,
+        JSON.stringify(
+          result.labels
+            ? { ...result.labels, records: undefined }
+            : result.final,
+        ),
+      );
+    }
+  } finally {
+    await b.close();
+  }
+})().catch((e) => {
+  console.error(e);
+  process.exitCode = 1;
+});

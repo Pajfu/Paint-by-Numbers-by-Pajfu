@@ -504,28 +504,53 @@ function showProblemField() {
   ctx.lineWidth = span / 160;
   ctx.stroke(new Path2D(PBN.pathData(R.geometry.paths[id])));
   ctx.restore();
+  const d = R.paintabilityDiagnostic?.fields[id];
+  const names = {
+    unresolvedLabel: "BRAK NUMERU",
+    hardMicrofield: "mikropole",
+    wholeFieldUnpaintable: "całe pole niemalowalne",
+    belowMinArea: "mała powierzchnia",
+    brushTooNarrow: "mała szerokość",
+    brushInaccessible: "częściowa niedostępność",
+    thinTail: "cienki ogon",
+    semanticConflict: "utrata całej cechy",
+    mixedSemanticField: "różne klasy automatyczne",
+    manualProtectionConflict: "ręczna ochrona",
+    changeBudgetExceeded: "limit zmiany wyglądu",
+    noSafeMerge: "brak bezpiecznego scalenia",
+    fidelityExceeded: "zbyt duża zmiana koloru",
+  };
   $("problem-description").textContent =
-    `Pole ${id}, farba ${l.text}. ${f.priority >= 7 ? "Ważna struktura — jej granice mogą wymagać lokalnej korekty. " : ""}${l.unresolved ? "Numer nie mieści się z wymaganym marginesem." : "Pole jest za wąskie dla ustawionego pędzla."} Zmień kadr, popraw pole lub ustawienia czytelności, a następnie ponownie sprawdź wynik.`;
-  if (R.quality.paintabilityBudget) {
-    const names = {
-      unresolvedLabel: "numer nie mieści się",
-      belowMinArea: "za mała powierzchnia",
-      brushTooNarrow: "za wąskie dla pędzla",
-      brushInaccessible: "niedostępne fragmenty",
-      thinTail: "długi cienki ogon",
-      semanticConflict: "scalenie usunęłoby granicę ważnego detalu",
-      mixedSemanticField: "pole przecina różne detale",
-      manualProtectionConflict: "ręczna ochrona",
-      changeBudgetExceeded: "przekroczenie dopuszczalnej zmiany obrazu",
-      noSafeMerge: "brak bezpiecznego scalenia",
-    };
-    $("problem-description").textContent =
-      `Pole ${id}, farba ${l.text}: ` +
-      (R.paintabilityDiagnostic?.fields[id]?.reasons || [])
-        .map((k) => names[k] || k)
-        .join("; ") +
-      ".";
-  }
+    "Pole " +
+    id +
+    ", farba " +
+    l.text +
+    ". BLOCKERY: " +
+    (d?.blocking || []).map((k) => names[k] || k).join(", ") +
+    ". Ostrzeżenia / przyczyny odrzucenia: " +
+    (d?.warnings || []).map((k) => names[k] || k).join(", ") +
+    ". Auto: " +
+    semanticName(f.priority) +
+    ".";
+}
+function semanticName(priority) {
+  return (
+    {
+      3: "wzór",
+      4: "nos",
+      5: "usta",
+      6: "ucho",
+      7: "oko / białko",
+      8: "brwi",
+      9: "nozdrze",
+      10: "wargi",
+      11: "okulary",
+      12: "tęczówka",
+      13: "nos zwierzęcia",
+      14: "oko zwierzęcia",
+      15: "źrenica",
+    }[priority] || "brak"
+  );
 }
 function updateProblemInspector() {
   const ids = R ? productionProblems(R) : [];
@@ -534,7 +559,7 @@ function updateProblemInspector() {
     ...ids.map((id) => {
       const o = document.createElement("option");
       o.value = id;
-      o.textContent = `Pole ${id} · farba ${R.labels[id].text}${R.a.fields[id].priority >= 7 ? " · ważny detal" : ""}`;
+      o.textContent = `Pole ${id} · farba ${R.labels[id].text} · ${R.labels[id].unresolved ? "BRAK NUMERU" : "GEOMETRIA"} · auto: ${semanticName(R.a.fields[id].priority)}`;
       return o;
     }),
   );

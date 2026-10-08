@@ -422,6 +422,113 @@ function createPBN() {
         ),
     };
   }
+  // Shared decision contract. Early micro cleanup has no measured glyph yet;
+  // later production repair supplies actual glyph and brush QA in this report.
+  function evaluateMerge(e) {
+    const improvement = e.blockingAfter.length < e.blockingBefore.length;
+    return {
+      ...e,
+      admissible:
+        !e.manualConflict &&
+        e.featurePreserved &&
+        (improvement || (e.advisoryCleanup && e.geometryGain > 0)) &&
+        (!e.requireResolvedUnion || e.blockingAfter.length === 0),
+    };
+  }
+  function featureInstances(r) {
+    const { W, H, pri } = r,
+      seen = new Uint8Array(W * H),
+      features = [];
+    const family = (t) => ([7, 12, 15].includes(t) ? 100 : t >= 3 ? t : 0);
+    const adjacent = (p) =>
+      [p % W ? p - 1 : -1, p % W < W - 1 ? p + 1 : -1, p - W, p + W].filter(
+        (q) => q >= 0 && q < W * H,
+      );
+    for (let seed = 0; seed < seen.length; seed++) {
+      const kind = family(pri?.[seed]);
+      if (!kind || seen[seed]) continue;
+      const pixels = [seed],
+        components = new Map();
+      seen[seed] = 1;
+      for (let j = 0; j < pixels.length; j++) {
+        const p = pixels[j],
+          tag = pri[p];
+        if (!components.has(tag)) components.set(tag, new Map());
+        const fields = components.get(tag),
+          id = r.a.id[p];
+        fields.set(id, (fields.get(id) || 0) + 1);
+        for (const q of adjacent(p))
+          if (!seen[q] && family(pri[q]) === kind) {
+            seen[q] = 1;
+            pixels.push(q);
+          }
+      }
+      // A solitary detector fleck is not evidence of a complete anatomical part.
+      const supported =
+        pixels.length >= Math.max(4, Math.ceil(2.75 * (r.px / 10) ** 2));
+      const parts = [...components].map(([tag, fields]) => {
+        const [id] = [...fields].sort((a, b) => b[1] - a[1] || a[0] - b[0])[0];
+        const candidates = pixels.filter(
+          (p) => pri[p] === tag && r.a.id[p] === id,
+        );
+        const anchor = candidates.reduce(
+          (best, p) => (r.a.D[p] > r.a.D[best] ? p : best),
+          candidates[0],
+        );
+        return { tag, seed: anchor, color: r.a.fields[id].color };
+      });
+      features.push({
+        id: features.length + 1,
+        kind,
+        supported,
+        parts,
+        pixels,
+      });
+    }
+    return features;
+  }
+  function preservesFeature(r, source, color, features) {
+    const next = (p) => (r.a.id[p] === source ? color : r.cm[p]);
+    for (const feature of features) {
+      if (
+        !feature.supported ||
+        !feature.pixels.some((p) => r.a.id[p] === source)
+      )
+        continue;
+      for (const part of feature.parts) {
+        if (r.a.id[part.seed] !== source) continue;
+        const originalColor = r.cm[part.seed];
+        const remains = feature.pixels.filter(
+          (p) =>
+            r.pri[p] === part.tag &&
+            r.a.id[p] !== source &&
+            Math.sqrt(delta2(r.pal[r.cm[p]].l, r.pal[originalColor].l)) <= 12,
+        ).length;
+        if (remains >= Math.max(2, 0.25 * r.a.fields[source].area)) continue;
+        const others = feature.parts.filter((v) => v.tag !== part.tag);
+        if (others.length) {
+          if (
+            others.some(
+              (v) => r.cm[v.seed] !== originalColor && next(v.seed) === color,
+            )
+          )
+            return false;
+        } else {
+          const inside = new Set(feature.pixels.map((p) => r.a.id[p]));
+          const exterior = [...r.a.fields[source].neighbors.keys()].filter(
+            (id) => !inside.has(id),
+          );
+          if (
+            exterior.some((id) => r.a.fields[id].color === color) &&
+            remains === 0 &&
+            Math.sqrt(delta2(r.pal[originalColor].l, r.pal[color].l)) > 4
+          )
+            return false;
+        }
+      }
+    }
+    return true;
+  }
   function reduce(cm, W, H, palette, opts) {
     if (opts.minAreaMm2 !== undefined || opts.fieldsPerDm2 !== undefined)
       return reduceGeometry(cm, W, H, palette, opts);
@@ -453,6 +560,8 @@ function createPBN() {
         next = new Int32Array(cm.length).fill(-1),
         nodes = a.fields,
         heap = [];
+      const semanticState = { a, cm, W, H, pri, px, pal: palette },
+        features = featureInstances(semanticState);
       let count = a.n,
         changed = 0;
       const push = (f) => {
@@ -560,7 +669,7 @@ function createPBN() {
             f.area < threshold ||
             (!pixelMode && f.radius < Math.max(width / 2, labelRadius));
         if (!small && count <= max) continue;
-        if (f.locked || f.priority >= 7) {
+        if (f.locked) {
           conflicts++;
           continue;
         }
@@ -572,7 +681,11 @@ function createPBN() {
           const color = Math.sqrt(
             delta2(palette[f.color].l, palette[n.color].l),
           );
-          if (n.priority >= 7) continue;
+          if (
+            n.locked ||
+            !preservesFeature(semanticState, f.id, n.color, features)
+          )
+            continue;
           // An ordinary neighbor may share the paint of a nearby eye detail.
           // Do not bridge them and erase the semantic boundary indirectly.
           if (pri || protect) {
@@ -587,7 +700,7 @@ function createPBN() {
               ])
                 if (
                   q >= 0 &&
-                  ((pri?.[q] || 0) >= 7 || protect?.[q]) &&
+                  protect?.[q] &&
                   cm[q] !== cm[p] &&
                   cm[q] === n.color
                 ) {
@@ -597,12 +710,13 @@ function createPBN() {
             }
             if (!safe) continue;
           }
-          if (f.priority >= 8 && (n.priority !== f.priority || color > 16))
-            continue;
+
           const perimeter = f.perimeter + n.perimeter - 2 * contact,
             compact =
               (4 * Math.PI * (f.area + n.area)) / (perimeter * perimeter),
-            score = contact / (1 + color / 10) + compact * 2;
+            score =
+              contact / (1 + (color * (f.priority >= 3 ? 2 : 1)) / 10) +
+              compact * 2;
           if (score > best) {
             best = score;
             target = n;
@@ -687,6 +801,8 @@ function createPBN() {
         next = new Int32Array(cm.length).fill(-1),
         nodes = a.fields,
         heap = [];
+      const semanticState = { a, cm, W, H, pri, px, pal: palette },
+        features = featureInstances(semanticState);
       let count = a.n,
         changed = 0;
       const push = (f) => {
@@ -743,6 +859,7 @@ function createPBN() {
         for (let p = source.head; p >= 0; p = next[p]) {
           if (cm[p] !== target.color) pixelsChanged++;
           cm[p] = target.color;
+          a.id[p] = target.id;
         }
         next[target.tail] = source.head;
         target.tail = source.tail;
@@ -804,7 +921,11 @@ function createPBN() {
             f.tags.size === 1 &&
             n.tags.size === 1 &&
             [...f.tags][0] === [...n.tags][0];
-          if (!mandatory && f.priority >= 3 && !same) continue;
+          if (
+            !mandatory &&
+            !preservesFeature(semanticState, f.id, n.color, features)
+          )
+            continue;
           let safe = true,
             cost = 0;
           for (let p = f.head; p >= 0 && safe; p = next[p]) {
@@ -821,7 +942,7 @@ function createPBN() {
             ]) {
               if (q < 0 || cm[q] !== n.color) continue;
               const qt = pri?.[q] >= 3 ? pri[q] : 0;
-              if (protect?.[q] || (!mandatory && (tag || qt) && tag !== qt)) {
+              if (protect?.[q]) {
                 safe = false;
                 break;
               }
@@ -847,6 +968,26 @@ function createPBN() {
           // Reject a merge that only extends an already thin strand.
           if (thin && unionPerimeter / unionArea >= f.perimeter / f.area)
             continue;
+          const decision = evaluateMerge({
+            blockingBefore: [f, ...joins]
+              .filter((v) => v.area === 1 || v.area < minArea)
+              .map(() => "hardMicrofield"),
+            blockingAfter: unionArea < minArea ? ["hardMicrofield"] : [],
+            warningsBefore: [],
+            warningsAfter: [],
+            labelFitMarginBefore: null,
+            labelFitMarginAfter: null,
+            fidelityCost: cost,
+            semanticCost: same ? 0 : cost,
+            geometryGain: f.perimeter / f.area - unionPerimeter / unionArea,
+            brushGain: null,
+            manualConflict: joins.some((v) => v.locked) || f.locked,
+            featurePreserved:
+              mandatory ||
+              preservesFeature(semanticState, f.id, n.color, features),
+            advisoryCleanup: thin,
+          });
+          if (!decision.admissible) continue;
           const rank =
             mandatory && f.priority < 3
               ? [-contact, cost, -compact, nid]
@@ -1819,19 +1960,141 @@ function createPBN() {
           if (chosen) break;
         }
       }
+      // Pixel-centre sampling can miss a valid glyph in an even-width neck.
+      // Search subpixel placements only after ordinary positions fail. This
+      // changes neither contours nor the minimum font/margin.
+      if (!chosen && !o) {
+        const font = fontMin,
+          size = measure(text, font);
+        search: for (const [cx, cy] of candidates)
+          for (const dx of [0, -0.5, 0.5])
+            for (const dy of [0, -0.5, 0.5]) {
+              if (dx === 0 && dy === 0) continue;
+              const x = cx + dx,
+                y = cy + dy;
+              for (const angle of [0, 90]) {
+                const width = angle ? size.height : size.width,
+                  height = angle ? size.width : size.height;
+                if (
+                  labelFits(g.paths[r], x, y, width, height, (0.15 * px) / 10)
+                ) {
+                  chosen = { r, text, x, y, font, width, height, angle };
+                  break search;
+                }
+              }
+            }
+      }
+      // Exhaust the cheap axis-aligned search before checking a denser set of
+      // centres and feature-axis orientations. Every accepted placement still
+      // passes the exact polygon-with-holes test, with unchanged font and pad.
+      if (!chosen && !o) {
+        const size = measure(text, fontMin),
+          points = [];
+        let sx = 0,
+          sy = 0,
+          sxx = 0,
+          syy = 0,
+          sxy = 0;
+        const area = a.off[r + 1] - a.off[r];
+        for (let q = a.off[r]; q < a.off[r + 1]; q++) {
+          const i = a.od[q],
+            x = (i % a.W) + 0.5,
+            y = Math.floor(i / a.W) + 0.5;
+          sx += x;
+          sy += y;
+          sxx += x * x;
+          syy += y * y;
+          sxy += x * y;
+          if (a.D[i] >= Math.min(size.width, size.height) / 2) points.push(i);
+        }
+        points.sort((p, q) => a.D[q] - a.D[p]);
+        const centres = [];
+        for (const i of points) {
+          const x = (i % a.W) + 0.5,
+            y = Math.floor(i / a.W) + 0.5;
+          if (
+            centres.every(
+              (p) =>
+                Math.hypot(p[0] - x, p[1] - y) > Math.max(0.5, fontMin / 4),
+            )
+          )
+            centres.push([x, y]);
+          if (centres.length >= 128) break;
+        }
+        const axis =
+          (Math.atan2(
+            2 * (sxy - (sx * sy) / area),
+            sxx - (sx * sx) / area - syy + (sy * sy) / area,
+          ) *
+            90) /
+          Math.PI;
+        extended: for (const angle of [
+          0,
+          90,
+          axis,
+          axis + 90,
+          30,
+          45,
+          60,
+          120,
+          135,
+          150,
+        ]) {
+          const rad = (angle * Math.PI) / 180,
+            c = Math.cos(rad),
+            s = Math.sin(rad);
+          const loops = g.paths[r].map((ring) =>
+            ring.map(([x, y]) => [c * x + s * y, -s * x + c * y]),
+          );
+          for (const [cx, cy] of centres)
+            for (const dx of [0, -0.5, 0.5])
+              for (const dy of [0, -0.5, 0.5]) {
+                const x = cx + dx,
+                  y = cy + dy;
+                if (
+                  labelFits(
+                    loops,
+                    c * x + s * y,
+                    -s * x + c * y,
+                    size.width,
+                    size.height,
+                    (0.15 * px) / 10,
+                  )
+                ) {
+                  chosen = {
+                    r,
+                    text,
+                    x,
+                    y,
+                    font: fontMin,
+                    width: size.width,
+                    height: size.height,
+                    angle,
+                  };
+                  break extended;
+                }
+              }
+        }
+      }
       if (chosen) {
         const size = measure(text, fontMin),
-          width = chosen.angle ? size.height : size.width,
-          height = chosen.angle ? size.width : size.height;
+          width = size.width,
+          height = size.height,
+          rad = (chosen.angle * Math.PI) / 180,
+          c = Math.cos(rad),
+          s = Math.sin(rad),
+          loops = g.paths[r].map((ring) =>
+            ring.map(([x, y]) => [c * x + s * y, -s * x + c * y]),
+          );
         let low = 0.15,
           high = 2.15;
         for (let n = 0; n < 8; n++) {
           const m = (low + high) / 2;
           if (
             labelFits(
-              g.paths[r],
-              chosen.x,
-              chosen.y,
+              loops,
+              c * chosen.x + s * chosen.y,
+              -s * chosen.x + c * chosen.y,
               width,
               height,
               (m * px) / 10,
@@ -2239,6 +2502,9 @@ function createPBN() {
     microfieldCleanup,
     semanticNoiseCleanup,
     reduce,
+    featureInstances,
+    evaluateMerge,
+    preservesFeature,
     reduceGeometry,
     physicalBudget,
     process,
