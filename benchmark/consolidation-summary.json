@@ -1,0 +1,189 @@
+{
+  "scope": "One real case, complete pipeline. No visual acceptance yet. Not production-ready: 4 unresolved labels remain. Total passes must include early consolidation; reduced final repair passes alone is not a speedup claim.",
+  "records": [
+    {
+      "tag": "before",
+      "id": "user-65",
+      "provenance": {
+        "buildHash": "e6bf1ee2d48b57a22913640c7245148d33833c091cb993402acb45c107e3f096",
+        "inputHash": "8e0a3342b37b5df1ffd12ecd2f2522e92ee596761a5d2aa439806343b09a13df",
+        "settingsHash": "d5136d79afcc18f00256680bdc5d9cc139a985dc2e6b8fcb71c8e47950881b92",
+        "workspaceHead": "686df5f2fc2d772c249a844b1bf2a30718d1fb8a",
+        "dirty": true,
+        "candidateCoreHash": "9e713797e3ee0789b56cf0580630adc01858cf649f81c9766ddcfb9d9fe4ca66",
+        "probeHash": "681d7fef7f958b0dbe5925284aa55af595a9b4921a1f1f69b81eb381e0565f73"
+      },
+      "preparedRasterHash": "df9e0177e55492f3f73d6c2779c46c6edd9425fef39604ba0243ffbbbde28568",
+      "semanticMaskHash": "ad0df92ee50bf8eec582753f93eb51bd6f91f9f5a1d1ab4d10b15c51abe547a9",
+      "W": 1024,
+      "H": 1024,
+      "seed": 42,
+      "profile": "1024",
+      "detector": {
+        "faces": 5,
+        "mode": "MediaPipe Face Landmarker | standard segmentation (zwierzęta: Detektor nie znalazł zwierząt)",
+        "priorityHistogram": {
+          "0": 850548,
+          "1": 168539,
+          "4": 10118,
+          "5": 1924,
+          "7": 1982,
+          "8": 5121,
+          "9": 567,
+          "10": 7342,
+          "12": 1893,
+          "15": 542
+        }
+      },
+      "metrics": {
+        "fields": 2587,
+        "singletons": 0,
+        "hardMicrofields": 0,
+        "unresolvedLabel": 4,
+        "labelCoverage": 0.9984538074990337,
+        "areaCounts": {
+          "1": 0,
+          "2": 0,
+          "3": 0,
+          "6.45": 54
+        },
+        "averageCompactness": 0.25557452848198503,
+        "deltaE": 8.292158730865065,
+        "semanticWeightedDeltaE": 8.572903539607,
+        "sourceEdgeRecall": 0.5560203948228527,
+        "weakBoundaryFraction": 0.29821145285631667,
+        "sourceEdgeDefinition": "adjacent prepared LAB deltaE>=10; weak<3; diagnostic proxy, not perceptual validation",
+        "blockingTotal": 4,
+        "counts": {
+          "hardMicrofield": 0,
+          "wholeFieldUnpaintable": 0,
+          "unresolvedLabel": 4,
+          "belowMinArea": 54,
+          "brushTooNarrow": 0,
+          "brushInaccessible": 1315,
+          "thinTail": 620,
+          "semanticConflict": 0,
+          "mixedSemanticField": 167,
+          "manualProtectionConflict": 0,
+          "changeBudgetExceeded": 0,
+          "noSafeMerge": 0,
+          "fidelityExceeded": 0
+        },
+        "microfields": {
+          "totalFields": 2587,
+          "singletons": 0,
+          "semanticSingletons": 0,
+          "ordinarySingletons": 0,
+          "nonManualSingletons": 0,
+          "hardMicrofields": 0,
+          "semanticHardMicrofields": 0,
+          "remainingHardMicrofields": 0,
+          "manualConflicts": 0
+        },
+        "fitMargin": {
+          "min": 0,
+          "p10": 0.007812499999999972,
+          "mean": 0.5927912069299265
+        },
+        "stopReason": "noAdmissibleRepair",
+        "passes": 18,
+        "consolidation": null
+      }
+    },
+    {
+      "tag": "after",
+      "id": "user-65",
+      "provenance": {
+        "buildHash": "4cff580c6d8eeef1005972946776df5437220979009e75196891c92e5ff02f22",
+        "inputHash": "8e0a3342b37b5df1ffd12ecd2f2522e92ee596761a5d2aa439806343b09a13df",
+        "settingsHash": "d5136d79afcc18f00256680bdc5d9cc139a985dc2e6b8fcb71c8e47950881b92",
+        "workspaceHead": "686df5f2fc2d772c249a844b1bf2a30718d1fb8a",
+        "dirty": true,
+        "candidateCoreHash": "9e713797e3ee0789b56cf0580630adc01858cf649f81c9766ddcfb9d9fe4ca66",
+        "probeHash": "681d7fef7f958b0dbe5925284aa55af595a9b4921a1f1f69b81eb381e0565f73"
+      },
+      "preparedRasterHash": "df9e0177e55492f3f73d6c2779c46c6edd9425fef39604ba0243ffbbbde28568",
+      "semanticMaskHash": "ad0df92ee50bf8eec582753f93eb51bd6f91f9f5a1d1ab4d10b15c51abe547a9",
+      "W": 1024,
+      "H": 1024,
+      "seed": 42,
+      "profile": "1024",
+      "detector": {
+        "faces": 5,
+        "mode": "MediaPipe Face Landmarker | standard segmentation (zwierzęta: Detektor nie znalazł zwierząt)",
+        "priorityHistogram": {
+          "0": 850548,
+          "1": 168539,
+          "4": 10118,
+          "5": 1924,
+          "7": 1982,
+          "8": 5121,
+          "9": 567,
+          "10": 7342,
+          "12": 1893,
+          "15": 542
+        }
+      },
+      "metrics": {
+        "fields": 2611,
+        "singletons": 0,
+        "hardMicrofields": 0,
+        "unresolvedLabel": 4,
+        "labelCoverage": 0.9984680199157411,
+        "areaCounts": {
+          "1": 0,
+          "2": 0,
+          "3": 0,
+          "6.45": 58
+        },
+        "averageCompactness": 0.2563501549248025,
+        "deltaE": 8.285798781086392,
+        "semanticWeightedDeltaE": 8.566296681705037,
+        "sourceEdgeRecall": 0.5583300649322351,
+        "weakBoundaryFraction": 0.2970658333774694,
+        "sourceEdgeDefinition": "adjacent prepared LAB deltaE>=10; weak<3; diagnostic proxy, not perceptual validation",
+        "blockingTotal": 4,
+        "counts": {
+          "hardMicrofield": 0,
+          "wholeFieldUnpaintable": 0,
+          "unresolvedLabel": 4,
+          "belowMinArea": 58,
+          "brushTooNarrow": 0,
+          "brushInaccessible": 1342,
+          "thinTail": 623,
+          "semanticConflict": 0,
+          "mixedSemanticField": 166,
+          "manualProtectionConflict": 0,
+          "changeBudgetExceeded": 0,
+          "noSafeMerge": 0,
+          "fidelityExceeded": 0
+        },
+        "microfields": {
+          "totalFields": 2611,
+          "singletons": 0,
+          "semanticSingletons": 0,
+          "ordinarySingletons": 0,
+          "nonManualSingletons": 0,
+          "hardMicrofields": 0,
+          "semanticHardMicrofields": 0,
+          "remainingHardMicrofields": 0,
+          "manualConflicts": 0
+        },
+        "fitMargin": {
+          "min": 0,
+          "p10": 0.007812499999999972,
+          "mean": 0.5856977608362102
+        },
+        "stopReason": "noAdmissibleRepair",
+        "passes": 4,
+        "consolidation": {
+          "initialBlockers": 523,
+          "finalBlockers": 52,
+          "accepted": 458,
+          "passes": 18,
+          "stopReason": "noAdmissibleConsolidation"
+        }
+      }
+    }
+  ]
+}

@@ -1,3 +1,7 @@
+## Aktualizacja po686df5f: source-aware objective i early consolidation
+
+Opis: benchmark/REGION-CONSOLIDATION.md. Normalny build konsoliduje regiony z realnym pomiarem numerów przed final repair, dopuszcza bezpieczne sekwencje scaleń i korzysta ze wspólnego evaluator/budżetu. Przygotowane źródłowe RGB jest zachowane w wynikach i projektach, aby mierzyć rzeczywistą utratę krawędzi i koloru.82 unit oraz production/exports/worker PASS. Mały final A/B:4 braki numerów przed i po; w nowej wersji458 scaleń wykonano wcześniej. Nie jest to produkcyjna akceptacja wyglądu ani rozwiązanie wszystkich wad architektury. Ręczna ocena i pozostałe4 blockery nadal otwarte.
+
 ## Aktualizacja po 0995046: spójny stan reducera i initial numbering
 
 Naprawiono ownership, bbox i nieaktualny radius po union w bazowym reducerze. Dodano początkową propozycję numeracji sprawdzaną na realnych glyphach: wymagany spadek unresolved bez utraty wcześniej czytelnych pól, bez renumeracji zapisanych projektów.75 unit PASS. Szczegóły i pomiary: benchmark/REGION-STATE.md. To jeszcze nie jest docelowa early label-aware consolidation ani pełny wspólny region objective; generator nadal nie jest uznany za gotowy produkcyjnie.

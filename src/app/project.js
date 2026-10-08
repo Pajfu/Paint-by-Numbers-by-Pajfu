@@ -72,6 +72,12 @@ function resultData(r) {
     "frameKey",
   ];
   const o = Object.fromEntries(keys.map((k) => [k, r[k]]));
+  if (r.sourceRGB) {
+    let binary = "";
+    for (let i = 0; i < r.sourceRGB.length; i += 32768)
+      binary += String.fromCharCode(...r.sourceRGB.subarray(i, i + 32768));
+    o.sourceRGB64 = btoa(binary);
+  }
   for (const k of ["cm", "pri", "protect", "originalCM", "repairReferenceCM"])
     if (r[k]) o[k] = Array.from(r[k]);
   return o;
@@ -146,6 +152,24 @@ function decodeResult(r) {
   if (r.availablePalette)
     r.availablePalette = validatePalette(r.availablePalette);
   const n = r.W * r.H;
+  if (r.sourceRGB64 !== undefined) {
+    if (
+      typeof r.sourceRGB64 !== "string" ||
+      r.sourceRGB64.length !== 4 * Math.ceil((n * 3) / 3) ||
+      !/^[A-Za-z0-9+/]*={0,2}$/.test(r.sourceRGB64)
+    )
+      throw Error("Nieprawidłowy obraz źródłowy projektu.");
+    const binary = atob(r.sourceRGB64);
+    if (binary.length !== n * 3)
+      throw Error("Nieprawidłowe wymiary obrazu źródłowego.");
+    r.sourceRGB = Uint8Array.from(binary, (c) => c.charCodeAt(0));
+    delete r.sourceRGB64;
+  }
+  if (
+    r.sourceRGB !== undefined &&
+    (!(r.sourceRGB instanceof Uint8Array) || r.sourceRGB.length !== n * 3)
+  )
+    throw Error("Nieprawidłowy obraz źródłowy projektu.");
   if (
     !Array.isArray(r.cm) ||
     r.cm.length !== n ||

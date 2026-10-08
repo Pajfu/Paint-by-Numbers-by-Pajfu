@@ -225,6 +225,7 @@ function createPaintability(P) {
       pri: r.pri,
       protect: r.protect,
       originalCM: r.originalCM,
+      sourceRGB: r.sourceRGB,
       resolveHardMicrofields: true,
     };
     const first = P.microfieldCleanup(r.cm, r.W, r.H, r.pal, {
@@ -502,6 +503,7 @@ function createPaintability(P) {
     cost = 0,
     semanticCost = 0,
     features = featureInstances(r),
+    policy = {},
   ) {
     const before = ids.map((id) => r.quality.fields[id]),
       manualConflict = ids.some((id) => {
@@ -540,7 +542,12 @@ function createPaintability(P) {
           0,
         ),
       geometryGain = contact / Math.max(1, r.a.fields[ids[0]].perimeter);
-    return P.evaluateMerge({
+    const sourceEvidence = P.regionSourceEvidence(
+      r,
+      r.a.od.subarray(r.a.off[ids[0]], r.a.off[ids[0] + 1]),
+      color,
+    );
+    return P.evaluateRegionChange({
       before,
       after,
       blockingBefore,
@@ -556,17 +563,15 @@ function createPaintability(P) {
       brushGain,
       manualConflict,
       featurePreserved,
-      score:
-        cost / Math.max(1, r.a.fields[ids[0]].area) +
-        cost / 100 +
-        semanticCost / Math.max(1, r.cm.length) +
-        warningPenalty -
-        0.5 * Math.max(0, labelFitMarginAfter) -
-        0.2 * geometryGain,
-      requireResolvedUnion: true,
+      sourceEvidence,
+      fidelityMean: cost / Math.max(1, r.a.fields[ids[0]].area),
+      semanticPenalty: cost / 100 + semanticCost / Math.max(1, r.cm.length),
+      labelReward: 0.5 * Math.max(0, labelFitMarginAfter),
+      shapeReward: 0.2 * geometryGain,
+      requireResolvedUnion: !policy.consolidation,
     });
   }
-  function repairBatch(r, measure, state = {}) {
+  function repairBatch(r, measure, state = {}, policy = {}) {
     state.pixels ||= 0;
     state.cost ||= 0;
     state.semanticCost ||= 0;
@@ -601,8 +606,20 @@ function createPaintability(P) {
       if (!blocked[id].includes(reason)) blocked[id].push(reason);
     };
     for (const issue of diagnosis.fields
-      .filter((f) => f.blocking.length)
-      .sort((a, b) => r.a.fields[a.id].area - r.a.fields[b.id].area)) {
+      .filter(
+        (f) =>
+          f.blocking.length &&
+          (!policy.consolidation ||
+            f.blocking.includes("unresolvedLabel") ||
+            f.blocking.includes("hardMicrofield")),
+      )
+      .sort(
+        (a, b) =>
+          (policy.consolidation
+            ? Number(b.blocking.includes("unresolvedLabel")) -
+              Number(a.blocking.includes("unresolvedLabel"))
+            : 0) || r.a.fields[a.id].area - r.a.fields[b.id].area,
+      )) {
       const f = r.a.fields[issue.id];
       if (touched.has(f.id)) continue;
       if (state.rejectedSeeds?.some((i) => r.a.id[i] === f.id)) {
@@ -687,6 +704,7 @@ function createPaintability(P) {
           cost,
           semanticCost,
           features,
+          policy,
         );
         if (!evaluation.featurePreserved) {
           reject(f.id, "semanticConflict");
@@ -762,7 +780,7 @@ function createPaintability(P) {
   }
   // Full export geometry, including neighbours, is the authority after a batch.
   // Roll back individual disjoint merges before checking convergence/invariants.
-  function validateBatch(r, saved, step, refresh) {
+  function validateBatch(r, saved, step, refresh, policy = {}) {
     refresh(r);
     const old = diagnose(saved),
       now = diagnose(r),
@@ -777,7 +795,8 @@ function createPaintability(P) {
       rejected = [];
     for (const change of step.accepted) {
       const bad =
-        now.fields[r.a.id[saved.a.pos[change.field]]].blocking.length ||
+        (!policy.consolidation &&
+          now.fields[r.a.id[saved.a.pos[change.field]]].blocking.length) ||
         newBlockers.some((id) => change.affectedFields?.includes(id));
       if (!bad) {
         change.labelFitMarginAfter =
@@ -987,7 +1006,70 @@ function createPaintability(P) {
     }
     return { accepted: [], state };
   }
+  // Early graph consolidation and final repair share candidate generation,
+  // visual budgets and the exact full-geometry validation. Only the early
+  // phase permits a still-unlabelled union of multiple blocking regions.
+  function consolidateRegions(
+    r,
+    measure,
+    refresh,
+    state = {},
+    progress = () => {},
+  ) {
+    refresh(r);
+    const micro = microfieldMetrics(r).remainingHardMicrofields
+      ? resolveMicrofields(r, measure, refresh)
+      : null;
+    r.repairReferenceCM ||= r.cm.slice();
+    const policy = { consolidation: true },
+      initial = diagnose(r).blockingTotal;
+    let accepted = 0,
+      passes = 0,
+      stopReason = "emergencyCap";
+    for (let pass = 0; pass < 512; pass++) {
+      passes = pass + 1;
+      const before = diagnose(r);
+      if (!before.blockingTotal || !before.brushKnown) {
+        stopReason = before.blockingTotal ? "unknownBrush" : "complete";
+        break;
+      }
+      progress(before.blockingTotal, passes);
+      for (const k of ["pixels", "cost", "semanticCost"]) state[k] ||= 0;
+      const saved = {
+        ...r,
+        cm: r.cm.slice(),
+        repairState: structuredClone(state),
+      };
+      const step = repairBatch(r, measure, state, policy);
+      if (!step.accepted.length) {
+        stopReason = "noAdmissibleConsolidation";
+        break;
+      }
+      const validated = validateBatch(r, saved, step, refresh, policy);
+      accepted += validated.accepted.length;
+      if (!validated.accepted.length) {
+        if (
+          (state.rejectedCandidates?.length || 0) >
+          (saved.repairState.rejectedCandidates?.length || 0)
+        )
+          continue;
+        stopReason = validated.reason || "fullGeometryRejected";
+        break;
+      }
+    }
+    delete state.rejectedCandidates;
+    return {
+      initialBlockers: initial,
+      finalBlockers: diagnose(r).blockingTotal,
+      accepted,
+      passes,
+      stopReason,
+      micro,
+      state,
+    };
+  }
   return {
+    consolidateRegions,
     diagnose,
     repairBatch,
     unionQuality,

@@ -1,3 +1,15 @@
+## Najnowszy etap: source-aware objective + early consolidation (2026-10-08)
+
+Przeczytaj benchmark/REGION-CONSOLIDATION.md i consolidation-summary.json. Zmiany po686df5f: sourceRGB przechodzi z process przez pipeline/Worker i zapis base64 projektu (legacy bez źródła ma fallback). Wspólny evaluateRegionChange ocenia realny przyrost błędu RGB/LAB i usuwaną granicę; microfield i local repair korzystają z niego. Parametry score są wstępne, nie skalibrowane percepcyjnie. Manual hard, brush1mm/font4.5pt bez zmian.
+
+Normalny build(!ov) ma teraz konsolidację PRZED zwróceniem baseline. Wykorzystuje te same repairBatch/evaluateLocalMerge/validateBatch oraz budżety co final repair. Dopuszcza pośredni union nadal bez numeru tylko przy spadku blockerów i braku regresji wcześniej dobrych pól. Test4 wąskich pasm wymaga3 kolejnych scaleń i przechodzi. Coarse recommendation/seed probes nadal omijają ten koszt (nie są certyfikatem jakości). CLI korzysta z tego samego etapu, ale mierzy font przybliżeniem0.7em.
+
+82 unit PASS; production-browser/exports/worker parity + consolidation PASS. Testy RGB roundtrip, old projects i manual conflict. Poprawiono filtr kandydatów glyph search o możliwość półpikselowego przesunięcia; końcowe geometry checks bez rozluźnienia. Dużej galerii nie tworzono.
+
+Jeden realny final A/B (zgodne raster/mask hashes): user-65,65×65,26 kolorów,detail4,Picarta1024,Auto,seed42. Final2587→2611 pól,4→4 unresolved,0→0 singleton/hard/whole-field blockers; ΔE8.29216→8.28580; sourceedge proxy.55602→.55833. Wczesny etap523→52 blockerów,458 scaleń,18 przebiegów; final repair18→4 przebiegi. NIE twierdzić, że jest przyspieszenie: nowy total obejmuje18+4. Stop final noAdmissibleRepair, nadal NIE production-ready. Ręczna ocena wyglądu pozostaje do wykonania.
+
+Kolejno: ręczna ocena portretu/zwierzęcia, powody4 pozostałych braków, kalibracja objective, dalsze usuwanie wizualnie zbędnych (także czytelnych) regionów oraz soft confidence-aware semantyka. Bazowy reducer/refine nadal ma starsze funkcje celu; nie ogłaszać całej architektury ujednoliconej. Nie resetuj nowszych lokalnych zmian. Małe pomiary zdjęć dozwolone; duża galeria tylko na prośbę/po uzgodnieniu użytkownika.
+
 ## Kontynuacja: aktualny graf regionów i initial numbering (2026-10-08)
 
 Nowsze niż checkpoint0995046. Naprawiono `reduce/absorb`: ownership a.id, bbox, compactness i graf kontaktów są aktualizowane po każdym union. Promień union jest invalidated=null; w trybie korzystającym z radius jest dokładnie przeliczany na lokalnym bbox przed kolejną decyzją, a Picarta area-only nie używa tej wartości. Stałe anchory cech nadal odnoszą się do pierwotnej struktury; to nie jest jeszcze confidence-aware model anatomiczny. Ręcznie chroniony component nie może zostać pośrednio powiększony przez kontakt w niechronionym pikselu brzegu.

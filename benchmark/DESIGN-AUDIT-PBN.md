@@ -1,6 +1,7 @@
 # Audyt architektury PBN — 2026-10-08
 
 Status: audyt kodu i pierwsze reprodukcje; **nie zamknięto walidacji produkcyjnej**.
+Nowszy etap po686df5f: `REGION-CONSOLIDATION.md` opisuje wdrożony source evidence, wspólny evaluator micro/local oraz konsolidację przed final repair. K/L/O zostały częściowo zaadresowane; legacy reducer/refine i confidence nadal otwarte. Nie interpretować poniższych historycznych opisów jako aktualnego braku jakiegokolwiek source-edge cost.
 Aktualizacja po 0995046: E/W naprawione dla bazowego reducera (aktualny ownership, bbox, graph; radius invalidated i mierzony przed użyciem). N otrzymał initial-only propozycję z weryfikacją faktycznych cyfr i bramką braku regresji. Szczegóły i ograniczenia: `REGION-STATE.md`. Poniższe opisy przyczyn i liczb odnoszą się do wersji audytowanej; nie usuwać ich jako dokumentacji reprodukcji.
 Podstawa: HEAD d05e0eaf18017fc802842bb212d37c216fcf763e oraz zachowane lokalne zmiany. Nie są to identyczne silniki. Bieżący badany build: `24061c9b79079c656a78c9aadf853d8d91eb413faafbe272fc0c83ca03dd733a`. Historyczny build: `105e0a687f279c1c4c69affec720fd8176220846267787a28d138ebe0decbcb9`.
 

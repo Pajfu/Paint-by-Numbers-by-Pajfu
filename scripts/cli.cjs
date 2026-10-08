@@ -78,6 +78,9 @@ async function convert(input, output, settings = {}) {
     c.quality.paintabilityBudget = { minAreaMm2: options.minAreaMm2 || 0 };
   };
   refresh(r);
+  r.stats.consolidation = structuredClone(
+    Paintability.consolidateRegions(r, microMeasure, refresh, state),
+  );
   for (let pass = 0; pass < 512; pass++) {
     const diagnostic = Paintability.diagnose(r);
     if (!diagnostic.blockingTotal || !diagnostic.brushKnown) break;
