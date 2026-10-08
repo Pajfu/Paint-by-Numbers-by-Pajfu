@@ -1,4 +1,12 @@
-## Najnowszy etap: domknięcie czterech braków numerów (2026-10-08)
+## Najnowszy etap: zachowanie refleksów oczu (2026-10-08)
+
+Po d961c5f użytkownik zaakceptował usta, odrzucił pogorszenie oczu i zatwierdził lokalną korektę kształtu refleksów. Przeczytaj benchmark/EYE-HIGHLIGHTS.md i eye-highlight-summary.json. Heurystyka isEyeHighlight bierze większość iris/pupil12/15 oraz kontrast otoczenia, nie sam max priority. Merge nie może zgasić takiego refleksu. Bounded labelRepair rozszerza istniejące grow: minimalny wymiar glifu, obroty, offsets, opcjonalny trim≤25%, porządkowanie nowych mikropól dawcy z ochroną anchorów. Manual HARD (również pośrednie połączenie), pełne contours/glyph/geometry QA i budżet zmian pozostają. Marginalny brush warning dawcy nie jest blockerem, rzeczywisty whole-field/brak numeru jest. Nie ma smoothingu.
+
+Frozen stary final user-65:2611→2608pól,4→0braków,92px zmienione; oczy15 i4px. Oba refleksy zachowane, powiększone/bardziej regularne, usta jak zaakceptowana poprawa. Lokalny obraz outputs/remaining-fields-before/eye-warnings-report.json.png, prywatny/ignored. Użytkownik musi teraz ocenić wygląd; nie zakładać zgody. Osobne pełne generowanie:2608pól,100%num,0singleton/hard/whole-field,stopcomplete,matching raster/mask hashes.92px NIE dotyczy fullpipeline.91unitPASS, production/exports/workerPASS, nowy eye-highlight-browserPASS: actual font, Worker, budżet i repeated prepare. Mikro-worker przekazuje repairReferenceCM i stan budżetu żeby grow nie znikał z rozliczeń.
+
+Pozostałe ograniczenia: to heurystyka refleksów, nie model anatomiczny; złożony przypadek może być kosztowny (dedup i preflight odrzucają część kandydatów). Nie wszystkie zdjęcia zwalidowane. Nieudany grow pozostawia refleks i jawny unresolved zamiast gasić go dla100%. Smoothing wspólnych krawędzi dopiero po ocenie tego etapu. Prywatnych fotografii nie commitować, main nie merge'ować.
+
+## Poprzedni etap: domknięcie czterech braków numerów (2026-10-08)
 
 Po9f353d4. Użytkownik zaakceptował wygląd psa na zrzucie45×55,30kolorów,detail3,Picarta1024,seed42 (1030pól/100%). Dopuszcza bezpieczne scalenia, smoothing ma być kolejnym etapem, NIE wykonano go teraz. Portret grupowy i wcześniejszy pies nadal zgłaszały odpowiednio5/1 braków; kontrolowany user-65 reprodukuje4, nie twierdzić że dokładnie odtworzono oba zrzuty.
 

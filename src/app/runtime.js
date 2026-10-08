@@ -100,7 +100,7 @@ function runPaintabilityBatch(r, state, phase = "merge") {
           candidate.quality.paintabilityBudget=r.quality.paintabilityBudget;
         };
         const step=phase==='consolidate'?Q.consolidateRegions(r,measure,refresh,state,(remaining,pass)=>postMessage({stage:'Konsolidacja pól: '+remaining+' problemów, przebieg '+pass})):phase==='micro'?Q.resolveMicrofields(r,measure,refresh):phase==='tip'?Q.repairTip(r,refresh,state):Q.repairBatch(r,measure,state);
-        postMessage({step,cm:r.cm,...(phase==='consolidate'?{repairReferenceCM:r.repairReferenceCM}:{})},[r.cm.buffer]);
+        postMessage({step,cm:r.cm,...(['consolidate','micro'].includes(phase)?{repairReferenceCM:r.repairReferenceCM}:{})},[r.cm.buffer]);
       }catch(error){postMessage({error:error.message});}}`;
     const url = URL.createObjectURL(
       new Blob([code], { type: "text/javascript" }),
