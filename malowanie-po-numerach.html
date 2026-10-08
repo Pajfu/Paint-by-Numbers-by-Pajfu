@@ -4244,7 +4244,10 @@ function createPaintability(P) {
         let cost = 0,
           semanticCost = 0,
           changedPixelDelta = 0,
+          sourceLossSquared = 0,
+          sourcePeakLoss = 0,
           safe = true;
+        const hasSource = r.sourceRGB?.length === r.cm.length * 3;
         for (const id of ids)
           for (let j = r.a.off[id]; j < r.a.off[id + 1]; j++)
             if (r.protect?.[r.a.od[j]]) safe = false;
@@ -4265,9 +4268,29 @@ function createPaintability(P) {
                   )
                 : 0,
             );
-          // Conservative local thresholds; not a claim of perceptual equivalence.
-          if (d > (tag ? 24 : 64)) {
-            reject(f.id, "fidelityExceeded");
+          // Judge a region against the actual photograph, not just the distance
+          // between its two paints. Positive loss only: improvements elsewhere
+          // must not cancel damage. RMS retains sensitivity to outliers; the
+          // ordinary 64 ceiling also remains a hard per-pixel guard.
+          let sourceLoss = 0;
+          if (hasSource) {
+            const lab = P.lab(
+                Array.from(r.sourceRGB.subarray(i * 3, i * 3 + 3)),
+              ),
+              distance = (c) => Math.sqrt(P.delta2(lab, labs[c]));
+            sourceLoss = Math.max(
+              0,
+              distance(color) - distance(ref[i]),
+              distance(color) - distance(r.cm[i]),
+            );
+            sourceLossSquared += (sourceLoss / (tag ? 24 : 64)) ** 2;
+            sourcePeakLoss = Math.max(sourcePeakLoss, sourceLoss);
+          }
+          if (hasSource ? sourceLoss > 64 : d > (tag ? 24 : 64)) {
+            reject(f.id, "fidelityExceeded", {
+              basis: hasSource ? "sourcePeakLoss" : "paletteDistance",
+              loss: hasSource ? sourceLoss : d,
+            });
             safe = false;
             break;
           }
@@ -4280,6 +4303,14 @@ function createPaintability(P) {
             Number(color !== ref[i]) - Number(r.cm[i] !== ref[i]);
         }
         if (!safe) continue;
+        if (hasSource && sourceLossSquared / f.area > 1) {
+          reject(f.id, "fidelityExceeded", {
+            basis: "sourcePositiveLossRms",
+            normalizedRms: Math.sqrt(sourceLossSquared / f.area),
+            peakLoss: sourcePeakLoss,
+          });
+          continue;
+        }
         // Budget flags report candidate rejection, not proof that budget is the
         // only possible obstacle. Avoid expensive geometry for forbidden edits.
         if (

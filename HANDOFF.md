@@ -1,4 +1,14 @@
-## Najnowszy etap: source-aware objective + early consolidation (2026-10-08)
+## Najnowszy etap: domknięcie czterech braków numerów (2026-10-08)
+
+Po9f353d4. Użytkownik zaakceptował wygląd psa na zrzucie45×55,30kolorów,detail3,Picarta1024,seed42 (1030pól/100%). Dopuszcza bezpieczne scalenia, smoothing ma być kolejnym etapem, NIE wykonano go teraz. Portret grupowy i wcześniejszy pies nadal zgłaszały odpowiednio5/1 braków; kontrolowany user-65 reprodukuje4, nie twierdzić że dokładnie odtworzono oba zrzuty.
+
+Przeczytaj benchmark/SOURCE-FIDELITY.md i source-fidelity-summary.json. Wszystkie4 brakujące pola blokował palette-distance gate przed geometry/semantic QA. Z sourceRGB gate teraz mierzy positive source-loss RMS względem baseline ORAZ current, normalizowany istniejącymi24/64; dodatkowy peak64. Poprawy nie anulują strat. To zmiana polityki percepcyjnej, nie równoważny stary limit. BezsourceRGB legacy gate zachowany. Manual/feature checks/global budgets/font4.5/brush1 bez zmian.
+
+Frozen final map2611→2606 pól,4→0 braków,106 zmienionych pikseli(0.010109%),0singleton/hard/whole-field blockers. Osobno pełny pipeline z pasującymi raster/mask hashes2611→2606,4→0,ΔE8.285799→8.288237,semΔE8.566297→8.571321; stopcomplete.106px NIE jest pomiarem całego pipeline.86unit,production-browser,paintability-worker,exports PASS. Zbudowano HTML.
+
+Wizualny kompromis: cztery lokalne cropy pokazują usunięcie drobnych różowych wysepek ust i jasnych refleksów oczu. Oczy rozpoznawalne, ale użytkownik musi jeszcze ocenić tę zmianę. Nie powołuj się na zgodę na psa jako zgodę na utratę refleksów. Brak dużej galerii; prywatne outputs/remaining-fields-before/source-loss-report.json.png. Nie deklarować uniwersalnego0blokad ani pełnej produkcyjności. Kolejno ręczna ocena portretu, ponowny pies użytkownika; następnie decyzja o smoothingu wspólnych konturów z ponownym QA. Nie automatycznie zmieniaj kolejne mechanizmy przed oceną.
+
+## Poprzedni etap: source-aware objective + early consolidation (2026-10-08)
 
 Przeczytaj benchmark/REGION-CONSOLIDATION.md i consolidation-summary.json. Zmiany po686df5f: sourceRGB przechodzi z process przez pipeline/Worker i zapis base64 projektu (legacy bez źródła ma fallback). Wspólny evaluateRegionChange ocenia realny przyrost błędu RGB/LAB i usuwaną granicę; microfield i local repair korzystają z niego. Parametry score są wstępne, nie skalibrowane percepcyjnie. Manual hard, brush1mm/font4.5pt bez zmian.
 
