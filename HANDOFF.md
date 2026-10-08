@@ -1,4 +1,14 @@
-## Najnowsza mała zmiana: jeden tryb generowania (2026-10-08)
+## Najnowszy etap: Picarta22 — zaakceptowany wygląd (2026-10-08)
+
+Użytkownik sprawdził generowanie i zaakceptował wygląd. Polecił commit/push i CZEKAĆ na instrukcje; nie rozpoczynać smoothingu ani dalszej pracy automatycznie.
+
+Dodano repairUnreadableFields jako końcowy fallback po wyczerpaniu bezpiecznych scaleń, wspólny dla Worker/UI/CLI. Rozszerza ograniczoną korektę kształtu używaną dla refleksów na inne pola bez numerów. Wykorzystuje istniejące lokalne/globalne limity, manual lock, anchory cech, pełne kontury i realne glify. Istniejące częściowe ostrzeżenie pędzla/cienki ogon nie blokuje poprawnego miejsca na numer; nowe blockery, podział dawcy, nowe mikropola nadal odrzucają zmianę. Brak zwiększania progów koloru i zmniejszania fontu/pędzla. CLI zachowuje referencję i budżet z micro repair.
+
+Picarta22,29kolorów,detail3,Picarta1024,Auto,seed42,45×65poziomo. Dwa zamrożone warianty kadru:4→0blockerów/20zmienionychpx i5→0/23px, liczba pól bez zmian. Pełne generowanie również0braków; benchmark/picarta22-summary.json zawiera metryki/provenance. Nie twierdzić że dokładnie odtworzono screenshot2586/2; użytkownik wyraźnie preferuje usunięcie problemów zamiast gonienia identycznych liczb. Private photos/crops pozostają ignored.
+
+93unitPASS; production-browser, exports, paintability-worker i eye-highlight-browserPASS (także pattern fallback w realnym Workerze). Próba CLI smoke nie wystartowała z powodu brakującego prywatnego settings.json; nie traktować jako PASS CLI. Pełny audyt NIE zakończony: confidence-aware semantyka, pełne region objective, final feature QA i szersza walidacja nadal otwarte. Smoothing nie wykonany.
+
+## Poprzednia mała zmiana: jeden tryb generowania (2026-10-08)
 
 Na prośbę użytkownika usunięto widoczny wybór „Dotychczasowe ustawienia”/„Lokalna naprawa malowalności”. rf zawsze stosuje pełną QA, także dla legacy/missing mode w starych projektach; niewiarygodny pomiar pędzla blokuje eksport szablonu. Stare flagi nie przełączają algorytmu. Hidden input paintability-mode=physical utrzymuje kompatybilność skryptów, openProject ignoruje historyczny wybór, recommendation cache nie zależy od tej flagi. Nie zmieniać tego z powrotem w osobne algorytmy.
 

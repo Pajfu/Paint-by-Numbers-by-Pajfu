@@ -37,6 +37,13 @@ const { chromium } = require("playwright"),
       rf(r);
       const before = Paintability.diagnose(r).blockingTotal;
       const original = cm.slice();
+      const pattern = structuredClone(r);
+      pattern.pri.fill(3);
+      pattern.repairReferenceCM = pattern.cm.slice();
+      await prepareProduction(pattern);
+      const patternPass = productionReady(pattern, true) &&
+        pattern.cm[4444] === 1 && pattern.shapeRepairAttempts?.some(a=>a.result) &&
+        pattern.repairState.pixels > 0;
       const worked = await runPaintabilityBatch(r, {}, "micro");
       const liveUnchanged = r.cm.every((v, i) => v === original[i]);
       r.cm.set(worked.cm);
@@ -48,6 +55,7 @@ const { chromium } = require("playwright"),
       await prepareProduction(r);
       return {
         before,
+        patternPass,
         after,
         liveUnchanged,
         seed: r.cm[4444],
@@ -59,6 +67,7 @@ const { chromium } = require("playwright"),
       };
     });
     assert.equal(result.before, 1);
+    assert.equal(result.patternPass, true);
     assert.equal(result.after, 0);
     assert.equal(result.seed, 1);
     assert.equal(result.growth, 1);

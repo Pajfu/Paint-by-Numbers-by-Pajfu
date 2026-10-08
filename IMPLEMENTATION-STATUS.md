@@ -1,3 +1,7 @@
+## Picarta22: końcowa korekta kształtu
+
+Po wyczerpaniu bezpiecznych scaleń generator próbuje ograniczonej korekty miejsca na numer z pełnym QA. Dwa warianty Picarta22:4→0 i5→0blockerów,20/23zmienione piksele, bez zmiany liczby pól. Pełne generowanie również bez braków. Użytkownik zaakceptował wygląd.93unit i testy produkcyjne/Worker/eksportu PASS. Pełny audyt nadal otwarty, smoothing niewykonany. Szczegóły HANDOFF i benchmark/picarta22-summary.json.
+
 ## Uproszczenie wyboru trybu
 
 Usunięto widoczny przełącznik historyczny/lokalny. Pełna QA jest wspólna także dla starych projektów. Próg6.45mm² opisany jako ostrzeżenie, cel pól/dm² ukryty, pędzel1mm bez zmian. Ukryte pola kompatybilności pozostają; legacy flag nie wpływa na QA. Smoothing nadal nie wykonany.

@@ -169,6 +169,7 @@ const root = path.resolve(__dirname, "..");
           remaining,
           eyeGrowth,
           eyeRepair: r.microfieldResolution?.eyeHighlights,
+          shapeRepair: r.shapeRepairAttempts,
           repair: r.productionRepair,
           previewPng,
         };

@@ -97,3 +97,34 @@ test("Catchlight guard is specific to light pupil islands, not lips or dark pupi
   r.pal.reverse();
   assert.equal(Q.isEyeHighlight(r, id), false);
 });
+test("Final shape fallback also repairs a pattern field without erasing its paint", () => {
+  const r = fixture();
+  r.pri.fill(3);
+  refresh(r);
+  assert.equal(Q.isEyeHighlight(r, r.a.id[4444]), false);
+  assert.equal(Q.repairBatch(r, measure).accepted.length, 0);
+  const result = Q.repairUnreadableFields(r, measure, refresh);
+  assert.equal(result.accepted, 1);
+  assert.equal(r.cm[4444], 1);
+  assert.equal(Q.diagnose(r).blockingTotal, 0);
+  assert.ok(result.state.pixels > 0);
+});
+test("Existing partial brush warnings do not veto a safe number pocket", () => {
+  const r = fixture();
+  r.cm.fill(0);
+  r.pri.fill(3);
+  for (let y = 30; y < 65; y++) r.cm[y * 100 + 45] = 1;
+  r.repairReferenceCM = r.cm.slice();
+  refresh(r);
+  const before = Q.diagnose(r);
+  assert.ok(before.counts.unresolvedLabel > 0);
+  const result = Q.repairUnreadableFields(r, measure, refresh);
+  assert.equal(result.accepted, 1);
+  const after = Q.diagnose(r);
+  assert.equal(after.blockingTotal, 0);
+  assert.ok(
+    after.counts.brushInaccessible > 0,
+    "the advisory warning stays visible",
+  );
+  assert.equal(r.cm[4545], 1);
+});

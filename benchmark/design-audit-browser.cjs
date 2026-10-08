@@ -83,23 +83,26 @@ const ids = (process.env.PBN_IDS || "user-65,portraits-01,cats-01").split(",");
       await p.locator("#fi").setInputFiles(file);
       await p.waitForFunction((n) => imgSeq > n, seq);
       const result = await p.evaluate(
-        async ({ id, finalOnly, baselineOnly }) => {
-          const size = id === "user-65" ? "65x65" : "45x55";
+        async ({ id, finalOnly, baselineOnly, overrides }) => {
+          const size = overrides.size || (id === "user-65" ? "65x65" : "45x55");
           $("size").value = size;
           $("production-profile").value = "1024";
           $("production-profile").onchange();
           $("paintability-mode").value = "physical";
-          $("nc").value = id === "user-65" ? 26 : 30;
-          $("dt").value = 4;
+          $("nc").value = overrides.colors || (id === "user-65" ? 26 : 30);
+          $("dt").value = overrides.detail || 4;
           $("sc").value =
             id === "user-65"
               ? "auto"
               : id.startsWith("cats")
                 ? "animals"
                 : "people";
-          const [w, h] = dm(size, false),
+          if (overrides.scene) $("sc").value = overrides.scene;
+          $("land").checked = overrides.landscape;
+          const [w, h] = dm(size, overrides.landscape),
             ratio = img.naturalWidth / img.naturalHeight;
           crop.z = Math.min(1, ratio / (w / h), w / h / ratio);
+          if (overrides.zoom) crop.z = Number(overrides.zoom);
           dc();
           const raw = await build(42, outputPx());
           rf(raw);
@@ -130,6 +133,14 @@ const ids = (process.env.PBN_IDS || "user-65,portraits-01,cats-01").split(",");
           id,
           finalOnly: process.env.PBN_FINAL_ONLY === "1",
           baselineOnly: process.env.PBN_BASELINE_ONLY === "1",
+          overrides: {
+            size: process.env.PBN_SIZE,
+            colors: process.env.PBN_COLORS,
+            detail: process.env.PBN_DETAIL,
+            scene: process.env.PBN_SCENE,
+            landscape: process.env.PBN_LANDSCAPE === "1",
+            zoom: process.env.PBN_ZOOM,
+          },
         },
       );
       result.provenance = {

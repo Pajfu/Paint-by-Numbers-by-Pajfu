@@ -69,8 +69,8 @@ async function convert(input, output, settings = {}) {
     microRefresh,
   );
   // Without browser font metrics use a conservative 0.7 em width.
-  r.repairReferenceCM = r.cm.slice();
-  const state = { pixels: 0, cost: 0, semanticCost: 0 };
+  r.repairReferenceCM ||= r.cm.slice();
+  const state = r.repairState || { pixels: 0, cost: 0, semanticCost: 0 };
   let a, g, labels, failed;
   const refresh = (c) => {
     microRefresh(c);
@@ -90,7 +90,17 @@ async function convert(input, output, settings = {}) {
       repairState: structuredClone(state),
     };
     const step = Paintability.repairBatch(r, microMeasure, state);
-    if (!step.accepted.length) break;
+    if (!step.accepted.length) {
+      r.repairState = state;
+      const shaped = Paintability.repairUnreadableFields(
+        r,
+        microMeasure,
+        refresh,
+      );
+      if (!shaped.accepted) break;
+      Object.assign(state, shaped.state);
+      continue;
+    }
     const validated = Paintability.validateBatch(r, saved, step, refresh);
     if (!validated.accepted.length) break;
   }
