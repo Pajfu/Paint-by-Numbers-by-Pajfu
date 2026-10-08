@@ -531,7 +531,7 @@
         </div>
       </details>
       <details>
-        <summary>Malowalność i kontury</summary>
+        <summary>Zaawansowane: malowalność i kontury</summary>
         <label
           >Najmniejszy numer na wydruku (pt)
           <input
@@ -548,22 +548,16 @@
           wyjścia do próby wydruku w skali 100%. Nieczytelne pola blokują
           eksport; oczy i brwi nie są poświęcane dla numeru.</small
         >
-        <label
-          >Kontrola trudności
-          <select id="paintability-mode">
-            <option value="legacy">Dotychczasowe ustawienia</option>
-            <option value="physical">
-              Lokalna naprawa malowalności — próbna
-            </option>
-          </select>
-        </label>
+        <input id="paintability-mode" type="hidden" value="physical" />
         <small
-          >Sprawdza wynik metody podstawowej i naprawia tylko problematyczne
-          pola. Nie zmienia rozdzielczości ani doboru kolorów. Wymaga oceny
-          podglądu i próby malowania.</small
+          >Kontrola numerów i malowalności jest zawsze włączona. Problemy
+          wymagające poprawy blokują eksport szablonu. Uwagi o trudniejszych
+          fragmentach nie blokują eksportu. Brak wiarygodnego pomiaru pędzla
+          jest zgłaszany osobno. Sprawdź podgląd i wykonaj próbę
+          malowania.</small
         >
         <label
-          >Minimalna powierzchnia (mm²; tryb próbny)
+          >Próg ostrzegania o małych polach (mm²)
           <input
             id="min-area-mm2"
             type="number"
@@ -573,19 +567,13 @@
             value="6.45"
           />
         </label>
+        <small
+          >Małe pole nie jest automatycznie usuwane tylko dlatego, że nie osiąga
+          tego progu.</small
+        >
+        <input id="fields-per-dm2" type="hidden" value="41" />
         <label
-          >Pola na dm² (informacyjny cel, bez wymuszania scaleń)
-          <input
-            id="fields-per-dm2"
-            type="number"
-            min="1"
-            max="1000"
-            step="1"
-            value="41"
-          />
-        </label>
-        <label
-          >Usuń pola mniejsze niż (piksele; dotychczasowe ustawienia)
+          >Usuń pola mniejsze niż (piksele)
           <input
             id="min-facet-pixels"
             type="number"
@@ -596,7 +584,7 @@
           />
         </label>
         <label
-          >Szerokość pędzla (mm)<input
+          >Pędzel referencyjny (mm)<input
             id="brush-mm"
             type="number"
             min="0.2"

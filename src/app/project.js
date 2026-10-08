@@ -241,9 +241,9 @@ async function openProject(file) {
   // Projects saved before production profiles retain their original processing.
   if (!p.controls?.["production-profile"])
     $("production-profile").value = "physical";
-  if (!p.controls?.["paintability-mode"])
-    $("paintability-mode").value = "legacy";
+  $("paintability-mode").value = "physical";
   for (const [id, v] of Object.entries(p.controls || {})) {
+    if (id === "paintability-mode") continue;
     const e = $(id);
     if (!e || e.type === "file") continue;
     if (e.type === "checkbox") e.checked = !!v.checked;

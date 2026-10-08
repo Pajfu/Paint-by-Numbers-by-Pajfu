@@ -157,7 +157,7 @@ const root = path.join(__dirname, "..");
     await p
       .locator("#paintability-mode")
       .evaluate((el) => (el.closest("details").open = true));
-    await p.selectOption("#paintability-mode", "physical");
+    assert.equal(await p.locator("#paintability-mode").isVisible(), false);
     const identicalBaseline = await p.evaluate(async () => {
       $("paintability-mode").value = "legacy";
       const a = await build(42, outputPx());
@@ -188,6 +188,7 @@ const root = path.join(__dirname, "..");
     assert.equal(budget1024.targetFacets, budget2000.targetFacets);
     await p.evaluate(async () => {
       const saved = projectData();
+      saved.controls["paintability-mode"] = { value: "legacy" };
       await openProject(new File([JSON.stringify(saved)], "physical.pbn"));
       if (
         JSON.stringify(Array.from(R.originalCM)) !==
@@ -210,7 +211,9 @@ const root = path.join(__dirname, "..");
       await p.locator("#paintability-mode").inputValue(),
       "physical",
     );
-    await p.selectOption("#paintability-mode", "legacy");
+    await p.evaluate(() => {
+      $("paintability-mode").value = "legacy";
+    });
     await p.selectOption("#production-profile", "1024");
     assert.deepEqual(errors, []);
     const small = path.join(root, "benchmark/outputs/production-small.png");
@@ -234,7 +237,10 @@ const root = path.join(__dirname, "..");
       await p.locator("#production-profile").inputValue(),
       "physical",
     );
-    assert.equal(await p.locator("#paintability-mode").inputValue(), "legacy");
+    assert.equal(
+      await p.locator("#paintability-mode").inputValue(),
+      "physical",
+    );
     const unknown = await p.evaluate(() => {
       const r = {
         ...R,
