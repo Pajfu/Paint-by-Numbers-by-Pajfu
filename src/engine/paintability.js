@@ -269,8 +269,11 @@ function createPaintability(P) {
       if (
         trial.a.fields[tid].area < hard ||
         q.unresolvedLabel ||
-        q.maxInscribedDiameterMm < (r.brushMm || 1) ||
-        q.brushInaccessibleFraction > 0.15
+        (options.labelRepair
+          ? blockingReasons(q, r.brushMm || 1, trial.a.fields[tid].area)
+              .length > 0
+          : q.maxInscribedDiameterMm < (r.brushMm || 1) ||
+            q.brushInaccessibleFraction > 0.15)
       ) {
         rejected("targetQuality");
         continue;
@@ -321,7 +324,10 @@ function createPaintability(P) {
         }
       }
       const afterTail = terminalTails(trial);
-      if (afterTail.has(tid) || afterTail.size > beforeTail.size) {
+      if (
+        (afterTail.has(tid) && (!options.labelRepair || !beforeTail.has(id))) ||
+        afterTail.size > beforeTail.size
+      ) {
         rejected("tails");
         valid = false;
       }
@@ -405,6 +411,37 @@ function createPaintability(P) {
       attempts.push({ seed, result, diagnostics });
     }
     return attempts;
+  }
+  // Final fallback after admissible merges are exhausted. Retain the paint
+  // and fix a small local part of its shape rather than erase a high-contrast
+  // component. Uses the same exact QA and budget checks as catchlight repair.
+  function repairUnreadableFields(r, measure, refresh) {
+    refresh(r);
+    r.repairReferenceCM ||= r.cm.slice();
+    const seeds = r.a.fields
+      .filter((f) => r.quality.fields[f.id].unresolvedLabel)
+      .sort((a, b) => a.area - b.area)
+      .map((f) => r.a.pos[f.id]);
+    const attempts = [];
+    for (const seed of seeds) {
+      const id = r.a.id[seed];
+      if (!r.quality.fields[id].unresolvedLabel) continue;
+      const diagnostics = {};
+      const result = growSemanticMicrofield(
+        r,
+        { seed, tag: r.a.fields[id].priority },
+        featureInstances(r),
+        measure,
+        refresh,
+        { labelRepair: true, diagnostics },
+      );
+      attempts.push({ seed, result, diagnostics });
+    }
+    return {
+      attempts,
+      accepted: attempts.filter((a) => a.result).length,
+      state: r.repairState,
+    };
   }
   function resolveMicrofields(r, measure, refresh) {
     refresh(r);
@@ -1346,6 +1383,7 @@ function createPaintability(P) {
     };
   }
   return {
+    repairUnreadableFields,
     repairEyeHighlights,
     isEyeHighlight,
     consolidateRegions,

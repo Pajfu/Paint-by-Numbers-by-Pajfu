@@ -3852,8 +3852,11 @@ function createPaintability(P) {
       if (
         trial.a.fields[tid].area < hard ||
         q.unresolvedLabel ||
-        q.maxInscribedDiameterMm < (r.brushMm || 1) ||
-        q.brushInaccessibleFraction > 0.15
+        (options.labelRepair
+          ? blockingReasons(q, r.brushMm || 1, trial.a.fields[tid].area)
+              .length > 0
+          : q.maxInscribedDiameterMm < (r.brushMm || 1) ||
+            q.brushInaccessibleFraction > 0.15)
       ) {
         rejected("targetQuality");
         continue;
@@ -3904,7 +3907,10 @@ function createPaintability(P) {
         }
       }
       const afterTail = terminalTails(trial);
-      if (afterTail.has(tid) || afterTail.size > beforeTail.size) {
+      if (
+        (afterTail.has(tid) && (!options.labelRepair || !beforeTail.has(id))) ||
+        afterTail.size > beforeTail.size
+      ) {
         rejected("tails");
         valid = false;
       }
@@ -3988,6 +3994,37 @@ function createPaintability(P) {
       attempts.push({ seed, result, diagnostics });
     }
     return attempts;
+  }
+  // Final fallback after admissible merges are exhausted. Retain the paint
+  // and fix a small local part of its shape rather than erase a high-contrast
+  // component. Uses the same exact QA and budget checks as catchlight repair.
+  function repairUnreadableFields(r, measure, refresh) {
+    refresh(r);
+    r.repairReferenceCM ||= r.cm.slice();
+    const seeds = r.a.fields
+      .filter((f) => r.quality.fields[f.id].unresolvedLabel)
+      .sort((a, b) => a.area - b.area)
+      .map((f) => r.a.pos[f.id]);
+    const attempts = [];
+    for (const seed of seeds) {
+      const id = r.a.id[seed];
+      if (!r.quality.fields[id].unresolvedLabel) continue;
+      const diagnostics = {};
+      const result = growSemanticMicrofield(
+        r,
+        { seed, tag: r.a.fields[id].priority },
+        featureInstances(r),
+        measure,
+        refresh,
+        { labelRepair: true, diagnostics },
+      );
+      attempts.push({ seed, result, diagnostics });
+    }
+    return {
+      attempts,
+      accepted: attempts.filter((a) => a.result).length,
+      state: r.repairState,
+    };
   }
   function resolveMicrofields(r, measure, refresh) {
     refresh(r);
@@ -4929,6 +4966,7 @@ function createPaintability(P) {
     };
   }
   return {
+    repairUnreadableFields,
     repairEyeHighlights,
     isEyeHighlight,
     consolidateRegions,
@@ -7878,7 +7916,7 @@ function runPaintabilityBatch(r, state, phase = "merge") {
           candidate.quality=PBN.quality(candidate.a,candidate.labels,candidate.px,candidate.brushMm||1,{minAreaMm2:r.quality.paintabilityBudget?.minAreaMm2||0});
           candidate.quality.paintabilityBudget=r.quality.paintabilityBudget;
         };
-        const step=phase==='consolidate'?Q.consolidateRegions(r,measure,refresh,state,(remaining,pass)=>postMessage({stage:'Konsolidacja pól: '+remaining+' problemów, przebieg '+pass})):phase==='micro'?Q.resolveMicrofields(r,measure,refresh):phase==='tip'?Q.repairTip(r,refresh,state):Q.repairBatch(r,measure,state);
+        const step=phase==='consolidate'?Q.consolidateRegions(r,measure,refresh,state,(remaining,pass)=>postMessage({stage:'Konsolidacja pól: '+remaining+' problemów, przebieg '+pass})):phase==='shape'?Q.repairUnreadableFields(r,measure,refresh):phase==='micro'?Q.resolveMicrofields(r,measure,refresh):phase==='tip'?Q.repairTip(r,refresh,state):Q.repairBatch(r,measure,state);
         postMessage({step,cm:r.cm,...(['consolidate','micro'].includes(phase)?{repairReferenceCM:r.repairReferenceCM}:{})},[r.cm.buffer]);
       }catch(error){postMessage({error:error.message});}}`;
     const url = URL.createObjectURL(
@@ -7914,6 +7952,7 @@ function runPaintabilityBatch(r, state, phase = "merge") {
       "originalCM",
       "sourceRGB",
       "repairReferenceCM",
+      "repairState",
       "a",
       "quality",
       "labels",
@@ -9095,6 +9134,18 @@ async function prepareProduction(r) {
       Object.assign(state, worked.step.state);
       const step = worked.step;
       if (!step.accepted.length) {
+        r.repairState = state;
+        const shaped = await runPaintabilityBatch(r, state, "shape");
+        checkOperation(token);
+        (r.shapeRepairAttempts ||= []).push(...shaped.step.attempts);
+        if (shaped.step.accepted) {
+          r.cm.set(shaped.cm);
+          Object.assign(state, shaped.step.state);
+          r.labelOverrides = {};
+          r.repairBlocked = {};
+          r.repairCandidateRejections = {};
+          continue;
+        }
         r.repairBlocked = step.blocked;
         r.repairCandidateRejections = step.candidateRejections;
         stopReason = "noAdmissibleRepair";

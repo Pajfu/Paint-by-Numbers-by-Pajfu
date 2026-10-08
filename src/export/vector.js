@@ -198,6 +198,18 @@ async function prepareProduction(r) {
       Object.assign(state, worked.step.state);
       const step = worked.step;
       if (!step.accepted.length) {
+        r.repairState = state;
+        const shaped = await runPaintabilityBatch(r, state, "shape");
+        checkOperation(token);
+        (r.shapeRepairAttempts ||= []).push(...shaped.step.attempts);
+        if (shaped.step.accepted) {
+          r.cm.set(shaped.cm);
+          Object.assign(state, shaped.step.state);
+          r.labelOverrides = {};
+          r.repairBlocked = {};
+          r.repairCandidateRejections = {};
+          continue;
+        }
         r.repairBlocked = step.blocked;
         r.repairCandidateRejections = step.candidateRejections;
         stopReason = "noAdmissibleRepair";
