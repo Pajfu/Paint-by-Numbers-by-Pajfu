@@ -1,4 +1,12 @@
-## Najnowszy etap: Picarta22 — zaakceptowany wygląd (2026-10-08)
+## Najnowszy etap: pierwsza wersja smoothingu (2026-10-08)
+
+Użytkownik zlecił nowy branch i smoothing: shared-contour-smoothing od2da96fe. Zastępuje wcześniejsze „czekaj” i „bez smoothingu”. Czytaj benchmark/SMOOTHING.md. Nowa opcja w zaawansowanych: dotychczasowy kontur(default) / łagodne zaokrąglenie(próbne). Jeden bounded pass na wspólnych raw chains (.24px/coordinate, limit tolerance), stałe junction/exterior, manual i priority≥9. Brak zmiany cm/palety. Projekty zapisują smoothing, stare defaultoff.
+
+rf porównuje rzeczywiste glify z baseline, zamraża granice pól tracących numer i ponawia do4razy; potem globalny fallback. Wąskie pola blokowane z zapasem na przemieszczenie konturu. Brush QA nadal raster proxy, nie deklarować exactvector malowalności wszystkich szyjek. Renderer/SVG/print wspólna geometria; CLI jeszcze bez tej opcji.97unit, production-browser, worker, exports i dedicated smoothing-browserPASS. Test project roundtrip i oldlegacyoffPASS.
+
+Mały pomiar Picarta22 po przygotowaniu frozenmap:2553pola,0→0unresolved,0zmienionych pikseli;60pól zachowało starykontur;points143730→149565. Jeden crop outputs/smoothing/comparison.png, brak dużej galerii. Wygląd i siła smoothingu wymagają oceny użytkownika. Nie włączać mocniejszego/przesuwać dalej granic bez rozszerzenia walidacji. Pełny audyt nadal otwarty.
+
+## Poprzedni etap: Picarta22 — zaakceptowany wygląd (2026-10-08)
 
 Użytkownik sprawdził generowanie i zaakceptował wygląd. Polecił commit/push i CZEKAĆ na instrukcje; nie rozpoczynać smoothingu ani dalszej pracy automatycznie.
 

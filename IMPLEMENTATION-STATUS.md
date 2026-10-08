@@ -1,3 +1,7 @@
+## Smoothing: pierwszy ograniczony etap
+
+Branch shared-contour-smoothing. Opcjonalne łagodne wygładzanie wspólnych granic, domyślnie dotychczasowy kontur. Ręczne blokady/ważne detale i lokalne fallback dla numerów;97unit oraz testy przeglądarkowe przeszły. Jeden pomiar Picarta22:0braków przed/po,0zmienionych pikseli. Szczegóły i ograniczenia benchmark/SMOOTHING.md. Akceptacja wizualna, silniejsze wygładzanie i dokładna vector-brush QA pozostają otwarte. Nie jest to zamknięcie pełnego audytu.
+
 ## Picarta22: końcowa korekta kształtu
 
 Po wyczerpaniu bezpiecznych scaleń generator próbuje ograniczonej korekty miejsca na numer z pełnym QA. Dwa warianty Picarta22:4→0 i5→0blockerów,20/23zmienione piksele, bez zmiany liczby pól. Pełne generowanie również bez braków. Użytkownik zaakceptował wygląd.93unit i testy produkcyjne/Worker/eksportu PASS. Pełny audyt nadal otwarty, smoothing niewykonany. Szczegóły HANDOFF i benchmark/picarta22-summary.json.

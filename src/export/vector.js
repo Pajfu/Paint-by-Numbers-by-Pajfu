@@ -88,6 +88,57 @@ function rf(r) {
     r.pal.forEach((p, i) => (r.num[i] = r.numberById[p.id]));
     r.used.sort((a, b) => r.num[a] - r.num[b]);
   }
+  r.smoothingStatus = "off";
+  r.smoothingFallbackFields = 0;
+  if (r.smoothing === "gentle") {
+    const previouslyReadable = new Set(
+      r.labels.filter((l) => !l.unresolved).map((l) => l.r),
+    );
+    const lockedFields = new Set();
+    // Raster brush QA is not an exact measurement of displaced vector paths.
+    // Keep narrow regions unchanged instead of claiming a new vector-width proof.
+    const displacement = Math.min(
+      Math.SQRT2 * 0.24,
+      ((r.toleranceMm || 0) * r.px) / 10,
+    );
+    for (const f of r.a.fields)
+      if (
+        (2 * r.a.best[f.id] * 10) / r.px <=
+        (r.brushMm || 1) + (2 * displacement * 10) / r.px
+      )
+        lockedFields.add(f.id);
+    r.smoothingStatus = "labelFallback";
+    for (let attempt = 0; attempt < 4; attempt++) {
+      const candidate = PBN.geometry(
+        r.a,
+        r.W,
+        r.H,
+        ((r.toleranceMm || 0) * r.px) / 10,
+        { smoothing: "gentle", protect: r.protect, lockedFields },
+      );
+      const labels = PBN.labels(
+        r.a,
+        candidate,
+        r.cm,
+        r.num,
+        r.px,
+        measure,
+        r.labelOverrides || {},
+        r.minFontPt || 6,
+      );
+      const regressions = labels.filter(
+        (l) => l.unresolved && previouslyReadable.has(l.r),
+      );
+      if (!regressions.length) {
+        r.geometry = candidate;
+        r.labels = labels;
+        r.smoothingStatus = "gentle";
+        break;
+      }
+      for (const label of regressions) lockedFields.add(label.r);
+    }
+    r.smoothingFallbackFields = lockedFields.size;
+  }
   // One production QA policy, including projects saved with the old mode flag.
   const warningArea = +(r.settings?.["min-area-mm2"]?.value ?? 6.45);
   r.quality = PBN.quality(r.a, r.labels, r.px, r.brushMm || 1, {
@@ -433,6 +484,11 @@ function updateQuality() {
   const q = R.quality;
   $("quality").textContent =
     `Pola: ${q.facets} · numery w polach: ${(q.labelCoverage * 100).toFixed(1)}% · ${productionProblems(R).length ? productionProblems(R).length + " pól do poprawy (czerwone w edytorze); eksport zablokowany" : "numery mieszczą się w polach; sprawdź ocenę pędzla"} · ${R.stats?.totalMs || 0} ms (rdzeń)` +
+    (R.smoothing === "gentle"
+      ? R.smoothingStatus === "labelFallback"
+        ? " · zachowano dotychczasowy kontur dla czytelności numerów"
+        : ` · łagodne wygładzanie; pola z zachowanym konturem dla numeru lub pędzla: ${R.smoothingFallbackFields || 0}`
+      : "") +
     (R.paintabilityDiagnostic
       ? ` · całe pola niemalowalne: ${R.paintabilityDiagnostic.counts.wholeFieldUnpaintable} · ręczna ochrona: ${R.paintabilityDiagnostic.counts.manualProtectionConflict} · przebiegi naprawy: ${R.productionRepair?.passes || 0} · zatrzymanie: ${R.productionRepair?.stopReason || "—"} · uwagi do sprawdzenia (bez blokady): ${R.paintabilityDiagnostic.warningOnlyTotal} · brak numeru: ${R.paintabilityDiagnostic.counts.unresolvedLabel}, mała powierzchnia: ${R.paintabilityDiagnostic.counts.belowMinArea}, za wąskie: ${R.paintabilityDiagnostic.counts.brushTooNarrow}, niedostępne fragmenty: ${R.paintabilityDiagnostic.counts.brushInaccessible}, bez bezpiecznego scalenia: ${R.paintabilityDiagnostic.counts.noSafeMerge}, limit zmian: ${R.paintabilityDiagnostic.counts.changeBudgetExceeded} (przyczyny mogą się nakładać)`
       : "") +

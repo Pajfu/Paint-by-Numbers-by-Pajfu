@@ -59,6 +59,7 @@ function resultData(r) {
     "mode",
     "brushMm",
     "toleranceMm",
+    "smoothing",
     "minFontPt",
     "productionRepair",
     "repairState",
@@ -242,6 +243,7 @@ async function openProject(file) {
   if (!p.controls?.["production-profile"])
     $("production-profile").value = "physical";
   $("paintability-mode").value = "physical";
+  $("smoothing").value = "off";
   for (const [id, v] of Object.entries(p.controls || {})) {
     if (id === "paintability-mode") continue;
     const e = $(id);

@@ -600,6 +600,14 @@
             max="100000"
             value="100000" /></label
         ><label
+          >Wygładzanie krawędzi<select id="smoothing">
+            <option value="off">Dotychczasowy kontur</option>
+            <option value="gentle">Łagodne zaokrąglenie — próbne</option>
+          </select></label
+        ><small
+          >Wspólne granice są zaokrąglane bez zmiany kolorów. Przy pogorszeniu
+          dopasowania numerów pozostaje dotychczasowy kontur.</small
+        ><label
           >Tolerancja konturu (mm; limit bezpieczny 0,45 piksela)<input
             id="tolerance-mm"
             type="number"
@@ -2645,7 +2653,11 @@ function createPBN() {
         .concat(rdp(points.slice(index), epsilon));
     return [a, b];
   }
-  function geometry(a, W, H, tolerance = 0) {
+  function geometry(a, W, H, tolerance = 0, options = {}) {
+    const locked = new Set(options.lockedFields || []);
+    if (options.protect)
+      for (let p = 0; p < W * H; p++)
+        if (options.protect[p]) locked.add(a.id[p]);
     const edges = [],
       vertices = new Map(),
       stride = W + 1,
@@ -2722,19 +2734,44 @@ function createPBN() {
             d0 = Math.hypot(before[0] - p[0], before[1] - p[1]),
             d1 = Math.hypot(after[0] - p[0], after[1] - p[1]),
             r = Math.min(cut, d0 / 3, d1 / 3);
-          rounded.push(
-            [
+          const entry = [
               p[0] + ((before[0] - p[0]) * r) / d0,
               p[1] + ((before[1] - p[1]) * r) / d0,
             ],
-            [
+            exit = [
               p[0] + ((after[0] - p[0]) * r) / d1,
               p[1] + ((after[1] - p[1]) * r) / d1,
-            ],
-          );
+            ];
+          rounded.push(entry);
+          rounded.push(exit);
         }
         rounded.push(simplified[simplified.length - 1]);
         simplified = rounded;
+      }
+      if (
+        options.smoothing === "gentle" &&
+        tolerance > 0 &&
+        right >= 0 &&
+        left >= 0 &&
+        a.fields[right].priority < 9 &&
+        a.fields[left].priority < 9 &&
+        !locked.has(right) &&
+        !locked.has(left)
+      ) {
+        // One bounded averaging pass on the raw grid chain removes stair-step
+        // oscillation. Work from immutable neighbours, never smooth repeatedly.
+        // Each coordinate moves at most .24 px; graph junctions stay fixed.
+        const amount = Math.min(0.24, tolerance / Math.SQRT2);
+        simplified = points.map((p, j) =>
+          j === 0 || j === points.length - 1
+            ? p
+            : [
+                p[0] +
+                  amount * (points[j - 1][0] + points[j + 1][0] - 2 * p[0]),
+                p[1] +
+                  amount * (points[j - 1][1] + points[j + 1][1] - 2 * p[1]),
+              ],
+        );
       }
       chains.push({
         right,
@@ -8401,6 +8438,7 @@ async function build(seed, px, ov) {
       ? []
       : pal.filter((p) => p.on && !excl.has(hex(p.c))),
     size: $("size").value,
+    smoothing: $("smoothing").value,
     land: $("land").checked,
     nc: nc0,
     dt: d,
@@ -9024,6 +9062,57 @@ function rf(r) {
     r.pal.forEach((p, i) => (r.num[i] = r.numberById[p.id]));
     r.used.sort((a, b) => r.num[a] - r.num[b]);
   }
+  r.smoothingStatus = "off";
+  r.smoothingFallbackFields = 0;
+  if (r.smoothing === "gentle") {
+    const previouslyReadable = new Set(
+      r.labels.filter((l) => !l.unresolved).map((l) => l.r),
+    );
+    const lockedFields = new Set();
+    // Raster brush QA is not an exact measurement of displaced vector paths.
+    // Keep narrow regions unchanged instead of claiming a new vector-width proof.
+    const displacement = Math.min(
+      Math.SQRT2 * 0.24,
+      ((r.toleranceMm || 0) * r.px) / 10,
+    );
+    for (const f of r.a.fields)
+      if (
+        (2 * r.a.best[f.id] * 10) / r.px <=
+        (r.brushMm || 1) + (2 * displacement * 10) / r.px
+      )
+        lockedFields.add(f.id);
+    r.smoothingStatus = "labelFallback";
+    for (let attempt = 0; attempt < 4; attempt++) {
+      const candidate = PBN.geometry(
+        r.a,
+        r.W,
+        r.H,
+        ((r.toleranceMm || 0) * r.px) / 10,
+        { smoothing: "gentle", protect: r.protect, lockedFields },
+      );
+      const labels = PBN.labels(
+        r.a,
+        candidate,
+        r.cm,
+        r.num,
+        r.px,
+        measure,
+        r.labelOverrides || {},
+        r.minFontPt || 6,
+      );
+      const regressions = labels.filter(
+        (l) => l.unresolved && previouslyReadable.has(l.r),
+      );
+      if (!regressions.length) {
+        r.geometry = candidate;
+        r.labels = labels;
+        r.smoothingStatus = "gentle";
+        break;
+      }
+      for (const label of regressions) lockedFields.add(label.r);
+    }
+    r.smoothingFallbackFields = lockedFields.size;
+  }
   // One production QA policy, including projects saved with the old mode flag.
   const warningArea = +(r.settings?.["min-area-mm2"]?.value ?? 6.45);
   r.quality = PBN.quality(r.a, r.labels, r.px, r.brushMm || 1, {
@@ -9369,6 +9458,11 @@ function updateQuality() {
   const q = R.quality;
   $("quality").textContent =
     `Pola: ${q.facets} · numery w polach: ${(q.labelCoverage * 100).toFixed(1)}% · ${productionProblems(R).length ? productionProblems(R).length + " pól do poprawy (czerwone w edytorze); eksport zablokowany" : "numery mieszczą się w polach; sprawdź ocenę pędzla"} · ${R.stats?.totalMs || 0} ms (rdzeń)` +
+    (R.smoothing === "gentle"
+      ? R.smoothingStatus === "labelFallback"
+        ? " · zachowano dotychczasowy kontur dla czytelności numerów"
+        : ` · łagodne wygładzanie; pola z zachowanym konturem dla numeru lub pędzla: ${R.smoothingFallbackFields || 0}`
+      : "") +
     (R.paintabilityDiagnostic
       ? ` · całe pola niemalowalne: ${R.paintabilityDiagnostic.counts.wholeFieldUnpaintable} · ręczna ochrona: ${R.paintabilityDiagnostic.counts.manualProtectionConflict} · przebiegi naprawy: ${R.productionRepair?.passes || 0} · zatrzymanie: ${R.productionRepair?.stopReason || "—"} · uwagi do sprawdzenia (bez blokady): ${R.paintabilityDiagnostic.warningOnlyTotal} · brak numeru: ${R.paintabilityDiagnostic.counts.unresolvedLabel}, mała powierzchnia: ${R.paintabilityDiagnostic.counts.belowMinArea}, za wąskie: ${R.paintabilityDiagnostic.counts.brushTooNarrow}, niedostępne fragmenty: ${R.paintabilityDiagnostic.counts.brushInaccessible}, bez bezpiecznego scalenia: ${R.paintabilityDiagnostic.counts.noSafeMerge}, limit zmian: ${R.paintabilityDiagnostic.counts.changeBudgetExceeded} (przyczyny mogą się nakładać)`
       : "") +
@@ -10272,6 +10366,7 @@ function resultData(r) {
     "mode",
     "brushMm",
     "toleranceMm",
+    "smoothing",
     "minFontPt",
     "productionRepair",
     "repairState",
@@ -10455,6 +10550,7 @@ async function openProject(file) {
   if (!p.controls?.["production-profile"])
     $("production-profile").value = "physical";
   $("paintability-mode").value = "physical";
+  $("smoothing").value = "off";
   for (const [id, v] of Object.entries(p.controls || {})) {
     if (id === "paintability-mode") continue;
     const e = $(id);

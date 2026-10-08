@@ -2,6 +2,8 @@ Najnowsza polityka: benchmark/MERGE-FIRST.md. MICROFIELD → MERGE. Grow tylko w
 
 # Kontynuacja projektu
 
+Aktualizacja 2026-10-08: użytkownik jawnie zlecił nowy branch i smoothing. Aktualna gałąź to `shared-contour-smoothing`, utworzona z2da96fe. To zastępuje poniższy historyczny zakaz smoothingu i wymóg pracy na paintability-budget. Nie merge'ować main. Czytaj benchmark/SMOOTHING.md; opcja jest eksperymentalna i domyślnie wyłączona. Testy smoothing.test.cjs i smoothing-browser.cjs uzupełniają dotychczasowe.
+
 Przy prośbie „Kontynuuj pracę” najpierw przeczytaj najnowszą sekcję `HANDOFF.md`, `benchmark/LOCAL-REPAIR.md` i `benchmark/local-repair-summary.json`, a następnie sprawdź status, diff i HEAD. Zachowaj lokalne zmiany. Pracuj na `paintability-budget`; nie scalaj do main i nie zamykaj istniejącego draft PR #2.
 
 Cel użytkownika: zero rzeczywiście niemalowalnych pól i zero pól bez czytelnego numeru, bez krzyżyków, atlasu lub pogorszenia wyglądu. Pędzel 1 mm i minimalna czcionka 4,5 pt pozostają. Pola nie są scalane wyłącznie dla osiągnięcia orientacyjnej liczby pól.
