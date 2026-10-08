@@ -48,8 +48,11 @@ const ids = (process.env.PBN_IDS || "user-65,portraits-01,cats-01").split(",");
         ),
     );
     await p.goto("file:///" + entry.replace(/\\/g, "/"));
-    const probeSource = fs.readFileSync(path.join(__dirname, "design-audit-probes.js"), "utf8");
-    await p.addScriptTag({content:probeSource});
+    const probeSource = fs.readFileSync(
+      path.join(__dirname, "design-audit-probes.js"),
+      "utf8",
+    );
+    await p.addScriptTag({ content: probeSource });
     const candidateSource = fs.readFileSync(
       path.join(root, "src/engine/core.js"),
       "utf8",
@@ -143,6 +146,38 @@ const ids = (process.env.PBN_IDS || "user-65,portraits-01,cats-01").split(",");
         candidateCoreHash: hash(candidateSource),
         probeHash: hash(probeSource),
       };
+      if (process.env.PBN_SAVE_FINAL === "1") {
+        const snapshot = await p.evaluate(() => {
+          const r = globalThis.auditFinal,
+            saved = {};
+          for (const key of [
+            "W",
+            "H",
+            "cm",
+            "originalCM",
+            "sourceRGB",
+            "pri",
+            "protect",
+            "pal",
+            "num",
+            "numberById",
+            "px",
+            "brushMm",
+            "minFontPt",
+            "toleranceMm",
+            "repairReferenceCM",
+            "repairState",
+            "paintabilityMode",
+          ])
+            if (r[key] !== undefined) saved[key] = r[key];
+          return JSON.stringify(saved, (_, v) =>
+            ArrayBuffer.isView(v)
+              ? { typed: v.constructor.name, data: Array.from(v) }
+              : v,
+          );
+        });
+        fs.writeFileSync(path.join(out, id + "-final.json"), snapshot);
+      }
       results.push(result);
       fs.writeFileSync(
         path.join(out, "results.json"),

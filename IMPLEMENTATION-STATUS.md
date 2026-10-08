@@ -1,3 +1,7 @@
+## Aktualizacja po9f353d4: source-relative fidelity gate
+
+benchmark/SOURCE-FIDELITY.md opisuje odrzucane przez odległość palety scalenia, mimo małej zmiany względem zdjęcia. Gate z sourceRGB ocenia dodatnie pogorszenie regionu (RMS24/64 oraz peak64); legacy bezRGB zachowany. Manual i geometry/feature validation nadal obowiązują. Frozen-map repair usuwa4/4 braki zmieniając106px; pełne generowanie user-65 również0braków,0hard/singleton/whole-field blockers. KosztΔE nieznacznie rośnie. Małe refleksy oczu znikają: akceptacja wizualna użytkownika nadal potrzebna.86unit orazproduction/worker/exports PASS. Smoothing nie wykonany. Nie jest to certyfikacja wszystkich zdjęć.
+
 ## Aktualizacja po686df5f: source-aware objective i early consolidation
 
 Opis: benchmark/REGION-CONSOLIDATION.md. Normalny build konsoliduje regiony z realnym pomiarem numerów przed final repair, dopuszcza bezpieczne sekwencje scaleń i korzysta ze wspólnego evaluator/budżetu. Przygotowane źródłowe RGB jest zachowane w wynikach i projektach, aby mierzyć rzeczywistą utratę krawędzi i koloru.82 unit oraz production/exports/worker PASS. Mały final A/B:4 braki numerów przed i po; w nowej wersji458 scaleń wykonano wcześniej. Nie jest to produkcyjna akceptacja wyglądu ani rozwiązanie wszystkich wad architektury. Ręczna ocena i pozostałe4 blockery nadal otwarte.

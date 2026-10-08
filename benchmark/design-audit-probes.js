@@ -154,8 +154,23 @@ async function auditProbes(
     await prepareProduction(raw);
     rf(raw);
     globalThis.auditFinal = raw;
+    const diagnostic = Paintability.repairBatch(
+      structuredClone(raw),
+      measure,
+      structuredClone(raw.repairState || {}),
+    );
     return {
       final: summarize(raw),
+      remainingMergeDiagnostics: Paintability.diagnose(raw)
+        .fields.filter((f) => f.blocking.length)
+        .map((f) => ({
+          id: f.id,
+          area: raw.a.fields[f.id].area,
+          color: raw.a.fields[f.id].color,
+          number: raw.num[raw.a.fields[f.id].color],
+          blocking: f.blocking,
+          rejections: diagnostic.candidateRejections[f.id] || [],
+        })),
       labels: placement(raw),
       candidateLabels: candidateLabels(raw),
     };
