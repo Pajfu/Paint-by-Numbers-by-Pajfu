@@ -1,3 +1,13 @@
+## Kontynuacja: aktualny graf regionów i initial numbering (2026-10-08)
+
+Nowsze niż checkpoint0995046. Naprawiono `reduce/absorb`: ownership a.id, bbox, compactness i graf kontaktów są aktualizowane po każdym union. Promień union jest invalidated=null; w trybie korzystającym z radius jest dokładnie przeliczany na lokalnym bbox przed kolejną decyzją, a Picarta area-only nie używa tej wartości. Stałe anchory cech nadal odnoszą się do pierwotnej struktury; to nie jest jeszcze confidence-aware model anatomiczny. Ręcznie chroniony component nie może zostać pośrednio powiększony przez kontakt w niechronionym pikselu brzegu.
+
+Nowa initialLabelNumbers: tylko nowy projekt, bez overrides. Propozycja krótkich numerów bazuje na realnym fit1/22, następnie rzeczywiste cyfry są mierzone. Akceptacja wyłącznie przy mniejszej liczbie unresolved i bez utraty żadnego wcześniej czytelnego pola. Saved numberById i powtórne rf pozostają stabilne. Nie jest to globalne optimum ani zmiana liczby farb.
+
+Testy syntetyczne: zgodność aktualnego graph/ownership/area/perimeter/bbox po setkach union, radius z pełnym facets, manual bridge, real-digit rejection i saved-project numbering. Nadrzędny problem wcześniejszej label-aware consolidation nadal OTWARTY: te poprawki stabilizują dane wejściowe wspólnego region objective, nie zastępują tego etapu.
+
+Preferencja użytkownika: małe porównania zdjęć do optymalizacji są dozwolone; nie generować dużych galerii bez poproszenia/uzgodnienia. Można poprosić użytkownika o ręczną ocenę wyglądu. Próg brush1mm/font4.5pt bez zmian. Aktualne wyniki i testy: benchmark/REGION-STATE.md.
+
 ## Najnowsze zadanie: architecture audit + truthful labels (2026-10-08)
 
 Nadrzędna instrukcja użytkownika: audyt przed dalszym rozwojem. Przeczytaj `benchmark/DESIGN-AUDIT-PBN.md`. Nie rozwijaj nowych funkcji/UI/GPU/smoothingu. Branch `paintability-budget`, bez merge do main; nie resetuj lokalnych zmian.

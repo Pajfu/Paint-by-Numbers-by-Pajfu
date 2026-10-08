@@ -4,6 +4,8 @@ const xmlEscape = (s) =>
     (c) => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;", '"': "&quot;" })[c],
   );
 function rf(r) {
+  const initialNumbers =
+    !r.numberById && !Object.keys(r.labelOverrides || {}).length;
   r.pal.forEach((p) => {
     p.id = p.id || "paint-" + hex(p.c).slice(1);
     p.l = p.l || lab(...p.c);
@@ -48,26 +50,44 @@ function rf(r) {
     .sort((a, b) => r.num[a] - r.num[b]);
   r.geometry = PBN.geometry(r.a, r.W, r.H, ((r.toleranceMm || 0) * r.px) / 10);
   const context = document.createElement("canvas").getContext("2d");
+  const measure = (text, font) => {
+    context.font = font + "px sans-serif";
+    const m = context.measureText(text);
+    return {
+      width: m.width,
+      height: Math.max(
+        font,
+        m.actualBoundingBoxAscent + m.actualBoundingBoxDescent,
+      ),
+    };
+  };
   r.labels = PBN.labels(
     r.a,
     r.geometry,
     r.cm,
     r.num,
     r.px,
-    (text, font) => {
-      context.font = font + "px sans-serif";
-      const m = context.measureText(text);
-      return {
-        width: m.width,
-        height: Math.max(
-          font,
-          m.actualBoundingBoxAscent + m.actualBoundingBoxDescent,
-        ),
-      };
-    },
+    measure,
     r.labelOverrides || {},
     r.minFontPt || 6,
   );
+  if (initialNumbers) {
+    const proposal = PBN.initialLabelNumbers(
+      r.a,
+      r.geometry,
+      r.cm,
+      r.pal,
+      r.numberById,
+      r.px,
+      measure,
+      r.minFontPt || 6,
+      r.labels,
+    );
+    r.numberById = proposal.numberById;
+    r.labels = proposal.labels;
+    r.pal.forEach((p, i) => (r.num[i] = r.numberById[p.id]));
+    r.used.sort((a, b) => r.num[a] - r.num[b]);
+  }
   const physical = r.settings?.["paintability-mode"]?.value === "physical";
   r.quality = PBN.quality(
     r.a,

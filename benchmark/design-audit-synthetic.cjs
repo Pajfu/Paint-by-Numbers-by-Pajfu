@@ -44,8 +44,12 @@ ctx.module.exports.reduce(cm, W, H, pal, {
         trace.changedPixelsStillHaveOldId++;
   },
 });
-assert.ok(trace.recordedRadius < trace.freshRadius);
-assert.equal(trace.changedPixelsStillHaveOldId, 200);
+assert.equal(
+  trace.recordedRadius,
+  null,
+  "Area-only reducer explicitly invalidates unused radius",
+);
+assert.equal(trace.changedPixelsStillHaveOldId, 0);
 const data = new Uint8ClampedArray(20 * 20 * 4);
 for (let i = 0; i < 400; i++) {
   const c = (i % 2) ^ (Math.floor(i / 20) % 2) ? 40 : 200;
