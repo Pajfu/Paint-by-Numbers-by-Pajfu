@@ -1,4 +1,12 @@
-## Najnowszy etap: zachowanie refleksów oczu (2026-10-08)
+## Najnowsza mała zmiana: jeden tryb generowania (2026-10-08)
+
+Na prośbę użytkownika usunięto widoczny wybór „Dotychczasowe ustawienia”/„Lokalna naprawa malowalności”. rf zawsze stosuje pełną QA, także dla legacy/missing mode w starych projektach; niewiarygodny pomiar pędzla blokuje eksport szablonu. Stare flagi nie przełączają algorytmu. Hidden input paintability-mode=physical utrzymuje kompatybilność skryptów, openProject ignoruje historyczny wybór, recommendation cache nie zależy od tej flagi. Nie zmieniać tego z powrotem w osobne algorytmy.
+
+Sekcja „Zaawansowane: malowalność i kontury”, etykiety „Próg ostrzegania o małych polach (mm²)” i „Pędzel referencyjny (mm)”. Cel pól/dm² ukryty, usunięty z głównego raportu; pole kompatybilności zostaje wewnętrznie. Raport nazywa ostrzeżenia uwagami bez blokady. Brush1/font4.5/area6.45 pozostają. Nie było zmian segmentacji ani smoothingu; wcześniejsze projekty zachowują zapisane mapy, ale dostają wspólną kontrolę jakości.91unit i eye-highlight-browser PASS; sprawdzono odczyt projektu z jawnym legacy oraz ukrycie przełącznika. Test produkcyjny aktualizuje oczekiwania na wspólne QA. Ocena wyglądu refleksów przez użytkownika nadal otwarta.
+
+Production-browser PASS (1024/2000, determinism, project roundtrip, unknown-brush export gate); osobny smoke z jawnym legacy również PASS. Brak nowego benchmarku zdjęć przy tej małej zmianie UI/QA.
+
+## Poprzedni etap: zachowanie refleksów oczu (2026-10-08)
 
 Po d961c5f użytkownik zaakceptował usta, odrzucił pogorszenie oczu i zatwierdził lokalną korektę kształtu refleksów. Przeczytaj benchmark/EYE-HIGHLIGHTS.md i eye-highlight-summary.json. Heurystyka isEyeHighlight bierze większość iris/pupil12/15 oraz kontrast otoczenia, nie sam max priority. Merge nie może zgasić takiego refleksu. Bounded labelRepair rozszerza istniejące grow: minimalny wymiar glifu, obroty, offsets, opcjonalny trim≤25%, porządkowanie nowych mikropól dawcy z ochroną anchorów. Manual HARD (również pośrednie połączenie), pełne contours/glyph/geometry QA i budżet zmian pozostają. Marginalny brush warning dawcy nie jest blockerem, rzeczywisty whole-field/brak numeru jest. Nie ma smoothingu.
 

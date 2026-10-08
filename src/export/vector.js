@@ -88,19 +88,16 @@ function rf(r) {
     r.pal.forEach((p, i) => (r.num[i] = r.numberById[p.id]));
     r.used.sort((a, b) => r.num[a] - r.num[b]);
   }
-  const physical = r.settings?.["paintability-mode"]?.value === "physical";
-  r.quality = PBN.quality(
-    r.a,
-    r.labels,
-    r.px,
-    r.brushMm || 1,
-    physical ? { minAreaMm2: +r.settings["min-area-mm2"].value } : {},
-  );
-  if (physical) {
+  // One production QA policy, including projects saved with the old mode flag.
+  const warningArea = +(r.settings?.["min-area-mm2"]?.value ?? 6.45);
+  r.quality = PBN.quality(r.a, r.labels, r.px, r.brushMm || 1, {
+    minAreaMm2: warningArea,
+  });
+  {
     const budget = PBN.physicalBudget(r.W, r.H, {
       px: r.px,
-      minAreaMm2: +r.settings["min-area-mm2"].value,
-      fieldsPerDm2: +r.settings["fields-per-dm2"].value,
+      minAreaMm2: warningArea,
+      fieldsPerDm2: +(r.settings?.["fields-per-dm2"]?.value ?? 41),
       maxFacets: undefined,
     });
     r.quality.paintabilityBudget = {
@@ -425,7 +422,7 @@ function updateQuality() {
   $("quality").textContent =
     `Pola: ${q.facets} · numery w polach: ${(q.labelCoverage * 100).toFixed(1)}% · ${productionProblems(R).length ? productionProblems(R).length + " pól do poprawy (czerwone w edytorze); eksport zablokowany" : "numery mieszczą się w polach; sprawdź ocenę pędzla"} · ${R.stats?.totalMs || 0} ms (rdzeń)` +
     (R.paintabilityDiagnostic
-      ? ` · całe pola niemalowalne: ${R.paintabilityDiagnostic.counts.wholeFieldUnpaintable} · ręczna ochrona: ${R.paintabilityDiagnostic.counts.manualProtectionConflict} · przebiegi naprawy: ${R.productionRepair?.passes || 0} · zatrzymanie: ${R.productionRepair?.stopReason || "—"} · ostrzeżenia bez blokady: ${R.paintabilityDiagnostic.warningOnlyTotal} · orientacyjny cel: ${q.paintabilityBudget?.targetFacets || "—"} pól (nie wymusza scaleń) · brak numeru: ${R.paintabilityDiagnostic.counts.unresolvedLabel}, mała powierzchnia: ${R.paintabilityDiagnostic.counts.belowMinArea}, za wąskie: ${R.paintabilityDiagnostic.counts.brushTooNarrow}, niedostępne fragmenty: ${R.paintabilityDiagnostic.counts.brushInaccessible}, bez bezpiecznego scalenia: ${R.paintabilityDiagnostic.counts.noSafeMerge}, limit zmian: ${R.paintabilityDiagnostic.counts.changeBudgetExceeded} (przyczyny mogą się nakładać)`
+      ? ` · całe pola niemalowalne: ${R.paintabilityDiagnostic.counts.wholeFieldUnpaintable} · ręczna ochrona: ${R.paintabilityDiagnostic.counts.manualProtectionConflict} · przebiegi naprawy: ${R.productionRepair?.passes || 0} · zatrzymanie: ${R.productionRepair?.stopReason || "—"} · uwagi do sprawdzenia (bez blokady): ${R.paintabilityDiagnostic.warningOnlyTotal} · brak numeru: ${R.paintabilityDiagnostic.counts.unresolvedLabel}, mała powierzchnia: ${R.paintabilityDiagnostic.counts.belowMinArea}, za wąskie: ${R.paintabilityDiagnostic.counts.brushTooNarrow}, niedostępne fragmenty: ${R.paintabilityDiagnostic.counts.brushInaccessible}, bez bezpiecznego scalenia: ${R.paintabilityDiagnostic.counts.noSafeMerge}, limit zmian: ${R.paintabilityDiagnostic.counts.changeBudgetExceeded} (przyczyny mogą się nakładać)`
       : "") +
     (q.widthMetricReliable
       ? ` · szacowana powierzchnia trudno dostępna dla pędzla: ${(q.brushInaccessibleFraction * 100).toFixed(1)}%${q.brushSamplingScale > 1 ? " (pomocnicza siatka ×" + q.brushSamplingScale + ")" : ""}`

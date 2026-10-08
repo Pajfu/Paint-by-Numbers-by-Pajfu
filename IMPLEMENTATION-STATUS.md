@@ -1,3 +1,7 @@
+## Uproszczenie wyboru trybu
+
+Usunięto widoczny przełącznik historyczny/lokalny. Pełna QA jest wspólna także dla starych projektów. Próg6.45mm² opisany jako ostrzeżenie, cel pól/dm² ukryty, pędzel1mm bez zmian. Ukryte pola kompatybilności pozostają; legacy flag nie wpływa na QA. Smoothing nadal nie wykonany.
+
 ## Aktualizacja po d961c5f: refleksy oczu bez brakujących numerów
 
 Użytkownik odrzucił utratę refleksów. Dodano wąską heurystykę ich zachowania i ograniczoną korektę kształtu z pełnym QA; szczegóły benchmark/EYE-HIGHLIGHTS.md. Usta nadal upraszczane. Frozen-map4→0braków, obydwa refleksy zachowane (92pxłącznie z ustami); pełne generowanie również0braków/2608pól.91unit i testy browser/worker/exports przeszły. Wizualna akceptacja większych refleksów pozostaje otwarta. Smoothing jeszcze nie wykonany.
