@@ -1,7 +1,7 @@
 const test = require("node:test"),
   assert = require("node:assert/strict"),
   P = require("../src/engine/core.js");
-test("Pixel threshold keeps a 16-pixel hair strand, removes 15, and protects eyebrows", () => {
+test("Pixel threshold keeps a 16-pixel hair strand, removes 15, and does not freeze sub-mm automatic eyebrow fragments", () => {
   const W = 40,
     H = 20,
     pal = [
@@ -26,7 +26,7 @@ test("Pixel threshold keeps a 16-pixel hair strand, removes 15, and protects eye
     maxFacets: 100000,
     pri,
   });
-  assert.equal(cm.filter((c) => c === 1).length, 10);
+  assert.equal(cm.filter((c) => c === 1).length, 0);
 });
 test("Animal coordinates use independent extents", () => {
   assert.equal(P.sampleCoordinate(150, 1, 200), 150);

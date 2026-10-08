@@ -1303,6 +1303,113 @@ function createPBN() {
         ),
     };
   }
+  // Shared decision contract. Early micro cleanup has no measured glyph yet;
+  // later production repair supplies actual glyph and brush QA in this report.
+  function evaluateMerge(e) {
+    const improvement = e.blockingAfter.length < e.blockingBefore.length;
+    return {
+      ...e,
+      admissible:
+        !e.manualConflict &&
+        e.featurePreserved &&
+        (improvement || (e.advisoryCleanup && e.geometryGain > 0)) &&
+        (!e.requireResolvedUnion || e.blockingAfter.length === 0),
+    };
+  }
+  function featureInstances(r) {
+    const { W, H, pri } = r,
+      seen = new Uint8Array(W * H),
+      features = [];
+    const family = (t) => ([7, 12, 15].includes(t) ? 100 : t >= 3 ? t : 0);
+    const adjacent = (p) =>
+      [p % W ? p - 1 : -1, p % W < W - 1 ? p + 1 : -1, p - W, p + W].filter(
+        (q) => q >= 0 && q < W * H,
+      );
+    for (let seed = 0; seed < seen.length; seed++) {
+      const kind = family(pri?.[seed]);
+      if (!kind || seen[seed]) continue;
+      const pixels = [seed],
+        components = new Map();
+      seen[seed] = 1;
+      for (let j = 0; j < pixels.length; j++) {
+        const p = pixels[j],
+          tag = pri[p];
+        if (!components.has(tag)) components.set(tag, new Map());
+        const fields = components.get(tag),
+          id = r.a.id[p];
+        fields.set(id, (fields.get(id) || 0) + 1);
+        for (const q of adjacent(p))
+          if (!seen[q] && family(pri[q]) === kind) {
+            seen[q] = 1;
+            pixels.push(q);
+          }
+      }
+      // A solitary detector fleck is not evidence of a complete anatomical part.
+      const supported =
+        pixels.length >= Math.max(4, Math.ceil(2.75 * (r.px / 10) ** 2));
+      const parts = [...components].map(([tag, fields]) => {
+        const [id] = [...fields].sort((a, b) => b[1] - a[1] || a[0] - b[0])[0];
+        const candidates = pixels.filter(
+          (p) => pri[p] === tag && r.a.id[p] === id,
+        );
+        const anchor = candidates.reduce(
+          (best, p) => (r.a.D[p] > r.a.D[best] ? p : best),
+          candidates[0],
+        );
+        return { tag, seed: anchor, color: r.a.fields[id].color };
+      });
+      features.push({
+        id: features.length + 1,
+        kind,
+        supported,
+        parts,
+        pixels,
+      });
+    }
+    return features;
+  }
+  function preservesFeature(r, source, color, features) {
+    const next = (p) => (r.a.id[p] === source ? color : r.cm[p]);
+    for (const feature of features) {
+      if (
+        !feature.supported ||
+        !feature.pixels.some((p) => r.a.id[p] === source)
+      )
+        continue;
+      for (const part of feature.parts) {
+        if (r.a.id[part.seed] !== source) continue;
+        const originalColor = r.cm[part.seed];
+        const remains = feature.pixels.filter(
+          (p) =>
+            r.pri[p] === part.tag &&
+            r.a.id[p] !== source &&
+            Math.sqrt(delta2(r.pal[r.cm[p]].l, r.pal[originalColor].l)) <= 12,
+        ).length;
+        if (remains >= Math.max(2, 0.25 * r.a.fields[source].area)) continue;
+        const others = feature.parts.filter((v) => v.tag !== part.tag);
+        if (others.length) {
+          if (
+            others.some(
+              (v) => r.cm[v.seed] !== originalColor && next(v.seed) === color,
+            )
+          )
+            return false;
+        } else {
+          const inside = new Set(feature.pixels.map((p) => r.a.id[p]));
+          const exterior = [...r.a.fields[source].neighbors.keys()].filter(
+            (id) => !inside.has(id),
+          );
+          if (
+            exterior.some((id) => r.a.fields[id].color === color) &&
+            remains === 0 &&
+            Math.sqrt(delta2(r.pal[originalColor].l, r.pal[color].l)) > 4
+          )
+            return false;
+        }
+      }
+    }
+    return true;
+  }
   function reduce(cm, W, H, palette, opts) {
     if (opts.minAreaMm2 !== undefined || opts.fieldsPerDm2 !== undefined)
       return reduceGeometry(cm, W, H, palette, opts);
@@ -1334,6 +1441,8 @@ function createPBN() {
         next = new Int32Array(cm.length).fill(-1),
         nodes = a.fields,
         heap = [];
+      const semanticState = { a, cm, W, H, pri, px, pal: palette },
+        features = featureInstances(semanticState);
       let count = a.n,
         changed = 0;
       const push = (f) => {
@@ -1441,7 +1550,7 @@ function createPBN() {
             f.area < threshold ||
             (!pixelMode && f.radius < Math.max(width / 2, labelRadius));
         if (!small && count <= max) continue;
-        if (f.locked || f.priority >= 7) {
+        if (f.locked) {
           conflicts++;
           continue;
         }
@@ -1453,7 +1562,11 @@ function createPBN() {
           const color = Math.sqrt(
             delta2(palette[f.color].l, palette[n.color].l),
           );
-          if (n.priority >= 7) continue;
+          if (
+            n.locked ||
+            !preservesFeature(semanticState, f.id, n.color, features)
+          )
+            continue;
           // An ordinary neighbor may share the paint of a nearby eye detail.
           // Do not bridge them and erase the semantic boundary indirectly.
           if (pri || protect) {
@@ -1468,7 +1581,7 @@ function createPBN() {
               ])
                 if (
                   q >= 0 &&
-                  ((pri?.[q] || 0) >= 7 || protect?.[q]) &&
+                  protect?.[q] &&
                   cm[q] !== cm[p] &&
                   cm[q] === n.color
                 ) {
@@ -1478,12 +1591,13 @@ function createPBN() {
             }
             if (!safe) continue;
           }
-          if (f.priority >= 8 && (n.priority !== f.priority || color > 16))
-            continue;
+
           const perimeter = f.perimeter + n.perimeter - 2 * contact,
             compact =
               (4 * Math.PI * (f.area + n.area)) / (perimeter * perimeter),
-            score = contact / (1 + color / 10) + compact * 2;
+            score =
+              contact / (1 + (color * (f.priority >= 3 ? 2 : 1)) / 10) +
+              compact * 2;
           if (score > best) {
             best = score;
             target = n;
@@ -1568,6 +1682,8 @@ function createPBN() {
         next = new Int32Array(cm.length).fill(-1),
         nodes = a.fields,
         heap = [];
+      const semanticState = { a, cm, W, H, pri, px, pal: palette },
+        features = featureInstances(semanticState);
       let count = a.n,
         changed = 0;
       const push = (f) => {
@@ -1624,6 +1740,7 @@ function createPBN() {
         for (let p = source.head; p >= 0; p = next[p]) {
           if (cm[p] !== target.color) pixelsChanged++;
           cm[p] = target.color;
+          a.id[p] = target.id;
         }
         next[target.tail] = source.head;
         target.tail = source.tail;
@@ -1685,7 +1802,11 @@ function createPBN() {
             f.tags.size === 1 &&
             n.tags.size === 1 &&
             [...f.tags][0] === [...n.tags][0];
-          if (!mandatory && f.priority >= 3 && !same) continue;
+          if (
+            !mandatory &&
+            !preservesFeature(semanticState, f.id, n.color, features)
+          )
+            continue;
           let safe = true,
             cost = 0;
           for (let p = f.head; p >= 0 && safe; p = next[p]) {
@@ -1702,7 +1823,7 @@ function createPBN() {
             ]) {
               if (q < 0 || cm[q] !== n.color) continue;
               const qt = pri?.[q] >= 3 ? pri[q] : 0;
-              if (protect?.[q] || (!mandatory && (tag || qt) && tag !== qt)) {
+              if (protect?.[q]) {
                 safe = false;
                 break;
               }
@@ -1728,6 +1849,26 @@ function createPBN() {
           // Reject a merge that only extends an already thin strand.
           if (thin && unionPerimeter / unionArea >= f.perimeter / f.area)
             continue;
+          const decision = evaluateMerge({
+            blockingBefore: [f, ...joins]
+              .filter((v) => v.area === 1 || v.area < minArea)
+              .map(() => "hardMicrofield"),
+            blockingAfter: unionArea < minArea ? ["hardMicrofield"] : [],
+            warningsBefore: [],
+            warningsAfter: [],
+            labelFitMarginBefore: null,
+            labelFitMarginAfter: null,
+            fidelityCost: cost,
+            semanticCost: same ? 0 : cost,
+            geometryGain: f.perimeter / f.area - unionPerimeter / unionArea,
+            brushGain: null,
+            manualConflict: joins.some((v) => v.locked) || f.locked,
+            featurePreserved:
+              mandatory ||
+              preservesFeature(semanticState, f.id, n.color, features),
+            advisoryCleanup: thin,
+          });
+          if (!decision.admissible) continue;
           const rank =
             mandatory && f.priority < 3
               ? [-contact, cost, -compact, nid]
@@ -2700,19 +2841,141 @@ function createPBN() {
           if (chosen) break;
         }
       }
+      // Pixel-centre sampling can miss a valid glyph in an even-width neck.
+      // Search subpixel placements only after ordinary positions fail. This
+      // changes neither contours nor the minimum font/margin.
+      if (!chosen && !o) {
+        const font = fontMin,
+          size = measure(text, font);
+        search: for (const [cx, cy] of candidates)
+          for (const dx of [0, -0.5, 0.5])
+            for (const dy of [0, -0.5, 0.5]) {
+              if (dx === 0 && dy === 0) continue;
+              const x = cx + dx,
+                y = cy + dy;
+              for (const angle of [0, 90]) {
+                const width = angle ? size.height : size.width,
+                  height = angle ? size.width : size.height;
+                if (
+                  labelFits(g.paths[r], x, y, width, height, (0.15 * px) / 10)
+                ) {
+                  chosen = { r, text, x, y, font, width, height, angle };
+                  break search;
+                }
+              }
+            }
+      }
+      // Exhaust the cheap axis-aligned search before checking a denser set of
+      // centres and feature-axis orientations. Every accepted placement still
+      // passes the exact polygon-with-holes test, with unchanged font and pad.
+      if (!chosen && !o) {
+        const size = measure(text, fontMin),
+          points = [];
+        let sx = 0,
+          sy = 0,
+          sxx = 0,
+          syy = 0,
+          sxy = 0;
+        const area = a.off[r + 1] - a.off[r];
+        for (let q = a.off[r]; q < a.off[r + 1]; q++) {
+          const i = a.od[q],
+            x = (i % a.W) + 0.5,
+            y = Math.floor(i / a.W) + 0.5;
+          sx += x;
+          sy += y;
+          sxx += x * x;
+          syy += y * y;
+          sxy += x * y;
+          if (a.D[i] >= Math.min(size.width, size.height) / 2) points.push(i);
+        }
+        points.sort((p, q) => a.D[q] - a.D[p]);
+        const centres = [];
+        for (const i of points) {
+          const x = (i % a.W) + 0.5,
+            y = Math.floor(i / a.W) + 0.5;
+          if (
+            centres.every(
+              (p) =>
+                Math.hypot(p[0] - x, p[1] - y) > Math.max(0.5, fontMin / 4),
+            )
+          )
+            centres.push([x, y]);
+          if (centres.length >= 128) break;
+        }
+        const axis =
+          (Math.atan2(
+            2 * (sxy - (sx * sy) / area),
+            sxx - (sx * sx) / area - syy + (sy * sy) / area,
+          ) *
+            90) /
+          Math.PI;
+        extended: for (const angle of [
+          0,
+          90,
+          axis,
+          axis + 90,
+          30,
+          45,
+          60,
+          120,
+          135,
+          150,
+        ]) {
+          const rad = (angle * Math.PI) / 180,
+            c = Math.cos(rad),
+            s = Math.sin(rad);
+          const loops = g.paths[r].map((ring) =>
+            ring.map(([x, y]) => [c * x + s * y, -s * x + c * y]),
+          );
+          for (const [cx, cy] of centres)
+            for (const dx of [0, -0.5, 0.5])
+              for (const dy of [0, -0.5, 0.5]) {
+                const x = cx + dx,
+                  y = cy + dy;
+                if (
+                  labelFits(
+                    loops,
+                    c * x + s * y,
+                    -s * x + c * y,
+                    size.width,
+                    size.height,
+                    (0.15 * px) / 10,
+                  )
+                ) {
+                  chosen = {
+                    r,
+                    text,
+                    x,
+                    y,
+                    font: fontMin,
+                    width: size.width,
+                    height: size.height,
+                    angle,
+                  };
+                  break extended;
+                }
+              }
+        }
+      }
       if (chosen) {
         const size = measure(text, fontMin),
-          width = chosen.angle ? size.height : size.width,
-          height = chosen.angle ? size.width : size.height;
+          width = size.width,
+          height = size.height,
+          rad = (chosen.angle * Math.PI) / 180,
+          c = Math.cos(rad),
+          s = Math.sin(rad),
+          loops = g.paths[r].map((ring) =>
+            ring.map(([x, y]) => [c * x + s * y, -s * x + c * y]),
+          );
         let low = 0.15,
           high = 2.15;
         for (let n = 0; n < 8; n++) {
           const m = (low + high) / 2;
           if (
             labelFits(
-              g.paths[r],
-              chosen.x,
-              chosen.y,
+              loops,
+              c * chosen.x + s * chosen.y,
+              -s * chosen.x + c * chosen.y,
               width,
               height,
               (m * px) / 10,
@@ -3120,6 +3383,9 @@ function createPBN() {
     microfieldCleanup,
     semanticNoiseCleanup,
     reduce,
+    featureInstances,
+    evaluateMerge,
+    preservesFeature,
     reduceGeometry,
     physicalBudget,
     process,
@@ -3175,58 +3441,7 @@ function createPaintability(P) {
     }
     return m;
   }
-  function featureInstances(r) {
-    const { W, H, pri } = r,
-      seen = new Uint8Array(W * H),
-      features = [];
-    const family = (t) => ([7, 12, 15].includes(t) ? 100 : t >= 3 ? t : 0);
-    const adjacent = (p) =>
-      [p % W ? p - 1 : -1, p % W < W - 1 ? p + 1 : -1, p - W, p + W].filter(
-        (q) => q >= 0 && q < W * H,
-      );
-    for (let seed = 0; seed < seen.length; seed++) {
-      const kind = family(pri?.[seed]);
-      if (!kind || seen[seed]) continue;
-      const pixels = [seed],
-        components = new Map();
-      seen[seed] = 1;
-      for (let j = 0; j < pixels.length; j++) {
-        const p = pixels[j],
-          tag = pri[p];
-        if (!components.has(tag)) components.set(tag, new Map());
-        const fields = components.get(tag),
-          id = r.a.id[p];
-        fields.set(id, (fields.get(id) || 0) + 1);
-        for (const q of adjacent(p))
-          if (!seen[q] && family(pri[q]) === kind) {
-            seen[q] = 1;
-            pixels.push(q);
-          }
-      }
-      // A solitary detector fleck is not evidence of a complete anatomical part.
-      const supported =
-        pixels.length >= Math.max(4, Math.ceil(2.75 * (r.px / 10) ** 2));
-      const parts = [...components].map(([tag, fields]) => {
-        const [id] = [...fields].sort((a, b) => b[1] - a[1] || a[0] - b[0])[0];
-        const candidates = pixels.filter(
-          (p) => pri[p] === tag && r.a.id[p] === id,
-        );
-        const anchor = candidates.reduce(
-          (best, p) => (r.a.D[p] > r.a.D[best] ? p : best),
-          candidates[0],
-        );
-        return { tag, seed: anchor, color: r.a.fields[id].color };
-      });
-      features.push({
-        id: features.length + 1,
-        kind,
-        supported,
-        parts,
-        pixels,
-      });
-    }
-    return features;
-  }
+  const featureInstances = P.featureInstances;
   function growSemanticMicrofield(r, part, features, measure, refresh) {
     const id = r.a.id[part.seed],
       f = r.a.fields[id],
@@ -3467,6 +3682,8 @@ function createPaintability(P) {
     };
   }
   const reasons = [
+    "hardMicrofield",
+    "wholeFieldUnpaintable",
     "unresolvedLabel",
     "belowMinArea",
     "brushTooNarrow",
@@ -3477,6 +3694,7 @@ function createPaintability(P) {
     "manualProtectionConflict",
     "changeBudgetExceeded",
     "noSafeMerge",
+    "fidelityExceeded",
   ];
   function terminalTails(r, selected = null) {
     const found = new Set(),
@@ -3520,8 +3738,12 @@ function createPaintability(P) {
       overlap = {},
       tails = r.quality.widthMetricReliable ? terminalTails(r) : new Set();
     const fields = r.quality.fields.map((f) => {
-      const flags = [];
-      if (f.unresolvedLabel) flags.push("unresolvedLabel");
+      const baseBlocking = blockingReasons(
+        f,
+        r.brushMm || 1,
+        r.a.fields[f.id].area,
+      );
+      const flags = [...baseBlocking];
       if (f.belowMinArea) flags.push("belowMinArea");
       if (tails.has(f.id)) flags.push("thinTail");
       if (r.quality.widthMetricReliable) {
@@ -3538,7 +3760,8 @@ function createPaintability(P) {
           manual ||= !!r.protect?.[i];
         }
         if (tags.size > 1) flags.push("mixedSemanticField");
-        if (manual) flags.push("manualProtectionConflict");
+        if (manual && baseBlocking.length)
+          flags.push("manualProtectionConflict");
         flags.push(...(blocked[f.id] || []).filter((k) => !flags.includes(k)));
         for (const k of flags) counts[k]++;
         const key = flags.slice().sort().join(" + ");
@@ -3549,7 +3772,8 @@ function createPaintability(P) {
       const blocking = flags.filter(
         (k) =>
           k === "unresolvedLabel" ||
-          (k === "brushTooNarrow" && f.brushInaccessibleFraction >= 0.99),
+          k === "hardMicrofield" ||
+          k === "wholeFieldUnpaintable",
       );
       return {
         id: f.id,
@@ -3576,6 +3800,40 @@ function createPaintability(P) {
   // a binary mask loses shared-chain junctions and can overestimate glyph fit.
   function unionQuality(r, ids, color, measure) {
     const boxes = ids.map((id) => r.a.fields[id].bbox);
+    // A distant, already fitted recipient glyph is a constructive fit proof:
+    // union only adds pixels. Full-batch export geometry remains authoritative.
+    const source = boxes[0],
+      reach = ((r.toleranceMm || 0) * r.px) / 10 + 3;
+    for (const recipient of ids.slice(1)) {
+      const label = r.labels?.find((l) => l.r === recipient),
+        q = r.quality.fields[recipient];
+      if (
+        !label ||
+        label.unresolved ||
+        q.maxInscribedDiameterMm < (r.brushMm || 1)
+      )
+        continue;
+      const radius =
+        Math.max(label.font * String(label.text).length, label.font) + reach;
+      const distant =
+        label.x + radius < source[0] ||
+        label.x - radius > source[2] ||
+        label.y + radius < source[1] ||
+        label.y - radius > source[3];
+      if (!distant || r.a.fields[recipient].area < 20000) continue;
+      const areaMm2 = ids.reduce(
+        (n, id) => n + r.quality.fields[id].areaMm2,
+        0,
+      );
+      return {
+        ...q,
+        areaMm2,
+        belowMinArea: areaMm2 < (r.quality.paintabilityBudget?.minAreaMm2 || 0),
+        fitMarginMm: label.fitMarginMm ?? 0,
+        unresolvedLabel: false,
+        candidateEstimate: true,
+      };
+    }
     const x0 = Math.min(...boxes.map((b) => b[0])) - 1,
       y0 = Math.min(...boxes.map((b) => b[1])) - 1,
       W = Math.max(...boxes.map((b) => b[2])) - x0 + 2,
@@ -3628,7 +3886,92 @@ function createPaintability(P) {
       },
       id,
     ).has(id);
+    q.fields[id].fitMarginMm =
+      labels.find((l) => l.r === id)?.fitMarginMm ?? -1;
     return q.fields[id];
+  }
+  function blockingReasons(q, brush = 1, areaPixels) {
+    return [
+      q.unresolvedLabel ? "unresolvedLabel" : null,
+      areaPixels === 1 || q.areaMm2 < 2.75 ? "hardMicrofield" : null,
+      q.brushInaccessibleFraction >= 0.99 && q.maxInscribedDiameterMm < brush
+        ? "wholeFieldUnpaintable"
+        : null,
+    ].filter(Boolean);
+  }
+  // Protect a feature's dominant part, not every tonal connected component.
+  const preservesFeature = P.preservesFeature;
+  function evaluateLocalMerge(
+    r,
+    ids,
+    color,
+    measure,
+    cost = 0,
+    semanticCost = 0,
+    features = featureInstances(r),
+  ) {
+    const before = ids.map((id) => r.quality.fields[id]),
+      manualConflict = ids.some((id) => {
+        for (let j = r.a.off[id]; j < r.a.off[id + 1]; j++)
+          if (r.protect?.[r.a.od[j]]) return true;
+        return false;
+      }),
+      featurePreserved = preservesFeature(r, ids[0], color, features),
+      after = unionQuality(r, ids, color, measure),
+      blockingBefore = before.flatMap((q, i) =>
+        blockingReasons(q, r.brushMm || 1, r.a.fields[ids[i]].area),
+      ),
+      blockingAfter = blockingReasons(after, r.brushMm || 1),
+      labelFitMarginBefore = Math.min(
+        ...ids.map(
+          (id) => r.labels?.find((l) => l.r === id)?.fitMarginMm ?? -1,
+        ),
+      ),
+      labelFitMarginAfter = after.fitMarginMm,
+      warnings = (q) => ({
+        belowMinArea: !!q.belowMinArea,
+        thinTail: !!q.thinTail,
+        brushInaccessible: q.brushInaccessibleFraction,
+      }),
+      warningPenalty =
+        (after.belowMinArea ? 0.2 : 0) +
+        (after.thinTail ? 0.2 : 0) +
+        0.5 * (after.brushInaccessibleFraction || 0),
+      brushGain =
+        before.reduce((sum, q) => sum + (q.inaccessibleAreaMm2 || 0), 0) -
+        (after.inaccessibleAreaMm2 || 0),
+      contact = ids
+        .slice(1)
+        .reduce(
+          (sum, id) => sum + (r.a.fields[ids[0]].neighbors.get(id) || 0),
+          0,
+        ),
+      geometryGain = contact / Math.max(1, r.a.fields[ids[0]].perimeter);
+    return P.evaluateMerge({
+      before,
+      after,
+      blockingBefore,
+      blockingAfter,
+      warningsBefore: before.map(warnings),
+      warningsAfter: warnings(after),
+      labelFitMarginBefore,
+      labelFitMarginAfter,
+      fidelityCost: cost,
+      semanticCost,
+      warningPenalty,
+      geometryGain,
+      brushGain,
+      manualConflict,
+      featurePreserved,
+      score:
+        cost / Math.max(1, r.a.fields[ids[0]].area) +
+        cost / 100 +
+        semanticCost / Math.max(1, r.cm.length) +
+        warningPenalty -
+        0.5 * Math.max(0, labelFitMarginAfter) -
+        0.2 * geometryGain,
+      requireResolvedUnion: true,
+    });
   }
   function repairBatch(r, measure, state = {}) {
     state.pixels ||= 0;
@@ -3636,12 +3979,31 @@ function createPaintability(P) {
     state.semanticCost ||= 0;
     const diagnosis = diagnose(r),
       blocked = {},
+      candidateRejections = {},
       accepted = [],
       touched = new Set(),
+      features = featureInstances(r),
       ref = r.repairReferenceCM || r.originalCM || r.cm,
       labs = r.pal.map((p) => p.l || P.lab(p.c)),
       maxPixels = Math.floor(r.cm.length * 0.08);
-    const reject = (id, reason) => {
+    // Recompute the final-map budget, including projects saved by older repair versions.
+    state.pixels = 0;
+    state.cost = 0;
+    state.semanticCost = 0;
+    for (let i = 0; i < r.cm.length; i++)
+      if (r.cm[i] !== ref[i]) {
+        const d = Math.sqrt(P.delta2(labs[ref[i]], labs[r.cm[i]]));
+        state.pixels++;
+        state.cost += d;
+        state.semanticCost += (r.pri?.[i] >= 3 ? 4 : 0) * d;
+      }
+    let candidateColor = null;
+    const reject = (id, reason, detail = {}) => {
+      (candidateRejections[id] ||= []).push({
+        color: candidateColor,
+        reason,
+        ...detail,
+      });
       blocked[id] ||= [];
       if (!blocked[id].includes(reason)) blocked[id].push(reason);
     };
@@ -3660,6 +4022,13 @@ function createPaintability(P) {
         ...new Set([...f.neighbors.keys()].map((id) => r.a.fields[id].color)),
       ];
       for (const color of colors) {
+        candidateColor = color;
+        if (
+          state.rejectedCandidates?.some(
+            (v) => r.a.id[v.seed] === f.id && v.color === color,
+          )
+        )
+          continue;
         const ids = [
           f.id,
           ...[...f.neighbors.keys()].filter(
@@ -3667,27 +4036,9 @@ function createPaintability(P) {
           ),
         ];
         if (ids.some((id) => touched.has(id))) continue;
-        // A distant existing tail cannot be removed by repainting this source.
-        // Reject before constructing costly full-context union geometry.
-        const reach = Math.ceil((2 * (r.brushMm || 1) * r.px) / 10) + 2;
-        if (
-          ids.slice(1).some((id) => {
-            const seed = diagnosis.tailSeeds[id];
-            if (seed === undefined) return false;
-            const x = seed % r.W,
-              y = Math.floor(seed / r.W),
-              b = f.bbox;
-            return (
-              x < b[0] - reach ||
-              x > b[2] + reach ||
-              y < b[1] - reach ||
-              y > b[3] + reach
-            );
-          })
-        )
-          continue;
         let cost = 0,
           semanticCost = 0,
+          changedPixelDelta = 0,
           safe = true;
         for (const id of ids)
           for (let j = r.a.off[id]; j < r.a.off[id + 1]; j++)
@@ -3710,65 +4061,62 @@ function createPaintability(P) {
                 : 0,
             );
           // Conservative local thresholds; not a claim of perceptual equivalence.
-          if (d > (tag ? 8 : 12)) {
+          if (d > (tag ? 24 : 64)) {
+            reject(f.id, "fidelityExceeded");
             safe = false;
             break;
           }
-          cost += d;
-          semanticCost += tag ? d * 4 : 0;
-          for (const n of [
-            i % r.W ? i - 1 : -1,
-            i % r.W < r.W - 1 ? i + 1 : -1,
-            i - r.W,
-            i + r.W,
-          ]) {
-            if (n < 0 || n >= r.cm.length || r.a.id[n] === f.id) continue;
-            const nt = r.pri?.[n] >= 3 ? r.pri[n] : 0;
-            if (tag !== nt && (tag || nt) && r.cm[n] === color) {
-              safe = false;
-              reject(f.id, "semanticConflict");
-            }
-          }
+          const increment =
+            Math.sqrt(P.delta2(labs[ref[i]], labs[color])) -
+            Math.sqrt(P.delta2(labs[ref[i]], labs[r.cm[i]]));
+          cost += increment;
+          semanticCost += tag ? increment * 4 : 0;
+          changedPixelDelta +=
+            Number(color !== ref[i]) - Number(r.cm[i] !== ref[i]);
         }
         if (!safe) continue;
         // Budget flags report candidate rejection, not proof that budget is the
         // only possible obstacle. Avoid expensive geometry for forbidden edits.
         if (
-          state.pixels + f.area > maxPixels ||
-          cost / r.cm.length > 0.01 ||
-          (state.cost + cost) / r.cm.length > 0.25 ||
-          (state.semanticCost + semanticCost) / r.cm.length > 0.04
+          state.pixels + changedPixelDelta > maxPixels ||
+          cost / r.cm.length > 0.08 ||
+          (state.cost + cost) / r.cm.length > 2.4 ||
+          (state.semanticCost + semanticCost) / r.cm.length > 1.2
         ) {
           reject(f.id, "changeBudgetExceeded");
           continue;
         }
-        const after = unionQuality(r, ids, color, measure),
-          before = ids.map((id) => r.quality.fields[id]);
-        if (
-          after.unresolvedLabel ||
-          after.thinTail ||
-          after.belowMinArea ||
-          after.brushInaccessibleFraction === null
-        )
-          continue;
-        if (after.maxInscribedDiameterMm < (r.brushMm || 1)) continue;
-        const oldInaccessible = before.reduce(
-          (s, q) => s + (q.inaccessibleAreaMm2 || 0),
-          0,
+        const evaluation = evaluateLocalMerge(
+          r,
+          ids,
+          color,
+          measure,
+          cost,
+          semanticCost,
+          features,
         );
-        if (after.inaccessibleAreaMm2 > oldInaccessible + 1e-6) continue;
-        // An already difficult recipient may improve over several local steps.
-        // Never introduce a brush failure into a previously accessible union.
-        if (
-          after.brushInaccessibleFraction > 0.15 &&
-          (!before.some((q) => q.brushInaccessibleFraction > 0.15) ||
-            oldInaccessible - after.inaccessibleAreaMm2 < (10 / r.px) ** 2)
-        )
+        if (!evaluation.featurePreserved) {
+          reject(f.id, "semanticConflict");
           continue;
-        const score = cost / Math.max(1, f.area) + cost / 100;
-        if (!winner || score < winner.score)
-          winner = { color, ids, cost, semanticCost, score, after, before };
+        }
+        if (!evaluation.admissible) {
+          reject(f.id, "noSafeMerge", {
+            blockingAfter: evaluation.blockingAfter,
+            labelFitMarginAfter: evaluation.labelFitMarginAfter,
+          });
+          continue;
+        }
+        if (!winner || evaluation.score < winner.score)
+          winner = {
+            color,
+            ids,
+            cost,
+            semanticCost,
+            changedPixelDelta,
+            ...evaluation,
+          };
       }
+      candidateColor = null;
       if (!winner) {
         reject(f.id, "noSafeMerge");
         continue;
@@ -3780,7 +4128,7 @@ function createPaintability(P) {
         touched.add(id);
         for (const n of r.a.fields[id].neighbors.keys()) touched.add(n);
       }
-      state.pixels += f.area;
+      state.pixels += winner.changedPixelDelta;
       state.cost += winner.cost;
       state.semanticCost += winner.semanticCost;
       accepted.push({
@@ -3794,7 +4142,11 @@ function createPaintability(P) {
           ),
         ],
         operation: "merge",
+        color: winner.color,
+        labelFitMarginBefore: winner.labelFitMarginBefore,
+        labelFitMarginAfter: winner.labelFitMarginAfter,
         pixels: f.area,
+        changedPixelDelta: winner.changedPixelDelta,
         problemBefore: issue.reasons,
         problemAfter:
           winner.after.brushInaccessibleFraction > 0.15
@@ -3813,7 +4165,81 @@ function createPaintability(P) {
         },
       });
     }
-    return { accepted, blocked, state };
+    return { accepted, blocked, candidateRejections, state };
+  }
+  // Full export geometry, including neighbours, is the authority after a batch.
+  // Roll back individual disjoint merges before checking convergence/invariants.
+  function validateBatch(r, saved, step, refresh) {
+    refresh(r);
+    const old = diagnose(saved),
+      now = diagnose(r),
+      newBlockers = old.fields
+        .filter(
+          (f) =>
+            !f.blocking.length &&
+            now.fields[r.a.id[saved.a.pos[f.id]]].blocking.length,
+        )
+        .map((f) => f.id),
+      retained = [],
+      rejected = [];
+    for (const change of step.accepted) {
+      const bad =
+        now.fields[r.a.id[saved.a.pos[change.field]]].blocking.length ||
+        newBlockers.some((id) => change.affectedFields?.includes(id));
+      if (!bad) {
+        change.labelFitMarginAfter =
+          r.labels.find((l) => l.r === r.a.id[saved.a.pos[change.field]])
+            ?.fitMarginMm ?? -1;
+        retained.push(change);
+        continue;
+      }
+      for (
+        let j = saved.a.off[change.field];
+        j < saved.a.off[change.field + 1];
+        j++
+      ) {
+        const i = saved.a.od[j];
+        r.cm[i] = saved.cm[i];
+      }
+      rejected.push({ ...change, rejection: "newBlockingGeometry" });
+      step.state.pixels -= change.changedPixelDelta ?? change.pixels;
+      step.state.cost -= change.fidelityCost;
+      step.state.semanticCost -= change.semanticCost;
+      (step.state.rejectedCandidates ||= []).push({
+        seed: saved.a.pos[change.field],
+        color: change.color,
+      });
+    }
+    if (rejected.length) refresh(r);
+    const after = diagnose(r),
+      beforeMicro = microfieldMetrics(saved),
+      afterMicro = microfieldMetrics(r);
+    const createsBlocker = old.fields.some(
+      (f) =>
+        !f.blocking.length &&
+        after.fields[r.a.id[saved.a.pos[f.id]]].blocking.length,
+    );
+    const invariant =
+      afterMicro.nonManualSingletons <= beforeMicro.nonManualSingletons &&
+      afterMicro.remainingHardMicrofields <=
+        beforeMicro.remainingHardMicrofields;
+    if (
+      createsBlocker ||
+      !invariant ||
+      after.blockingTotal >= old.blockingTotal
+    ) {
+      r.cm.set(saved.cm);
+      const rejectedCandidates = step.state.rejectedCandidates;
+      Object.assign(step.state, saved.repairState);
+      step.state.rejectedCandidates = rejectedCandidates;
+      refresh(r);
+      return {
+        accepted: [],
+        rejected: [...rejected, ...retained],
+        reason: !invariant ? "microfieldInvariant" : "noBlockingImprovement",
+      };
+    }
+    return { accepted: retained, rejected, reason: null };
   }
   // Short terminal branches only; no skeleton/neck claims. Full QA validates
   // every candidate, including the surviving source and all recipients.
@@ -3972,7 +4398,11 @@ function createPaintability(P) {
     diagnose,
     repairBatch,
     unionQuality,
+    evaluateLocalMerge,
+    blockingReasons,
+    preservesFeature,
     repairTip,
+    validateBatch,
     terminalTails,
     microfieldMetrics,
     featureInstances,
@@ -7992,20 +8422,10 @@ function rf(r) {
   }
 }
 function productionProblems(r) {
-  if (r.quality.paintabilityBudget) {
-    r.paintabilityDiagnostic = Paintability.diagnose(r, r.repairBlocked);
-    return r.paintabilityDiagnostic.fields
-      .filter((f) => f.blocking.length)
-      .map((f) => f.id);
-  }
-  const missing = new Set(r.labels.filter((l) => l.unresolved).map((l) => l.r));
-  const radius = ((r.brushMm || 1) * r.px) / 20;
-  for (const f of r.a.fields) if (r.a.best[f.id] < radius) missing.add(f.id);
-  if (r.quality.paintabilityBudget)
-    for (const f of r.quality.fields)
-      if (f.belowMinArea || f.brushInaccessibleFraction > 0.15)
-        missing.add(f.id);
-  return [...missing];
+  r.paintabilityDiagnostic = Paintability.diagnose(r, r.repairBlocked);
+  return r.paintabilityDiagnostic.fields
+    .filter((f) => f.blocking.length)
+    .map((f) => f.id);
 }
 function productionReady(r, silent = false) {
   if (!r) return false;
@@ -8054,24 +8474,17 @@ async function prepareProduction(r) {
       delete r._microResolving;
     }
   }
-  if (r.settings?.["paintability-mode"]?.value === "physical") {
-    // Obtain exactly the visual baseline users already get before physical QA.
-    const mode = r.settings["paintability-mode"].value;
-    try {
-      r.settings["paintability-mode"].value = "legacy";
-      if (!r.repairReferenceCM) await prepareProduction(r);
-    } finally {
-      r.settings["paintability-mode"].value = mode;
-    }
-    const baselineRepair = r.productionRepair;
+  {
     r.repairReferenceCM ||= r.cm.slice();
     const state = r.repairState || { pixels: 0, cost: 0, semanticCost: 0 },
       accepted = [],
       token = operation;
     for (const key of ["pixels", "cost", "semanticCost"]) state[key] ||= 0;
     let initial,
-      stopReason = "roundLimit";
-    for (let pass = 0; pass < 24; pass++) {
+      passes = 0,
+      stopReason = "emergencyCap";
+    for (let pass = 0; pass < 512; pass++) {
+      passes = pass + 1;
       checkOperation(token);
       rf(r);
       const diagnostic = Paintability.diagnose(r);
@@ -8080,169 +8493,67 @@ async function prepareProduction(r) {
         stopReason = diagnostic.blockingTotal ? "unknownBrush" : "complete";
         break;
       }
-      msg(`Lokalna naprawa: ${diagnostic.total} pól, przebieg ${pass + 1}…`);
+      msg(
+        `Lokalna naprawa: ${diagnostic.blockingTotal} pól, przebieg ${pass + 1}…`,
+      );
       await tick();
       checkOperation(token);
-      const savedCM = r.cm.slice(),
-        savedA = r.a,
-        savedState = { ...state },
-        readableAnchors = r.labels
-          .filter((l) => !l.unresolved)
-          .map((l) => r.a.pos[l.r]);
+      const saved = {
+        ...r,
+        cm: r.cm.slice(),
+        repairState: structuredClone(state),
+      };
       const worked = await runPaintabilityBatch(r, state);
       checkOperation(token);
       r.cm.set(worked.cm);
       Object.assign(state, worked.step.state);
       const step = worked.step;
       if (!step.accepted.length) {
-        const workedTip = await runPaintabilityBatch(r, state, "tip");
-        checkOperation(token);
-        r.cm.set(workedTip.cm);
-        Object.assign(state, workedTip.step.state);
-        const tip = workedTip.step;
-        if (tip.accepted.length) {
-          accepted.push(...tip.accepted);
-          r.repairBlocked = {};
-          continue;
-        }
         r.repairBlocked = step.blocked;
-        stopReason = tip.searchLimit
-          ? "candidateSearchLimit"
-          : "noAdmissibleRepair";
+        r.repairCandidateRejections = step.candidateRejections;
+        stopReason = "noAdmissibleRepair";
         break;
       }
-      rf(r);
-      const unresolved = new Set(
-        r.labels.filter((l) => l.unresolved).map((l) => l.r),
-      );
-      const retained = [];
-      const lostReadable = readableAnchors
-        .filter((i) => unresolved.has(r.a.id[i]))
-        .map((i) => savedA.id[i]);
-      for (const change of step.accepted) {
+      const validated = Paintability.validateBatch(r, saved, step, rf);
+      Object.assign(state, step.state);
+      r.repairGeometryRejected =
+        (r.repairGeometryRejected || 0) + validated.rejected.length;
+      if (!validated.accepted.length) {
         if (
-          !unresolved.has(r.a.id[savedA.pos[change.field]]) &&
-          !lostReadable.some((id) => change.affectedFields?.includes(id))
-        ) {
-          retained.push(change);
+          (state.rejectedCandidates?.length || 0) >
+          (saved.repairState.rejectedCandidates?.length || 0)
+        )
           continue;
-        }
-        for (
-          let j = savedA.off[change.field];
-          j < savedA.off[change.field + 1];
-          j++
-        ) {
-          const i = savedA.od[j];
-          r.cm[i] = savedCM[i];
-        }
-        state.pixels -= change.pixels;
-        state.cost -= change.fidelityCost;
-        state.semanticCost -= change.semanticCost;
-        (state.rejectedSeeds ||= []).push(savedA.pos[change.field]);
-        r.repairGeometryRejected = (r.repairGeometryRejected || 0) + 1;
-      }
-      if (retained.length !== step.accepted.length) rf(r);
-      step.accepted = retained;
-      const remainingUnresolved = new Set(
-        r.labels.filter((l) => l.unresolved).map((l) => l.r),
-      );
-      if (readableAnchors.some((i) => remainingUnresolved.has(r.a.id[i]))) {
-        // Shared contour junctions can differ from the isolated candidate crop.
-        // The full export geometry is authoritative; never keep a new failure.
-        r.cm.set(savedCM);
-        Object.assign(state, savedState);
-        rf(r);
-        r.repairBlocked = Object.fromEntries(
-          diagnostic.fields
-            .filter((f) => f.reasons.length)
-            .map((f) => [f.id, ["noSafeMerge"]]),
-        );
-        r.repairGeometryRejected =
-          (r.repairGeometryRejected || 0) + step.accepted.length;
-        stopReason = "fullGeometryRejected";
+        stopReason = validated.reason || "fullGeometryRejected";
         break;
       }
-      if (!step.accepted.length) {
-        stopReason = "fullGeometryRejected";
-        r.repairBlocked = Object.fromEntries(
-          diagnostic.fields
-            .filter((f) => f.reasons.length)
-            .map((f) => [f.id, ["noSafeMerge"]]),
-        );
-        break;
-      }
-      accepted.push(...step.accepted);
+      accepted.push(...validated.accepted);
       r.labelOverrides = {};
       r.repairBlocked = {};
+      r.repairCandidateRejections = {};
     }
     rf(r);
     delete state.rejectedSeeds;
+    delete state.rejectedCandidates;
     for (const key of ["pixels", "cost", "semanticCost"])
       state[key] = Math.max(0, state[key]);
     r.repairState = state;
     r.paintabilityDiagnostic = Paintability.diagnose(r, r.repairBlocked);
     r.productionRepair = {
-      baselineRepair,
+      passes,
+      blockingBefore: initial?.blockingTotal || 0,
+      blockingAfter: r.paintabilityDiagnostic.blockingTotal,
       initial,
       accepted,
       changedPixels: state.pixels || 0,
       changedFraction: (state.pixels || 0) / r.cm.length,
-      remaining: r.paintabilityDiagnostic.total,
+      remaining: r.paintabilityDiagnostic.blockingTotal,
       stopReason,
+      candidateRejections: r.repairCandidateRejections || {},
       fullGeometryRejected: r.repairGeometryRejected || 0,
     };
     return r;
   }
-  const token = operation,
-    before = r.cm.slice();
-  let merged = 0,
-    rounds = 0;
-  for (; rounds < 24; rounds++) {
-    checkOperation(token);
-    rf(r);
-    const failed = productionProblems(r);
-    if (!failed.length) break;
-    msg(
-      `Dopasowanie pól do numerów: ${failed.length} do sprawdzenia, przebieg ${rounds + 1}…`,
-    );
-    await tick();
-    checkOperation(token);
-    const step = PBN.mergeUnreadable(
-      r.cm,
-      r.a,
-      r.pal,
-      failed,
-      r.protect,
-      Infinity,
-      Math.max(0, r.cm.length * 0.08 - (r._repairPixels || 0)),
-      r.pri,
-      r.originalCM || before,
-      r.quality.paintabilityBudget
-        ? {
-            px: r.px,
-            brushMm: r.brushMm || 1,
-            minAreaMm2: r.quality.paintabilityBudget.minAreaMm2,
-          }
-        : null,
-    );
-    if (!step.merged) break;
-    merged += step.merged;
-    r._repairPixels = (r._repairPixels || 0) + step.pixels;
-    r.labelOverrides = {};
-  }
-  rf(r);
-  let changedPixels = 0;
-  for (let i = 0; i < before.length; i++)
-    if (before[i] !== r.cm[i]) changedPixels++;
-  r.productionRepair = {
-    merged,
-    rounds,
-    changedPixels,
-    changedFraction: changedPixels / before.length,
-    remaining: productionProblems(r).length,
-  };
-  delete r._repairPixels;
-  return r;
 }
 function drawResult(ctx, r, mode) {
   const fill = mode !== "tpl",
@@ -8421,8 +8732,8 @@ function updateQuality() {
   const q = R.quality;
   $("quality").textContent =
     `Pola: ${q.facets} · numery w polach: ${(q.labelCoverage * 100).toFixed(1)}% · ${productionProblems(R).length ? productionProblems(R).length + " pól do poprawy (czerwone w edytorze); eksport zablokowany" : "numery mieszczą się w polach; sprawdź ocenę pędzla"} · ${R.stats?.totalMs || 0} ms (rdzeń)` +
-    (q.paintabilityBudget
-      ? ` · ostrzeżenia bez blokady: ${R.paintabilityDiagnostic.warningOnlyTotal} · orientacyjny cel: ${q.paintabilityBudget.targetFacets} pól (nie wymusza scaleń) · brak numeru: ${R.paintabilityDiagnostic.counts.unresolvedLabel}, mała powierzchnia: ${R.paintabilityDiagnostic.counts.belowMinArea}, za wąskie: ${R.paintabilityDiagnostic.counts.brushTooNarrow}, niedostępne fragmenty: ${R.paintabilityDiagnostic.counts.brushInaccessible}, bez bezpiecznego scalenia: ${R.paintabilityDiagnostic.counts.noSafeMerge}, limit zmian: ${R.paintabilityDiagnostic.counts.changeBudgetExceeded} (przyczyny mogą się nakładać)`
+    (R.paintabilityDiagnostic
+      ? ` · całe pola niemalowalne: ${R.paintabilityDiagnostic.counts.wholeFieldUnpaintable} · ręczna ochrona: ${R.paintabilityDiagnostic.counts.manualProtectionConflict} · przebiegi naprawy: ${R.productionRepair?.passes || 0} · zatrzymanie: ${R.productionRepair?.stopReason || "—"} · ostrzeżenia bez blokady: ${R.paintabilityDiagnostic.warningOnlyTotal} · orientacyjny cel: ${q.paintabilityBudget?.targetFacets || "—"} pól (nie wymusza scaleń) · brak numeru: ${R.paintabilityDiagnostic.counts.unresolvedLabel}, mała powierzchnia: ${R.paintabilityDiagnostic.counts.belowMinArea}, za wąskie: ${R.paintabilityDiagnostic.counts.brushTooNarrow}, niedostępne fragmenty: ${R.paintabilityDiagnostic.counts.brushInaccessible}, bez bezpiecznego scalenia: ${R.paintabilityDiagnostic.counts.noSafeMerge}, limit zmian: ${R.paintabilityDiagnostic.counts.changeBudgetExceeded} (przyczyny mogą się nakładać)`
       : "") +
     (q.widthMetricReliable
       ? ` · szacowana powierzchnia trudno dostępna dla pędzla: ${(q.brushInaccessibleFraction * 100).toFixed(1)}%${q.brushSamplingScale > 1 ? " (pomocnicza siatka ×" + q.brushSamplingScale + ")" : ""}`
@@ -9769,28 +10080,53 @@ function showProblemField() {
   ctx.lineWidth = span / 160;
   ctx.stroke(new Path2D(PBN.pathData(R.geometry.paths[id])));
   ctx.restore();
+  const d = R.paintabilityDiagnostic?.fields[id];
+  const names = {
+    unresolvedLabel: "BRAK NUMERU",
+    hardMicrofield: "mikropole",
+    wholeFieldUnpaintable: "całe pole niemalowalne",
+    belowMinArea: "mała powierzchnia",
+    brushTooNarrow: "mała szerokość",
+    brushInaccessible: "częściowa niedostępność",
+    thinTail: "cienki ogon",
+    semanticConflict: "utrata całej cechy",
+    mixedSemanticField: "różne klasy automatyczne",
+    manualProtectionConflict: "ręczna ochrona",
+    changeBudgetExceeded: "limit zmiany wyglądu",
+    noSafeMerge: "brak bezpiecznego scalenia",
+    fidelityExceeded: "zbyt duża zmiana koloru",
+  };
   $("problem-description").textContent =
-    `Pole ${id}, farba ${l.text}. ${f.priority >= 7 ? "Ważna struktura — jej granice mogą wymagać lokalnej korekty. " : ""}${l.unresolved ? "Numer nie mieści się z wymaganym marginesem." : "Pole jest za wąskie dla ustawionego pędzla."} Zmień kadr, popraw pole lub ustawienia czytelności, a następnie ponownie sprawdź wynik.`;
-  if (R.quality.paintabilityBudget) {
-    const names = {
-      unresolvedLabel: "numer nie mieści się",
-      belowMinArea: "za mała powierzchnia",
-      brushTooNarrow: "za wąskie dla pędzla",
-      brushInaccessible: "niedostępne fragmenty",
-      thinTail: "długi cienki ogon",
-      semanticConflict: "scalenie usunęłoby granicę ważnego detalu",
-      mixedSemanticField: "pole przecina różne detale",
-      manualProtectionConflict: "ręczna ochrona",
-      changeBudgetExceeded: "przekroczenie dopuszczalnej zmiany obrazu",
-      noSafeMerge: "brak bezpiecznego scalenia",
-    };
-    $("problem-description").textContent =
-      `Pole ${id}, farba ${l.text}: ` +
-      (R.paintabilityDiagnostic?.fields[id]?.reasons || [])
-        .map((k) => names[k] || k)
-        .join("; ") +
-      ".";
-  }
+    "Pole " +
+    id +
+    ", farba " +
+    l.text +
+    ". BLOCKERY: " +
+    (d?.blocking || []).map((k) => names[k] || k).join(", ") +
+    ". Ostrzeżenia / przyczyny odrzucenia: " +
+    (d?.warnings || []).map((k) => names[k] || k).join(", ") +
+    ". Auto: " +
+    semanticName(f.priority) +
+    ".";
+}
+function semanticName(priority) {
+  return (
+    {
+      3: "wzór",
+      4: "nos",
+      5: "usta",
+      6: "ucho",
+      7: "oko / białko",
+      8: "brwi",
+      9: "nozdrze",
+      10: "wargi",
+      11: "okulary",
+      12: "tęczówka",
+      13: "nos zwierzęcia",
+      14: "oko zwierzęcia",
+      15: "źrenica",
+    }[priority] || "brak"
+  );
 }
 function updateProblemInspector() {
   const ids = R ? productionProblems(R) : [];
@@ -9799,7 +10135,7 @@ function updateProblemInspector() {
     ...ids.map((id) => {
       const o = document.createElement("option");
       o.value = id;
-      o.textContent = `Pole ${id} · farba ${R.labels[id].text}${R.a.fields[id].priority >= 7 ? " · ważny detal" : ""}`;
+      o.textContent = `Pole ${id} · farba ${R.labels[id].text} · ${R.labels[id].unresolved ? "BRAK NUMERU" : "GEOMETRIA"} · auto: ${semanticName(R.a.fields[id].priority)}`;
       return o;
     }),
   );

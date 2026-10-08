@@ -15,9 +15,12 @@ const root = path.join(__dirname, ".."),
       : outputTag + "-" + resolution,
   );
 fs.mkdirSync(out, { recursive: true });
+const htmlPath = process.env.PBN_HTML
+  ? path.resolve(process.env.PBN_HTML)
+  : path.join(root, "malowanie-po-numerach.html");
 const sourceHash = crypto
   .createHash("sha256")
-  .update(fs.readFileSync(path.join(root, "malowanie-po-numerach.html")))
+  .update(fs.readFileSync(htmlPath))
   .digest("hex");
 const all = [
   ...require("./manifest.json").map((r) => ({ ...r, file: r.file })),
@@ -49,10 +52,18 @@ const cachedRecords = reuse
   try {
     const p = await b.newPage();
     p.setDefaultTimeout(300000);
-    await p.goto(
-      "file:///" +
-        path.join(root, "malowanie-po-numerach.html").replace(/\\/g, "/"),
-    );
+    let entry = htmlPath;
+    if (process.env.PBN_HTML) {
+      entry = path.join(out, "runtime.html");
+      const base = "file:///" + root.replace(/\\/g, "/") + "/";
+      fs.writeFileSync(
+        entry,
+        fs
+          .readFileSync(htmlPath, "utf8")
+          .replace("<head>", '<head><base href="' + base + '">'),
+      );
+    }
+    await p.goto("file:///" + entry.replace(/\\/g, "/"));
     await p.evaluate(() => {
       const real = runEngine;
       runEngine = async (data, W, H, options) => {

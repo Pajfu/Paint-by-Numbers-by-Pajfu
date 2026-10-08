@@ -104,7 +104,11 @@ test("High-contrast automatic speck never survives as an unpaintable singleton",
     pri = new Uint8Array(cm.length);
   cm[210] = 3;
   pri[210] = 9;
-  const r = P.microfieldCleanup(cm, 20, 20, pal, { px: 20, pri, resolveHardMicrofields:true });
+  const r = P.microfieldCleanup(cm, 20, 20, pal, {
+    px: 20,
+    pri,
+    resolveHardMicrofields: true,
+  });
   assert.notEqual(cm[210], 3);
   assert.equal(r.remainingHardMicrofields, 0);
 });

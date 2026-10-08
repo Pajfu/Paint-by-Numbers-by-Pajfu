@@ -69,98 +69,35 @@ async function convert(input, output, settings = {}) {
     microRefresh,
   );
   // Without browser font metrics use a conservative 0.7 em width.
-  const originalCM = r.originalCM || r.cm.slice();
-  let a,
-    g,
-    labels,
-    failed,
-    repairPixels = 0;
-  for (let pass = 0; pass <= 24; pass++) {
-    a = P.facets(r.cm, W, H, options.pri);
-    a.W = W;
-    g = P.geometry(a, W, H, ((settings.toleranceMm ?? 0.25) * px) / 10);
-    labels = P.labels(
-      a,
-      g,
-      r.cm,
-      num,
-      px,
-      (text, font) => ({ width: text.length * font * 0.7, height: font }),
-      {},
-      settings.minFontPt || 4.5,
-    );
-    failed = [
-      ...new Set([
-        ...labels.filter((l) => l.unresolved).map((l) => l.r),
-        ...a.fields
-          .filter((f) => a.best[f.id] < (options.brushMm * px) / 20)
-          .map((f) => f.id),
-      ]),
-    ];
-    if (!failed.length || pass === 24) break;
-    const step = P.mergeUnreadable(
-      r.cm,
-      a,
-      r.pal,
-      failed,
-      options.protect,
-      Infinity,
-      Math.max(0, W * H * 0.08 - repairPixels),
-      options.pri,
-      originalCM,
-      null,
-    );
-    if (!step.merged) break;
-    repairPixels += step.pixels;
+  r.repairReferenceCM = r.cm.slice();
+  const state = { pixels: 0, cost: 0, semanticCost: 0 };
+  let a, g, labels, failed;
+  const refresh = (c) => {
+    microRefresh(c);
+    c.quality = P.quality(c.a, c.labels, px, c.brushMm, options);
+    c.quality.paintabilityBudget = { minAreaMm2: options.minAreaMm2 || 0 };
+  };
+  refresh(r);
+  for (let pass = 0; pass < 512; pass++) {
+    const diagnostic = Paintability.diagnose(r);
+    if (!diagnostic.blockingTotal || !diagnostic.brushKnown) break;
+    const saved = {
+      ...r,
+      cm: r.cm.slice(),
+      repairState: structuredClone(state),
+    };
+    const step = Paintability.repairBatch(r, microMeasure, state);
+    if (!step.accepted.length) break;
+    const validated = Paintability.validateBatch(r, saved, step, refresh);
+    if (!validated.accepted.length) break;
   }
-  if (options.minAreaMm2 !== undefined) {
-    Object.assign(r, {
-      num,
-      px,
-      brushMm: options.brushMm,
-      minFontPt: settings.minFontPt || 4.5,
-      toleranceMm: settings.toleranceMm ?? 0.25,
-      repairReferenceCM: r.cm.slice(),
-    });
-    const state = {};
-    for (let pass = 0; pass <= 24; pass++) {
-      a = P.facets(r.cm, W, H, options.pri);
-      g = P.geometry(a, W, H, (r.toleranceMm * px) / 10);
-      const measure = (t, f) => ({ width: t.length * f * 0.7, height: f });
-      labels = P.labels(a, g, r.cm, num, px, measure, {}, r.minFontPt);
-      r.a = a;
-      r.quality = P.quality(a, labels, px, options.brushMm, options);
-      r.quality.paintabilityBudget = { minAreaMm2: options.minAreaMm2 };
-      failed = Paintability.diagnose(r)
-        .fields.filter((f) => f.blocking.length)
-        .map((f) => f.id);
-      if (!failed.length || pass === 24 || !r.quality.widthMetricReliable)
-        break;
-      const before = r.cm.slice(),
-        readable = labels.filter((l) => !l.unresolved).map((l) => a.pos[l.r]);
-      const step = Paintability.repairBatch(r, measure, state);
-      if (!step.accepted.length) break;
-      const candidateA = P.facets(r.cm, W, H, options.pri),
-        candidateG = P.geometry(candidateA, W, H, (r.toleranceMm * px) / 10),
-        candidateLabels = P.labels(
-          candidateA,
-          candidateG,
-          r.cm,
-          num,
-          px,
-          measure,
-          {},
-          r.minFontPt,
-        ),
-        unresolved = new Set(
-          candidateLabels.filter((l) => l.unresolved).map((l) => l.r),
-        );
-      if (readable.some((i) => unresolved.has(candidateA.id[i]))) {
-        r.cm.set(before);
-        break;
-      }
-    }
-  }
+  refresh(r);
+  a = r.a;
+  g = r.geometry;
+  labels = r.labels;
+  failed = Paintability.diagnose(r)
+    .fields.filter((f) => f.blocking.length)
+    .map((f) => f.id);
   if (failed.length)
     throw Error(
       `Eksport zablokowany: ${failed.length} pól nie mieści numeru lub pędzla. Użyj edytora do korekty; chronione detale nie zostały usunięte.`,

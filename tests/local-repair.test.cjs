@@ -78,7 +78,7 @@ test("Local repair resolves actual glyph and brush failures, not a field quota",
   assert.equal(Q.repairBatch(s, measure).accepted.length, 0);
   assert.equal(s.a.n, 2, "good fields survive a target of one");
 });
-test("Manual component and semantic boundary survive; conflicts remain visible", () => {
+test("Manual component is locked; an unsupported automatic shade can merge", () => {
   for (const manual of [false, true]) {
     const r = fixture();
     r.protect = new Uint8Array(r.cm.length);
@@ -90,7 +90,11 @@ test("Manual component and semantic boundary survive; conflicts remain visible",
     const before = r.cm.slice();
     assess(r);
     const step = Q.repairBatch(r, measure);
-    assert.equal(step.accepted.length, 0);
+    assert.equal(step.accepted.length, manual ? 0 : 1);
+    if (!manual) {
+      assert.equal(assess(r).blockingTotal, 0);
+      continue;
+    }
     assert.deepEqual(r.cm, before);
     const d = Q.diagnose(r, step.blocked);
     assert.equal(d.total, 1);
@@ -102,6 +106,7 @@ test("Manual component and semantic boundary survive; conflicts remain visible",
 });
 test("High contrast micro-island is not erased for a fake zero", () => {
   const r = fixture();
+  r.pal[0].l = [10, 0, 0];
   r.pal[1].l = [90, 0, 0];
   assess(r);
   const result = Q.repairBatch(r, measure);
@@ -225,4 +230,124 @@ test("1024 and 2000 raster sampling agree for a physically identical narrow tail
     metrics.push(f.brushInaccessibleFraction);
   }
   assert.ok(Math.abs(metrics[0] - metrics[1]) < 0.035, JSON.stringify(metrics));
+});
+
+test("Large curved field with enough area is repaired for actual glyph fit", () => {
+  const r = fixture();
+  r.W = 100;
+  r.H = 100;
+  r.cm = new Uint8Array(10000);
+  r.pri = new Uint8Array(10000);
+  for (let y = 25; y < 75; y++)
+    for (let x = 25; x < 75; x++)
+      if (x < 27 || x >= 73 || y < 27 || y >= 73) r.cm[y * 100 + x] = 1;
+  assess(r);
+  const id = r.a.fields.find((f) => f.color === 1).id;
+  assert.ok(r.quality.fields[id].areaMm2 > 6.45);
+  assert.ok(r.labels[id].unresolved);
+  const step = Q.repairBatch(r, measure);
+  assert.equal(step.accepted.length, 1);
+  assess(r);
+  assert.equal(Q.diagnose(r).blockingTotal, 0);
+  assert.ok(step.accepted[0].labelFitMarginAfter >= 0);
+});
+test("A readable compact merge may retain a soft area warning", () => {
+  const r = fixture();
+  r.px = 20;
+  r.num = { 0: 1, 1: 2, 2: 3 };
+  r.pal.push({ c: [123, 123, 123], l: [51, 0, 0] });
+  r.cm.fill(0);
+  r.pal[0].l = [0, 0, 0];
+  for (let y = 15; y < 20; y++) {
+    r.cm[y * 40 + 15] = 1;
+    for (let x = 16; x < 20; x++) r.cm[y * 40 + x] = 2;
+  }
+  assess(r);
+  const id = r.a.fields.find((f) => f.color === 1).id,
+    target = r.a.fields.find((f) => f.color === 2).id;
+  const e = Q.evaluateLocalMerge(r, [id, target], 2, measure, 2, 0);
+  assert.equal(e.after.belowMinArea, true);
+  assert.equal(e.after.unresolvedLabel, false);
+  assert.equal(e.admissible, true);
+});
+test("The only distinct pupil survives while an internal shade can merge", () => {
+  const r = fixture();
+  r.cm.fill(0);
+  r.pri.fill(0);
+  r.pal.push({ c: [122, 122, 122], l: [51, 0, 0] });
+  r.num[2] = 3;
+  for (let y = 10; y < 25; y++)
+    for (let x = 10; x < 25; x++) {
+      r.cm[y * 40 + x] = 1;
+      r.pri[y * 40 + x] = 12;
+    }
+  for (let y = 15; y < 19; y++)
+    for (let x = 15; x < 19; x++) {
+      r.cm[y * 40 + x] = 2;
+      r.pri[y * 40 + x] = 15;
+    }
+  assess(r);
+  const pupil = r.a.fields.find((f) => f.color === 2).id;
+  assert.equal(Q.preservesFeature(r, pupil, 1, Q.featureInstances(r)), false);
+  r.pal.push({ c: [124, 124, 124], l: [51.5, 0, 0] });
+  r.num[3] = 4;
+  r.cm[16 * 40 + 16] = 3;
+  r.pri[16 * 40 + 16] = 12;
+  assess(r);
+  const shade = r.a.id[16 * 40 + 16];
+  // Dominant pupil still has fifteen pixels of its own color.
+  assert.equal(Q.preservesFeature(r, shade, 2, Q.featureInstances(r)), true);
+});
+test("Full batch validation rejects a new unresolved neighbour", () => {
+  const r = fixture();
+  assess(r);
+  const saved = {
+    ...r,
+    cm: r.cm.slice(),
+    repairState: { pixels: 0, cost: 0, semanticCost: 0 },
+  };
+  const step = Q.repairBatch(r, measure);
+  assert.equal(step.accepted.length, 1);
+  const refresh = (c) => {
+    assess(c);
+    c.quality.fields[0].unresolvedLabel = true;
+  };
+  const v = Q.validateBatch(r, saved, step, refresh);
+  assert.equal(v.accepted.length, 0);
+  assert.deepEqual(r.cm, saved.cm);
+});
+test("Full batch validation rejects a newly introduced singleton", () => {
+  const r = fixture();
+  assess(r);
+  const saved = {
+    ...r,
+    cm: r.cm.slice(),
+    repairState: { pixels: 0, cost: 0, semanticCost: 0 },
+  };
+  const step = Q.repairBatch(r, measure);
+  r.cm[0] = 1;
+  const v = Q.validateBatch(r, saved, step, assess);
+  assert.equal(v.accepted.length, 0);
+  assert.deepEqual(r.cm, saved.cm);
+});
+test("Positive glyph margin is rewarded at equal visual cost", () => {
+  const r = fixture();
+  assess(r);
+  const id = r.a.fields.find((f) => f.color === 1).id;
+  const e = Q.evaluateLocalMerge(r, [id, 0], 0, measure, 8, 0);
+  assert.ok(e.labelFitMarginAfter > 1);
+  assert.ok(e.labelFitMarginBefore < 0);
+  const narrowMeasure = (t, f) => ({ width: 19 * f, height: f });
+  const tight = Q.evaluateLocalMerge(r, [id, 0], 0, narrowMeasure, 8, 0);
+  assert.ok(e.score < tight.score);
+  assert.ok(e.labelFitMarginAfter > tight.labelFitMarginAfter);
+});
+
+test("Subpixel glyph placement fits an even-width field without changing its pixels",()=>{
+  const r=fixture();r.cm.fill(0);r.num={0:1,1:2};
+  for(let y=15;y<20;y++)for(let x=15;x<19;x++)r.cm[y*40+x]=1;
+  const before=r.cm.slice();assess(r);const id=r.a.fields.find(f=>f.color===1).id,l=r.labels[id];
+  assert.equal(l.unresolved,undefined);assert.deepEqual(r.cm,before);
+  assert.ok(Number.isInteger(l.x)||Number.isInteger(l.y));
+  assert.ok(P.labelFits(r.geometry.paths[id],l.x,l.y,l.width,l.height,0.15*r.px/10));
 });

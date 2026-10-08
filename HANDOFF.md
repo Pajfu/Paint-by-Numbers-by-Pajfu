@@ -1,3 +1,17 @@
+## Najnowsze zadanie: architecture audit + truthful labels (2026-10-08)
+
+Nadrzędna instrukcja użytkownika: audyt przed dalszym rozwojem. Przeczytaj `benchmark/DESIGN-AUDIT-PBN.md`. Nie rozwijaj nowych funkcji/UI/GPU/smoothingu. Branch `paintability-budget`, bez merge do main; nie resetuj lokalnych zmian.
+
+Zidentyfikowano lokalne zdjęcie ze zrzutu. Faktyczne ustawienia zrzutu: 65×65 cm, 26 kolorów, detail 4, Picarta Standard, Auto, 5 twarzy. Nie 45×55. Historyczny snapshot d05 w benchmarku daje 1830/306, zrzut 1904/306 — NIE twierdzić, że dokładna reprodukcja jest zakończona. Seed testowy42; pełny projekt użytkownika nieznany. Prywatnego wejścia nie dodawać do repo; runner przyjmuje PBN_USER_INPUT z otoczenia.
+
+Nowe pliki audytu odróżniają potwierdzone mechanizmy od hipotez. Potwierdzone: stale radius i facet ownership w bazowym reducerze; brak source-edge cost; ograniczony label search; rozbieżne cele etapów. Te przyczyny NIE zostały jeszcze wszystkie naprawione. Wcześniejsze lokalne zmiany unified repair, soft feature handling, batch validation i diagnostics zachowano. Nie uznawać checkpointu za production-ready.
+
+Nowa zmiana Phase1: po dotychczasowym label search szerszy fallback128 punktów, principal axis i dodatkowe kąty; dokładny test poligonu z otworami. Font4.5pt/pad0.15mm bez zmian, fitMargin liczone w poprawnie obróconym układzie. Na zamrożonej historycznej mapie:306→210, zero zmienionych pikseli. Detektor5 twarzy. Próba innej numeracji dała307, więc jej nie wdrożono. To nie jest wynik finalnego nowego production repair.
+
+Walidacja:70 unit PASS, exports PASS, paintability-worker PASS, production-browser PASS. Wyniki prywatne `outputs/design-audit*`; provenance w JSON. Ostatnia kosmetyczna formatyzacja zmienia hash pliku bez zmiany algorytmu. Raport podaje dokładne hashe zmierzonych wersji.
+
+Kolejne kroki: domknąć Phase1 numeracji z bramką braku regresji i pomiarami, E/W/H/O (aktualny region graph + wspólna ocena + źródłowe LAB/edges), potem early label-aware consolidation, confidence/feature-level semantics. Testy 5–10 finalnych obrazów i ocena wizualna po większym checkpointcie. Nie sumować zysków numeracji i placement ani nie porównywać baseline z finalem. Nadal wymagane zero rzeczywistych blockerów przed uznaniem produkcyjności.
+
 ## Najnowsza korekta: MERGE-FIRST (2026-10-07)
 
 Przeczytaj benchmark/MERGE-FIRST.md. Użytkownik odwołał grow-first/abort: semantyczne mikropola mają przede wszystkim być scalane. Singleton zawsze merge bez grow; wyjątkowy grow dla wielopikselowego, unikalnego iris/pupil po sprawdzeniu sąsiadów i tonalnych odpowiedników. Porażka grow wraca do merge. Brak odbiorcy zostawia QA i obraz; nie rzuca błędu przygotowania. Eksport nadal kontrolowany. Poprzednie wpisy o odrzucaniu obrazu są historyczne.

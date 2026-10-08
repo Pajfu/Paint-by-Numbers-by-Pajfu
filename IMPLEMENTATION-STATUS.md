@@ -1,3 +1,11 @@
+## Aktualny kierunek: audyt architektury i prawdziwe label QA (2026-10-08)
+
+Nadrzędny raport: [benchmark/DESIGN-AUDIT-PBN.md](benchmark/DESIGN-AUDIT-PBN.md). Audyt obejmuje pipeline wejście→SVG, potwierdzone mechanizmy, hipotezy, reprodukcje i kolejność zależności. Otwarte pomiary i naprawy są jawnie wymienione; nie jest to deklaracja ukończenia audytu/produktu.
+
+Pierwszy wdrożony krok: szersze wyszukiwanie miejsca na numer i kąty ukośne bez zmiany pól. Na zamrożonej historycznej mapie zdjęcia użytkownika306→210 braków,0 zmienionych pikseli. To1830 pól, a nie dokładne1904 ze zrzutu. Dotychczasowa numeracja została zachowana.70 unit PASS; exports/production-browser/paintability-worker PASS. Pędzel1mm, font4.5pt, margines0.15mm bez zmian.
+
+Nadal do zrobienia: spójny region graph (stale radius/id), source-edge cost, label-aware consolidation u źródła, confidence i feature-level semantics oraz finalne porównania. Wcześniejsze lokalne zmiany unified repair zachowano. Nie nazywać obrazu produkcyjnym, dopóki unresolved/real blockers nie wynoszą0.
+
 ## Aktualny kierunek: lokalna naprawa (2026-10-07)
 
 Nowe instrukcje zastępują wcześniejszy globalny budżet Physical. UI/CLI zachowują dobry baseline, a potem lokalnie naprawiają problemy. Szczegóły, progi, ograniczenia i reprodukcja: [benchmark/LOCAL-REPAIR.md](benchmark/LOCAL-REPAIR.md). Stary globalny reducer pozostaje tylko do porównań. Nie wykonywać smoothingu przed rozwiązaniem jakości segmentacji. Nie deklarować produkcyjności przy konfliktach.
