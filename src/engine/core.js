@@ -1776,7 +1776,11 @@ function createPBN() {
         .concat(rdp(points.slice(index), epsilon));
     return [a, b];
   }
-  function geometry(a, W, H, tolerance = 0) {
+  function geometry(a, W, H, tolerance = 0, options = {}) {
+    const locked = new Set(options.lockedFields || []);
+    if (options.protect)
+      for (let p = 0; p < W * H; p++)
+        if (options.protect[p]) locked.add(a.id[p]);
     const edges = [],
       vertices = new Map(),
       stride = W + 1,
@@ -1853,19 +1857,44 @@ function createPBN() {
             d0 = Math.hypot(before[0] - p[0], before[1] - p[1]),
             d1 = Math.hypot(after[0] - p[0], after[1] - p[1]),
             r = Math.min(cut, d0 / 3, d1 / 3);
-          rounded.push(
-            [
+          const entry = [
               p[0] + ((before[0] - p[0]) * r) / d0,
               p[1] + ((before[1] - p[1]) * r) / d0,
             ],
-            [
+            exit = [
               p[0] + ((after[0] - p[0]) * r) / d1,
               p[1] + ((after[1] - p[1]) * r) / d1,
-            ],
-          );
+            ];
+          rounded.push(entry);
+          rounded.push(exit);
         }
         rounded.push(simplified[simplified.length - 1]);
         simplified = rounded;
+      }
+      if (
+        options.smoothing === "gentle" &&
+        tolerance > 0 &&
+        right >= 0 &&
+        left >= 0 &&
+        a.fields[right].priority < 9 &&
+        a.fields[left].priority < 9 &&
+        !locked.has(right) &&
+        !locked.has(left)
+      ) {
+        // One bounded averaging pass on the raw grid chain removes stair-step
+        // oscillation. Work from immutable neighbours, never smooth repeatedly.
+        // Each coordinate moves at most .24 px; graph junctions stay fixed.
+        const amount = Math.min(0.24, tolerance / Math.SQRT2);
+        simplified = points.map((p, j) =>
+          j === 0 || j === points.length - 1
+            ? p
+            : [
+                p[0] +
+                  amount * (points[j - 1][0] + points[j + 1][0] - 2 * p[0]),
+                p[1] +
+                  amount * (points[j - 1][1] + points[j + 1][1] - 2 * p[1]),
+              ],
+        );
       }
       chains.push({
         right,
