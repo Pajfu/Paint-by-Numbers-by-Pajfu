@@ -125,4 +125,5 @@ Pełne metryki bez prywatnych zdjęć: microfield-summary.json. Lokalne obrazy: 
 
 Walidacja: 52 testy unit; browser, exports i worker przeszły. Test produkcyjny po końcowych zmianach: wynik w lokalnym microfield-production-final.log. Nie przedstawiać testów syntetycznych jako gwarancji produkcyjnej jakości zdjęć.
 `;
-fs.writeFileSync(path.join(__dirname, "MICROFIELD-CLEANUP.md"), report);
+// Historical experiment output belongs with its local results, not project docs.
+fs.writeFileSync(path.join(__dirname, "outputs/microfield/report.md"), report);
