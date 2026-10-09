@@ -306,7 +306,13 @@ async function prepareProduction(r) {
     }
     rf(r);
     const neckStarted = performance.now();
-    r.neckRepair = { accepted: [], rejected: [], stopReason: "passLimit" };
+    r.neckRepair = {
+      accepted: [],
+      rejected: [],
+      stopReason: "passLimit",
+      topologyRejected: 0,
+      fullValidations: 0,
+    };
     for (let pass = 0; pass < 8; pass++) {
       if (!r.quality.fields.some((f) => f.narrowNeck)) {
         r.neckRepair.stopReason = "complete";
@@ -320,6 +326,8 @@ async function prepareProduction(r) {
       );
       checkOperation(token);
       r.neckRepair.rejected.push(...worked.step.rejected);
+      r.neckRepair.topologyRejected += worked.step.stats?.topologyRejected || 0;
+      r.neckRepair.fullValidations += worked.step.stats?.fullValidations || 0;
       const change = worked.step.accepted[0];
       if (!change) {
         r.neckRepair.stopReason = worked.step.searchLimit

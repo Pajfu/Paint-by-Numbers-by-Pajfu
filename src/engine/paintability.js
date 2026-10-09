@@ -1224,14 +1224,55 @@ function createPaintability(P) {
     }
     cores.sort((a, b) => b.area - a.area);
     if (cores.length < 2) return null;
-    const first = cores[0].tag,
-      targets = new Set(cores.slice(1).map((c) => c.tag)),
+    // Join the short pinches ignored by QA before choosing a repair path.
+    const groups = Int32Array.from({ length: tag + 1 }, (_, i) => i),
+      substantial = new Set(cores.map((c) => c.tag)),
+      grown = new Int32Array(N),
+      distance = new Uint32Array(N),
+      shortGap = (2 * (r.brushMm || 1) * r.px) / 10;
+    const root = (i) => {
+      while (groups[i] !== i) {
+        groups[i] = groups[groups[i]];
+        i = groups[i];
+      }
+      return i;
+    };
+    let gh = 0,
+      gt = 0;
+    for (let j = r.a.off[id]; j < r.a.off[id + 1]; j++) {
+      const p = r.a.od[j];
+      if (substantial.has(owner[p])) {
+        grown[p] = owner[p];
+        queue[gt++] = p;
+      }
+    }
+    while (gh < gt) {
+      const p = queue[gh++];
+      for (const q of neighbors(p)) {
+        if (grown[q]) {
+          if (distance[p] + distance[q] + 1 <= shortGap) {
+            const x = root(grown[p]),
+              y = root(grown[q]);
+            if (x !== y) groups[y] = x;
+          }
+        } else if (distance[p] + 1 <= Math.ceil(shortGap / 2)) {
+          grown[q] = grown[p];
+          distance[q] = distance[p] + 1;
+          queue[gt++] = q;
+        }
+      }
+    }
+    const first = root(cores[0].tag),
+      targets = new Set(
+        cores.filter((c) => root(c.tag) !== first).map((c) => c.tag),
+      ),
       parent = new Int32Array(N).fill(-2);
+    if (!targets.size) return null;
     let head = 0,
       tail = 0;
     for (let j = r.a.off[id]; j < r.a.off[id + 1]; j++) {
       const p = r.a.od[j];
-      if (owner[p] === first) {
+      if (substantial.has(owner[p]) && root(owner[p]) === first) {
         queue[tail++] = p;
         parent[p] = -1;
       }
@@ -1251,20 +1292,13 @@ function createPaintability(P) {
     }
     return null;
   }
-  // Shared final gate, also called by UI after its smoothing/real glyph refresh.
-  function validateNeckRepair(
-    before,
-    after,
-    target,
-    split = false,
-    color = before.a.fields[target].color,
-  ) {
+  // Cheap component checks precede contour construction and glyph placement.
+  function neckTopology(before, after, target, split) {
     if (
-      !after.quality.widthMetricReliable ||
       after.a.n !== before.a.n + (split ? 1 : 0) ||
       (before.fieldBudget && after.a.n > before.fieldBudget.limit)
     )
-      return false;
+      return null;
     const mapped = new Map(),
       locked = new Set();
     for (let p = 0; p < before.cm.length; p++) {
@@ -1273,23 +1307,36 @@ function createPaintability(P) {
       if (before.cm[p] === after.cm[p]) {
         if (!mapped.has(old)) mapped.set(old, new Set());
         mapped.get(old).add(after.a.id[p]);
-      } else if (before.pri?.[p] >= 3) return false;
+      } else if (before.pri?.[p] >= 3) return null;
     }
     if (
       mapped.size !== before.a.n ||
       new Set([...mapped.values()].flatMap((s) => [...s])).size !== after.a.n
     )
-      return false;
+      return null;
     for (const [id, next] of mapped)
-      if (next.size !== (split && id === target ? 2 : 1)) return false;
+      if (next.size !== (split && id === target ? 2 : 1)) return null;
     for (const id of locked) {
       const next = [...mapped.get(id)][0];
-      if (after.a.fields[next].area !== before.a.fields[id].area) return false;
+      if (after.a.fields[next].area !== before.a.fields[id].area) return null;
       for (let j = before.a.off[id]; j < before.a.off[id + 1]; j++) {
         const p = before.a.od[j];
-        if (before.cm[p] !== after.cm[p]) return false;
+        if (before.cm[p] !== after.cm[p]) return null;
       }
     }
+    return mapped;
+  }
+  // Shared final gate, also called by UI after its smoothing/real glyph refresh.
+  function validateNeckRepair(
+    before,
+    after,
+    target,
+    split = false,
+    color = before.a.fields[target].color,
+  ) {
+    if (!after.quality.widthMetricReliable) return false;
+    const mapped = neckTopology(before, after, target, split);
+    if (!mapped) return false;
     for (const [id, parts] of mapped)
       for (const next of parts) {
         const a = before.quality.fields[id],
@@ -1359,6 +1406,7 @@ function createPaintability(P) {
     for (let p = 0; p < r.cm.length; p++)
       if (r.protect?.[p]) locked.add(r.a.id[p]);
     let trials = 0;
+    const stats = { topologyRejected: 0, fullValidations: 0 };
     for (const f of r.a.fields) {
       if (!r.quality.fields[f.id].narrowNeck) continue;
       if (locked.has(f.id) || f.priority >= 3) {
@@ -1366,7 +1414,7 @@ function createPaintability(P) {
         continue;
       }
       if (++trials > 8)
-        return { accepted: [], state, rejected, searchLimit: true };
+        return { accepted: [], state, rejected, stats, searchLimit: true };
       const path = neckPath(r, f.id);
       if (!path) {
         rejected.push({ field: f.id, reason: "noPath" });
@@ -1488,6 +1536,17 @@ function createPaintability(P) {
       for (const { patch, color, cost, operation } of feasible) {
         const trial = { ...r, cm: r.cm.slice() };
         for (const p of patch) trial.cm[p] = color;
+        trial.a = P.facets(trial.cm, r.W, r.H, r.pri);
+        if (!neckTopology(r, trial, f.id, operation === "split-neck")) {
+          stats.topologyRejected++;
+          rejected.push({
+            field: f.id,
+            operation,
+            reason: "componentTopology",
+          });
+          continue;
+        }
+        stats.fullValidations++;
         refresh(trial);
         if (
           !validateNeckRepair(r, trial, f.id, operation === "split-neck", color)
@@ -1510,10 +1569,11 @@ function createPaintability(P) {
           ],
           state,
           rejected,
+          stats,
         };
       }
     }
-    return { accepted: [], state, rejected };
+    return { accepted: [], state, rejected, stats };
   }
   // Short terminal branches only; no skeleton/neck claims. Full QA validates
   // every candidate, including the surviving source and all recipients.
