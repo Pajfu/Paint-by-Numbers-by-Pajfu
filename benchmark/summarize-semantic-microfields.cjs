@@ -140,4 +140,5 @@ node benchmark/summarize-semantic-microfields.cjs
 
 PBN_IDS wybiera zdjęcia; PBN_REPAIR_MODE=physical uruchamia końcową naprawę Physical do osobnego folderu. Galeria: outputs/semantic-microfield/gallery.html; powiększenia: eye-comparison.png; syntetyczne oko: synthetic-eye-before.png i synthetic-eye-after.png. Prywatne obrazy i ścieżki wejściowe są ignorowane przez Git. Zapisany JSON zawiera wyłącznie metryki i identyfikatory próbek.
 `;
-fs.writeFileSync(path.join(__dirname, "SEMANTIC-MICROFIELDS.md"), text);
+// Historical experiment output belongs with its local results, not project docs.
+fs.writeFileSync(path.join(dir, "report.md"), text);
