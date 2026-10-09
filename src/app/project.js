@@ -541,6 +541,7 @@ function showProblemField() {
     brushTooNarrow: "mała szerokość",
     brushInaccessible: "częściowa niedostępność",
     thinTail: "cienki ogon",
+    narrowNeck: "przewężenie między dużymi częściami pola",
     semanticConflict: "utrata całej cechy",
     mixedSemanticField: "różne klasy automatyczne",
     manualProtectionConflict: "ręczna ochrona",

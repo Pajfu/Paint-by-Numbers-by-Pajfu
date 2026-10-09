@@ -2908,6 +2908,86 @@ function createPBN() {
       }
     return D;
   }
+  // Advisory topology of brush-sized interiors, not a physical paintability proof.
+  // Small cores and short pinches do not qualify as two substantial lobes.
+  function narrowNeckMetrics(a, px, brushMm) {
+    const N = a.id.length,
+      W = a.W,
+      radius = (brushMm * px) / 20,
+      minCorePixels = Math.ceil(
+        Math.max(6.45, 4 * brushMm ** 2) * (px / 10) ** 2,
+      ),
+      owner = new Int32Array(N),
+      queue = new Int32Array(N),
+      fields = [-1],
+      count = new Uint32Array(a.n);
+    const neighbors = (p, visit) => {
+      if (p % W) visit(p - 1);
+      if (p % W < W - 1) visit(p + 1);
+      if (p >= W) visit(p - W);
+      if (p + W < N) visit(p + W);
+    };
+    for (let seed = 0; seed < N; seed++) {
+      if (owner[seed] || a.D[seed] < radius) continue;
+      const component = fields.length,
+        field = a.id[seed];
+      let head = 0,
+        tail = 1;
+      queue[0] = seed;
+      owner[seed] = component;
+      while (head < tail) {
+        const p = queue[head++];
+        neighbors(p, (q) => {
+          if (!owner[q] && a.id[q] === field && a.D[q] >= radius) {
+            owner[q] = component;
+            queue[tail++] = q;
+          }
+        });
+      }
+      if (tail >= minCorePixels) {
+        fields.push(field);
+        count[field]++;
+      } else for (let j = 0; j < tail; j++) owner[queue[j]] = -1;
+    }
+    if (!count.some((n) => n > 1)) return count;
+    const parent = Int32Array.from(fields, (_, i) => i),
+      distance = new Uint32Array(N),
+      shortGap = (2 * brushMm * px) / 10;
+    const root = (id) => {
+      while (parent[id] !== id) {
+        parent[id] = parent[parent[id]];
+        id = parent[id];
+      }
+      return id;
+    };
+    let head = 0,
+      tail = 0;
+    for (let p = 0; p < N; p++)
+      if (owner[p] > 0 && count[a.id[p]] > 1) queue[tail++] = p;
+    // Multi-source bounded geodesic growth joins cores separated only by a
+    // short pinch; growth never crosses another paint or changes the raster.
+    while (head < tail) {
+      const p = queue[head++];
+      neighbors(p, (q) => {
+        if (a.id[q] !== a.id[p]) return;
+        if (owner[q] > 0) {
+          if (distance[p] + distance[q] + 1 <= shortGap) {
+            const x = root(owner[p]),
+              y = root(owner[q]);
+            if (x !== y) parent[y] = x;
+          }
+        } else if (distance[p] + 1 <= Math.ceil(shortGap / 2)) {
+          owner[q] = owner[p];
+          distance[q] = distance[p] + 1;
+          queue[tail++] = q;
+        }
+      });
+    }
+    count.fill(0);
+    for (let i = 1; i < fields.length; i++)
+      if (root(i) === i) count[fields[i]]++;
+    return count;
+  }
   function quality(a, labels, px, brushMm, options = {}) {
     const widthPixels = (brushMm * px) / 10,
       scale = Math.ceil(2 / widthPixels);
@@ -2998,6 +3078,7 @@ function createPBN() {
         }
       inaccessible /= reach.length;
     }
+    const lobes = reliable ? narrowNeckMetrics(a, px, brushMm) : null;
     const mm = 10 / px,
       labelByField = new Map(labels.map((l) => [l.r, l])),
       minArea = options.minAreaMm2 ?? 0,
@@ -3023,6 +3104,8 @@ function createPBN() {
         compactness: f.compactness,
         perimeterAreaRatio: (f.perimeter * mm) / areaMm2,
         semanticImportance: f.priority,
+        narrowNeck: lobes ? lobes[f.id] > 1 : null,
+        substantialBrushCores: lobes ? lobes[f.id] : null,
         brushInaccessibleFraction: fraction,
         inaccessibleAreaMm2: reliable
           ? inaccessiblePixels[f.id] * mm * mm

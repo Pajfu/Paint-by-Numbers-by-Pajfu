@@ -1,0 +1,44 @@
+{
+  "revision": "136460375f441fb82b753cb521e2cb6a34fab6e8",
+  "sourceHashes": {
+    "core": "6e64b93a3c0e734921404e9b00bdc266d82c858ba74cfae2eb1bcde65711a214",
+    "paintability": "f2cff67d043cdcb4f17d4a8d61721fc16e88448a1d288d23e54cd322ad4ad2f9"
+  },
+  "description": "Two 27.5 x 30 mm lobes connected by a 0.5 x 15 mm corridor. Approximate glyph metrics; raster topology diagnostic, not final SVG/print validation.",
+  "records": [
+    {
+      "scale": 1,
+      "px": 20,
+      "neckWidthMm": 0.5,
+      "neckLengthMm": 15,
+      "regionAreaMm2": 1657.5,
+      "terminalTail": false,
+      "inaccessibleFraction": 0.004223227752639517,
+      "reasons": [
+        "narrowNeck"
+      ],
+      "blockers": [],
+      "labelsInRegion": 1,
+      "consolidationAccepted": 0,
+      "stopReason": "complete",
+      "changedPixels": 0
+    },
+    {
+      "scale": 2,
+      "px": 40,
+      "neckWidthMm": 0.5,
+      "neckLengthMm": 15,
+      "regionAreaMm2": 1657.5,
+      "terminalTail": false,
+      "inaccessibleFraction": 0.0048265460030165915,
+      "reasons": [
+        "narrowNeck"
+      ],
+      "blockers": [],
+      "labelsInRegion": 1,
+      "consolidationAccepted": 0,
+      "stopReason": "complete",
+      "changedPixels": 0
+    }
+  ]
+}

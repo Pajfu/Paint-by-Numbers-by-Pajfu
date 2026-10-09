@@ -86,7 +86,7 @@ const report = {
   records,
 };
 fs.writeFileSync(
-  __dirname + "/region-topology-probe.json",
+  __dirname + "/region-topology-current.json",
   JSON.stringify(report, null, 2) + "\n",
 );
 console.log(JSON.stringify(records, null, 2));

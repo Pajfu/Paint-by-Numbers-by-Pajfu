@@ -1,0 +1,68 @@
+{
+  "scope": "quality only; identical synthetic 600x600, same Function execution context, two warmup pairs and six alternating measured pairs; not photo/end-to-end timing",
+  "medianMs": {
+    "before": 9.376949999999994,
+    "after": 26.04034999999999
+  },
+  "samples": [
+    {
+      "name": "before",
+      "ms": 9.519799999999975
+    },
+    {
+      "name": "after",
+      "ms": 25.109899999999982
+    },
+    {
+      "name": "after",
+      "ms": 48.7303
+    },
+    {
+      "name": "before",
+      "ms": 33.19139999999999
+    },
+    {
+      "name": "before",
+      "ms": 9.19119999999998
+    },
+    {
+      "name": "after",
+      "ms": 26.970799999999997
+    },
+    {
+      "name": "after",
+      "ms": 27.5702
+    },
+    {
+      "name": "before",
+      "ms": 9.034500000000037
+    },
+    {
+      "name": "before",
+      "ms": 9.358900000000006
+    },
+    {
+      "name": "after",
+      "ms": 22.677999999999997
+    },
+    {
+      "name": "after",
+      "ms": 23.028500000000008
+    },
+    {
+      "name": "before",
+      "ms": 9.394999999999982
+    }
+  ],
+  "baselineRevision": "136460375f441fb82b753cb521e2cb6a34fab6e8",
+  "baselineCoreHash": "26edb55fc64c1aae29e88bf7acfa0bc556228c5d08805c779215b2df1a7409d4",
+  "currentCoreHash": "6e64b93a3c0e734921404e9b00bdc266d82c858ba74cfae2eb1bcde65711a214",
+  "fixture": {
+    "W": 600,
+    "H": 600,
+    "px": 20,
+    "brushMm": 1,
+    "labels": [],
+    "paint1": "100<=y<500 and 50<=x<550 and (x<250 or x>350 or y==300); paint0 elsewhere"
+  }
+}
