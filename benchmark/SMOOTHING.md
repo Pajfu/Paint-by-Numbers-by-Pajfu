@@ -1,3 +1,5 @@
+Default update 2026-10-09: user requested strong smoothing and 0.4 mm contour tolerance for new sessions. Saved projects retain their own settings; legacy project fallback remains off. This supersedes earlier default-off notes below.
+
 ## Update 2026-10-09 — selectable strength
 
 User requested stronger smoothing and a collapsed palette on startup. The selector now offers off / gentle / medium / strong. The same single-pass shared-chain filter uses coefficients 0.24 / 0.34 / 0.44, capped by contour tolerance divided by sqrt(2). Maximum coordinate displacement remains below half a grid cell; Euclidean bounds are approximately 0.34 / 0.48 / 0.63 px. Junctions stay fixed. Higher settings can coincide when contour tolerance is the limiting factor.
