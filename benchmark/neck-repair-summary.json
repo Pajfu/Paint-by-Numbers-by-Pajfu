@@ -234,5 +234,207 @@
     "193 narrow-neck warnings remain; one local widening reduced core fragmentation without eliminating the field warning.",
     "Important semantic fields are skipped by this conservative repair.",
     "Brush topology is raster QA; final contour glyphs are revalidated."
-  ]
+  ],
+  "selectionOptimization": {
+    "baseCommit": "3069242",
+    "date": "2026-10-09",
+    "sourceSha256": "5b576f120b40a7ef9d0c062c13a5e6f304becb0df107ff57363755a7512f4497",
+    "buildMs": 28146.5,
+    "repairMs": 13386.799999982119,
+    "totalMs": 41533.29999998212,
+    "coreStageTimings": {
+      "quantizationMs": 549,
+      "stripCleanupMs": 4,
+      "reductionMs": 768,
+      "refinementMs": 123,
+      "semanticNoiseMs": 188,
+      "microfieldMs": 198,
+      "fieldBudgetMs": 1113
+    },
+    "fields": 1611,
+    "missing": 0,
+    "blocking": 0,
+    "deltaE": 10.541917468092597,
+    "semanticDeltaE": 10.541917468092597,
+    "neckRepair": {
+      "accepted": [
+        {
+          "field": 3,
+          "color": 5,
+          "operation": "widen-neck",
+          "pixels": 7,
+          "fidelityCost": 50.04595338372651
+        }
+      ],
+      "rejected": [
+        {
+          "field": 0,
+          "operation": "widen-neck",
+          "reason": "protectionOrFidelity"
+        },
+        {
+          "field": 0,
+          "operation": "split-neck",
+          "reason": "protectionOrFidelity"
+        },
+        {
+          "field": 0,
+          "operation": "split-neck",
+          "reason": "componentTopology"
+        },
+        {
+          "field": 1,
+          "operation": "widen-neck",
+          "reason": "protectionOrFidelity"
+        },
+        {
+          "field": 1,
+          "operation": "split-neck",
+          "reason": "protectionOrFidelity"
+        },
+        {
+          "field": 1,
+          "operation": "split-neck",
+          "reason": "protectionOrFidelity"
+        },
+        {
+          "field": 2,
+          "operation": "widen-neck",
+          "reason": "protectionOrFidelity"
+        },
+        {
+          "field": 2,
+          "operation": "split-neck",
+          "reason": "protectionOrFidelity"
+        },
+        {
+          "field": 0,
+          "operation": "widen-neck",
+          "reason": "protectionOrFidelity"
+        },
+        {
+          "field": 0,
+          "operation": "split-neck",
+          "reason": "protectionOrFidelity"
+        },
+        {
+          "field": 0,
+          "operation": "split-neck",
+          "reason": "componentTopology"
+        },
+        {
+          "field": 1,
+          "operation": "widen-neck",
+          "reason": "protectionOrFidelity"
+        },
+        {
+          "field": 1,
+          "operation": "split-neck",
+          "reason": "protectionOrFidelity"
+        },
+        {
+          "field": 1,
+          "operation": "split-neck",
+          "reason": "protectionOrFidelity"
+        },
+        {
+          "field": 2,
+          "operation": "widen-neck",
+          "reason": "protectionOrFidelity"
+        },
+        {
+          "field": 2,
+          "operation": "split-neck",
+          "reason": "protectionOrFidelity"
+        },
+        {
+          "field": 3,
+          "operation": "split-neck",
+          "reason": "componentTopology"
+        },
+        {
+          "field": 3,
+          "operation": "widen-neck",
+          "reason": "componentTopology"
+        },
+        {
+          "field": 3,
+          "operation": "split-neck",
+          "reason": "componentTopology"
+        },
+        {
+          "field": 16,
+          "operation": "widen-neck",
+          "reason": "protectionOrFidelity"
+        },
+        {
+          "field": 16,
+          "operation": "split-neck",
+          "reason": "protectionOrFidelity"
+        },
+        {
+          "field": 16,
+          "operation": "split-neck",
+          "reason": "componentTopology"
+        },
+        {
+          "field": 17,
+          "operation": "widen-neck",
+          "reason": "protectionOrFidelity"
+        },
+        {
+          "field": 17,
+          "operation": "split-neck",
+          "reason": "protectionOrFidelity"
+        },
+        {
+          "field": 17,
+          "operation": "split-neck",
+          "reason": "componentTopology"
+        },
+        {
+          "field": 20,
+          "operation": "widen-neck",
+          "reason": "protectionOrFidelity"
+        },
+        {
+          "field": 20,
+          "operation": "split-neck",
+          "reason": "protectionOrFidelity"
+        },
+        {
+          "field": 20,
+          "operation": "split-neck",
+          "reason": "protectionOrFidelity"
+        },
+        {
+          "field": 21,
+          "operation": "widen-neck",
+          "reason": "protectionOrFidelity"
+        },
+        {
+          "field": 21,
+          "operation": "split-neck",
+          "reason": "protectionOrFidelity"
+        },
+        {
+          "field": 21,
+          "operation": "split-neck",
+          "reason": "protectionOrFidelity"
+        }
+      ],
+      "stopReason": "searchLimit",
+      "topologyRejected": 7,
+      "fullValidations": 1,
+      "elapsedMs": 4657.5,
+      "remaining": 193
+    },
+    "renderedImageIdentical": true,
+    "renderedHashes": [
+      "4a2a9ce8ba43ba923430d9f1d470b02f779db4c96756a4aac8e07b2894019f53",
+      "4a2a9ce8ba43ba923430d9f1d470b02f779db4c96756a4aac8e07b2894019f53"
+    ],
+    "previousFullValidationsInferred": 8,
+    "note": "Observed separate runs, not a controlled timing benchmark. Seven topology-invalid candidates now avoid contour/glyph refresh; one full validation remains. No improvement in remaining warning count on this fixture."
+  }
 }

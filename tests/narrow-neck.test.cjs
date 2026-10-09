@@ -194,3 +194,63 @@ test("Final gate rejects lost glyphs and source evidence selects the less damagi
   r.quality.fields[r.a.id[saved.a.pos[target]]].unresolvedLabel = true;
   assert.equal(Q.validateNeckRepair(saved, r, target), false);
 });
+
+test("Repair skips the short pinch and chooses the long corridor between core groups", () => {
+  const results = [];
+  for (let repeat = 0; repeat < 2; repeat++) {
+    const r = shape();
+    for (let y = 0; y < r.H; y++)
+      for (let x = 0; x < r.W; x++) {
+        const body =
+          y >= 10 &&
+          y < 70 &&
+          ((x >= 10 && x < 65) || (x >= 66 && x < 90) || (x >= 120 && x < 150));
+        r.cm[y * r.W + x] = body || (y === 40 && x >= 65 && x < 120) ? 1 : 0;
+      }
+    r.pal[0].l = [50, 0, 0];
+    r.pal[1].l = [52, 0, 0];
+    const id = refresh(r),
+      before = r.cm.slice();
+    assert.equal(r.quality.fields[id].substantialBrushCores, 2);
+    const step = Q.repairNarrowNecks(r, refresh, {});
+    assert.equal(
+      step.accepted[0]?.operation,
+      "split-neck",
+      JSON.stringify(step),
+    );
+    assert.equal(
+      r.cm[40 * r.W + 65],
+      before[40 * r.W + 65],
+      "short pinch retained",
+    );
+    assert.equal(r.cm[40 * r.W + 105], 0, "long corridor removed");
+    refresh(r);
+    assert.equal(
+      r.quality.fields.some((q) => q.narrowNeck),
+      false,
+    );
+    results.push(Array.from(r.cm));
+  }
+  assert.deepEqual(results[0], results[1]);
+});
+
+test("Component preflight rejects a split over budget without expensive geometry refresh", () => {
+  const r = shape();
+  r.pal[0].l = [50, 0, 0];
+  r.pal[1].l = [52, 0, 0];
+  refresh(r);
+  r.fieldBudget = { limit: r.a.n };
+  let calls = 0;
+  const step = Q.repairNarrowNecks(
+    r,
+    (trial) => {
+      calls++;
+      refresh(trial);
+    },
+    {},
+  );
+  assert.equal(step.accepted[0]?.operation, "widen-neck");
+  assert.ok(step.stats.topologyRejected > 0);
+  assert.equal(calls, 1);
+  assert.equal(step.stats.fullValidations, calls);
+});
