@@ -105,6 +105,11 @@ async function convert(input, output, settings = {}) {
     if (!validated.accepted.length) break;
   }
   refresh(r);
+  for (let pass = 0; pass < 8; pass++) {
+    const step = Paintability.repairNarrowNecks(r, refresh, state);
+    if (!step.accepted.length) break;
+    refresh(r);
+  }
   a = r.a;
   g = r.geometry;
   labels = r.labels;

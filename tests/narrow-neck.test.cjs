@@ -112,3 +112,85 @@ test("A tiny side island and a ring with another wide route are not bottlenecks"
     assert.equal(r.quality.fields[id].narrowNeck, false, kind);
   }
 });
+
+test("Repair prefers removing the thin connection and labels both same-paint lobes", () => {
+  for (const scale of [1, 2]) {
+    const r = shape(scale);
+    r.pal[0].l = [50, 0, 0];
+    r.pal[1].l = [52, 0, 0];
+    refresh(r);
+    const before = r.cm.slice(),
+      oldCount = r.a.n;
+    const step = Q.repairNarrowNecks(r, refresh, {});
+    refresh(r);
+    assert.equal(
+      step.accepted[0]?.operation,
+      "split-neck",
+      JSON.stringify(step),
+    );
+    assert.equal(r.a.n, oldCount + 1);
+    assert.equal(r.quality.fields.filter((q) => q.narrowNeck).length, 0);
+    assert.equal(r.labels.filter((l) => l.unresolved).length, 0);
+    assert.equal(r.a.fields.filter((f) => f.color === 1).length, 2);
+    assert.equal(
+      r.labels.filter(
+        (l) => r.a.fields[l.r].color === 1 && String(l.text) === "2",
+      ).length,
+      2,
+    );
+    assert.ok(r.cm.some((v, p) => v !== before[p]));
+  }
+});
+test("A strict field budget can select widening instead of adding a field", () => {
+  const r = shape();
+  r.pal[0].l = [50, 0, 0];
+  r.pal[1].l = [52, 0, 0];
+  refresh(r);
+  r.fieldBudget = { limit: r.a.n };
+  const step = Q.repairNarrowNecks(r, refresh, {});
+  refresh(r);
+  assert.equal(step.accepted[0]?.operation, "widen-neck", JSON.stringify(step));
+  assert.equal(
+    r.quality.fields.some((q) => q.narrowNeck),
+    false,
+  );
+  assert.equal(r.a.n, r.fieldBudget.limit);
+});
+test("Neck repair preserves manual components, semantic fields and fidelity budget", () => {
+  for (const kind of ["manual", "semantic", "contrast", "budget"]) {
+    const r = shape();
+    if (kind !== "contrast") {
+      r.pal[0].l = [50, 0, 0];
+      r.pal[1].l = [52, 0, 0];
+    }
+    if (kind === "manual") {
+      r.protect = new Uint8Array(r.cm.length);
+      r.protect[0] = 1;
+    }
+    if (kind === "semantic") {
+      r.pri = new Uint8Array(r.cm.length).fill(12);
+    }
+    refresh(r);
+    if (kind === "semantic") r.a.fields.forEach((f) => (f.priority = 12));
+    const before = r.cm.slice(),
+      state = kind === "budget" ? { pixels: r.cm.length * 0.08 } : {};
+    const step = Q.repairNarrowNecks(r, refresh, state);
+    assert.equal(step.accepted.length, 0, kind);
+    assert.deepEqual(r.cm, before);
+  }
+});
+
+test("Final gate rejects lost glyphs and source evidence selects the less damaging repair", () => {
+  const r = shape();
+  r.pal[0] = { c: [120, 120, 120], l: P.lab([120, 120, 120]) };
+  r.pal[1] = { c: [125, 125, 125], l: P.lab([125, 125, 125]) };
+  r.sourceRGB = new Uint8Array(r.cm.length * 3).fill(125);
+  refresh(r);
+  const saved = { ...r, cm: r.cm.slice() };
+  const step = Q.repairNarrowNecks(r, refresh, {});
+  refresh(r);
+  assert.equal(step.accepted[0]?.operation, "widen-neck");
+  const target = step.accepted[0].field;
+  r.quality.fields[r.a.id[saved.a.pos[target]]].unresolvedLabel = true;
+  assert.equal(Q.validateNeckRepair(saved, r, target), false);
+});

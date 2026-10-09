@@ -1,0 +1,238 @@
+{
+  "date": "2026-10-09",
+  "baseCommit": "123c353",
+  "sourceSha256": {
+    "src/engine/paintability.js": "1ede3149f165c54757a316483fa88a7569defb84156dea644171095ca2af53ba",
+    "src/export/vector.js": "c4cdfc48d0f1fedab1fb9d12a5f6cc634f7d27fa38d66845090f9d3ceb25d1b5"
+  },
+  "fixture": "dogs-01",
+  "canvas": "45x55",
+  "inputHash": "7cec216be82f3a33d4a8eab0f7a0523fcbd7e9861f88e707902538fb83e49f6c",
+  "maskHash": "08a24351e437c43f4331a70c0747a580e74dffe34de08f2e1085d0b1111e328a",
+  "before": {
+    "buildMs": 28129.79999998212,
+    "repairMs": 9383.100000023842,
+    "totalMs": 37512.90000000596,
+    "coreStageTimings": {
+      "quantizationMs": 511,
+      "stripCleanupMs": 4,
+      "reductionMs": 691,
+      "refinementMs": 112,
+      "semanticNoiseMs": 188,
+      "microfieldMs": 179,
+      "fieldBudgetMs": 1110
+    },
+    "fields": 1611,
+    "missing": 0,
+    "blocking": 0,
+    "exportReady": true,
+    "deltaE": 10.541926150401272,
+    "semanticDeltaE": 10.541926150401272,
+    "neckRepair": {
+      "accepted": [],
+      "rejected": [],
+      "stopReason": "noSafeRepair",
+      "elapsedMs": 0.6000000238418579,
+      "remaining": 193
+    }
+  },
+  "after": {
+    "buildMs": 33483.5,
+    "repairMs": 21937.90000000596,
+    "totalMs": 55421.40000000596,
+    "coreStageTimings": {
+      "quantizationMs": 791,
+      "stripCleanupMs": 4,
+      "reductionMs": 888,
+      "refinementMs": 128,
+      "semanticNoiseMs": 202,
+      "microfieldMs": 257,
+      "fieldBudgetMs": 1701
+    },
+    "fields": 1611,
+    "missing": 0,
+    "blocking": 0,
+    "exportReady": true,
+    "deltaE": 10.541917468092597,
+    "semanticDeltaE": 10.541917468092597,
+    "neckRepair": {
+      "accepted": [
+        {
+          "field": 3,
+          "color": 5,
+          "operation": "widen-neck",
+          "pixels": 7,
+          "fidelityCost": 50.04595338372651
+        }
+      ],
+      "rejected": [
+        {
+          "field": 0,
+          "operation": "widen-neck",
+          "reason": "protectionOrFidelity"
+        },
+        {
+          "field": 0,
+          "operation": "split-neck",
+          "reason": "protectionOrFidelity"
+        },
+        {
+          "field": 0,
+          "operation": "split-neck",
+          "reason": "finalGeometry"
+        },
+        {
+          "field": 1,
+          "operation": "widen-neck",
+          "reason": "protectionOrFidelity"
+        },
+        {
+          "field": 1,
+          "operation": "split-neck",
+          "reason": "protectionOrFidelity"
+        },
+        {
+          "field": 1,
+          "operation": "split-neck",
+          "reason": "protectionOrFidelity"
+        },
+        {
+          "field": 2,
+          "operation": "widen-neck",
+          "reason": "protectionOrFidelity"
+        },
+        {
+          "field": 2,
+          "operation": "split-neck",
+          "reason": "protectionOrFidelity"
+        },
+        {
+          "field": 0,
+          "operation": "widen-neck",
+          "reason": "protectionOrFidelity"
+        },
+        {
+          "field": 0,
+          "operation": "split-neck",
+          "reason": "protectionOrFidelity"
+        },
+        {
+          "field": 0,
+          "operation": "split-neck",
+          "reason": "finalGeometry"
+        },
+        {
+          "field": 1,
+          "operation": "widen-neck",
+          "reason": "protectionOrFidelity"
+        },
+        {
+          "field": 1,
+          "operation": "split-neck",
+          "reason": "protectionOrFidelity"
+        },
+        {
+          "field": 1,
+          "operation": "split-neck",
+          "reason": "protectionOrFidelity"
+        },
+        {
+          "field": 2,
+          "operation": "widen-neck",
+          "reason": "protectionOrFidelity"
+        },
+        {
+          "field": 2,
+          "operation": "split-neck",
+          "reason": "protectionOrFidelity"
+        },
+        {
+          "field": 3,
+          "operation": "split-neck",
+          "reason": "finalGeometry"
+        },
+        {
+          "field": 3,
+          "operation": "widen-neck",
+          "reason": "finalGeometry"
+        },
+        {
+          "field": 3,
+          "operation": "split-neck",
+          "reason": "finalGeometry"
+        },
+        {
+          "field": 16,
+          "operation": "widen-neck",
+          "reason": "protectionOrFidelity"
+        },
+        {
+          "field": 16,
+          "operation": "split-neck",
+          "reason": "protectionOrFidelity"
+        },
+        {
+          "field": 16,
+          "operation": "split-neck",
+          "reason": "finalGeometry"
+        },
+        {
+          "field": 17,
+          "operation": "widen-neck",
+          "reason": "protectionOrFidelity"
+        },
+        {
+          "field": 17,
+          "operation": "split-neck",
+          "reason": "protectionOrFidelity"
+        },
+        {
+          "field": 17,
+          "operation": "split-neck",
+          "reason": "finalGeometry"
+        },
+        {
+          "field": 20,
+          "operation": "widen-neck",
+          "reason": "protectionOrFidelity"
+        },
+        {
+          "field": 20,
+          "operation": "split-neck",
+          "reason": "protectionOrFidelity"
+        },
+        {
+          "field": 20,
+          "operation": "split-neck",
+          "reason": "protectionOrFidelity"
+        },
+        {
+          "field": 21,
+          "operation": "widen-neck",
+          "reason": "protectionOrFidelity"
+        },
+        {
+          "field": 21,
+          "operation": "split-neck",
+          "reason": "protectionOrFidelity"
+        },
+        {
+          "field": 21,
+          "operation": "split-neck",
+          "reason": "protectionOrFidelity"
+        }
+      ],
+      "stopReason": "searchLimit",
+      "elapsedMs": 10158.199999988079,
+      "remaining": 193
+    }
+  },
+  "changedRenderedPixels": 12,
+  "changedRenderedFraction": 0.000013984188544152745,
+  "limitations": [
+    "Single public fixture; baseline and final run were not simultaneous. Timing is observational, not a controlled speed comparison.",
+    "193 narrow-neck warnings remain; one local widening reduced core fragmentation without eliminating the field warning.",
+    "Important semantic fields are skipped by this conservative repair.",
+    "Brush topology is raster QA; final contour glyphs are revalidated."
+  ]
+}

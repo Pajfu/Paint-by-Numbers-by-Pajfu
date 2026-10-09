@@ -54,6 +54,14 @@ fs.mkdirSync(out, { recursive: true });
           dc();
           const originalRun = runEngine,
             records = [];
+          const originalBatch = runPaintabilityBatch;
+          runPaintabilityBatch = (r, state, phase) =>
+            experiment === "neck" && phase === "neck" && !enabled
+              ? Promise.resolve({
+                  cm: r.cm.slice(),
+                  step: { accepted: [], rejected: [], state },
+                })
+              : originalBatch(r, state, phase);
           let previous = null;
           let enabled = false;
           const digest = async (v) =>
@@ -66,7 +74,9 @@ fs.mkdirSync(out, { recursive: true });
             maskHash = await digest(options.pri);
             return originalRun(data, W, H, {
               ...options,
-              regionAwareReduction: experiment === "budget" ? false : enabled,
+              regionAwareReduction: ["budget", "neck"].includes(experiment)
+                ? false
+                : enabled,
               fieldBudgetMode:
                 experiment === "budget"
                   ? enabled
@@ -123,6 +133,7 @@ fs.mkdirSync(out, { recursive: true });
                 core: r.stats,
                 fieldBudget: r.fieldBudget,
                 repair: r.productionRepair,
+                neckRepair: r.neckRepair,
                 deltaE: error / r.cm.length,
                 semanticDeltaE: weighted / weights,
                 changedFraction: previous
@@ -137,6 +148,7 @@ fs.mkdirSync(out, { recursive: true });
             }
           } finally {
             runEngine = originalRun;
+            runPaintabilityBatch = originalBatch;
           }
           return records;
         },

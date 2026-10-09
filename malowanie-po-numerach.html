@@ -5288,6 +5288,332 @@ function createPaintability(P) {
     }
     return { accepted: retained, rejected, reason: null };
   }
+  function neckPath(r, id) {
+    const N = r.cm.length,
+      radius = ((r.brushMm || 1) * r.px) / 20,
+      min = Math.ceil(
+        Math.max(6.45, 4 * (r.brushMm || 1) ** 2) * (r.px / 10) ** 2,
+      ),
+      owner = new Int32Array(N),
+      queue = new Int32Array(N),
+      cores = [];
+    const neighbors = (p) =>
+      [
+        p % r.W ? p - 1 : -1,
+        p % r.W < r.W - 1 ? p + 1 : -1,
+        p - r.W,
+        p + r.W,
+      ].filter((q) => q >= 0 && q < N && r.a.id[q] === id);
+    let tag = 0;
+    for (let j = r.a.off[id]; j < r.a.off[id + 1]; j++) {
+      const seed = r.a.od[j];
+      if (owner[seed] || r.a.D[seed] < radius) continue;
+      tag++;
+      let head = 0,
+        tail = 1;
+      queue[0] = seed;
+      owner[seed] = tag;
+      while (head < tail)
+        for (const q of neighbors(queue[head++]))
+          if (!owner[q] && r.a.D[q] >= radius) {
+            owner[q] = tag;
+            queue[tail++] = q;
+          }
+      if (tail >= min) cores.push({ tag, area: tail });
+    }
+    cores.sort((a, b) => b.area - a.area);
+    if (cores.length < 2) return null;
+    const first = cores[0].tag,
+      targets = new Set(cores.slice(1).map((c) => c.tag)),
+      parent = new Int32Array(N).fill(-2);
+    let head = 0,
+      tail = 0;
+    for (let j = r.a.off[id]; j < r.a.off[id + 1]; j++) {
+      const p = r.a.od[j];
+      if (owner[p] === first) {
+        queue[tail++] = p;
+        parent[p] = -1;
+      }
+    }
+    while (head < tail) {
+      const p = queue[head++];
+      if (targets.has(owner[p])) {
+        const path = [];
+        for (let q = p; q >= 0; q = parent[q]) path.push(q);
+        return path;
+      }
+      for (const q of neighbors(p))
+        if (parent[q] === -2) {
+          parent[q] = p;
+          queue[tail++] = q;
+        }
+    }
+    return null;
+  }
+  // Shared final gate, also called by UI after its smoothing/real glyph refresh.
+  function validateNeckRepair(
+    before,
+    after,
+    target,
+    split = false,
+    color = before.a.fields[target].color,
+  ) {
+    if (
+      !after.quality.widthMetricReliable ||
+      after.a.n !== before.a.n + (split ? 1 : 0) ||
+      (before.fieldBudget && after.a.n > before.fieldBudget.limit)
+    )
+      return false;
+    const mapped = new Map(),
+      locked = new Set();
+    for (let p = 0; p < before.cm.length; p++) {
+      const old = before.a.id[p];
+      if (before.protect?.[p]) locked.add(old);
+      if (before.cm[p] === after.cm[p]) {
+        if (!mapped.has(old)) mapped.set(old, new Set());
+        mapped.get(old).add(after.a.id[p]);
+      } else if (before.pri?.[p] >= 3) return false;
+    }
+    if (
+      mapped.size !== before.a.n ||
+      new Set([...mapped.values()].flatMap((s) => [...s])).size !== after.a.n
+    )
+      return false;
+    for (const [id, next] of mapped)
+      if (next.size !== (split && id === target ? 2 : 1)) return false;
+    for (const id of locked) {
+      const next = [...mapped.get(id)][0];
+      if (after.a.fields[next].area !== before.a.fields[id].area) return false;
+      for (let j = before.a.off[id]; j < before.a.off[id + 1]; j++) {
+        const p = before.a.od[j];
+        if (before.cm[p] !== after.cm[p]) return false;
+      }
+    }
+    for (const [id, parts] of mapped)
+      for (const next of parts) {
+        const a = before.quality.fields[id],
+          b = after.quality.fields[next];
+        if (!a.unresolvedLabel && b.unresolvedLabel) return false;
+        if (!a.narrowNeck && b.narrowNeck) return false;
+        const oldReasons = blockingReasons(
+          a,
+          before.brushMm || 1,
+          before.a.fields[id].area,
+        );
+        if (
+          blockingReasons(
+            b,
+            after.brushMm || 1,
+            after.a.fields[next].area,
+          ).some((reason) => !oldReasons.includes(reason))
+        )
+          return false;
+      }
+    const oldMicro = microfieldMetricsFromFacets(before, before.a),
+      newMicro = microfieldMetricsFromFacets(after, after.a),
+      oldTail = terminalTails(before),
+      newTail = terminalTails(after);
+    if (
+      newMicro.remainingHardMicrofields > oldMicro.remainingHardMicrofields ||
+      newMicro.nonManualSingletons > oldMicro.nonManualSingletons ||
+      [...mapped].some(([id, parts]) =>
+        [...parts].some((next) => newTail.has(next) && !oldTail.has(id)),
+      )
+    )
+      return false;
+    const next = [...mapped.get(target)],
+      gain = split
+        ? next.every((id) => !after.quality.fields[id].narrowNeck)
+          ? 1
+          : 0
+        : before.quality.fields[target].substantialBrushCores -
+          after.quality.fields[next[0]].substantialBrushCores;
+    const source = P.regionSourceEvidence(
+      before,
+      Uint32Array.from(before.cm.keys()).filter(
+        (p) => before.cm[p] !== after.cm[p],
+      ),
+      color,
+    );
+    return (
+      P.evaluateRegionChange({
+        manualConflict: false,
+        featurePreserved: true,
+        blockingBefore: [],
+        blockingAfter: [],
+        advisoryCleanup: true,
+        geometryGain: gain,
+        sourceEvidence: source,
+        shapeReward: gain,
+      }).admissible &&
+      after.quality.brushInaccessibleFraction <=
+        before.quality.brushInaccessibleFraction + 1e-9
+    );
+  }
+  function repairNarrowNecks(r, refresh, state = {}) {
+    for (const key of ["pixels", "cost", "semanticCost"]) state[key] ||= 0;
+    const ref = r.repairReferenceCM || r.originalCM || r.cm,
+      locked = new Set(),
+      rejected = [];
+    for (let p = 0; p < r.cm.length; p++)
+      if (r.protect?.[p]) locked.add(r.a.id[p]);
+    let trials = 0;
+    for (const f of r.a.fields) {
+      if (!r.quality.fields[f.id].narrowNeck) continue;
+      if (locked.has(f.id) || f.priority >= 3) {
+        rejected.push({ field: f.id, reason: "protectedFeature" });
+        continue;
+      }
+      if (++trials > 8)
+        return { accepted: [], state, rejected, searchLimit: true };
+      const path = neckPath(r, f.id);
+      if (!path) {
+        rejected.push({ field: f.id, reason: "noPath" });
+        continue;
+      }
+      const brushRadius = ((r.brushMm || 1) * r.px) / 20,
+        radius = brushRadius + 0.5,
+        extent = Math.ceil(radius),
+        patch = new Set(),
+        cut = new Set();
+      let inBounds = true;
+      for (const p of path)
+        for (let dy = -extent; dy <= extent; dy++)
+          for (let dx = -extent; dx <= extent; dx++) {
+            if (dx * dx + dy * dy > radius * radius) continue;
+            const x = (p % r.W) + dx,
+              y = Math.floor(p / r.W) + dy;
+            if (x < 0 || x >= r.W || y < 0 || y >= r.H) {
+              inBounds = false;
+              continue;
+            }
+            const q = y * r.W + x;
+            if (r.cm[q] !== f.color) patch.add(q);
+            if (r.a.id[q] === f.id && r.a.D[q] < brushRadius) cut.add(q);
+          }
+      const contacts = new Map();
+      for (const p of cut)
+        for (const q of [
+          p % r.W ? p - 1 : -1,
+          p % r.W < r.W - 1 ? p + 1 : -1,
+          p - r.W,
+          p + r.W,
+        ])
+          if (q >= 0 && q < r.cm.length && r.cm[q] !== f.color)
+            contacts.set(r.cm[q], (contacts.get(r.cm[q]) || 0) + 1);
+      const candidates = [
+        ...(inBounds
+          ? [{ operation: "widen-neck", patch, color: f.color }]
+          : []),
+        ...[...contacts]
+          .sort((a, b) => b[1] - a[1])
+          .slice(0, 3)
+          .map(([color]) => ({ operation: "split-neck", patch: cut, color })),
+      ];
+      const feasible = [];
+      for (const candidate of candidates) {
+        let safe = true,
+          cost = 0,
+          sourceLoss = 0;
+        const { patch, color } = candidate;
+        for (const p of patch) {
+          if (locked.has(r.a.id[p]) || r.a.fields[r.a.id[p]].priority >= 3)
+            safe = false;
+          // Do not extend a locked/semantic component through an ordinary pixel.
+          for (const q of [
+            p % r.W ? p - 1 : -1,
+            p % r.W < r.W - 1 ? p + 1 : -1,
+            p - r.W,
+            p + r.W,
+          ])
+            if (
+              q >= 0 &&
+              q < r.cm.length &&
+              r.cm[q] === color &&
+              (locked.has(r.a.id[q]) || r.a.fields[r.a.id[q]].priority >= 3)
+            )
+              safe = false;
+          const delta = Math.max(
+            Math.sqrt(P.delta2(r.pal[ref[p]].l, r.pal[color].l)),
+            r.originalCM
+              ? Math.max(
+                  0,
+                  Math.sqrt(
+                    P.delta2(r.pal[r.originalCM[p]].l, r.pal[color].l),
+                  ) -
+                    Math.sqrt(
+                      P.delta2(r.pal[r.originalCM[p]].l, r.pal[r.cm[p]].l),
+                    ),
+                )
+              : 0,
+          );
+          if (delta > 12) safe = false;
+          if (r.sourceRGB) {
+            const v = P.lab(Array.from(r.sourceRGB.subarray(p * 3, p * 3 + 3))),
+              loss = Math.max(
+                0,
+                Math.sqrt(P.delta2(v, r.pal[color].l)) -
+                  Math.sqrt(P.delta2(v, r.pal[r.cm[p]].l)),
+                Math.sqrt(P.delta2(v, r.pal[color].l)) -
+                  Math.sqrt(P.delta2(v, r.pal[ref[p]].l)),
+              );
+            if (loss > 12) safe = false;
+            sourceLoss += loss;
+          }
+          cost += delta;
+        }
+        if (
+          !safe ||
+          !patch.size ||
+          state.pixels + patch.size > r.cm.length * 0.08 ||
+          cost / r.cm.length > 0.01 ||
+          (state.cost + cost) / r.cm.length > 0.25
+        ) {
+          rejected.push({
+            field: f.id,
+            operation: candidate.operation,
+            reason: "protectionOrFidelity",
+          });
+          continue;
+        }
+        feasible.push({ ...candidate, cost, sourceLoss });
+      }
+      feasible.sort(
+        (a, b) =>
+          a.sourceLoss - b.sourceLoss ||
+          a.cost - b.cost ||
+          a.patch.size - b.patch.size,
+      );
+      for (const { patch, color, cost, operation } of feasible) {
+        const trial = { ...r, cm: r.cm.slice() };
+        for (const p of patch) trial.cm[p] = color;
+        refresh(trial);
+        if (
+          !validateNeckRepair(r, trial, f.id, operation === "split-neck", color)
+        ) {
+          rejected.push({ field: f.id, operation, reason: "finalGeometry" });
+          continue;
+        }
+        r.cm.set(trial.cm);
+        state.pixels += patch.size;
+        state.cost += cost;
+        return {
+          accepted: [
+            {
+              field: f.id,
+              color,
+              operation,
+              pixels: patch.size,
+              fidelityCost: cost,
+            },
+          ],
+          state,
+          rejected,
+        };
+      }
+    }
+    return { accepted: [], state, rejected };
+  }
   // Short terminal branches only; no skeleton/neck claims. Full QA validates
   // every candidate, including the surviving source and all recipients.
   function repairTip(r, refresh, state = {}) {
@@ -5547,6 +5873,8 @@ function createPaintability(P) {
     blockingReasons,
     preservesFeature,
     repairTip,
+    repairNarrowNecks,
+    validateNeckRepair,
     validateBatch,
     terminalTails,
     microfieldMetrics,
@@ -8486,7 +8814,7 @@ function runPaintabilityBatch(r, state, phase = "merge") {
           candidate.quality=PBN.quality(candidate.a,candidate.labels,candidate.px,candidate.brushMm||1,{minAreaMm2:r.quality.paintabilityBudget?.minAreaMm2||0});
           candidate.quality.paintabilityBudget=r.quality.paintabilityBudget;
         };
-        const step=phase==='consolidate'?Q.consolidateRegions(r,measure,refresh,state,(remaining,pass)=>postMessage({stage:'Konsolidacja pól: '+remaining+' problemów, przebieg '+pass})):phase==='shape'?Q.repairUnreadableFields(r,measure,refresh):phase==='micro'?Q.resolveMicrofields(r,measure,refresh):phase==='tip'?Q.repairTip(r,refresh,state):Q.repairBatch(r,measure,state);
+        const step=phase==='consolidate'?Q.consolidateRegions(r,measure,refresh,state,(remaining,pass)=>postMessage({stage:'Konsolidacja pól: '+remaining+' problemów, przebieg '+pass})):phase==='shape'?Q.repairUnreadableFields(r,measure,refresh):phase==='micro'?Q.resolveMicrofields(r,measure,refresh):phase==='neck'?Q.repairNarrowNecks(r,refresh,state):phase==='tip'?Q.repairTip(r,refresh,state):Q.repairBatch(r,measure,state);
         postMessage({step,cm:r.cm,...(['consolidate','micro'].includes(phase)?{repairReferenceCM:r.repairReferenceCM}:{})},[r.cm.buffer]);
       }catch(error){postMessage({error:error.message});}}`;
     const url = URL.createObjectURL(
@@ -8532,6 +8860,7 @@ function runPaintabilityBatch(r, state, phase = "merge") {
       "brushMm",
       "minFontPt",
       "toleranceMm",
+      "fieldBudget",
     ];
     engineWorker.postMessage({
       r: Object.fromEntries(fields.map((k) => [k, r[k]])),
@@ -9819,6 +10148,53 @@ async function prepareProduction(r) {
       r.repairCandidateRejections = {};
     }
     rf(r);
+    const neckStarted = performance.now();
+    r.neckRepair = { accepted: [], rejected: [], stopReason: "passLimit" };
+    for (let pass = 0; pass < 8; pass++) {
+      if (!r.quality.fields.some((f) => f.narrowNeck)) {
+        r.neckRepair.stopReason = "complete";
+        break;
+      }
+      const saved = { ...r, cm: r.cm.slice() };
+      const worked = await runPaintabilityBatch(
+        r,
+        structuredClone(state),
+        "neck",
+      );
+      checkOperation(token);
+      r.neckRepair.rejected.push(...worked.step.rejected);
+      const change = worked.step.accepted[0];
+      if (!change) {
+        r.neckRepair.stopReason = worked.step.searchLimit
+          ? "searchLimit"
+          : "noSafeRepair";
+        break;
+      }
+      const trial = { ...r, cm: worked.cm, labelOverrides: {} };
+      rf(trial);
+      if (
+        !Paintability.validateNeckRepair(
+          saved,
+          trial,
+          change.field,
+          change.operation === "split-neck",
+          change.color,
+        )
+      ) {
+        r.neckRepair.stopReason = "finalGeometryRejected";
+        break;
+      }
+      r.cm.set(trial.cm);
+      r.labelOverrides = {};
+      Object.assign(state, worked.step.state);
+      r.neckRepair.accepted.push(change);
+      rf(r);
+    }
+    r.neckRepair.elapsedMs = performance.now() - neckStarted;
+    r.neckRepair.remaining = r.quality.fields.filter(
+      (f) => f.narrowNeck,
+    ).length;
+    if (!r.neckRepair.remaining) r.neckRepair.stopReason = "complete";
     delete state.rejectedSeeds;
     delete state.rejectedCandidates;
     for (const key of ["pixels", "cost", "semanticCost"])
@@ -10933,6 +11309,7 @@ function resultData(r) {
     "fieldBudget",
     "minFontPt",
     "productionRepair",
+    "neckRepair",
     "repairState",
     "stats",
     "settings",
