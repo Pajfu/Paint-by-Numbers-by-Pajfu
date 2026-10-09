@@ -339,7 +339,7 @@ function drawResult(ctx, r, mode) {
       ctx.translate(l.x, l.y);
       ctx.rotate(((l.angle || 0) * Math.PI) / 180);
       ctx.fillText(l.text, 0, 0);
-      const mark = PBN.labelIndicator(l.text, l.font);
+      const mark = PBN.labelIndicator(l.text, l.font, l.angle);
       if (mark) ctx.fillRect(mark.x, mark.y, mark.width, mark.height);
       ctx.restore();
     }

@@ -68,11 +68,8 @@ function createPaintability(P) {
     if (options.labelRepair && !r.quality.fields[id].unresolvedLabel)
       return null;
     const font = ((r.minFontPt || 4.5) / 72) * 2.54 * r.px,
-      m = P.labelMetrics(String(r.num[f.color]), font, measure),
       pad = (0.3 * r.px) / 10;
     const allowance = options.labelRepair ? 0 : 1;
-    const w0 = Math.max(2, Math.ceil(m.width + pad + allowance)),
-      h0 = Math.max(2, Math.ceil(m.height + pad + allowance));
     const cx = part.seed % r.W,
       cy = Math.floor(part.seed / r.W),
       original = r.originalCM || r.cm;
@@ -99,7 +96,15 @@ function createPaintability(P) {
     for (const rotated of options.labelRepair ? [false, true] : [false])
       for (let extra = 0; extra < 3; extra++)
         for (const [dx, dy] of offsets) {
-          const w = (rotated ? h0 : w0) + extra,
+          const m = P.labelMetrics(
+              String(r.num[f.color]),
+              font,
+              measure,
+              rotated ? 90 : 0,
+            ),
+            w0 = Math.max(2, Math.ceil(m.width + pad + allowance)),
+            h0 = Math.max(2, Math.ceil(m.height + pad + allowance)),
+            w = (rotated ? h0 : w0) + extra,
             h = Math.max((rotated ? w0 : h0) + extra, Math.ceil(hard / w)),
             x0 = cx - Math.floor(w / 2) + dx,
             y0 = cy - Math.floor(h / 2) + dy;
