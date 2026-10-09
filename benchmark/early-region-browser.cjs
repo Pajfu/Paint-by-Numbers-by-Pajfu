@@ -40,8 +40,8 @@ fs.mkdirSync(out, { recursive: true });
         seq,
       );
       const result = await page.evaluate(
-        async ({ id, order }) => {
-          $("size").value = "45x55";
+        async ({ id, order, experiment, canvas }) => {
+          $("size").value = canvas;
           $("production-profile").value = "1024";
           $("production-profile").onchange();
           $("nc").value = "30";
@@ -66,7 +66,13 @@ fs.mkdirSync(out, { recursive: true });
             maskHash = await digest(options.pri);
             return originalRun(data, W, H, {
               ...options,
-              regionAwareReduction: enabled,
+              regionAwareReduction: experiment === "budget" ? false : enabled,
+              fieldBudgetMode:
+                experiment === "budget"
+                  ? enabled
+                    ? "auto"
+                    : undefined
+                  : options.fieldBudgetMode,
             });
           };
           try {
@@ -113,7 +119,9 @@ fs.mkdirSync(out, { recursive: true });
                 fields: r.a.n,
                 missing: r.labels.filter((l) => l.unresolved).length,
                 blocking: productionProblems(r).length,
+                exportReady: productionReady(r, true),
                 core: r.stats,
+                fieldBudget: r.fieldBudget,
                 repair: r.productionRepair,
                 deltaE: error / r.cm.length,
                 semanticDeltaE: weighted / weights,
@@ -134,6 +142,8 @@ fs.mkdirSync(out, { recursive: true });
         },
         {
           id,
+          canvas: process.env.PBN_CANVAS || "45x55",
+          experiment: process.env.PBN_EXPERIMENT || "early",
           order: (process.env.PBN_ORDER || "off,on")
             .split(",")
             .map((v) => v === "on"),
@@ -154,7 +164,11 @@ fs.mkdirSync(out, { recursive: true });
         )
       )
         throw Error("Mismatched inputs: " + id);
-      records.push({ id, records: result });
+      records.push({
+        id,
+        canvas: process.env.PBN_CANVAS || "45x55",
+        records: result,
+      });
       fs.writeFileSync(
         path.join(out, "results.json"),
         JSON.stringify(records, null, 2),

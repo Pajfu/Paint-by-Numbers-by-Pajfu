@@ -11,6 +11,12 @@ function rf(r) {
     p.l = p.l || lab(...p.c);
   });
   r.a = PBN.facets(r.cm, r.W, r.H, r.pri);
+  if (r.fieldBudget)
+    r.fieldBudget = {
+      ...r.fieldBudget,
+      actual: r.a.n,
+      exceeded: r.a.n > r.fieldBudget.limit,
+    };
   r.a.W = r.W;
   if (!r.numberById) {
     // Allocate short numbers to paints that occur in small, important details.
@@ -174,6 +180,13 @@ function productionProblems(r) {
 function productionReady(r, silent = false) {
   if (!r) return false;
   if (!r.geometry) rf(r);
+  if (r.fieldBudget && r.a.n > r.fieldBudget.limit) {
+    if (!silent)
+      msg(
+        `Limit pól nieosiągnięty: ${r.a.n} / ${r.fieldBudget.limit}. Ochrona lub limit zmian wyglądu zatrzymały redukcję. Zwiększ własny limit albo sprawdź ochronę pól.`,
+      );
+    return false;
+  }
   // Also enforce the invariant for loaded/edited projects that have not just
   // passed through prepareProduction. Automatic priority never bypasses it.
   const microfields = Paintability.microfieldMetrics(r);
@@ -490,6 +503,9 @@ function updateQuality() {
   if (!R) return;
   const q = R.quality;
   $("quality").textContent =
+    (R.fieldBudget
+      ? `Limit ${R.fieldBudget.mode === "auto" ? "automatyczny" : "własny"}: ${R.fieldBudget.limit} · ${R.a.n > R.fieldBudget.limit ? "PRZEKROCZONY — eksport zablokowany" : "osiągnięty"}${R.fieldBudget.mode === "auto" ? ` (${R.fieldBudget.areaDm2.toFixed(1)} dm², rozpoznane obiekty: ${R.fieldBudget.subjects})` : ""} · `
+      : "") +
     `Pola: ${q.facets} · numery w polach: ${(q.labelCoverage * 100).toFixed(1)}% · ${productionProblems(R).length ? productionProblems(R).length + " pól do poprawy (czerwone w edytorze); eksport zablokowany" : "numery mieszczą się w polach; sprawdź ocenę pędzla"} · ${R.stats?.totalMs || 0} ms (rdzeń)` +
     (PBN.smoothingAmount(R.smoothing, 1) > 0
       ? R.smoothingStatus === "labelFallback"

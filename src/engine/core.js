@@ -588,6 +588,72 @@ function createPBN() {
     }
     return true;
   }
+  function sceneFieldBudget(W, H, opts, L) {
+    if (!["auto", "custom"].includes(opts.fieldBudgetMode)) return null;
+    const areaDm2 = (W * H) / (opts.px * opts.px * 100);
+    if (!Number.isFinite(areaDm2) || areaDm2 <= 0)
+      throw Error("Nieprawidłowy rozmiar płótna.");
+    if (opts.fieldBudgetMode === "custom") {
+      const limit = Number(opts.fieldBudgetLimit);
+      if (!Number.isInteger(limit) || limit < 1 || limit > 10000)
+        throw Error("Własny limit musi wynosić od 1 do 10000 pól.");
+      return { mode: "custom", limit, areaDm2 };
+    }
+    // Average blocks at about 5 mm: texture noise must not inflate the budget.
+    const step = Math.max(4, Math.round(opts.px * 0.5)),
+      bw = Math.ceil(W / step),
+      bh = Math.ceil(H / step),
+      means = new Float64Array(bw * bh * 3),
+      counts = new Uint32Array(bw * bh);
+    let important = 0;
+    for (let p = 0; p < W * H; p++) {
+      const b =
+        Math.floor((p % W) / step) + Math.floor(Math.floor(p / W) / step) * bw;
+      counts[b]++;
+      for (let c = 0; c < 3; c++) means[b * 3 + c] += L[p * 3 + c];
+      if (opts.pri?.[p] >= 3) important++;
+    }
+    for (let b = 0; b < counts.length; b++)
+      for (let c = 0; c < 3; c++) means[b * 3 + c] /= counts[b];
+    let edges = 0,
+      total = 0;
+    for (let b = 0; b < counts.length; b++)
+      for (const q of [
+        b % bw < bw - 1 ? b + 1 : -1,
+        b + bw < counts.length ? b + bw : -1,
+      ])
+        if (q >= 0) {
+          edges += Math.min(
+            1,
+            Math.sqrt(
+              delta2(
+                means.subarray(b * 3, b * 3 + 3),
+                means.subarray(q * 3, q * 3 + 3),
+              ),
+            ) / 20,
+          );
+          total++;
+        }
+    const structure = edges / Math.max(1, total),
+      subjects =
+        Math.max(0, opts.sceneFaces || 0) + Math.max(0, opts.sceneAnimals || 0),
+      detailFraction = important / (W * H);
+    const density =
+      60 +
+      18 * structure +
+      Math.min(16, Math.max(0, subjects - 1) * 4) +
+      Math.min(10, detailFraction * 50);
+    return {
+      mode: "auto",
+      limit: clamp(Math.round((areaDm2 * density) / 50) * 50, 200, 6000),
+      areaDm2,
+      density,
+      structure,
+      subjects,
+      detailFraction,
+      version: 1,
+    };
+  }
   function reduce(cm, W, H, palette, opts) {
     if (opts.minAreaMm2 !== undefined || opts.fieldsPerDm2 !== undefined)
       return reduceGeometry(cm, W, H, palette, opts);
@@ -614,7 +680,9 @@ function createPBN() {
       conflicts = 0,
       earlyThinMerges = 0,
       earlyThinPixels = 0,
-      earlyThinCandidates = 0;
+      earlyThinCandidates = 0,
+      budgetPixels = 0,
+      budgetLoss = 0;
     // Incremental region graph: every merge immediately repairs neighbor contacts.
     // Pixel linked lists avoid per-region JS pixel arrays and full-image rebuilds per edit.
     for (let pass = 0; pass < 3; pass++) {
@@ -627,7 +695,23 @@ function createPBN() {
       let count = a.n,
         changed = 0;
       const push = (f) => {
-        const entry = { id: f.id, area: f.area, version: f.version };
+        const nearest = opts.budgetOnly
+          ? Math.min(
+              100,
+              ...[...f.neighbors.keys()].map((id) =>
+                Math.sqrt(
+                  delta2(palette[f.color].l, palette[nodes[id].color].l),
+                ),
+              ),
+            )
+          : 0;
+        const entry = {
+          id: f.id,
+          area: opts.budgetOnly
+            ? f.area * (0.25 + nearest) * (1 + f.priority / 2)
+            : f.area,
+          version: f.version,
+        };
         heap.push(entry);
         let i = heap.length - 1;
         while (i) {
@@ -743,6 +827,7 @@ function createPBN() {
         const entry = pop(),
           f = nodes[entry.id];
         if (!f.active || entry.version !== f.version) continue;
+        if (opts.budgetOnly && count <= max) break;
         if (!pixelMode) refreshRadius(f);
         const threshold = pixelMode
             ? minArea
@@ -784,6 +869,7 @@ function createPBN() {
           continue;
         }
         let target = null,
+          targetLoss = 0,
           best = -Infinity;
         for (const [nid, contact] of f.neighbors) {
           const n = nodes[nid];
@@ -831,6 +917,53 @@ function createPBN() {
               contact / (1 + (color * (f.priority >= 3 ? 2 : 1)) / 10) +
               compact * 2;
           let score = legacyScore;
+          let lossForTarget = 0;
+          if (opts.budgetOnly) {
+            if (
+              !opts.sourceLabs ||
+              color > (f.priority >= 3 ? 12 : 24) ||
+              budgetPixels + f.area > cm.length * 0.2
+            )
+              continue;
+            const L = opts.sourceLabs;
+            let loss = 0,
+              boundary = 0,
+              edges = 0;
+            for (let p = f.head; p >= 0; p = next[p]) {
+              const v = L.subarray(p * 3, p * 3 + 3),
+                after = Math.sqrt(delta2(v, palette[n.color].l));
+              loss += Math.max(
+                0,
+                after - Math.sqrt(delta2(v, palette[f.color].l)),
+                after -
+                  Math.sqrt(delta2(v, palette[(opts.originalCM || cm)[p]].l)),
+              );
+              const x = p % W;
+              for (const q of [
+                x ? p - 1 : -1,
+                x < W - 1 ? p + 1 : -1,
+                p - W,
+                p + W,
+              ])
+                if (q >= 0 && q < cm.length && a.id[q] === n.id) {
+                  boundary += Math.sqrt(
+                    delta2(v, L.subarray(q * 3, q * 3 + 3)),
+                  );
+                  edges++;
+                }
+            }
+            if (
+              loss / f.area > (f.priority >= 3 ? 3 : 8) ||
+              budgetLoss + loss > cm.length * 0.8
+            )
+              continue;
+            score =
+              -(loss / f.area + boundary / Math.max(1, edges)) *
+                (1 + f.priority / 3) +
+              compact * 2 +
+              contact / f.perimeter;
+            lossForTarget = loss;
+          }
           if (advisory) {
             if (
               [...f.neighbors.keys()].some(
@@ -892,6 +1025,7 @@ function createPBN() {
           if (score > best) {
             best = score;
             target = n;
+            targetLoss = lossForTarget;
           }
         }
         if (!target) {
@@ -901,6 +1035,10 @@ function createPBN() {
         if (advisory) {
           earlyThinMerges++;
           earlyThinPixels += f.area;
+        }
+        if (opts.budgetOnly) {
+          budgetPixels += f.area;
+          budgetLoss += targetLoss;
         }
         absorb(f, target);
         // Newly connected fields with the same color are a single component.
@@ -920,6 +1058,8 @@ function createPBN() {
       earlyThinMerges,
       earlyThinPixels,
       earlyThinCandidates,
+      budgetPixels,
+      budgetLoss,
     };
   }
   function semanticNoiseCleanup(cm, W, H, palette, opts) {
@@ -1788,21 +1928,25 @@ function createPBN() {
       i++
     )
       strips += cleanStrips(q.cm, W, H, options.pri, options.protect);
+    const reductionStart = Date.now();
     const reduction = reduce(q.cm, W, H, q.pal, {
       ...options,
       originalCM,
       sourceLabs: L,
     });
+    const refinementStart = Date.now();
     const refinement =
       options.refineColors !== false &&
       options.minAreaMm2 === undefined &&
       options.fieldsPerDm2 === undefined
         ? refineFieldColors(q.cm, W, H, q.pal, L, options)
         : {};
+    const noiseStart = Date.now();
     const semanticNoise =
       options.microfieldCleanup === false
         ? 0
         : semanticNoiseCleanup(q.cm, W, H, q.pal, { ...options, originalCM });
+    const microStart = Date.now();
     const microfields =
       options.microfieldCleanup === false
         ? null
@@ -1811,6 +1955,32 @@ function createPBN() {
             originalCM,
             sourceRGB,
           });
+    const budgetStart = Date.now();
+    const fieldBudget = sceneFieldBudget(W, H, options, L);
+    if (fieldBudget) {
+      const before = facets(q.cm, W, H, options.pri).n;
+      const reduced =
+        before > fieldBudget.limit
+          ? reduce(q.cm, W, H, q.pal, {
+              ...options,
+              minAreaMm2: undefined,
+              fieldsPerDm2: undefined,
+              minFacetPixels: 0,
+              maxFacets: fieldBudget.limit,
+              budgetOnly: true,
+              regionAwareReduction: false,
+              sourceLabs: L,
+              originalCM: q.cm.slice(),
+            })
+          : { merged: 0, budgetPixels: 0, budgetLoss: 0 };
+      Object.assign(fieldBudget, {
+        before,
+        actual: facets(q.cm, W, H, options.pri).n,
+        reduced,
+        elapsedMs: Date.now() - budgetStart,
+      });
+      fieldBudget.exceeded = fieldBudget.actual > fieldBudget.limit;
+    }
     let paintabilityBudget;
     if (
       options.minAreaMm2 !== undefined ||
@@ -1837,7 +2007,17 @@ function createPBN() {
       protect: options.protect,
       originalCM,
       sourceRGB,
+      fieldBudget,
       stats: {
+        stageTimings: {
+          quantizationMs: qt - start,
+          stripCleanupMs: reductionStart - qt,
+          reductionMs: refinementStart - reductionStart,
+          refinementMs: noiseStart - refinementStart,
+          semanticNoiseMs: microStart - noiseStart,
+          microfieldMs: budgetStart - microStart,
+          fieldBudgetMs: fieldBudget?.elapsedMs || 0,
+        },
         quantizationMs: qt - start,
         totalMs: Date.now() - start,
         strips,
@@ -2915,6 +3095,7 @@ function createPBN() {
     preservesFeature,
     reduceGeometry,
     physicalBudget,
+    sceneFieldBudget,
     process,
     rdp,
     geometry,

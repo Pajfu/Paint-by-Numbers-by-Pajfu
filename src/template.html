@@ -592,14 +592,26 @@
             step="0.1"
             value="1" /></label
         ><label
-          >Limit pól (0 = brak dodatkowego limitu; detale mogą go
-          przekroczyć)<input
+          >Limit pól<select id="field-budget-mode">
+            <option value="auto">
+              Automatyczny — płótno i zawartość kadru
+            </option>
+            <option value="custom">Własny limit</option>
+          </select></label
+        ><label
+          >Własna maksymalna liczba pól (tylko tryb Własny)<input
             id="max-facets"
             type="number"
-            min="0"
-            max="100000"
-            value="100000" /></label
-        ><label
+            min="1"
+            max="10000"
+            value="1500"
+        /></label>
+        <small>
+          Limit działa przy ponownym generowaniu. Automatyczny uwzględnia płótno
+          i kadr. Gdy osiągnięcie limitu naruszyłoby ochronę lub dopuszczalną
+          zmianę wyglądu, program pokaże konflikt.
+        </small>
+        <label
           >Wygładzanie krawędzi<select id="smoothing">
             <option value="off">Dotychczasowy kontur</option>
             <option value="gentle">Łagodne zaokrąglenie — próbne</option>
