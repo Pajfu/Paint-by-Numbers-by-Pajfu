@@ -194,6 +194,7 @@ async function build(seed, px, ov) {
     palette: free ? null : pal,
     excluded: [...excl],
     brushMm: +$("brush-mm").value,
+    minFontPt: +$("min-font-pt").value || 4.5,
     maxFacets: +$("max-facets").value || 100000,
     minFacetPixels:
       $("production-profile").value === "physical"

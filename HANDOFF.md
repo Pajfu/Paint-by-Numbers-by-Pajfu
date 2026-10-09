@@ -1,3 +1,9 @@
+Checkpoint: early region reduction remains opt-in (regionAwareReduction:true), not enabled in UI. Two photos unchanged; no proven speedup. validateBatch reuses already refreshed facets internally; public micro QA remains fresh. Approved next step is consolidation optimization, then automatic scene/canvas field budget plus custom setting. See benchmark/EARLY-REGIONS.md.
+
+## Aktualny etap: wcześniejsza ocena wąskich regionów (2026-10-09)
+
+Użytkownik zlecił następny etap segmentacji i dopuścił nowy branch. Praca na region-aware-segmentation, od f8ebb73; nie merge'ować main. Smoothing pozostaje bez zmian: strong / 0.4 mm domyślnie, long opcjonalnie. Dokumentacja bieżącej zmiany: benchmark/EARLY-REGIONS.md. Historyczne polecenia branchy i zakazy poniżej nie zastępują aktualnej prośby użytkownika.
+
 ## Najnowszy etap: pierwsza wersja smoothingu (2026-10-08)
 
 Użytkownik zlecił nowy branch i smoothing: shared-contour-smoothing od2da96fe. Zastępuje wcześniejsze „czekaj” i „bez smoothingu”. Czytaj benchmark/SMOOTHING.md. Nowa opcja w zaawansowanych: dotychczasowy kontur(default) / łagodne zaokrąglenie(próbne). Jeden bounded pass na wspólnych raw chains (.24px/coordinate, limit tolerance), stałe junction/exterior, manual i priority≥9. Brak zmiany cm/palety. Projekty zapisują smoothing, stare defaultoff.

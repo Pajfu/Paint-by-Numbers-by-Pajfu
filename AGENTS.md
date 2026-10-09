@@ -1,3 +1,9 @@
+Checkpoint: early region reduction remains opt-in (regionAwareReduction:true), not enabled in UI. Two photos unchanged; no proven speedup. validateBatch reuses already refreshed facets internally; public micro QA remains fresh. Approved next step is consolidation optimization, then automatic scene/canvas field budget plus custom setting. See benchmark/EARLY-REGIONS.md.
+
+## Aktualny etap: wcześniejsza ocena wąskich regionów (2026-10-09)
+
+Użytkownik zlecił następny etap segmentacji i dopuścił nowy branch. Praca na region-aware-segmentation, od f8ebb73; nie merge'ować main. Smoothing pozostaje bez zmian: strong / 0.4 mm domyślnie, long opcjonalnie. Dokumentacja bieżącej zmiany: benchmark/EARLY-REGIONS.md. Historyczne polecenia branchy i zakazy poniżej nie zastępują aktualnej prośby użytkownika.
+
 Najnowsza polityka: benchmark/MERGE-FIRST.md. MICROFIELD → MERGE. Grow tylko wyjątkowo po ocenie utraty całej cechy; nieudany grow nigdy sam nie abortuje generowania. Pozostały konflikt QA może blokować eksport szablonu, ale nie podgląd. Instrukcja ta zastępuje wcześniejsze grow-first/fail-closed.
 
 # Kontynuacja projektu
