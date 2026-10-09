@@ -1,3 +1,15 @@
+## 2026-10-09 — experimental long-run option
+
+Added “Dłuższe odcinki — testowe” (long), leaving strong / 0.4 mm as defaults. It filters shared raw chains with a nine-point triangular window, twice, with displacement clamped against the ORIGINAL coordinates on both passes. This is a bounded polyline filter, not an unrestricted spline fit. The same cap as strong applies: 0.44 px per coordinate, Euclidean <=0.44 sqrt(2) px and <= tolerance. Raw junctions/exterior, manual components and priority>=9 remain protected. Corners with straight three-pixel arms are anchored; this is a heuristic and may retain texture corners. Closed-loop seams remain fixed.
+
+Existing narrow-field locks and exact glyph placement remain active. Long mode compares against the established strong geometry and preserves the identity of every previously readable label, not merely the missing-label count. Failed retries retain the strong baseline. This adds geometry/QA work and may be slower. Raster brush warnings are unchanged: no claim of complete vector neck/accessibility validation.
+
+Verification: 117 unit tests passed, including long-mode partition, crossings, manual/semantic locks, endpoints, zero tolerance and a 3:1 staircase regression; browser smoothing/project roundtrip, production-browser, worker, number-indicator browser and exports (PNG/PDF) passed. On the synthetic staircase, summed second differences fell from 27.49 (strong) to 0.154 (long); this is not a photographic quality score.
+
+One private Picarta22 fixed-map comparison at 0.4 mm, after completing repair in strong mode: 2543 fields before/after, zero missing/new missing labels, zero changed raster pixels, 142 fields locked for brush/labels; contour points 148667 -> 148264. A single local crop was inspected, no large gallery. Earlier probe changed tolerance AFTER repair and therefore compared unfinished maps; final runner sets tolerance/mode BEFORE repair. Shape and number repairs needed for the current 6/9 rules are outside the measured smoothing-only change.
+
+Reproduce: PBN_BASELINE=strong, PBN_SMOOTHING=long, PBN_TOLERANCE=0.4, PBN_OUTPUT_TAG=smoothing-long, PBN_SNAPSHOT=<private map>, node benchmark/smoothing-browser.cjs. Aggregate: smoothing-long-summary.json. Visual user acceptance remains pending; corners and protected regions may still show steps.
+
 Default update 2026-10-09: user requested strong smoothing and 0.4 mm contour tolerance for new sessions. Saved projects retain their own settings; legacy project fallback remains off. This supersedes earlier default-off notes below.
 
 ## Update 2026-10-09 — selectable strength

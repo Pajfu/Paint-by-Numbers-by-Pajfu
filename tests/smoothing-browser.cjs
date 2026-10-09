@@ -23,7 +23,7 @@ const { chromium } = require("playwright"),
       .filter({ has: page.locator("#smoothing") })
       .locator("summary")
       .click();
-    for (const mode of ["gentle", "medium", "strong"]) {
+    for (const mode of ["gentle", "medium", "strong", "long"]) {
       await page.selectOption("#smoothing", mode);
       const result = await page.evaluate((mode) => {
         const W = 40,
