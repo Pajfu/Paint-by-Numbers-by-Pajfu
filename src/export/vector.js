@@ -433,51 +433,46 @@ async function exportPNG(mode, name) {
     dpi = +$("dpi").value,
     scale = dpi / 2.54 / r.px,
     width = Math.round(r.W * scale),
-    height = Math.round(r.H * scale),
-    tile = 4096,
-    cols = Math.ceil(width / tile),
-    rows = Math.ceil(height / tile);
-  msg(
-    `Eksport: ${width} × ${height} px, ${dpi} DPI, ${cols * rows} części. Rozmiar druku ustaw według manifestu.`,
-  );
+    height = Math.round(r.H * scale);
+  // Bound the RGBA allocation before asking the browser for a large canvas.
+  // 45×65 and 65×65 cm at 300 DPI fit; never silently lower resolution or tile.
+  if (
+    !Number.isFinite(width * height) ||
+    width < 1 ||
+    height < 1 ||
+    width > 32767 ||
+    height > 32767 ||
+    width * height > 100000000
+  )
+    throw Error(
+      "Obraz przekracza limit pojedynczego PNG (100 mln pikseli lub 32767 px na bok). Zmniejsz DPI albo zapisz SVG, aby zachować rozmiar druku.",
+    );
+  msg(`Eksport jednego PNG: ${width} × ${height} px, ${dpi} DPI…`);
   await tick();
-  const manifest = {
-    dpi,
-    width,
-    height,
-    canvasCm: dm(r.size, r.land).slice(0, 2),
-    tiles: [],
-  };
-  for (let y = 0; y < rows; y++)
-    for (let x = 0; x < cols; x++) {
-      const cv = document.createElement("canvas");
-      cv.width = Math.min(tile, width - x * tile);
-      cv.height = Math.min(tile, height - y * tile);
-      const ctx = cv.getContext("2d");
-      ctx.translate(-x * tile, -y * tile);
-      ctx.scale(width / r.W, height / r.H);
-      drawResult(ctx, r, mode);
-      const file = `${r.size}-${name}-${y + 1}-${x + 1}.png`;
-      const blob = await new Promise((resolve) => cv.toBlob(resolve));
-      if (!blob) throw Error("Nie udało się zakodować PNG.");
-      dl(await pngDensity(blob, dpi), file);
-      manifest.tiles.push({
-        file,
-        x: x * tile,
-        y: y * tile,
-        width: cv.width,
-        height: cv.height,
-      });
-      await tick();
-    }
-  dl(
-    new Blob([JSON.stringify(manifest, null, 2)], { type: "application/json" }),
-    `${r.size}-${name}-manifest.json`,
-  );
-  msg(
-    `Gotowe: ${dpi} DPI, ${cols * rows} części PNG + manifest położenia. Do druku bez składania użyj SVG lub A4/A3.`,
-  );
+  const cv = document.createElement("canvas");
+  try {
+    cv.width = width;
+    cv.height = height;
+    const ctx = cv.getContext("2d");
+    if (!ctx)
+      throw Error("Brak pamięci na pełny PNG. Zmniejsz DPI albo zapisz SVG.");
+    ctx.scale(width / r.W, height / r.H);
+    drawResult(ctx, r, mode);
+    const blob = await new Promise((resolve) =>
+      cv.toBlob(resolve, "image/png"),
+    );
+    if (!blob)
+      throw Error(
+        "Nie udało się zapisać pełnego PNG. Zmniejsz DPI albo zapisz SVG.",
+      );
+    dl(await pngDensity(blob, dpi), `${r.size}-${name}.png`);
+    msg(`Gotowe: jeden pełny PNG, ${width} × ${height} px, ${dpi} DPI.`);
+    return true;
+  } finally {
+    cv.width = cv.height = 1;
+  }
 }
+
 function updateQuality() {
   if (!R) return;
   const q = R.quality;

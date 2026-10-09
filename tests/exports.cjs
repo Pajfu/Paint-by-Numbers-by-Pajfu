@@ -48,18 +48,64 @@ const root = path.join(__dirname, "..");
         })),
       ),
     );
-    const manifest = JSON.parse(
-      files.find((f) => f.name.endsWith("json")).data,
-    );
-    assert.equal(manifest.dpi, 300);
-    assert.equal(manifest.width, 5315);
-    assert.equal(manifest.height, 5315);
-    assert.equal(manifest.tiles.length, 4);
-    for (const f of files.filter((f) => f.name.endsWith("png"))) {
-      const meta = await sharp(Buffer.from(f.data)).metadata();
-      assert.equal(meta.density, 300);
-      assert.ok(meta.width <= 4096 && meta.height <= 4096);
+    assert.equal(files.length, 1);
+    assert.equal(files[0].name, "45x45-test.png");
+    const meta = await sharp(Buffer.from(files[0].data)).metadata();
+    assert.equal(meta.density, 300);
+    assert.equal(meta.width, 5315);
+    assert.equal(meta.height, 5315);
+    // Full 45x65 cm export in every image mode, including the former tile seams.
+    for (const mode of ["done", "pnt", "tpl"]) {
+      const data = await p.evaluate(async (mode) => {
+        const saved = R;
+        try {
+          R = {
+            W: 900,
+            H: 1300,
+            px: 20,
+            size: "45x65",
+            brushMm: 1,
+            minFontPt: 4.5,
+            cm: new Uint8Array(900 * 1300),
+            pal: [{ id: "test-paint", c: [130, 70, 40] }],
+          };
+          rf(R);
+          window.downloads = [];
+          await exportPNG(mode, "full");
+          if (window.downloads.length !== 1) throw Error("Expected one PNG");
+          return Array.from(
+            new Uint8Array(await window.downloads[0].blob.arrayBuffer()),
+          );
+        } finally {
+          R = saved;
+        }
+      }, mode);
+      const image = sharp(Buffer.from(data)),
+        metadata = await image.metadata();
+      assert.equal(metadata.width, 5315);
+      assert.equal(metadata.height, 7677);
+      assert.equal(metadata.density, 300);
+      const pixel = await image
+        .extract({ left: 4096, top: 4096, width: 1, height: 1 })
+        .ensureAlpha()
+        .raw()
+        .toBuffer();
+      assert.equal(pixel[3], 255, "No transparent tile seam");
     }
+    const oversize = await p.evaluate(async () => {
+      const saved = R.px;
+      window.downloads = [];
+      try {
+        R.px = 0.01;
+        await exportPNG("tpl", "oversize");
+        return false;
+      } catch (e) {
+        return /100 mln/.test(e.message) && window.downloads.length === 0;
+      } finally {
+        R.px = saved;
+      }
+    });
+    assert.equal(oversize, true);
     await p.evaluate(() => {
       window.downloads = [];
       printTiles("A4");
@@ -116,7 +162,7 @@ const root = path.join(__dirname, "..");
     assert.equal(cancellation.busy, false);
     assert.deepEqual(errors, []);
     console.log(
-      "PASS: PNG tiles and 300-DPI metadata, print PDF, compressed variants, delayed-detection cancellation.",
+      "PASS: single full PNG and 300-DPI metadata, print PDF, compressed variants, delayed-detection cancellation.",
     );
   } finally {
     await b.close();

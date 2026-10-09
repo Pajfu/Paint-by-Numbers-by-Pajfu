@@ -41,7 +41,7 @@ Numery mają stałe identyfikatory farb. Usunięcie farby nie renumeruje pozosta
 
 ## Druk i drobne detale
 
-SVG ma wymiary fizyczne. PNG zachowuje zadane DPI i zapisuje metadane pHYs. Obrazy przekraczające 4096 px są eksportowane w kaflach z manifestem położenia — bez cichego zmniejszania rozdzielczości. Przeglądarka może wymagać zezwolenia na pobieranie wielu plików.
+SVG ma wymiary fizyczne. PNG zachowuje zadane DPI i zapisuje metadane pHYs. Każdy obraz jest eksportowany jako jeden pełny PNG, bez kafli i manifestu. Rozdzielczość nie jest automatycznie zmniejszana. Limit eksportu wynosi 100 mln pikseli oraz 32767 px na bok; po jego przekroczeniu program proponuje niższe DPI lub SVG. Formaty 45 × 55, 45 × 65 i 65 × 65 cm przy 300 DPI mieszczą się w limicie. Dostępna pamięć przeglądarki może dodatkowo ograniczyć eksport.
 
 Druk A4/A3 zapisuje HTML z podziałem na strony, legendą, skalą kontrolną 50 mm bez atlasu i odnośników. Otwórz ten plik, ustaw skalę 100%, wyłącz nagłówki/stopki przeglądarki. Fizycznego pomiaru na drukarce jeszcze nie wykonano.
 
