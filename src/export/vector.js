@@ -305,6 +305,53 @@ async function prepareProduction(r) {
       r.repairCandidateRejections = {};
     }
     rf(r);
+    const neckStarted = performance.now();
+    r.neckRepair = { accepted: [], rejected: [], stopReason: "passLimit" };
+    for (let pass = 0; pass < 8; pass++) {
+      if (!r.quality.fields.some((f) => f.narrowNeck)) {
+        r.neckRepair.stopReason = "complete";
+        break;
+      }
+      const saved = { ...r, cm: r.cm.slice() };
+      const worked = await runPaintabilityBatch(
+        r,
+        structuredClone(state),
+        "neck",
+      );
+      checkOperation(token);
+      r.neckRepair.rejected.push(...worked.step.rejected);
+      const change = worked.step.accepted[0];
+      if (!change) {
+        r.neckRepair.stopReason = worked.step.searchLimit
+          ? "searchLimit"
+          : "noSafeRepair";
+        break;
+      }
+      const trial = { ...r, cm: worked.cm, labelOverrides: {} };
+      rf(trial);
+      if (
+        !Paintability.validateNeckRepair(
+          saved,
+          trial,
+          change.field,
+          change.operation === "split-neck",
+          change.color,
+        )
+      ) {
+        r.neckRepair.stopReason = "finalGeometryRejected";
+        break;
+      }
+      r.cm.set(trial.cm);
+      r.labelOverrides = {};
+      Object.assign(state, worked.step.state);
+      r.neckRepair.accepted.push(change);
+      rf(r);
+    }
+    r.neckRepair.elapsedMs = performance.now() - neckStarted;
+    r.neckRepair.remaining = r.quality.fields.filter(
+      (f) => f.narrowNeck,
+    ).length;
+    if (!r.neckRepair.remaining) r.neckRepair.stopReason = "complete";
     delete state.rejectedSeeds;
     delete state.rejectedCandidates;
     for (const key of ["pixels", "cost", "semanticCost"])

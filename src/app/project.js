@@ -63,6 +63,7 @@ function resultData(r) {
     "fieldBudget",
     "minFontPt",
     "productionRepair",
+    "neckRepair",
     "repairState",
     "stats",
     "settings",
