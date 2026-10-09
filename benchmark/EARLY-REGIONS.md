@@ -26,3 +26,14 @@ Approved next sequence: finish this experiment; optimize consolidation; implemen
 
 Final validation: 125 unit tests PASS, smoothing-browser PASS, paintability-worker PASS. Cat retry reached baseline final repair but was deliberately interrupted after several minutes; neither on/off comparison nor speed result is available for it. No photo evidence justifies enabling advisory early reduction by default. The test runner now has a 10-minute watchdog for future attempts.
 Production-browser also PASS (1024/2000, refresh determinism, projects and export gate).
+
+## Consolidation diagnosis reuse — next checkpoint
+
+Within the synchronous consolidation pass, its diagnosis is now passed to private candidate/validation helpers rather than rescanned. Public repairBatch/validateBatch still compute fresh diagnoses; later passes compute a new one. Initial microfield QA reuses freshly refreshed facets, and final diagnosis is computed once. No global cache or altered merge/QA thresholds.
+
+consolidateRegions returns timings: initializationMs (initial refresh/microfield setup), candidateMs, validationMs, featureRepairMs, totalMs. Total includes loop overhead/diagnosis/copy work not attributed to the named stages, so do not sum stages as the total. Browser/worker and CLI callers receive the same stats automatically.
+
+Measured once after this change with benchmark/consolidation-timing.cjs: two warmups, seven alternating-order pairs, identical pixels and labels. Median synthetic consolidation 17.94 -> 12.23 ms against 8c143ee. This is a small controlled fixture, NOT an end-to-end photo speedup claim. Full samples and stage times: consolidation-timing-summary.json. No new photo gallery; early region experiment remains disabled.
+
+Validation for diagnosis reuse: 125 unit tests PASS; worker parity/cancellation PASS. Benchmark runs are intentionally limited to this material optimization; no routine photo galleries or repeated measurements after cosmetic edits.
+Production-browser PASS for the diagnosis-reuse change (1024/2000, deterministic refresh, projects, export gate).

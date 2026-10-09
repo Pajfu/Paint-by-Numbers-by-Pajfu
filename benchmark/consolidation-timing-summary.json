@@ -1,0 +1,87 @@
+{
+  "baseline": "8c143ee",
+  "scope": "Synthetic multi-pass consolidation only, not whole photo generation",
+  "warmups": 2,
+  "runs": [
+    {
+      "beforeMs": 20.212500000000034,
+      "afterMs": 22.03090000000003,
+      "afterStages": {
+        "initializationMs": 3.447400000000016,
+        "candidateMs": 1.9233999999999583,
+        "validationMs": 15.817200000000128,
+        "featureRepairMs": 0.010800000000017462,
+        "totalMs": 22.003199999999993
+      }
+    },
+    {
+      "beforeMs": 17.943900000000042,
+      "afterMs": 16.348900000000015,
+      "afterStages": {
+        "initializationMs": 2.6906000000000176,
+        "candidateMs": 1.3544999999999732,
+        "validationMs": 11.622299999999996,
+        "featureRepairMs": 0.011199999999973898,
+        "totalMs": 16.332299999999975
+      }
+    },
+    {
+      "beforeMs": 13.228799999999978,
+      "afterMs": 12.091200000000015,
+      "afterStages": {
+        "initializationMs": 2.185299999999984,
+        "candidateMs": 2.077200000000005,
+        "validationMs": 7.393800000000056,
+        "featureRepairMs": 0.020899999999983265,
+        "totalMs": 12.073599999999999
+      }
+    },
+    {
+      "beforeMs": 13.446299999999951,
+      "afterMs": 12.225100000000054,
+      "afterStages": {
+        "initializationMs": 2.433599999999956,
+        "candidateMs": 2.1176999999999566,
+        "validationMs": 7.240999999999929,
+        "featureRepairMs": 0.010500000000035925,
+        "totalMs": 12.214200000000005
+      }
+    },
+    {
+      "beforeMs": 13.759200000000021,
+      "afterMs": 11.373199999999997,
+      "afterStages": {
+        "initializationMs": 2.361699999999985,
+        "candidateMs": 1.0690999999999917,
+        "validationMs": 7.551499999999976,
+        "featureRepairMs": 0.010099999999965803,
+        "totalMs": 11.361699999999985
+      }
+    },
+    {
+      "beforeMs": 23.71640000000002,
+      "afterMs": 11.748400000000004,
+      "afterStages": {
+        "initializationMs": 2.4517999999999915,
+        "candidateMs": 1.3864999999999554,
+        "validationMs": 7.150899999999979,
+        "featureRepairMs": 0.010800000000017462,
+        "totalMs": 11.73660000000001
+      }
+    },
+    {
+      "beforeMs": 19.44889999999998,
+      "afterMs": 12.876600000000053,
+      "afterStages": {
+        "initializationMs": 2.75669999999991,
+        "candidateMs": 1.3024000000001479,
+        "validationMs": 8.230799999999931,
+        "featureRepairMs": 0.0283999999999196,
+        "totalMs": 12.866899999999987
+      }
+    }
+  ],
+  "medianBeforeMs": 17.943900000000042,
+  "medianAfterMs": 12.225100000000054,
+  "pixelsAndLabelsIdentical": true
+}

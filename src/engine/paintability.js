@@ -863,11 +863,14 @@ function createPaintability(P) {
     });
   }
   function repairBatch(r, measure, state = {}, policy = {}) {
+    return repairBatchWithDiagnosis(r, measure, state, policy, diagnose(r));
+  }
+  // Only the synchronous consolidation loop may reuse its current diagnosis.
+  function repairBatchWithDiagnosis(r, measure, state, policy, diagnosis) {
     state.pixels ||= 0;
     state.cost ||= 0;
     state.semanticCost ||= 0;
-    const diagnosis = diagnose(r),
-      blocked = {},
+    const blocked = {},
       candidateRejections = {},
       accepted = [],
       touched = new Set(),
@@ -1103,9 +1106,18 @@ function createPaintability(P) {
   // Full export geometry, including neighbours, is the authority after a batch.
   // Roll back individual disjoint merges before checking convergence/invariants.
   function validateBatch(r, saved, step, refresh, policy = {}) {
+    return validateBatchWithDiagnosis(
+      r,
+      saved,
+      step,
+      refresh,
+      policy,
+      diagnose(saved),
+    );
+  }
+  function validateBatchWithDiagnosis(r, saved, step, refresh, policy, old) {
     refresh(r);
-    const old = diagnose(saved),
-      now = diagnose(r),
+    const now = diagnose(r),
       newBlockers = old.fields
         .filter(
           (f) =>
@@ -1338,19 +1350,30 @@ function createPaintability(P) {
     state = {},
     progress = () => {},
   ) {
+    const clock = () => globalThis.performance?.now?.() ?? Date.now();
+    const started = clock(),
+      timings = {
+        initializationMs: 0,
+        candidateMs: 0,
+        validationMs: 0,
+        featureRepairMs: 0,
+        totalMs: 0,
+      };
     refresh(r);
-    const micro = microfieldMetrics(r).remainingHardMicrofields
+    const micro = microfieldMetricsFromFacets(r, r.a).remainingHardMicrofields
       ? resolveMicrofields(r, measure, refresh)
       : null;
     r.repairReferenceCM ||= r.cm.slice();
     const policy = { consolidation: true },
-      initial = diagnose(r).blockingTotal;
+      firstDiagnosis = diagnose(r),
+      initial = firstDiagnosis.blockingTotal;
+    timings.initializationMs = clock() - started;
     let accepted = 0,
       passes = 0,
       stopReason = "emergencyCap";
     for (let pass = 0; pass < 512; pass++) {
       passes = pass + 1;
-      const before = diagnose(r);
+      const before = pass === 0 ? firstDiagnosis : diagnose(r);
       if (!before.blockingTotal || !before.brushKnown) {
         stopReason = before.blockingTotal ? "unknownBrush" : "complete";
         break;
@@ -1362,12 +1385,23 @@ function createPaintability(P) {
         cm: r.cm.slice(),
         repairState: structuredClone(state),
       };
-      const step = repairBatch(r, measure, state, policy);
+      const candidateStart = clock();
+      const step = repairBatchWithDiagnosis(r, measure, state, policy, before);
+      timings.candidateMs += clock() - candidateStart;
       if (!step.accepted.length) {
         stopReason = "noAdmissibleConsolidation";
         break;
       }
-      const validated = validateBatch(r, saved, step, refresh, policy);
+      const validationStart = clock();
+      const validated = validateBatchWithDiagnosis(
+        r,
+        saved,
+        step,
+        refresh,
+        policy,
+        before,
+      );
+      timings.validationMs += clock() - validationStart;
       accepted += validated.accepted.length;
       if (!validated.accepted.length) {
         if (
@@ -1380,13 +1414,18 @@ function createPaintability(P) {
       }
     }
     delete state.rejectedCandidates;
+    const featureStart = clock();
     const eyeHighlights = repairEyeHighlights(r, measure, refresh);
+    timings.featureRepairMs = clock() - featureStart;
     if (eyeHighlights.some((v) => v.result))
       Object.assign(state, r.repairState);
-    if (!diagnose(r).blockingTotal) stopReason = "complete";
+    const finalBlockers = diagnose(r).blockingTotal;
+    if (!finalBlockers) stopReason = "complete";
+    timings.totalMs = clock() - started;
     return {
       initialBlockers: initial,
-      finalBlockers: diagnose(r).blockingTotal,
+      finalBlockers,
+      timings,
       accepted,
       passes,
       stopReason,

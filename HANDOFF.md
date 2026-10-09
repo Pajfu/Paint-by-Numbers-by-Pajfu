@@ -1,3 +1,5 @@
+Latest: consolidation reuses a diagnosis only within a synchronous pass; public APIs remain fresh. Added per-stage consolidation timings and alternating benchmark against 8c143ee. Median synthetic 17.94 -> 12.23 ms, identical pixels/labels; not a photo speedup. Smart automatic/custom field budget is next, not implemented yet.
+
 Checkpoint: early region reduction remains opt-in (regionAwareReduction:true), not enabled in UI. Two photos unchanged; no proven speedup. validateBatch reuses already refreshed facets internally; public micro QA remains fresh. Approved next step is consolidation optimization, then automatic scene/canvas field budget plus custom setting. See benchmark/EARLY-REGIONS.md.
 
 ## Aktualny etap: wcześniejsza ocena wąskich regionów (2026-10-09)
