@@ -55,8 +55,8 @@ const { chromium } = require("playwright"),
       return results;
     });
     for (const r of results) {
-      assert.ok(r.png < 100, JSON.stringify(r));
-      assert.ok(r.svg < 100, JSON.stringify(r));
+      assert.ok(r.angle ? r.png < 100 : r.png === 255, JSON.stringify(r));
+      assert.ok(r.angle ? r.svg < 100 : r.svg === 255, JSON.stringify(r));
     }
     console.log(
       "PASS visible 6/9 indicators in Canvas and SVG at 0 and 90 degrees",

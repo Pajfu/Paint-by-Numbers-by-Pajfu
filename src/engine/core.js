@@ -2106,8 +2106,8 @@ function createPBN() {
       accepted: true,
     };
   }
-  function labelIndicator(text, font) {
-    return /^(6|9)$/.test(String(text))
+  function labelIndicator(text, font, angle = 0) {
+    return /^(6|9)$/.test(String(text)) && Math.abs(angle % 360) > 1e-8
       ? {
           x: -0.18 * font,
           y: 0.55 * font,
@@ -2116,9 +2116,9 @@ function createPBN() {
         }
       : null;
   }
-  function labelMetrics(text, font, measure) {
+  function labelMetrics(text, font, measure, angle = 0) {
     const size = measure(text, font),
-      mark = labelIndicator(text, font);
+      mark = labelIndicator(text, font, angle);
     return mark
       ? {
           width: Math.max(size.width, mark.width),
@@ -2127,7 +2127,7 @@ function createPBN() {
       : size;
   }
   function numberLabelSVG(l, color) {
-    const mark = labelIndicator(l.text, l.font);
+    const mark = labelIndicator(l.text, l.font, l.angle);
     const text = String(l.text).replace(
       /[<>&"]/g,
       (c) => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;", '"': "&quot;" })[c],
@@ -2182,10 +2182,10 @@ function createPBN() {
       fonts.push(fontMin);
       for (const font of fonts) {
         if (chosen) break;
-        const size = labelMetrics(text, font, measure);
         for (const [x, y] of candidates) {
           for (const angle of [0, 90]) {
-            const width = angle ? size.height : size.width,
+            const size = labelMetrics(text, font, measure, angle),
+              width = angle ? size.height : size.width,
               height = angle ? size.width : size.height;
             if (labelFits(g.paths[r], x, y, width, height, (0.15 * px) / 10)) {
               chosen = {
@@ -2208,8 +2208,7 @@ function createPBN() {
       // Search subpixel placements only after ordinary positions fail. This
       // changes neither contours nor the minimum font/margin.
       if (!chosen && !o) {
-        const font = fontMin,
-          size = labelMetrics(text, font, measure);
+        const font = fontMin;
         search: for (const [cx, cy] of candidates)
           for (const dx of [0, -0.5, 0.5])
             for (const dy of [0, -0.5, 0.5]) {
@@ -2217,7 +2216,8 @@ function createPBN() {
               const x = cx + dx,
                 y = cy + dy;
               for (const angle of [0, 90]) {
-                const width = angle ? size.height : size.width,
+                const size = labelMetrics(text, font, measure, angle),
+                  width = angle ? size.height : size.width,
                   height = angle ? size.width : size.height;
                 if (
                   labelFits(g.paths[r], x, y, width, height, (0.15 * px) / 10)
@@ -2287,7 +2287,8 @@ function createPBN() {
           135,
           150,
         ]) {
-          const rad = (angle * Math.PI) / 180,
+          const size = labelMetrics(text, fontMin, measure, angle),
+            rad = (angle * Math.PI) / 180,
             c = Math.cos(rad),
             s = Math.sin(rad);
           const loops = g.paths[r].map((ring) =>
@@ -2324,7 +2325,7 @@ function createPBN() {
         }
       }
       if (chosen) {
-        const size = labelMetrics(text, fontMin, measure),
+        const size = labelMetrics(text, fontMin, measure, chosen.angle),
           width = size.width,
           height = size.height,
           rad = (chosen.angle * Math.PI) / 180,
