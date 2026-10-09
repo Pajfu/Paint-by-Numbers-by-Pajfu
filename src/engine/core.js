@@ -1776,6 +1776,10 @@ function createPBN() {
         .concat(rdp(points.slice(index), epsilon));
     return [a, b];
   }
+  function smoothingAmount(mode, tolerance) {
+    const strength = { gentle: 0.24, medium: 0.34, strong: 0.44 }[mode] || 0;
+    return Math.min(strength, Math.max(0, tolerance) / Math.SQRT2);
+  }
   function geometry(a, W, H, tolerance = 0, options = {}) {
     const locked = new Set(options.lockedFields || []);
     if (options.protect)
@@ -1872,7 +1876,7 @@ function createPBN() {
         simplified = rounded;
       }
       if (
-        options.smoothing === "gentle" &&
+        smoothingAmount(options.smoothing, tolerance) > 0 &&
         tolerance > 0 &&
         right >= 0 &&
         left >= 0 &&
@@ -1883,8 +1887,9 @@ function createPBN() {
       ) {
         // One bounded averaging pass on the raw grid chain removes stair-step
         // oscillation. Work from immutable neighbours, never smooth repeatedly.
-        // Each coordinate moves at most .24 px; graph junctions stay fixed.
-        const amount = Math.min(0.24, tolerance / Math.SQRT2);
+        // Stay within open half-cell tubes around raw grid edges, even at
+        // maximum strength. Fixed junctions and one pass prevent drift.
+        const amount = smoothingAmount(options.smoothing, tolerance);
         simplified = points.map((p, j) =>
           j === 0 || j === points.length - 1
             ? p
@@ -2726,6 +2731,7 @@ function createPBN() {
     process,
     rdp,
     geometry,
+    smoothingAmount,
     inside,
     labelFits,
     initialLabelNumbers,

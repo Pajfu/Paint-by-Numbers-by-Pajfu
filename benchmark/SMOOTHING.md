@@ -1,3 +1,13 @@
+## Update 2026-10-09 — selectable strength
+
+User requested stronger smoothing and a collapsed palette on startup. The selector now offers off / gentle / medium / strong. The same single-pass shared-chain filter uses coefficients 0.24 / 0.34 / 0.44, capped by contour tolerance divided by sqrt(2). Maximum coordinate displacement remains below half a grid cell; Euclidean bounds are approximately 0.34 / 0.48 / 0.63 px. Junctions stay fixed. Higher settings can coincide when contour tolerance is the limiting factor.
+
+The narrow-field guard uses the selected displacement, and every mode retains the existing real-glyph fallback, manual locks and important-feature guards. Projects retain the mode; legacy projects remain off. The color list starts collapsed and can be expanded normally.
+
+Validation: full unit suite passed (106 tests), then two additional medium/strong segment-crossing regressions passed with the 15-test smoothing suite. Browser test passed for all three strengths: selector interaction, readable glyphs, project roundtrip, legacy geometry and collapsed palette. No new photo gallery. Exact vector brush-accessibility validation and visual approval of the stronger levels remain outstanding.
+
+---
+
 # Shared contour smoothing — first bounded implementation
 
 2026-10-08, branch shared-contour-smoothing from2da96fe, explicitly requested by user.

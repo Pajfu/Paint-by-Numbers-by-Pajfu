@@ -90,17 +90,16 @@ function rf(r) {
   }
   r.smoothingStatus = "off";
   r.smoothingFallbackFields = 0;
-  if (r.smoothing === "gentle") {
+  if (PBN.smoothingAmount(r.smoothing, 1) > 0) {
     const previouslyReadable = new Set(
       r.labels.filter((l) => !l.unresolved).map((l) => l.r),
     );
     const lockedFields = new Set();
     // Raster brush QA is not an exact measurement of displaced vector paths.
     // Keep narrow regions unchanged instead of claiming a new vector-width proof.
-    const displacement = Math.min(
-      Math.SQRT2 * 0.24,
-      ((r.toleranceMm || 0) * r.px) / 10,
-    );
+    const displacement =
+      Math.SQRT2 *
+      PBN.smoothingAmount(r.smoothing, ((r.toleranceMm || 0) * r.px) / 10);
     for (const f of r.a.fields)
       if (
         (2 * r.a.best[f.id] * 10) / r.px <=
@@ -114,7 +113,7 @@ function rf(r) {
         r.W,
         r.H,
         ((r.toleranceMm || 0) * r.px) / 10,
-        { smoothing: "gentle", protect: r.protect, lockedFields },
+        { smoothing: r.smoothing, protect: r.protect, lockedFields },
       );
       const labels = PBN.labels(
         r.a,
@@ -132,7 +131,7 @@ function rf(r) {
       if (!regressions.length) {
         r.geometry = candidate;
         r.labels = labels;
-        r.smoothingStatus = "gentle";
+        r.smoothingStatus = r.smoothing;
         break;
       }
       for (const label of regressions) lockedFields.add(label.r);
@@ -484,10 +483,10 @@ function updateQuality() {
   const q = R.quality;
   $("quality").textContent =
     `Pola: ${q.facets} · numery w polach: ${(q.labelCoverage * 100).toFixed(1)}% · ${productionProblems(R).length ? productionProblems(R).length + " pól do poprawy (czerwone w edytorze); eksport zablokowany" : "numery mieszczą się w polach; sprawdź ocenę pędzla"} · ${R.stats?.totalMs || 0} ms (rdzeń)` +
-    (R.smoothing === "gentle"
+    (PBN.smoothingAmount(R.smoothing, 1) > 0
       ? R.smoothingStatus === "labelFallback"
         ? " · zachowano dotychczasowy kontur dla czytelności numerów"
-        : ` · łagodne wygładzanie; pola z zachowanym konturem dla numeru lub pędzla: ${R.smoothingFallbackFields || 0}`
+        : ` · wygładzanie: ${{ gentle: "łagodne", medium: "średnie", strong: "mocne" }[R.smoothing]}; pola z zachowanym konturem dla numeru lub pędzla: ${R.smoothingFallbackFields || 0}`
       : "") +
     (R.paintabilityDiagnostic
       ? ` · całe pola niemalowalne: ${R.paintabilityDiagnostic.counts.wholeFieldUnpaintable} · ręczna ochrona: ${R.paintabilityDiagnostic.counts.manualProtectionConflict} · przebiegi naprawy: ${R.productionRepair?.passes || 0} · zatrzymanie: ${R.productionRepair?.stopReason || "—"} · uwagi do sprawdzenia (bez blokady): ${R.paintabilityDiagnostic.warningOnlyTotal} · brak numeru: ${R.paintabilityDiagnostic.counts.unresolvedLabel}, mała powierzchnia: ${R.paintabilityDiagnostic.counts.belowMinArea}, za wąskie: ${R.paintabilityDiagnostic.counts.brushTooNarrow}, niedostępne fragmenty: ${R.paintabilityDiagnostic.counts.brushInaccessible}, bez bezpiecznego scalenia: ${R.paintabilityDiagnostic.counts.noSafeMerge}, limit zmian: ${R.paintabilityDiagnostic.counts.changeBudgetExceeded} (przyczyny mogą się nakładać)`
