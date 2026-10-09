@@ -2106,6 +2106,34 @@ function createPBN() {
       accepted: true,
     };
   }
+  function labelIndicator(text, font) {
+    return /^(6|9)$/.test(String(text))
+      ? {
+          x: -0.18 * font,
+          y: 0.55 * font,
+          width: 0.36 * font,
+          height: 0.06 * font,
+        }
+      : null;
+  }
+  function labelMetrics(text, font, measure) {
+    const size = measure(text, font),
+      mark = labelIndicator(text, font);
+    return mark
+      ? {
+          width: Math.max(size.width, mark.width),
+          height: Math.max(size.height, 2 * (mark.y + mark.height)),
+        }
+      : size;
+  }
+  function numberLabelSVG(l, color) {
+    const mark = labelIndicator(l.text, l.font);
+    const text = String(l.text).replace(
+      /[<>&"]/g,
+      (c) => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;", '"': "&quot;" })[c],
+    );
+    return `<g transform="translate(${l.x} ${l.y}) rotate(${l.angle || 0})" fill="${color}"><text x="0" y="0" font-size="${l.font}">${text}</text>${mark ? `<rect data-number-indicator="true" x="${mark.x}" y="${mark.y}" width="${mark.width}" height="${mark.height}"/>` : ""}</g>`;
+  }
   function labels(
     a,
     g,
@@ -2154,7 +2182,7 @@ function createPBN() {
       fonts.push(fontMin);
       for (const font of fonts) {
         if (chosen) break;
-        const size = measure(text, font);
+        const size = labelMetrics(text, font, measure);
         for (const [x, y] of candidates) {
           for (const angle of [0, 90]) {
             const width = angle ? size.height : size.width,
@@ -2181,7 +2209,7 @@ function createPBN() {
       // changes neither contours nor the minimum font/margin.
       if (!chosen && !o) {
         const font = fontMin,
-          size = measure(text, font);
+          size = labelMetrics(text, font, measure);
         search: for (const [cx, cy] of candidates)
           for (const dx of [0, -0.5, 0.5])
             for (const dy of [0, -0.5, 0.5]) {
@@ -2204,7 +2232,7 @@ function createPBN() {
       // centres and feature-axis orientations. Every accepted placement still
       // passes the exact polygon-with-holes test, with unchanged font and pad.
       if (!chosen && !o) {
-        const size = measure(text, fontMin),
+        const size = labelMetrics(text, fontMin, measure),
           points = [];
         let sx = 0,
           sy = 0,
@@ -2296,7 +2324,7 @@ function createPBN() {
         }
       }
       if (chosen) {
-        const size = measure(text, fontMin),
+        const size = labelMetrics(text, fontMin, measure),
           width = size.width,
           height = size.height,
           rad = (chosen.angle * Math.PI) / 180,
@@ -2734,6 +2762,9 @@ function createPBN() {
     smoothingAmount,
     inside,
     labelFits,
+    labelIndicator,
+    labelMetrics,
+    numberLabelSVG,
     initialLabelNumbers,
     labels,
     mergeUnreadable,

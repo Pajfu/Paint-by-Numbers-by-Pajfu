@@ -98,3 +98,5 @@ Importer domyślnie czyta `../DodatkoweReferencje` względem katalogu repozytori
 Prywatne referencje, ich manifesty, wyniki i zrzuty nie są publikowane w Git. Import nie zmienia oryginałów. W ostatnim imporcie było **8 plików**, więc korpus lokalny liczy łącznie **48 zdjęć**, nie 49.
 
 [Wyniki i ograniczenia](benchmark/REPORT.md) · [Stan realizacji audytu](IMPLEMENTATION-STATUS.md) · [Pierwotny audyt](AUDYT-I-PLAN-ENGINE-V2.md)
+
+Samodzielne numery 6 i 9 mają krótką kreskę pod cyfrą, obracaną razem z nią. Kreska jest uwzględniana w dopasowaniu numeru i naprawie pola oraz widoczna w podglądzie, PNG, SVG i wydruku. Oznaczenia wielocyfrowe pozostają bez kreski. Po aktualizacji starego projektu ponowne sprawdzenie może wykazać brak miejsca na powiększone oznaczenie — nie zmniejszamy automatycznie minimalnej czcionki.

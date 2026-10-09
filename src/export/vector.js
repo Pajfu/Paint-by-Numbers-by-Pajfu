@@ -339,6 +339,8 @@ function drawResult(ctx, r, mode) {
       ctx.translate(l.x, l.y);
       ctx.rotate(((l.angle || 0) * Math.PI) / 180);
       ctx.fillText(l.text, 0, 0);
+      const mark = PBN.labelIndicator(l.text, l.font);
+      if (mark) ctx.fillRect(mark.x, mark.y, mark.width, mark.height);
       ctx.restore();
     }
     if (mode === "pv")
@@ -392,7 +394,10 @@ function svgDocument(r, fill = true, showLabels = true) {
       '</g><g id="numery" font-family="sans-serif" text-anchor="middle" dominant-baseline="central">';
     for (const l of r.labels) {
       if (!l.unresolved)
-        s += `<text x="${l.x}" y="${l.y}" transform="rotate(${l.angle || 0} ${l.x} ${l.y})" font-size="${l.font}" fill="${fill && lum(r.pal[r.a.fields[l.r].color].c) < 140 ? "white" : "#222"}">${l.text}</text>`;
+        s += PBN.numberLabelSVG(
+          l,
+          fill && lum(r.pal[r.a.fields[l.r].color].c) < 140 ? "white" : "#222",
+        );
     }
     s += "</g>";
   }

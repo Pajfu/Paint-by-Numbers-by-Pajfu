@@ -68,7 +68,7 @@ function createPaintability(P) {
     if (options.labelRepair && !r.quality.fields[id].unresolvedLabel)
       return null;
     const font = ((r.minFontPt || 4.5) / 72) * 2.54 * r.px,
-      m = measure(String(r.num[f.color]), font),
+      m = P.labelMetrics(String(r.num[f.color]), font, measure),
       pad = (0.3 * r.px) / 10;
     const allowance = options.labelRepair ? 0 : 1;
     const w0 = Math.max(2, Math.ceil(m.width + pad + allowance)),

@@ -138,9 +138,17 @@ async function convert(input, output, settings = {}) {
     '</g><g text-anchor="middle" dominant-baseline="central" font-family="sans-serif">';
   s +=
     labels
-      .map(
-        (l) =>
-          `<text transform="rotate(${l.angle || 0} ${l.x} ${l.y})" x="${l.x}" y="${l.y}" font-size="${l.font}" fill="${settings.fill !== false && r.pal[a.fields[l.r].color].c.reduce((s, c, i) => s + c * [0.2126, 0.7152, 0.0722][i], 0) < 140 ? "#fff" : "#222"}">${l.text}</text>`,
+      .map((l) =>
+        P.numberLabelSVG(
+          l,
+          settings.fill !== false &&
+            r.pal[a.fields[l.r].color].c.reduce(
+              (s, c, i) => s + c * [0.2126, 0.7152, 0.0722][i],
+              0,
+            ) < 140
+            ? "#fff"
+            : "#222",
+        ),
       )
       .join("") + "</g></svg>";
   fs.mkdirSync(path.dirname(path.resolve(output)), { recursive: true });
