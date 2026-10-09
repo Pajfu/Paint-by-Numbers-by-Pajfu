@@ -10,8 +10,8 @@
 
 ## Verified revision
 - Branch: `region-aware-segmentation`.
-- Kod generatora: `ec8457a47558950fc4a6d2305eda83519ca1ee8e` (cleanup dokumentacji nie zmienia generatora).
-- Aktualizacja: 2026-10-09. Przy rozpoczęciu cleanupu Git był czysty; ostatni cel: automatyczny/własny limit pól. Brak niedokończonego lokalnego kodu.
+- Commit bazowy: `136460375f441fb82b753cb521e2cb6a34fab6e8`; bieżący checkpoint dodaje diagnostykę narrow-neck.
+- Aktualizacja: 2026-10-09. Zakres: diagnostyka przewężeń, bez automatycznej naprawy topologii.
 
 ## Product goal
 Rozpoznawalny, wierny obraz z sensowną liczbą zwartych pól, które da się pomalować i oznaczyć czytelnym numerem na docelowym płótnie. Ochrona ważnej cechy nie wymaga zachowania każdej jej tonalnej wyspy. Brak krzyżyków i atlasu zastępującego numery.
@@ -22,7 +22,8 @@ Kadr/profil → przygotowany raster i detekcja → ważona paleta/assignment LAB
 `rf` buduje wspólne kontury: RDP/tolerancja w mm, opcjonalne rounding, kontrola numerów i fallback. SVG/PNG używają tej geometrii; joins/caps są zaokrąglone. Smoothing granicy nie rozwiązuje topologii regionu. Szybkie rekomendacje pomijają pełną konsolidację; CLI rdzenia ma przybliżony pomiar tekstu i nie jest równoważny pełnemu UI.
 
 ## Verified working
-- 130 testów jednostkowych: singleton/hard microfield, manual locks (także pośrednie połączenia), aktualny graph po merge, source-loss, eye/catchlight, numery obrócone/otwory, współdzielone kontury. Testy nie dowodzą jakości wszystkich zdjęć.
+- Diagnostyka narrow-neck: 135 unit PASS, production-browser (1024/2000) i paintability-worker PASS. Syntetyczna mediana samej QA 600×600: 9,38→26,04 ms; koszt dodatkowej analizy, nie pomiar całej aplikacji (narrow-neck-timing.json).
+- 135 testów jednostkowych: singleton/hard microfield, manual locks (także pośrednie połączenia), aktualny graph po merge, source-loss, eye/catchlight, numery obrócone/otwory, współdzielone kontury. Testy nie dowodzą jakości wszystkich zdjęć.
 - Testy przeglądarki/produkcji, Workera i eksportu obejmują zapis projektu, anulowanie, profile 1024/2000, glify oraz blokadę eksportu. Build odtwarza śledzony HTML.
 - Domyślny budżet auto zależy od powierzchni, uśrednionej struktury i wykrytych cech; własny 1–10000. Konflikt jest jawny, zachowuje podgląd/zapis i blokuje eksport. Starsze zapisane mapy bez budżetu nie są automatycznie redukowane.
 - `benchmark/field-budget-summary.json`: dwa końcowe porównania spełniają limit i mają zero braków numerów. To wstępna kalibracja; pojedyncze czasy before/after nie dowodzą kontrolowanego przyspieszenia.
@@ -31,7 +32,7 @@ Kadr/profil → przygotowany raster i detekcja → ważona paleta/assignment LAB
 Brak potwierdzonego P0 w ograniczonym przeglądzie zmian od audytu architektury. Nie jest to certyfikacja wszystkich wejść ani pełny ponowny audyt.
 
 ## Open P1
-- **STILL OPEN — bottleneck:** `terminalTails` rozpoznaje końcówkę, nie korytarz łączący dwa duże obszary. `quality` mierzy udział niedostępnych pikseli, bez liczby dużych części po przewężeniu. Probe przy 20/40 px/cm: 0,5 × 15 mm korytarz, dwa duże płaty, zero ostrzeżeń/blokad, jeden numer, zero scaleń. Dowód: `benchmark/region-topology-probe.json`.
+- **PARTIALLY FIXED — bottleneck:** `quality` wykrywa oddzielne duże rdzenie mieszczące referencyjny pędzel, a `diagnose` raportuje `narrowNeck` jako warning. Krótkie przewężenia są pomijane przez ograniczone łączenie geodezyjne. Próbne parametry: rdzeń ≥max(6,45 mm², 4×brush²), krótki odstęp ≤2×brush; nie są minimum pola ani fizycznym standardem. Brak automatycznej naprawy, klasyfikacja rastrowa, nie analiza końcowych ścieżek SVG. Dowody: `benchmark/region-topology-probe.json` (baza) i `region-topology-current.json` (po zmianie).
 - **PARTIALLY FIXED — wspólny cel regionów** (audyt A/C/D/G/H/K/L/O): konsolidacja i local repair korzystają z evaluatora; bazowy reducer/refine/noise i nowy `reduce(...budgetOnly)` mają osobne polityki. Budżet mierzy dodatnią stratę źródła i granicę, lecz nie wywołuje wspólnego evaluatora ani lokalnej kontroli catchlight. Brak regresji potwierdzającej równoważną ochronę we wszystkich mutatorach. Progi 12/24, 3/8, 20%, 0,8 oraz gęstość auto 60 są heurystyczne; budżety poszczególnych etapów nie są jednym globalnym limitem straty.
 - **STILL OPEN — semantyka** (B/Q/Y): confidence nie przechodzi jako osobny koszt instancji; `featureInstances` jest heurystyką. `semanticWarnings` odświeżane po build/consolidation, nie po wszystkich finalnych mutacjach w `prepareProduction`. Brak końcowego dowodu zachowania każdej cechy.
 - **PARTIALLY FIXED / NOT VERIFIED — QA ↔ SVG** (J/X/Z): numery sprawdzane na końcowych poligonach i po smoothingu; brush QA nadal mierzy raster, nie przesunięte ścieżki SVG. `unionQuality` ma estymację dla dużego odbiorcy, pełne `validateBatch` sprawdza akceptowane partie. Brak kompletnego testu wpływu estymacji na odrzucanie poprawnych kandydatów i typografii we wszystkich odbiorcach SVG.
@@ -60,7 +61,7 @@ node tests/smoothing-browser.cjs
 node tests/number-indicator-browser.cjs
 node benchmark/region-topology-probe.cjs
 ```
-Luki testów: brak regresji dumbbell/narrow-neck oraz porównania tej topologii w kilku skalach w suite (probe tylko dokumentuje lukę). Terminal tail, long thin strip, fizyczne skalowanie ogona, singleton, hard microfield, unresolved i manual/eye mają testy. Brakuje ogólnych ogonów wielopikselowych, pełnego eksportu wszystkich cyfr/kątów/fontów i wektorowej dostępności pędzla po smoothingu.
+Regresje obejmują narrow-neck przy 20/40/60 px/cm, pomocniczą siatkę, szerokie/krótkie połączenie, mały boczny płat i alternatywną szeroką drogę; QA nie zmienia mapy ani ręcznej ochrony. Terminal tail, long thin strip, skalowanie ogona, singleton, hard microfield, unresolved i eye mają testy. Luki: ukośne/rozgałęzione szyjki na zdjęciach, ogony wielopikselowe, wszystkie cyfry/kąty/fonty eksportu i wektorowa dostępność pędzla.
 
 ## Next single task
-**P1: wykrywanie istotnych przewężeń łączących duże części jednego pola.** Miejsce: `core.quality` i `paintability.diagnose`; `terminalTails` nie jest takim detektorem. Jeden numer może opisywać dwa wizualnie niezależne płaty, a obecna konsolidacja kończy z `complete`. Najpierw dodać diagnostykę, bez automatycznego cięcia/scalania i bez uznawania każdej szyjki <1 mm za blocker. Odbiór: regresja dumbbell z probe zgłasza przewężenie przy obu skalach; szerokie połączenie, zwarty detal i krótka końcówka nie są fałszywie klasyfikowane; mapa i ręczna ochrona pozostają bez zmian. Dopiero osobna decyzja o naprawie takich regionów.
+**P1: ograniczona automatyczna naprawa potwierdzonych narrow-neck.** Wybrać najmniej szkodliwą lokalną zmianę (np. poszerzenie korytarza), z kontrolą źródła, ręcznej ochrony, cech, donorów, liczby pól, numerów i końcowej geometrii. Nie wymuszać wszystkich ostrzeżeń ani zwiększać budżetów. Odbiór: znany dumbbell ma poprawione połączenie przy kilku skalach, nie tworzy mikropól/braków numerów i nie zmienia chronionych pól; niemożliwa bezpieczna naprawa pozostaje jawna. Małe porównanie wyglądu dopiero po testach.

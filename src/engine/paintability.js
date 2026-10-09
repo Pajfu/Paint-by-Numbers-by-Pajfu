@@ -569,6 +569,7 @@ function createPaintability(P) {
     "brushTooNarrow",
     "brushInaccessible",
     "thinTail",
+    "narrowNeck",
     "semanticConflict",
     "mixedSemanticField",
     "manualProtectionConflict",
@@ -626,6 +627,7 @@ function createPaintability(P) {
       const flags = [...baseBlocking];
       if (f.belowMinArea) flags.push("belowMinArea");
       if (tails.has(f.id)) flags.push("thinTail");
+      if (f.narrowNeck === true) flags.push("narrowNeck");
       if (r.quality.widthMetricReliable) {
         if (f.maxInscribedDiameterMm < (r.brushMm || 1))
           flags.push("brushTooNarrow");
