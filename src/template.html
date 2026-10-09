@@ -489,7 +489,7 @@
         ><input type="checkbox" id="free" />Bez ograniczeń listą – program sam
         wybiera najlepsze kolory</label
       >
-      <details open>
+      <details>
         <summary>Lista kolorów <span id="pc"></span></summary>
         <div class="col">
           <select id="ls"></select>
@@ -603,12 +603,17 @@
           >Wygładzanie krawędzi<select id="smoothing">
             <option value="off">Dotychczasowy kontur</option>
             <option value="gentle">Łagodne zaokrąglenie — próbne</option>
+            <option value="medium">Średnie zaokrąglenie — próbne</option>
+            <option value="strong">Mocne zaokrąglenie — próbne</option>
           </select></label
         ><small
           >Wspólne granice są zaokrąglane bez zmiany kolorów. Przy pogorszeniu
-          dopasowania numerów pozostaje dotychczasowy kontur.</small
+          dopasowania numerów pozostaje dotychczasowy kontur. Siłę ogranicza też
+          tolerancja konturu poniżej. Po zmianie wygeneruj obraz
+          ponownie.</small
         ><label
-          >Tolerancja konturu (mm; limit bezpieczny 0,45 piksela)<input
+          >Tolerancja konturu (mm; uproszczenie do 0,45 px, wygładzanie do 0,63
+          px)<input
             id="tolerance-mm"
             type="number"
             min="0"
