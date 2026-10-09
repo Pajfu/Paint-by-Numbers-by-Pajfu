@@ -254,3 +254,81 @@ test("Component preflight rejects a split over budget without expensive geometry
   assert.equal(calls, 1);
   assert.equal(step.stats.fullValidations, calls);
 });
+
+test("Early budget guard rejects a thin bridge but permits a wide connection", () => {
+  for (const kind of ["neck", "wide"]) {
+    const base = shape(1, kind),
+      pal = [
+        { c: [0, 0, 0], l: [0, 0, 0] },
+        { c: [125, 125, 125], l: [52, 0, 0] },
+        { c: [123, 123, 123], l: [51, 0, 0] },
+      ];
+    for (let y = 0; y < base.H; y++)
+      for (let x = 65; x < 95; x++)
+        if (base.cm[y * base.W + x]) base.cm[y * base.W + x] = 2;
+    const L = new Float32Array(base.cm.length * 3);
+    for (let p = 0; p < base.cm.length; p++) L.set(pal[base.cm[p]].l, p * 3);
+    const initial = P.facets(base.cm, base.W, base.H).n;
+    const opts = {
+      px: 20,
+      brushMm: 1,
+      budgetOnly: true,
+      minFacetPixels: 0,
+      maxFacets: initial - 1,
+      sourceLabs: L,
+      originalCM: base.cm.slice(),
+    };
+    const old = base.cm.slice(),
+      candidate = base.cm.slice();
+    P.reduce(old, base.W, base.H, pal, opts);
+    const stat = P.reduce(candidate, base.W, base.H, pal, {
+      ...opts,
+      preventNarrowBridges: true,
+    });
+    assert.ok(stat.bridgeChecks > 0);
+    if (kind === "neck") {
+      assert.ok(stat.bridgeRejected > 0);
+      assert.deepEqual(candidate, base.cm);
+      assert.ok(old.some((c, p) => c !== candidate[p]));
+    } else {
+      assert.equal(stat.bridgeRejected, 0);
+      assert.deepEqual(candidate, old);
+    }
+  }
+});
+
+test("Optional stage tracing preserves the result and reports unknown sampling honestly", () => {
+  const data = new Uint8Array(40 * 40 * 4);
+  for (let p = 0; p < 1600; p++) {
+    data.set(p % 40 < 20 ? [80, 80, 80, 255] : [160, 160, 160, 255], p * 4);
+  }
+  const opts = { seed: 42, colors: 2, px: 20, minFacetPixels: 16 };
+  const plain = P.process(data, 40, 40, opts),
+    traced = P.process(data, 40, 40, { ...opts, traceTopology: true });
+  assert.deepEqual(traced.cm, plain.cm);
+  assert.deepEqual(traced.pal, plain.pal);
+  assert.equal(plain.stats.topologyTrace, undefined);
+  assert.deepEqual(
+    traced.stats.topologyTrace.map((s) => s.stage),
+    [
+      "quantization",
+      "strips",
+      "reduction",
+      "refinement",
+      "semanticNoise",
+      "microfields",
+      "fieldBudget",
+    ],
+  );
+  assert.ok(
+    traced.stats.topologyTrace.every(
+      (s) => s.widthMetricReliable && s.narrowNecks === 0,
+    ),
+  );
+  const unknown = P.process(data, 40, 40, {
+    ...opts,
+    px: 1,
+    traceTopology: true,
+  });
+  assert.ok(unknown.stats.topologyTrace.every((s) => s.narrowNecks === null));
+});

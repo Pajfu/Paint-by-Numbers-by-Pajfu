@@ -74,7 +74,15 @@ fs.mkdirSync(out, { recursive: true });
             maskHash = await digest(options.pri);
             return originalRun(data, W, H, {
               ...options,
-              regionAwareReduction: ["budget", "neck"].includes(experiment)
+              traceTopology:
+                experiment === "topology" || experiment === "bridge",
+              preventNarrowBridges: experiment === "bridge" && enabled,
+              regionAwareReduction: [
+                "budget",
+                "neck",
+                "topology",
+                "bridge",
+              ].includes(experiment)
                 ? false
                 : enabled,
               fieldBudgetMode:
