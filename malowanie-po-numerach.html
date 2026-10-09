@@ -1577,7 +1577,11 @@ function createPBN() {
       earlyThinPixels = 0,
       earlyThinCandidates = 0,
       budgetPixels = 0,
-      budgetLoss = 0;
+      budgetLoss = 0,
+      bridgeChecks = 0,
+      bridgeRejected = 0,
+      bridgeSkipped = 0,
+      bridgeScannedPixels = 0;
     // Incremental region graph: every merge immediately repairs neighbor contacts.
     // Pixel linked lists avoid per-region JS pixel arrays and full-image rebuilds per edit.
     for (let pass = 0; pass < 3; pass++) {
@@ -1710,6 +1714,58 @@ function createPBN() {
           const d = distances[(Math.floor(p / W) - y0) * w + (p % W) - x0];
           if (d > f.radius) f.radius = d;
         }
+      }
+      // Experimental budget guard: only joins of separate substantial recipients.
+      // Bound diagnostic work; a skipped check is not reported as proof of safety.
+      function createsNarrowBridge(f, n) {
+        const minimum = Math.ceil(
+          Math.max(6.45, 4 * (opts.brushMm || 1) ** 2) * (px / 10) ** 2,
+        );
+        const recipients = [...f.neighbors.keys()]
+          .map((id) => nodes[id])
+          .filter((v) => v.active && v.color === n.color);
+        if (recipients.filter((v) => v.area >= minimum).length < 2)
+          return false;
+        const group = [f, ...recipients],
+          x0 = Math.min(...group.map((v) => v.bbox[0])) - 1,
+          y0 = Math.min(...group.map((v) => v.bbox[1])) - 1,
+          w = Math.max(...group.map((v) => v.bbox[2])) - x0 + 2,
+          h = Math.max(...group.map((v) => v.bbox[3])) - y0 + 2;
+        if (w * h > 200000 || bridgeScannedPixels + w * h > cm.length * 2) {
+          bridgeSkipped++;
+          return false;
+        }
+        bridgeChecks++;
+        bridgeScannedPixels += w * h;
+        const mask = new Uint8Array(w * h);
+        const fill = (v) => {
+          for (let p = v.head; p >= 0; p = next[p])
+            mask[(Math.floor(p / W) - y0) * w + (p % W) - x0] = 1;
+        };
+        for (const v of recipients) fill(v);
+        const cores = () => {
+          const a = facets(mask, w, h),
+            q = quality(a, [], px, opts.brushMm || 1);
+          if (!q.widthMetricReliable) return null;
+          return Math.max(
+            0,
+            ...a.fields
+              .filter((v) => v.color === 1)
+              .map((v) => q.fields[v.id].substantialBrushCores),
+          );
+        };
+        const before = cores();
+        fill(f);
+        const after = cores();
+        if (before === null || after === null) {
+          bridgeSkipped++;
+          return false;
+        }
+        if (after > 1 && after > before) {
+          bridgeRejected++;
+          return true;
+        }
+        return false;
       }
       const labelRadius =
         ((6 / 72) *
@@ -1918,6 +1974,12 @@ function createPBN() {
             score = -decision.score + contact / f.perimeter;
           }
           if (score > best) {
+            if (
+              opts.budgetOnly &&
+              opts.preventNarrowBridges === true &&
+              createsNarrowBridge(f, n)
+            )
+              continue;
             best = score;
             target = n;
             targetLoss = lossForTarget;
@@ -1955,6 +2017,10 @@ function createPBN() {
       earlyThinCandidates,
       budgetPixels,
       budgetLoss,
+      bridgeChecks,
+      bridgeRejected,
+      bridgeSkipped,
+      bridgeScannedPixels,
     };
   }
   function semanticNoiseCleanup(cm, W, H, palette, opts) {
@@ -2789,7 +2855,33 @@ function createPBN() {
         options.colors > 250)
     )
       throw Error("Liczba kolorów musi być całkowita (1–250).");
-    const start = Date.now();
+    // Explicit benchmark instrumentation only; no extra scans in normal builds.
+    const topologyTrace = [];
+    let topologyTraceMs = 0;
+    const clock = () => Date.now() - topologyTraceMs;
+    const trace = (stage, cm) => {
+      if (options.traceTopology !== true) return;
+      const started = Date.now(),
+        a = facets(cm, W, H, options.pri),
+        qa = quality(a, [], options.px, options.brushMm || 1),
+        necks = qa.fields.filter((f) => f.narrowNeck);
+      topologyTrace.push({
+        stage,
+        fields: a.n,
+        narrowNecks: qa.widthMetricReliable ? necks.length : null,
+        ordinaryNarrowNecks: qa.widthMetricReliable
+          ? necks.filter((f) => !(f.semanticImportance >= 3)).length
+          : null,
+        substantialCores: qa.widthMetricReliable
+          ? necks.reduce((n, f) => n + f.substantialBrushCores, 0)
+          : null,
+        brushInaccessibleFraction: qa.brushInaccessibleFraction,
+        widthMetricReliable: qa.widthMetricReliable,
+        elapsedMs: Date.now() - started,
+      });
+      topologyTraceMs += Date.now() - started;
+    };
+    const start = clock();
     if (
       options.minFacetPixels !== undefined &&
       (!Number.isInteger(options.minFacetPixels) || options.minFacetPixels < 0)
@@ -2800,7 +2892,8 @@ function createPBN() {
     progress("Dobór kolorów");
     const L = imageLabs(data, W * H),
       q = quantize(data, W, H, options, L),
-      qt = Date.now();
+      qt = clock();
+    trace("quantization", q.cm);
     progress("Porządkowanie pól");
     const originalCM = options.originalCM || q.cm.slice();
     const sourceRGB = new Uint8Array(W * H * 3);
@@ -2823,25 +2916,29 @@ function createPBN() {
       i++
     )
       strips += cleanStrips(q.cm, W, H, options.pri, options.protect);
-    const reductionStart = Date.now();
+    trace("strips", q.cm);
+    const reductionStart = clock();
     const reduction = reduce(q.cm, W, H, q.pal, {
       ...options,
       originalCM,
       sourceLabs: L,
     });
-    const refinementStart = Date.now();
+    trace("reduction", q.cm);
+    const refinementStart = clock();
     const refinement =
       options.refineColors !== false &&
       options.minAreaMm2 === undefined &&
       options.fieldsPerDm2 === undefined
         ? refineFieldColors(q.cm, W, H, q.pal, L, options)
         : {};
-    const noiseStart = Date.now();
+    trace("refinement", q.cm);
+    const noiseStart = clock();
     const semanticNoise =
       options.microfieldCleanup === false
         ? 0
         : semanticNoiseCleanup(q.cm, W, H, q.pal, { ...options, originalCM });
-    const microStart = Date.now();
+    trace("semanticNoise", q.cm);
+    const microStart = clock();
     const microfields =
       options.microfieldCleanup === false
         ? null
@@ -2850,7 +2947,8 @@ function createPBN() {
             originalCM,
             sourceRGB,
           });
-    const budgetStart = Date.now();
+    trace("microfields", q.cm);
+    const budgetStart = clock();
     const fieldBudget = sceneFieldBudget(W, H, options, L);
     if (fieldBudget) {
       const before = facets(q.cm, W, H, options.pri).n;
@@ -2872,10 +2970,11 @@ function createPBN() {
         before,
         actual: facets(q.cm, W, H, options.pri).n,
         reduced,
-        elapsedMs: Date.now() - budgetStart,
+        elapsedMs: clock() - budgetStart,
       });
       fieldBudget.exceeded = fieldBudget.actual > fieldBudget.limit;
     }
+    trace("fieldBudget", q.cm);
     let paintabilityBudget;
     if (
       options.minAreaMm2 !== undefined ||
@@ -2904,6 +3003,9 @@ function createPBN() {
       sourceRGB,
       fieldBudget,
       stats: {
+        ...(options.traceTopology === true
+          ? { topologyTrace, topologyTraceMs }
+          : {}),
         stageTimings: {
           quantizationMs: qt - start,
           stripCleanupMs: reductionStart - qt,
@@ -2914,7 +3016,7 @@ function createPBN() {
           fieldBudgetMs: fieldBudget?.elapsedMs || 0,
         },
         quantizationMs: qt - start,
-        totalMs: Date.now() - start,
+        totalMs: clock() - start,
         strips,
         microfields,
         semanticNoise,
