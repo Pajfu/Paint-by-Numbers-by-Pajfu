@@ -611,7 +611,10 @@ function createPBN() {
       max = physical?.targetFacets ?? (opts.maxFacets || 1500),
       width = ((opts.brushMm || 1) * px) / 10;
     let merged = 0,
-      conflicts = 0;
+      conflicts = 0,
+      earlyThinMerges = 0,
+      earlyThinPixels = 0,
+      earlyThinCandidates = 0;
     // Incremental region graph: every merge immediately repairs neighbor contacts.
     // Pixel linked lists avoid per-region JS pixel arrays and full-image rebuilds per edit.
     for (let pass = 0; pass < 3; pass++) {
@@ -756,7 +759,26 @@ function createPBN() {
           small =
             f.area < threshold ||
             (!pixelMode && f.radius < Math.max(width / 2, labelRadius));
-        if (!small && count <= max) continue;
+        // Width is a candidate hint, never an unconditional physical minimum.
+        // Only low-contrast ordinary strands may take this early path; exact
+        // rotated glyph QA remains in consolidation and production repair.
+        const advisory = !small && count <= max;
+        if (advisory) {
+          if (
+            !pixelMode ||
+            opts.regionAwareReduction !== true ||
+            !opts.sourceLabs ||
+            f.priority >= 3 ||
+            f.locked ||
+            f.area > Math.max(64, minArea * 32) ||
+            earlyThinPixels + f.area > cm.length * 0.005
+          )
+            continue;
+          refreshRadius(f);
+          const font = ((opts.minFontPt || 4.5) / 72) * 2.54 * px;
+          if (f.radius >= font * 0.25 + (0.15 * px) / 10) continue;
+          earlyThinCandidates++;
+        }
         if (f.locked) {
           conflicts++;
           continue;
@@ -769,6 +791,9 @@ function createPBN() {
           const color = Math.sqrt(
             delta2(palette[f.color].l, palette[n.color].l),
           );
+          // Reject obviously unsuitable optional targets before scanning feature
+          // anchors or component pixels; those checks can dominate runtime.
+          if (advisory && (color > 6 || n.priority >= 3)) continue;
           if (
             n.locked ||
             !preservesFeature(semanticState, f.id, n.color, features)
@@ -802,17 +827,80 @@ function createPBN() {
           const perimeter = f.perimeter + n.perimeter - 2 * contact,
             compact =
               (4 * Math.PI * (f.area + n.area)) / (perimeter * perimeter),
-            score =
+            legacyScore =
               contact / (1 + (color * (f.priority >= 3 ? 2 : 1)) / 10) +
               compact * 2;
+          let score = legacyScore;
+          if (advisory) {
+            if (
+              [...f.neighbors.keys()].some(
+                (id) =>
+                  nodes[id].active &&
+                  nodes[id].color === n.color &&
+                  nodes[id].priority >= 3,
+              )
+            )
+              continue;
+            const L = opts.sourceLabs;
+            let loss = 0,
+              boundary = 0,
+              edges = 0;
+            for (let p = f.head; p >= 0; p = next[p]) {
+              const source = L.subarray(p * 3, p * 3 + 3);
+              // No cancellation by improvements; compare to original quantization too.
+              const after = Math.sqrt(delta2(source, palette[n.color].l));
+              loss += Math.max(
+                0,
+                after - Math.sqrt(delta2(source, palette[f.color].l)),
+                after -
+                  Math.sqrt(
+                    delta2(source, palette[(opts.originalCM || cm)[p]].l),
+                  ),
+              );
+              const x = p % W;
+              for (const q of [
+                x ? p - 1 : -1,
+                x < W - 1 ? p + 1 : -1,
+                p - W,
+                p + W,
+              ])
+                if (q >= 0 && q < cm.length && a.id[q] === n.id) {
+                  boundary += Math.sqrt(
+                    delta2(source, L.subarray(q * 3, q * 3 + 3)),
+                  );
+                  edges++;
+                }
+            }
+            if (!edges || loss / f.area > 1 || boundary / edges > 5) continue;
+            const decision = evaluateRegionChange({
+              manualConflict: false,
+              featurePreserved: true,
+              blockingBefore: [],
+              blockingAfter: [],
+              advisoryCleanup: true,
+              geometryGain: contact,
+              shapeReward: compact * 2,
+              sourceEvidence: {
+                available: true,
+                meanErrorDelta: loss / f.area,
+                removedBoundaryMean: boundary / edges,
+              },
+            });
+            if (!decision.admissible) continue;
+            score = -decision.score + contact / f.perimeter;
+          }
           if (score > best) {
             best = score;
             target = n;
           }
         }
         if (!target) {
-          conflicts++;
+          if (!advisory) conflicts++;
           continue;
+        }
+        if (advisory) {
+          earlyThinMerges++;
+          earlyThinPixels += f.area;
         }
         absorb(f, target);
         // Newly connected fields with the same color are a single component.
@@ -826,7 +914,13 @@ function createPBN() {
       }
       if (!changed) break;
     }
-    return { merged, conflicts };
+    return {
+      merged,
+      conflicts,
+      earlyThinMerges,
+      earlyThinPixels,
+      earlyThinCandidates,
+    };
   }
   function semanticNoiseCleanup(cm, W, H, palette, opts) {
     const a = facets(cm, W, H, opts.pri),
@@ -1694,7 +1788,11 @@ function createPBN() {
       i++
     )
       strips += cleanStrips(q.cm, W, H, options.pri, options.protect);
-    const reduction = reduce(q.cm, W, H, q.pal, { ...options, originalCM });
+    const reduction = reduce(q.cm, W, H, q.pal, {
+      ...options,
+      originalCM,
+      sourceLabs: L,
+    });
     const refinement =
       options.refineColors !== false &&
       options.minAreaMm2 === undefined &&

@@ -78,3 +78,51 @@ test("Consolidation stops honestly when a manual component prevents every merge"
   assert.equal(result.stopReason, "noAdmissibleConsolidation");
   assert.deepEqual(r.cm, before);
 });
+
+test("Validation reuses refreshed facets without changing the consolidation result", () => {
+  const vm = require("node:vm"),
+    cp = require("node:child_process");
+  const source = cp.execFileSync(
+    "git",
+    ["show", "f8ebb73:src/engine/paintability.js"],
+    { encoding: "utf8" },
+  );
+  const previous = { exports: {} };
+  vm.runInNewContext(source, {
+    module: previous,
+    require: () => P,
+    structuredClone,
+  });
+  const old = fixture(),
+    current = fixture(),
+    facets = P.facets;
+  let calls = 0;
+  P.facets = (...args) => {
+    calls++;
+    return facets(...args);
+  };
+  try {
+    const before = previous.exports.consolidateRegions(old, measure, refresh);
+    const oldCalls = calls;
+    calls = 0;
+    const after = Q.consolidateRegions(current, measure, refresh);
+    const newCalls = calls;
+    assert.deepEqual(current.cm, old.cm);
+    assert.deepEqual(current.labels, old.labels);
+    assert.equal(after.accepted, before.accepted);
+    assert.equal(after.finalBlockers, before.finalBlockers);
+    assert.equal(after.passes, before.passes);
+    assert.ok(newCalls < oldCalls, JSON.stringify({ oldCalls, newCalls }));
+    console.log("facet rebuilds:", oldCalls, "->", newCalls);
+  } finally {
+    P.facets = facets;
+  }
+});
+test("Public microfield QA rebuilds an externally edited map", () => {
+  const r = fixture();
+  refresh(r);
+  const before = Q.microfieldMetrics(r);
+  r.cm[10 * r.W + 10] = 1;
+  const after = Q.microfieldMetrics(r);
+  assert.equal(after.singletons, before.singletons + 1);
+});

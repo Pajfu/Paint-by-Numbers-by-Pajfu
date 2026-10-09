@@ -2,8 +2,16 @@
 function createPaintability(P) {
   // Manual masks own pixels. Automatic tags describe features, not ownership.
   function microfieldMetrics(r, hardMinAreaMm2 = 2.75) {
-    const a = P.facets(r.cm, r.W, r.H, r.pri),
-      threshold = hardMinAreaMm2 * (r.px / 10) ** 2;
+    return microfieldMetricsFromFacets(
+      r,
+      P.facets(r.cm, r.W, r.H, r.pri),
+      hardMinAreaMm2,
+    );
+  }
+  // Internal only: caller must have just refreshed this exact map. The public
+  // entry point still rebuilds facets, so edited/loaded maps cannot reuse stale IDs.
+  function microfieldMetricsFromFacets(r, a, hardMinAreaMm2 = 2.75) {
+    const threshold = hardMinAreaMm2 * (r.px / 10) ** 2;
     const m = {
       totalFields: a.n,
       singletons: 0,
@@ -1137,9 +1145,9 @@ function createPaintability(P) {
       });
     }
     if (rejected.length) refresh(r);
-    const after = diagnose(r),
-      beforeMicro = microfieldMetrics(saved),
-      afterMicro = microfieldMetrics(r);
+    const after = rejected.length ? diagnose(r) : now,
+      beforeMicro = microfieldMetricsFromFacets(saved, saved.a),
+      afterMicro = microfieldMetricsFromFacets(r, r.a);
     const createsBlocker = old.fields.some(
       (f) =>
         !f.blocking.length &&
