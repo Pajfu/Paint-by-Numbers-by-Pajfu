@@ -2,7 +2,11 @@ const fs = require("node:fs"),
   path = require("node:path"),
   { chromium } = require("playwright");
 const root = path.resolve(__dirname, ".."),
-  out = path.join(__dirname, "outputs", "smoothing");
+  out = path.join(
+    __dirname,
+    "outputs",
+    process.env.PBN_OUTPUT_TAG || "smoothing",
+  );
 (async () => {
   if (!process.env.PBN_SNAPSHOT) throw Error("PBN_SNAPSHOT is required");
   fs.mkdirSync(out, { recursive: true });
@@ -14,7 +18,7 @@ const root = path.resolve(__dirname, ".."),
         path.join(root, "malowanie-po-numerach.html").replace(/\\/g, "/"),
     );
     const result = await page.evaluate(
-      async (json) => {
+      async ({ json, baseline, mode, tolerance }) => {
         const r = JSON.parse(json, (_, v) =>
           v?.typed
             ? new { Uint8Array, Uint16Array, Uint32Array, Float32Array }[
@@ -22,14 +26,15 @@ const root = path.resolve(__dirname, ".."),
               ](v.data)
             : v,
         );
-        r.smoothing = "off";
+        r.smoothing = baseline;
+        if (tolerance !== null) r.toleranceMm = tolerance;
         rf(r);
         await prepareProduction(r);
         rf(r);
         const oldGeometry = r.geometry,
           oldLabels = r.labels;
         const before = r.cm.slice();
-        r.smoothing = "gentle";
+        r.smoothing = mode;
         rf(r);
         const oldReadable = new Set(
           oldLabels.filter((l) => !l.unresolved).map((l) => l.r),
@@ -76,11 +81,7 @@ const root = path.resolve(__dirname, ".."),
           ctx.restore();
           ctx.fillStyle = "black";
           ctx.font = "16px sans-serif";
-          ctx.fillText(
-            i ? "Łagodne zaokrąglenie" : "Dotychczasowy kontur",
-            i * 480 + 8,
-            18,
-          );
+          ctx.fillText(i ? mode : baseline, i * 480 + 8, 18);
         });
         return {
           status: r.smoothingStatus,
@@ -97,8 +98,23 @@ const root = path.resolve(__dirname, ".."),
           png: canvas.toDataURL("image/png").split(",")[1],
         };
       },
-      fs.readFileSync(process.env.PBN_SNAPSHOT, "utf8"),
+      {
+        json: fs.readFileSync(process.env.PBN_SNAPSHOT, "utf8"),
+        baseline: process.env.PBN_BASELINE || "off",
+        mode: process.env.PBN_SMOOTHING || "gentle",
+        tolerance: process.env.PBN_TOLERANCE
+          ? +process.env.PBN_TOLERANCE
+          : null,
+      },
     );
+    if (result.newMissing !== 0 || result.changedPixels !== 0)
+      throw Error(
+        "Smoothing regression: " +
+          JSON.stringify({
+            newMissing: result.newMissing,
+            changedPixels: result.changedPixels,
+          }),
+      );
     fs.writeFileSync(
       path.join(out, "comparison.png"),
       Buffer.from(result.png, "base64"),

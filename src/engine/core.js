@@ -1777,8 +1777,63 @@ function createPBN() {
     return [a, b];
   }
   function smoothingAmount(mode, tolerance) {
-    const strength = { gentle: 0.24, medium: 0.34, strong: 0.44 }[mode] || 0;
+    const strength =
+      { gentle: 0.24, medium: 0.34, strong: 0.44, long: 0.44 }[mode] || 0;
     return Math.min(strength, Math.max(0, tolerance) / Math.SQRT2);
+  }
+  // Filter an entire shared chain with a triangular nine-vertex window.
+  // Clamp against the ORIGINAL grid, never accumulate displacement.
+  function smoothLongChain(points, amount) {
+    const anchors = new Set([0, points.length - 1]);
+    for (let j = 3; j < points.length - 3; j++) {
+      const p = points[j],
+        before = points[j - 3],
+        after = points[j + 3];
+      const straightBefore =
+        Math.abs(p[0] - before[0]) + Math.abs(p[1] - before[1]) === 3 &&
+        (p[0] === before[0] || p[1] === before[1]);
+      const straightAfter =
+        Math.abs(p[0] - after[0]) + Math.abs(p[1] - after[1]) === 3 &&
+        (p[0] === after[0] || p[1] === after[1]);
+      if (
+        straightBefore &&
+        straightAfter &&
+        (p[0] - before[0]) * (after[0] - p[0]) +
+          (p[1] - before[1]) * (after[1] - p[1]) ===
+          0
+      )
+        anchors.add(j);
+    }
+    let current = points;
+    // Two bounded passes reduce residual stair oscillation along longer runs.
+    for (let pass = 0; pass < 2; pass++) {
+      current = current.map((p, j) => {
+        if (anchors.has(j)) return points[j];
+        let x = 0,
+          y = 0,
+          total = 0;
+        for (
+          let k = Math.max(0, j - 4);
+          k <= Math.min(points.length - 1, j + 4);
+          k++
+        ) {
+          // Do not average across an intentional corner.
+          let crosses = false;
+          for (let n = Math.min(j, k) + 1; n < Math.max(j, k); n++)
+            if (anchors.has(n)) crosses = true;
+          if (crosses) continue;
+          const w = 5 - Math.abs(k - j);
+          x += current[k][0] * w;
+          y += current[k][1] * w;
+          total += w;
+        }
+        return [
+          points[j][0] + clamp(x / total - points[j][0], -amount, amount),
+          points[j][1] + clamp(y / total - points[j][1], -amount, amount),
+        ];
+      });
+    }
+    return current;
   }
   function geometry(a, W, H, tolerance = 0, options = {}) {
     const locked = new Set(options.lockedFields || []);
@@ -1890,16 +1945,21 @@ function createPBN() {
         // Stay within open half-cell tubes around raw grid edges, even at
         // maximum strength. Fixed junctions and one pass prevent drift.
         const amount = smoothingAmount(options.smoothing, tolerance);
-        simplified = points.map((p, j) =>
-          j === 0 || j === points.length - 1
-            ? p
-            : [
-                p[0] +
-                  amount * (points[j - 1][0] + points[j + 1][0] - 2 * p[0]),
-                p[1] +
-                  amount * (points[j - 1][1] + points[j + 1][1] - 2 * p[1]),
-              ],
-        );
+        simplified =
+          options.smoothing === "long"
+            ? smoothLongChain(points, amount)
+            : points.map((p, j) =>
+                j === 0 || j === points.length - 1
+                  ? p
+                  : [
+                      p[0] +
+                        amount *
+                          (points[j - 1][0] + points[j + 1][0] - 2 * p[0]),
+                      p[1] +
+                        amount *
+                          (points[j - 1][1] + points[j + 1][1] - 2 * p[1]),
+                    ],
+              );
       }
       chains.push({
         right,
@@ -2761,6 +2821,7 @@ function createPBN() {
     rdp,
     geometry,
     smoothingAmount,
+    smoothLongChain,
     inside,
     labelFits,
     labelIndicator,

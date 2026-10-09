@@ -88,6 +88,14 @@ function rf(r) {
     r.pal.forEach((p, i) => (r.num[i] = r.numberById[p.id]));
     r.used.sort((a, b) => r.num[a] - r.num[b]);
   }
+  // Experimental long-run filtering must retain every label already readable
+  // in the established strong mode, not just match the unresolved count.
+  if (r.smoothing === "long") {
+    const baseline = { ...r, smoothing: "strong" };
+    rf(baseline);
+    r.geometry = baseline.geometry;
+    r.labels = baseline.labels;
+  }
   r.smoothingStatus = "off";
   r.smoothingFallbackFields = 0;
   if (PBN.smoothingAmount(r.smoothing, 1) > 0) {
@@ -486,7 +494,7 @@ function updateQuality() {
     (PBN.smoothingAmount(R.smoothing, 1) > 0
       ? R.smoothingStatus === "labelFallback"
         ? " · zachowano dotychczasowy kontur dla czytelności numerów"
-        : ` · wygładzanie: ${{ gentle: "łagodne", medium: "średnie", strong: "mocne" }[R.smoothing]}; pola z zachowanym konturem dla numeru lub pędzla: ${R.smoothingFallbackFields || 0}`
+        : ` · wygładzanie: ${{ gentle: "łagodne", medium: "średnie", strong: "mocne", long: "dłuższe odcinki — testowe" }[R.smoothing]}; pola z zachowanym konturem dla numeru lub pędzla: ${R.smoothingFallbackFields || 0}`
       : "") +
     (R.paintabilityDiagnostic
       ? ` · całe pola niemalowalne: ${R.paintabilityDiagnostic.counts.wholeFieldUnpaintable} · ręczna ochrona: ${R.paintabilityDiagnostic.counts.manualProtectionConflict} · przebiegi naprawy: ${R.productionRepair?.passes || 0} · zatrzymanie: ${R.productionRepair?.stopReason || "—"} · uwagi do sprawdzenia (bez blokady): ${R.paintabilityDiagnostic.warningOnlyTotal} · brak numeru: ${R.paintabilityDiagnostic.counts.unresolvedLabel}, mała powierzchnia: ${R.paintabilityDiagnostic.counts.belowMinArea}, za wąskie: ${R.paintabilityDiagnostic.counts.brushTooNarrow}, niedostępne fragmenty: ${R.paintabilityDiagnostic.counts.brushInaccessible}, bez bezpiecznego scalenia: ${R.paintabilityDiagnostic.counts.noSafeMerge}, limit zmian: ${R.paintabilityDiagnostic.counts.changeBudgetExceeded} (przyczyny mogą się nakładać)`

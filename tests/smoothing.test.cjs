@@ -23,7 +23,7 @@ const area = (loops) =>
       0,
     ),
   );
-for (const mode of ["gentle", "medium", "strong"]) {
+for (const mode of ["gentle", "medium", "strong", "long"]) {
   test("Rounded shared contours tile the image, retain junctions and do not repaint pixels", () => {
     const { W, H, cm, a } = fixture(),
       original = cm.slice(),
@@ -97,7 +97,7 @@ test("Strength grows within the configured tolerance", () => {
   assert.equal(P.smoothingAmount("unknown", 1), 0);
 });
 
-for (const mode of ["medium", "strong"]) {
+for (const mode of ["medium", "strong", "long"]) {
   test("Simplified shared segments have no proper crossings at dense junctions", () => {
     const W = 24,
       H = 24,
@@ -122,3 +122,41 @@ for (const mode of ["medium", "strong"]) {
       }
   });
 }
+
+test("Long smoothing removes repeated stair turns while keeping corners and displacement bounds", () => {
+  let x = 0,
+    y = 0;
+  const points = [[x, y]];
+  for (let n = 0; n < 15; n++) {
+    for (let k = 0; k < 3; k++) points.push([++x, y]);
+    points.push([x, ++y]);
+  }
+  const strong = points.map((p, j) =>
+    j === 0 || j === points.length - 1
+      ? p
+      : p.map(
+          (v, k) => v + 0.44 * (points[j - 1][k] + points[j + 1][k] - 2 * v),
+        ),
+  );
+  const long = P.smoothLongChain(points, 0.44);
+  const bend = (ps) =>
+    ps.slice(5, -5).reduce((sum, p, k) => {
+      const j = k + 5;
+      return (
+        sum +
+        Math.hypot(
+          ps[j - 1][0] + ps[j + 1][0] - 2 * p[0],
+          ps[j - 1][1] + ps[j + 1][1] - 2 * p[1],
+        )
+      );
+    }, 0);
+  assert.ok(bend(long) < bend(strong) * 0.2);
+  long.forEach((p, j) =>
+    p.forEach((v, k) => assert.ok(Math.abs(v - points[j][k]) <= 0.440000001)),
+  );
+  const corner = Array.from({ length: 9 }, (_, x) => [x, 0]).concat(
+    Array.from({ length: 8 }, (_, y) => [8, y + 1]),
+  );
+  assert.deepEqual(P.smoothLongChain(corner, 0.44)[8], corner[8]);
+  assert.deepEqual(P.smoothLongChain(points, 0), points);
+});
