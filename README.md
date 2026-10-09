@@ -1,3 +1,7 @@
+## Aktualny checkpoint: automatyczny limit pól (2026-10-09)
+
+Branch: region-aware-segmentation. Automatyczny limit według płótna i kadru jest domyślny; opcja Własny 1–10000. Redukcja przed konsolidacją, ograniczenia utraty jakości i ręczna ochrona. Przekroczenie limitu jawnie blokuje eksport. Czytaj benchmark/FIELD-BUDGET.md i field-budget-summary.json. To zastępuje historyczne informacje poniżej o limicie 100000 i niewdrożonym budżecie. Kalibracja wstępna, nie cały audyt. Smoothing strong/0.4 mm bez zmian. Zachowaj lokalne zmiany, nie merge do main.
+
 ## Aktualny kierunek: lokalna naprawa (2026-10-07)
 
 Nowe instrukcje zastępują wcześniejszy globalny budżet Physical. UI/CLI zachowują dobry baseline, a potem lokalnie naprawiają problemy. Szczegóły, progi, ograniczenia i reprodukcja: [benchmark/LOCAL-REPAIR.md](benchmark/LOCAL-REPAIR.md). Stary globalny reducer pozostaje tylko do porównań. Nie wykonywać smoothingu przed rozwiązaniem jakości segmentacji. Nie deklarować produkcyjności przy konfliktach.
@@ -5,7 +9,7 @@ Nowe instrukcje zastępują wcześniejszy globalny budżet Physical. UI/CLI zach
 Zachowano i rozszerzono pomocniczą siatkę pędzla. Nowy moduł: src/engine/paintability.js. Raporty i prywatna galeria: benchmark/outputs/local-repair (ignorowane). Pełna walidacja końcowego etapu i podsumowanie wyników są wykonywane w bieżącej sesji; wcześniejsze liczby poniżej dotyczą historycznych checkpointów.
 # Malowanie po numerach — Engine V2
 
-**Przejęcie pracy:** przeczytaj [HANDOFF.md](HANDOFF.md). Bieżąca gałąź: `paintability-budget`. Wersja rozwojowa; trudne portrety mogą nadal wymagać korekty i mieć zablokowany eksport.
+**Przejęcie pracy:** przeczytaj [HANDOFF.md](HANDOFF.md). Bieżąca gałąź: `region-aware-segmentation`. Wersja rozwojowa; trudne portrety mogą nadal wymagać korekty i mieć zablokowany eksport.
 
 [Wstępne wyniki fizycznego budżetu pól i ograniczenia](benchmark/PAINTABILITY.md) — porównanie 800/1200/1600/auto z wersją bazową, 1024 i 2000 px.
 
@@ -25,7 +29,7 @@ Po aktualizacji pliku źródłowego uruchom `node scripts/import-picarta.cjs` i 
 
 W ustawieniach zaawansowanych jest **„Fizyczny budżet pól — próbny”**. Utrzymuje minimalną powierzchnię 6,45 mm² przy obu rozdzielczościach. Limit 0 oznacza automatyczne 41 pól/dm² (około 1200 dla 45×65 cm); można wpisać np. 800, 1200 lub 1600. To punkty do porównania, nie zatwierdzony standard produkcyjny. Tryb pokazuje przekroczenie budżetu i mierzy dostępność pędzla dla całego pola. Znana niedostępność ponad 15% powierzchni albo pole poniżej minimum uruchamia dopasowanie i może zablokować eksport, jeśli ochrona uniemożliwia naprawę. Próg 15% jest próbny; przy pędzlu węższym niż 2 px stosowana jest ograniczona siatka pomocnicza. Brak wystarczającej oceny blokuje fizyczny eksport. Domyślnie zachowano dotychczasowy tryb do zakończenia porównań. Stare projekty nie przełączają się automatycznie.
 
-Domyślny profil **Picarta standard** ogranicza dłuższy bok kadru do 1024 px, usuwa pola mniejsze niż 16 pikseli i dobiera maksymalnie 30 kolorów. Próg można zmienić, np. na 14. Profil **Picarta szczegółowy** ustawia 2000 px i 13 pikseli. Oba zaczynają od najmniejszych pól, mają limit 100 000 i nie powiększają mniejszych wejść. Profile opisują rozdzielczość roboczą, niezależną od DPI wydruku.
+Domyślny profil **Picarta standard** ogranicza dłuższy bok kadru do 1024 px, usuwa pola mniejsze niż 16 pikseli i dobiera maksymalnie 30 kolorów. Próg można zmienić, np. na 14. Profil **Picarta szczegółowy** ustawia 2000 px i 13 pikseli. Oba zaczynają od najmniejszych pól, mają automatyczny limit zależny od płótna i kadru (lub własny limit użytkownika) i nie powiększają mniejszych wejść. Profile opisują rozdzielczość roboczą, niezależną od DPI wydruku.
 
 W tych profilach nie stosujemy wstępnego rozmycia ani usuwania długich cienkich pasków. Po segmentacji dopasowujemy pola do rzeczywistych numerów, z ochroną ważnych granic. Nierozwiązane miejsca blokują eksport. Rozpoznane ważne cechy i ręczna ochrona mogą zachować pole mniejsze od progu. Kolory naszego silnika nadal dobierane są w LAB; **RGB dotyczy ustawienia programu referencyjnego**, nie przełączenia naszego silnika na ten sam algorytm.
 

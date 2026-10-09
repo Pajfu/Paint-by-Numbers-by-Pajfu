@@ -195,7 +195,11 @@ async function build(seed, px, ov) {
     excluded: [...excl],
     brushMm: +$("brush-mm").value,
     minFontPt: +$("min-font-pt").value || 4.5,
-    maxFacets: +$("max-facets").value || 100000,
+    maxFacets: 100000,
+    fieldBudgetMode: $("field-budget-mode").value,
+    fieldBudgetLimit: +$("max-facets").value,
+    sceneFaces: nf,
+    sceneAnimals: animal?.animals?.length || 0,
     minFacetPixels:
       $("production-profile").value === "physical"
         ? undefined
@@ -216,6 +220,7 @@ async function build(seed, px, ov) {
     originalCM: result.originalCM,
     sourceRGB: result.sourceRGB,
     stats: result.stats,
+    fieldBudget: result.fieldBudget,
     semanticWarnings: [
       ...validateSemanticStructure(det, cm, W),
       ...(animal?.animals || [])

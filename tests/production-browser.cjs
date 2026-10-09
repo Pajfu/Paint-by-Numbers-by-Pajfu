@@ -176,12 +176,16 @@ const root = path.join(__dirname, "..");
       true,
       "Mode must not change the visual baseline, palette or raster",
     );
-    assert.equal(await p.locator("#max-facets").inputValue(), "100000");
+    assert.equal(await p.locator("#max-facets").inputValue(), "1500");
     await generate();
     const budget1024 = await p.evaluate(() => R.quality.paintabilityBudget);
+    assert.equal(await p.locator("#field-budget-mode").inputValue(), "auto");
+    const automaticBudget = await p.evaluate(() => R.fieldBudget);
+    assert.ok(automaticBudget.limit > 0 && automaticBudget.limit < 10000);
+    assert.ok(automaticBudget.actual <= automaticBudget.limit);
     assert.ok(budget1024.targetFacets < 2000);
     await p.selectOption("#production-profile", "2000");
-    assert.equal(await p.locator("#max-facets").inputValue(), "100000");
+    assert.equal(await p.locator("#max-facets").inputValue(), "1500");
     await generate();
     const budget2000 = await p.evaluate(() => R.quality.paintabilityBudget);
     assert.ok(Math.abs(budget1024.minAreaMm2 - budget2000.minAreaMm2) < 1e-9);
