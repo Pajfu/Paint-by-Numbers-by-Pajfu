@@ -285,8 +285,20 @@ test("Early budget guard rejects a thin bridge but permits a wide connection", (
       ...opts,
       preventNarrowBridges: true,
     });
+    const reference = base.cm.slice();
+    const referenceStats = P.reduce(reference, base.W, base.H, pal, {
+      ...opts,
+      preventNarrowBridges: true,
+      bridgeGuardReference: true,
+    });
+    assert.deepEqual(candidate, reference, "cached decisions match full QA");
+    assert.equal(stat.bridgeScannedPixels, referenceStats.bridgeScannedPixels);
     assert.ok(stat.bridgeChecks > 0);
     if (kind === "neck") {
+      assert.ok(stat.bridgeCacheHits > 0);
+      assert.ok(
+        stat.bridgeMeasuredPixels < referenceStats.bridgeMeasuredPixels,
+      );
       assert.ok(stat.bridgeRejected > 0);
       assert.deepEqual(candidate, base.cm);
       assert.ok(old.some((c, p) => c !== candidate[p]));
@@ -295,6 +307,87 @@ test("Early budget guard rejects a thin bridge but permits a wide connection", (
       assert.deepEqual(candidate, old);
     }
   }
+});
+
+test("Topology-only sampling matches full brush QA at native and auxiliary scales", () => {
+  for (const kind of ["neck", "short", "wide", "tail"]) {
+    for (const px of [1, 5, 10, 18.6, 20, 40, 60]) {
+      const r = shape(1, kind),
+        a = P.facets(r.cm, r.W, r.H);
+      const qa = P.quality(a, [], px, 1),
+        counts = P.sampledNarrowNeckMetrics(a, px, 1);
+      if (!qa.widthMetricReliable) assert.equal(counts, null);
+      else
+        assert.deepEqual(
+          Array.from(counts),
+          qa.fields.map((f) => f.substantialBrushCores),
+          kind + "/" + px,
+        );
+    }
+  }
+});
+
+test("Repeated lobe numbers preserve geometry, primary labels and unresolved QA", () => {
+  for (const px of [10, 18.6, 20, 40]) {
+    const r = shape();
+    r.px = px;
+    refresh(r);
+    const before = r.cm.slice(),
+      primary = structuredClone(r.labels);
+    const measure = (text, font) => ({
+      width: text.length * font * 0.7,
+      height: font,
+    });
+    const extra = P.lobeLabels(r.a, r.geometry, r.labels, px, 1, measure, 4.5);
+    const target = r.a.fields.find((f) => f.color === 1).id;
+    assert.equal(extra.filter((l) => l.r === target).length, 1, String(px));
+    for (const l of extra) {
+      assert.equal(l.text, r.labels.find((p) => p.r === l.r).text);
+      assert.ok(
+        P.labelFits(
+          r.geometry.paths[l.r],
+          l.x,
+          l.y,
+          l.width,
+          l.height,
+          (0.15 * px) / 10,
+        ),
+      );
+    }
+    assert.deepEqual(r.cm, before);
+    assert.deepEqual(r.labels, primary);
+    r.labels.find((l) => l.r === target).unresolved = true;
+    assert.equal(
+      P.lobeLabels(r.a, r.geometry, r.labels, px, 1, measure, 4.5).filter(
+        (l) => l.r === target,
+      ).length,
+      0,
+    );
+  }
+});
+
+test("Three substantial lobes receive three copies of the same paint number", () => {
+  const r = shape();
+  r.W = 230;
+  r.H = 80;
+  r.cm = new Uint8Array(r.W * r.H);
+  for (let y = 10; y < 70; y++)
+    for (let x = 10; x < 220; x++)
+      if (x < 60 || (x >= 90 && x < 140) || x >= 170 || y === 40)
+        r.cm[y * r.W + x] = 1;
+  refresh(r);
+  const extra = P.lobeLabels(
+    r.a,
+    r.geometry,
+    r.labels,
+    r.px,
+    1,
+    (text, font) => ({ width: font * 0.7 * text.length, height: font }),
+    4.5,
+  );
+  const id = r.a.fields.find((f) => f.color === 1).id;
+  assert.equal(extra.filter((l) => l.r === id).length, 2);
+  assert.ok(extra.filter((l) => l.r === id).every((l) => l.text === "2"));
 });
 
 test("Optional stage tracing preserves the result and reports unknown sampling honestly", () => {

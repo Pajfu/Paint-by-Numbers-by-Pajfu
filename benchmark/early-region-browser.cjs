@@ -76,12 +76,16 @@ fs.mkdirSync(out, { recursive: true });
               ...options,
               traceTopology:
                 experiment === "topology" || experiment === "bridge",
-              preventNarrowBridges: experiment === "bridge" && enabled,
+              preventNarrowBridges:
+                (experiment === "bridge" && enabled) ||
+                experiment === "bridgeopt",
+              bridgeGuardReference: experiment === "bridgeopt" && !enabled,
               regionAwareReduction: [
                 "budget",
                 "neck",
                 "topology",
                 "bridge",
+                "bridgeopt",
               ].includes(experiment)
                 ? false
                 : enabled,

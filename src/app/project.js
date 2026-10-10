@@ -60,6 +60,7 @@ function resultData(r) {
     "brushMm",
     "toleranceMm",
     "smoothing",
+    "repeatLobeNumbers",
     "fieldBudget",
     "minFontPt",
     "productionRepair",
@@ -246,6 +247,7 @@ async function openProject(file) {
     $("production-profile").value = "physical";
   $("paintability-mode").value = "physical";
   $("smoothing").value = "off";
+  $("repeat-lobe-numbers").checked = false;
   $("field-budget-mode").value = "auto";
   for (const [id, v] of Object.entries(p.controls || {})) {
     if (id === "paintability-mode") continue;
