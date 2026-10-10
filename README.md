@@ -30,6 +30,8 @@ W zaawansowanych ustawieniach **Automatyczny limit pól** uwzględnia powierzchn
 
 ## Kontury, numery i eksport
 
+Opcja **Powtarzaj numer w dużych częściach połączonego pola — testowe** jest domyślnie wyłączona. Po włączeniu i ponownym wygenerowaniu dodaje ten sam numer w dużych częściach oddzielonych wąskim połączeniem, jeśli numer mieści się w końcowym konturze. Dotyczy podglądu, PNG, SVG i druku; zapisuje się w projekcie. Wyłącza końcową, opcjonalną naprawę samych przewężeń. Nie usuwa ostrzeżeń pędzla ani nie zastępuje kontroli brakujących numerów; pozostałe naprawy produkcyjne nadal działają.
+
 Domyślne wygładzanie: **Mocne**, tolerancja **0,4 mm**. Dostępne są łagodniejsze warianty i testowe „Dłuższe odcinki”. Tolerancja ogranicza uproszczenie konturu; ważne granice i miejsca na numery mają zabezpieczenia. Wygładzanie nie usuwa topologicznych przewężeń pola.
 
 Domyślne minimum numeru to **4,5 pt**, pędzel referencyjny **1 mm**. Samodzielne 6 i 9 mają kreskę tylko po obrocie; jest uwzględniana w dopasowaniu. Brak krzyżyków i atlasu zastępującego numery. Pomiar pędzla jest przybliżeniem geometrycznym; obejrzyj wynik w docelowej skali.

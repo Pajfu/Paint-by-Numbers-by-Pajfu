@@ -241,6 +241,7 @@ async function build(seed, px, ov) {
       : pal.filter((p) => p.on && !excl.has(hex(p.c))),
     size: $("size").value,
     smoothing: $("smoothing").value,
+    repeatLobeNumbers: $("repeat-lobe-numbers").checked,
     land: $("land").checked,
     nc: nc0,
     dt: d,

@@ -152,6 +152,18 @@ function rf(r) {
     }
     r.smoothingFallbackFields = lockedFields.size;
   }
+  r.extraLabels =
+    r.repeatLobeNumbers === true
+      ? PBN.lobeLabels(
+          r.a,
+          r.geometry,
+          r.labels,
+          r.px,
+          r.brushMm || 1,
+          measure,
+          r.minFontPt || 4.5,
+        )
+      : [];
   // One production QA policy, including projects saved with the old mode flag.
   const warningArea = +(r.settings?.["min-area-mm2"]?.value ?? 6.45);
   r.quality = PBN.quality(r.a, r.labels, r.px, r.brushMm || 1, {
@@ -314,6 +326,10 @@ async function prepareProduction(r) {
       fullValidations: 0,
     };
     for (let pass = 0; pass < 8; pass++) {
+      if (r.repeatLobeNumbers === true) {
+        r.neckRepair.stopReason = "repeatedLabelsRequested";
+        break;
+      }
       if (!r.quality.fields.some((f) => f.narrowNeck)) {
         r.neckRepair.stopReason = "complete";
         break;
@@ -404,7 +420,7 @@ function drawResult(ctx, r, mode) {
     ctx.stroke();
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    for (const l of r.labels) {
+    for (const l of [...r.labels, ...(r.extraLabels || [])]) {
       if (l.unresolved) {
         continue;
       }
@@ -468,7 +484,7 @@ function svgDocument(r, fill = true, showLabels = true) {
         )
         .join("") +
       '</g><g id="numery" font-family="sans-serif" text-anchor="middle" dominant-baseline="central">';
-    for (const l of r.labels) {
+    for (const l of [...r.labels, ...(r.extraLabels || [])]) {
       if (!l.unresolved)
         s += PBN.numberLabelSVG(
           l,

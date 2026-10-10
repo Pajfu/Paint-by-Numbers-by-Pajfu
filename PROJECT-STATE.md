@@ -10,8 +10,8 @@
 
 ## Verified revision
 - Branch: `region-aware-segmentation`.
-- Commit bazowy: `49f86bb`; bieżący checkpoint dodaje pomiar źródeł przewężeń i eksperymentalną ochronę wczesnych scaleń.
-- Aktualizacja: 2026-10-09. Zakres: traceTopology i preventNarrowBridges; oba domyślnie wyłączone, bez zmiany zwykłego workflow.
+- Commit bazowy: `d1cead5`; bieżący checkpoint: cache kontroli mostków i testowe powtarzanie numerów.
+- Aktualizacja: 2026-10-10. Zakres: szybsza kontrola mostków oraz repeatLobeNumbers (domyślnie false).
 
 ## Product goal
 Rozpoznawalny, wierny obraz z sensowną liczbą zwartych pól, które da się pomalować i oznaczyć czytelnym numerem na docelowym płótnie. Ochrona ważnej cechy nie wymaga zachowania każdej jej tonalnej wyspy. Brak krzyżyków i atlasu zastępującego numery.
@@ -22,9 +22,11 @@ Kadr/profil → przygotowany raster i detekcja → ważona paleta/assignment LAB
 `rf` buduje wspólne kontury: RDP/tolerancja w mm, opcjonalne rounding, kontrola numerów i fallback. SVG/PNG używają tej geometrii; joins/caps są zaokrąglone. Smoothing granicy nie rozwiązuje topologii regionu. Szybkie rekomendacje pomijają pełną konsolidację; CLI rdzenia ma przybliżony pomiar tekstu i nie jest równoważny pełnemu UI.
 
 ## Verified working
-- Opcjonalny traceTopology raportuje siedem etapów rdzenia i osobno koszt pomiaru; nie zmienia palety/mapy, nie wykonuje dodatkowych skanów przy zwykłym generowaniu. 143 unit, neck-repair-browser i paintability-worker PASS. Eksperymentalny preventNarrowBridges odrzuca cienki mostek w redukcji budżetu, przepuszcza szerokie połączenie.
-- Naprawa narrow-neck: rozdzielenie korytarza daje dwa ponumerowane pola tej samej farby (20/40 px/cm); ciasny budżet pól lub niższa strata źródła może wybrać poszerzenie. 143 unit PASS, nowy neck-repair-browser (Worker, finalne mocne kontury, powtórna walidacja), production-browser (1024/2000), paintability-worker i exports PASS. Bieżąca zmiana potwierdzona unit + neck-repair-browser + paintability-worker; szerokie production-browser/exports pochodzą z poprzedniego checkpointu. Nowe regresje sprawdzają trzy rdzenie/krótki odstęp i odrzucenie niepoprawnego podziału przed pełną walidacją.
-- 143 testy jednostkowe: singleton/hard microfield, manual locks (także pośrednie połączenia), aktualny graph po merge, source-loss, eye/catchlight, numery obrócone/otwory, współdzielone kontury. Testy nie dowodzą jakości wszystkich zdjęć.
+- Powtarzanie numerów: oddzielne extraLabels po finalnym smoothingu, bez zmiany cm i podstawowych labels/QA. Dwie i trzy duże części, natywna/pomocnicza siatka, brak zastępowania unresolved, SVG/PNG i zapis ustawienia potwierdzone testami. lobe-labels-browser PASS; opcja wyłącza wyłącznie końcowy opcjonalny neck repair, nie inne naprawy blockerów.
+- Cache kontroli mostków zależy od wersji wszystkich uczestniczących pól. Specjalizowany pomiar topologii jest zgodny z pełnym QA na testowanych skalach. topology-stage-summary.json/cacheOptimization: identyczne obrazy dogs-01 i portraits-01, zero braków numerów, portret ma wykrytą 1 twarz/9,15% detali. Etap budżetu: 2870→2048 ms i 2672→1929 ms; pojedyncze sekwencyjne pomiary. Guard pozostaje eksperymentalny, domyślnie wyłączony.
+- Opcjonalny traceTopology raportuje siedem etapów rdzenia i osobno koszt pomiaru; nie zmienia palety/mapy, nie wykonuje dodatkowych skanów przy zwykłym generowaniu. 146 unit, neck-repair-browser i paintability-worker PASS. Eksperymentalny preventNarrowBridges odrzuca cienki mostek w redukcji budżetu, przepuszcza szerokie połączenie.
+- Naprawa narrow-neck: rozdzielenie korytarza daje dwa ponumerowane pola tej samej farby (20/40 px/cm); ciasny budżet pól lub niższa strata źródła może wybrać poszerzenie. 146 unit PASS, nowy neck-repair-browser (Worker, finalne mocne kontury, powtórna walidacja), production-browser (1024/2000), paintability-worker i exports PASS. Bieżąca zmiana potwierdzona unit + neck-repair-browser + paintability-worker; szerokie production-browser/exports pochodzą z poprzedniego checkpointu. Nowe regresje sprawdzają trzy rdzenie/krótki odstęp i odrzucenie niepoprawnego podziału przed pełną walidacją.
+- 146 testów jednostkowych: singleton/hard microfield, manual locks (także pośrednie połączenia), aktualny graph po merge, source-loss, eye/catchlight, numery obrócone/otwory, współdzielone kontury. Testy nie dowodzą jakości wszystkich zdjęć.
 - Testy przeglądarki/produkcji, Workera i eksportu obejmują zapis projektu, anulowanie, profile 1024/2000, glify oraz blokadę eksportu. Build odtwarza śledzony HTML.
 - Domyślny budżet auto zależy od powierzchni, uśrednionej struktury i wykrytych cech; własny 1–10000. Konflikt jest jawny, zachowuje podgląd/zapis i blokuje eksport. Starsze zapisane mapy bez budżetu nie są automatycznie redukowane.
 - `benchmark/field-budget-summary.json`: dwa końcowe porównania spełniają limit i mają zero braków numerów. To wstępna kalibracja; pojedyncze czasy before/after nie dowodzą kontrolowanego przyspieszenia.
@@ -45,6 +47,7 @@ Brak potwierdzonego P0 w ograniczonym przeglądzie zmian od audytu architektury.
 Kontrolowane pomiary wydajności/RAM; kalibracja rekomendacji na finalnym wyniku; dalsze wygładzanie po ocenie topologii. GPU, redesign i automatyzacje poza bieżącym zakresem. Opcjonalny `regionAwareReduction` pozostaje domyślnie wyłączony.
 
 ## Important invariants
+- Przewężenie nie oznacza obowiązku rozcięcia pola. Testowe powtarzanie numerów zachowuje połączenie; dodatkowe numery nie podnoszą sztucznie label coverage i nie kasują ostrzeżeń pędzla. Brak miejsca na dodatkowy numer oznacza jego pominięcie, nie zmniejszenie minimalnego fontu.
 - Manual protection = hard lock całego komponentu. Automatic semantics = soft, zachowanie struktury, nie każdej wyspy.
 - Domyślne minimum fontu 4,5 pt, margines 0,15 mm; pędzel referencyjny 1 mm. Nie zmniejszać ich dla pozornego sukcesu.
 - Brak zaakceptowanych non-manual singletonów/hard microfields; próbny hard próg 2,75 mm². Konflikt z ręczną ochroną pozostaje jawny.
@@ -59,6 +62,7 @@ node tests/browser.cjs
 node tests/production-browser.cjs
 node tests/paintability-worker.cjs
 node tests/neck-repair-browser.cjs
+node tests/lobe-labels-browser.cjs
 node tests/exports.cjs
 node tests/field-budget-browser.cjs
 node tests/smoothing-browser.cjs
@@ -68,4 +72,4 @@ node benchmark/region-topology-probe.cjs
 Regresje obejmują narrow-neck przy 20/40/60 px/cm, pomocniczą siatkę, szerokie/krótkie połączenie, mały boczny płat i alternatywną szeroką drogę; QA nie zmienia mapy ani ręcznej ochrony. Terminal tail, long thin strip, skalowanie ogona, singleton, hard microfield, unresolved i eye mają testy. Luki: ukośne/rozgałęzione szyjki na zdjęciach, ogony wielopikselowe, wszystkie cyfry/kąty/fonty eksportu i wektorowa dostępność pędzla.
 
 ## Next single task
-**P1: tańsza prewencja mostków w reducerze.** Pomiar wskazuje przyrost problemów po reduce (+54 netto) i budżecie (+32), także refine (+26); nie wystarczy kolejny późny repair. Eksperymentalny createsNarrowBridge w core.js potwierdził możliwość redukcji końcowych warningów, ale kosztuje za dużo i pomija duże obszary. Zastąpić powtarzane pełne lokalne facets/quality informacją o rdzeniach aktualizowaną przy zmianach grafu; najpierw ograniczyć koszt istniejącego eksperymentu. Nie osłabiać hard microfield/manual/cech ani podnosić limitu pól. Odbiór: test mostka i szerokiego połączenia przy kilku skalach, brak nowych blockerów, efekt na dogs-01 zachowany przy mniejszym koszcie, dodatkowy portret z potwierdzoną detekcją przed włączeniem domyślnym.
+**P1: ocena testowego powtarzania numerów na rzeczywistym szablonie.** Sprawdzić czy duże części celowo połączonych pól otrzymują czytelne numery bez nadmiaru i kolizji; zachować ostrzeżenia o fizycznie trudnym korytarzu. Obecne testy potwierdzają syntetyczne 2/3 części, PNG/SVG i zapis, nie pełną jakość drukowanego szablonu. Nie wymuszać usuwania wszystkich przewężeń ani włączenia prewencji mostków domyślnie. Odbiór: mała próba na docelowym obrazie, niezmieniony ukończony raster, niezmienione podstawowe QA, ręcznie oceniona czytelność powtórzeń.

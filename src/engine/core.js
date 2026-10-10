@@ -686,14 +686,17 @@ function createPBN() {
       bridgeChecks = 0,
       bridgeRejected = 0,
       bridgeSkipped = 0,
-      bridgeScannedPixels = 0;
+      bridgeScannedPixels = 0,
+      bridgeMeasuredPixels = 0,
+      bridgeCacheHits = 0;
     // Incremental region graph: every merge immediately repairs neighbor contacts.
     // Pixel linked lists avoid per-region JS pixel arrays and full-image rebuilds per edit.
     for (let pass = 0; pass < 3; pass++) {
       const a = facets(cm, W, H, pri),
         next = new Int32Array(cm.length).fill(-1),
         nodes = a.fields,
-        heap = [];
+        heap = [],
+        bridgeCache = new Map();
       const semanticState = { a, cm, W, H, pri, px, pal: palette },
         features = featureInstances(semanticState);
       let count = a.n,
@@ -842,6 +845,17 @@ function createPBN() {
         }
         bridgeChecks++;
         bridgeScannedPixels += w * h;
+        // Include every participating shape/version, not just the chosen neighbor.
+        // Keep the logical scan budget unchanged so caching cannot alter decisions.
+        const key =
+          f.id + ":" + group.map((v) => v.id + "/" + v.version).join(",");
+        if (opts.bridgeGuardReference !== true && bridgeCache.has(key)) {
+          bridgeCacheHits++;
+          const result = bridgeCache.get(key);
+          if (result) bridgeRejected++;
+          return result;
+        }
+        bridgeMeasuredPixels += w * h;
         const mask = new Uint8Array(w * h);
         const fill = (v) => {
           for (let p = v.head; p >= 0; p = next[p])
@@ -850,13 +864,19 @@ function createPBN() {
         for (const v of recipients) fill(v);
         const cores = () => {
           const a = facets(mask, w, h),
-            q = quality(a, [], px, opts.brushMm || 1);
-          if (!q.widthMetricReliable) return null;
+            counts =
+              opts.bridgeGuardReference === true
+                ? (() => {
+                    const q = quality(a, [], px, opts.brushMm || 1);
+                    return q.widthMetricReliable
+                      ? q.fields.map((f) => f.substantialBrushCores)
+                      : null;
+                  })()
+                : sampledNarrowNeckMetrics(a, px, opts.brushMm || 1);
+          if (!counts) return null;
           return Math.max(
             0,
-            ...a.fields
-              .filter((v) => v.color === 1)
-              .map((v) => q.fields[v.id].substantialBrushCores),
+            ...a.fields.filter((v) => v.color === 1).map((v) => counts[v.id]),
           );
         };
         const before = cores();
@@ -866,11 +886,10 @@ function createPBN() {
           bridgeSkipped++;
           return false;
         }
-        if (after > 1 && after > before) {
-          bridgeRejected++;
-          return true;
-        }
-        return false;
+        const result = after > 1 && after > before;
+        bridgeCache.set(key, result);
+        if (result) bridgeRejected++;
+        return result;
       }
       const labelRadius =
         ((6 / 72) *
@@ -1126,6 +1145,8 @@ function createPBN() {
       bridgeRejected,
       bridgeSkipped,
       bridgeScannedPixels,
+      bridgeMeasuredPixels,
+      bridgeCacheHits,
     };
   }
   function semanticNoiseCleanup(cm, W, H, palette, opts) {
@@ -3012,7 +3033,7 @@ function createPBN() {
   }
   // Advisory topology of brush-sized interiors, not a physical paintability proof.
   // Small cores and short pinches do not qualify as two substantial lobes.
-  function narrowNeckMetrics(a, px, brushMm) {
+  function narrowNeckMetrics(a, px, brushMm, details = null) {
     const N = a.id.length,
       W = a.W,
       radius = (brushMm * px) / 20,
@@ -3085,10 +3106,117 @@ function createPBN() {
         }
       });
     }
+    if (details) {
+      for (let p = 0; p < N; p++) if (owner[p] > 0) owner[p] = root(owner[p]);
+      Object.assign(details, { owner, D: a.D, W: a.W, fields, scale: 1 });
+    }
     count.fill(0);
     for (let i = 1; i < fields.length; i++)
       if (root(i) === i) count[fields[i]]++;
     return count;
+  }
+  // Same topology sampling policy as quality, without glyph/brush-opening work.
+  function sampledNarrowNeckMetrics(a, px, brushMm, details = null) {
+    const width = (brushMm * px) / 10,
+      scale = Math.ceil(2 / width);
+    if (
+      width > 0 &&
+      width < 2 &&
+      scale <= 4 &&
+      a.W &&
+      a.id.length * scale * scale <= 16000000
+    ) {
+      const W = a.W * scale,
+        H = a.H * scale,
+        id = expandGrid(a.id, a.W, a.H, scale);
+      const result = narrowNeckMetrics(
+        { W, H, id, D: distanceGrid(id, W, H), n: a.n },
+        px * scale,
+        brushMm,
+        details,
+      );
+      if (details) details.scale = scale;
+      return result;
+    }
+    return width >= 2 && a.W
+      ? narrowNeckMetrics(a, px, brushMm, details)
+      : null;
+  }
+  // Additional display labels only. Primary labels and production QA remain 1/field.
+  function lobeLabels(a, g, primary, px, brushMm, measure, minFontPt = 4.5) {
+    const details = {},
+      counts = sampledNarrowNeckMetrics(a, px, brushMm, details),
+      result = [];
+    if (!counts || !details.owner) return result;
+    const { owner, D, W, scale } = details,
+      font = (clamp(minFontPt, 4, 12) / 72) * 2.54 * px,
+      primaryByField = new Map(primary.map((l) => [l.r, l])),
+      positions = new Map();
+    const groupAt = (l) =>
+      owner[Math.floor(l.y * scale) * W + Math.floor(l.x * scale)];
+    for (let p = 0; p < owner.length; p++) {
+      const tag = owner[p];
+      if (tag <= 0) continue;
+      const field = details.fields[tag],
+        label = primaryByField.get(field);
+      if (
+        counts[field] < 2 ||
+        !label ||
+        label.unresolved ||
+        groupAt(label) === tag ||
+        D[p] / scale < font * 0.5
+      )
+        continue;
+      if (!positions.has(tag)) positions.set(tag, []);
+      positions.get(tag).push(p);
+    }
+    const overlaps = (l) =>
+      [...primary, ...result].some(
+        (other) =>
+          !other.unresolved &&
+          Math.abs(l.x - other.x) <
+            (l.width + other.width) / 2 + (0.15 * px) / 10 &&
+          Math.abs(l.y - other.y) <
+            (l.height + other.height) / 2 + (0.15 * px) / 10,
+      );
+    for (const [tag, points] of positions) {
+      points.sort((p, q) => D[q] - D[p] || p - q);
+      const field = details.fields[tag],
+        text = primaryByField.get(field).text,
+        tried = [];
+      search: for (const p of points) {
+        const x = ((p % W) + 0.5) / scale,
+          y = (Math.floor(p / W) + 0.5) / scale;
+        if (tried.some((v) => Math.hypot(x - v[0], y - v[1]) < font * 0.5))
+          continue;
+        tried.push([x, y]);
+        for (const angle of [0, 90]) {
+          const size = labelMetrics(text, font, measure, angle),
+            width = angle ? size.height : size.width,
+            height = angle ? size.width : size.height,
+            l = {
+              r: field,
+              text,
+              x,
+              y,
+              font,
+              width,
+              height,
+              angle,
+              repeated: true,
+            };
+          if (
+            !overlaps(l) &&
+            labelFits(g.paths[field], x, y, width, height, (0.15 * px) / 10)
+          ) {
+            result.push(l);
+            break search;
+          }
+        }
+        if (tried.length >= 24) break;
+      }
+    }
+    return result;
   }
   function quality(a, labels, px, brushMm, options = {}) {
     const widthPixels = (brushMm * px) / 10,
@@ -3268,6 +3396,8 @@ function createPBN() {
     allowed,
     quantize,
     refineFieldColors,
+    sampledNarrowNeckMetrics,
+    lobeLabels,
     facets,
     cleanStrips,
     microfieldCleanup,
