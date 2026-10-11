@@ -106,6 +106,7 @@ test("Corner-span graph acceptance and rollback use the full shared-boundary saf
     G.applyCandidates(base, [candidate], {
       incremental: false,
       pairSearch: "all",
+      candidateCopy: "full",
     }),
   );
   const bad = {
@@ -130,6 +131,7 @@ test("Corner-span graph acceptance and rollback use the full shared-boundary saf
       retryCandidate: () => candidate,
       incremental: false,
       pairSearch: "all",
+      candidateCopy: "full",
     }),
   );
 });
@@ -254,6 +256,7 @@ test("Only an isolated virtual seam may move, never a true junction or manual bo
     G.applyCandidates(base, [candidate], {
       pairSearch: "all",
       incremental: false,
+      candidateCopy: "full",
     }),
   );
   const fixed = graph(raw);

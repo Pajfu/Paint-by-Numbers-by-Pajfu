@@ -1,0 +1,140 @@
+{
+  "scope": "Same captured real 111-field graph, 269 candidates. Four alternating runs per variant after warm-up. Initial/retry fits cached outside timing. Includes full baseline and final checks on every run. No image regeneration. Not full generator speed or visual certification.",
+  "variants": {
+    "full": {
+      "candidateCopy": "full"
+    },
+    "local": {
+      "candidateCopy": "local"
+    }
+  },
+  "comparison": "Full candidate graph copy vs local edge/seam transaction, same focused+boxed validator",
+  "capturedHash": "1176c134efe45ef941e32e5db8954d1e4cdd558349556268ab337d2129c9f135",
+  "hashes": {
+    "lib/contour-graph.cjs": "072abb81f605d0d8c51b1f9b969c866327184dffcfdd71b7c72de3317f009734",
+    "lib/contour-spatial-index.cjs": "b009defb5182747100a04c39471144fbfef459814d3b4afd607205741e2376a4",
+    "lib/engine-contour-adapter.cjs": "fd8a83e3164399107cfbcb058f537b161d65f69a1fd54dc68da3afac29d7f5ed",
+    "lib/adaptive-contour.cjs": "8b0d412e2cd137c03c4ec647c651f2ea777180cf6c9b04298765e5457a354659",
+    "lib/closed-contour.cjs": "88a2d5913c43f1db0632bbd1ec445288d742e516810680b51b709e63a1cf3bc9",
+    "contour-focused-probe.cjs": "6382e8d7df8218ae0e55cd874c6c5f164cffd281395ef4aff7768e43adb50c88"
+  },
+  "sourceReport": "real-contour-results-eye-all-0.6.json",
+  "candidates": 269,
+  "initialFitMs": 511.0669,
+  "retryFitMs": 126.62489999999343,
+  "retryFits": 51,
+  "samplesMs": {
+    "full": [
+      3471.059799999999,
+      3415.7747999999992,
+      3442.5612999999976,
+      3431.257900000004
+    ],
+    "local": [
+      1748.9115999999995,
+      1773.838200000002,
+      1788.4075000000012,
+      1757.7284999999974
+    ]
+  },
+  "cpuSamplesMs": {
+    "full": [
+      3640,
+      3577,
+      3500,
+      3469
+    ],
+    "local": [
+      1766,
+      1782,
+      1813,
+      1750
+    ]
+  },
+  "stageSamplesMs": {
+    "full": [
+      {
+        "baselineMs": 51.396199999999226,
+        "initialCopyMs": 4.88890000000174,
+        "candidateCopyMs": 1677.587800000023,
+        "candidateValidationMs": 1654.4057999999932,
+        "finalMs": 79.4387999999999
+      },
+      {
+        "baselineMs": 49.88920000000144,
+        "initialCopyMs": 5.169499999999971,
+        "candidateCopyMs": 1650.0283999999847,
+        "candidateValidationMs": 1624.4869999999828,
+        "finalMs": 83.25260000000344
+      },
+      {
+        "baselineMs": 50.57719999999972,
+        "initialCopyMs": 4.99460000000181,
+        "candidateCopyMs": 1661.3092999999717,
+        "candidateValidationMs": 1639.603799999968,
+        "finalMs": 83.52100000000064
+      },
+      {
+        "baselineMs": 50.29690000000119,
+        "initialCopyMs": 5.269200000002456,
+        "candidateCopyMs": 1662.8198000000266,
+        "candidateValidationMs": 1630.1065999999919,
+        "finalMs": 80.24529999999504
+      }
+    ],
+    "local": [
+      {
+        "baselineMs": 50.15820000000167,
+        "initialCopyMs": 4.837700000000041,
+        "candidateCopyMs": 6.129699999979493,
+        "candidateValidationMs": 1604.778199999997,
+        "finalMs": 80.71569999999701
+      },
+      {
+        "baselineMs": 51.66530000000057,
+        "initialCopyMs": 5.169299999997747,
+        "candidateCopyMs": 6.3906999999780965,
+        "candidateValidationMs": 1630.1754000000183,
+        "finalMs": 78.18709999999919
+      },
+      {
+        "baselineMs": 49.98649999999907,
+        "initialCopyMs": 5.074300000000221,
+        "candidateCopyMs": 6.196299999995972,
+        "candidateValidationMs": 1645.7335000000094,
+        "finalMs": 79.42870000000403
+      },
+      {
+        "baselineMs": 49.43289999999979,
+        "initialCopyMs": 5.297500000000582,
+        "candidateCopyMs": 6.158100000029663,
+        "candidateValidationMs": 1615.6219000000056,
+        "finalMs": 79.28050000000076
+      }
+    ]
+  },
+  "medianMs": {
+    "full": 3436.909600000001,
+    "local": 1765.7833499999997
+  },
+  "counts": {
+    "full": {
+      "possiblePairs": 478609927,
+      "indexedQueries": 5582,
+      "boxNodesVisited": 133476,
+      "exactPairChecks": 7397,
+      "faceChecks": 834
+    },
+    "local": {
+      "possiblePairs": 478609927,
+      "indexedQueries": 5582,
+      "boxNodesVisited": 133476,
+      "exactPairChecks": 7397,
+      "faceChecks": 834
+    }
+  },
+  "accepted": 248,
+  "rejected": 21,
+  "identicalDecisionsAndGraph": true,
+  "totalMs": 40856.4849
+}

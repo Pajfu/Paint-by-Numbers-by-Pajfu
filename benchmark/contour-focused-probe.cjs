@@ -8,6 +8,7 @@ const G = require("./lib/contour-graph.cjs"),
   A = require("./lib/engine-contour-adapter.cjs");
 const input = process.argv[2];
 if (!input) throw Error("Provide private captured graph");
+const compareCopy = process.argv.includes("--copy");
 const captured = fs.readFileSync(input, "utf8"),
   graph = JSON.parse(captured).graph;
 const expected = require("./real-contour-results-eye-all-0.6.json");
@@ -38,6 +39,7 @@ const retryCandidate = (original, attempt, failure) => {
 const reference = G.applyCandidates(graph, candidates, {
   focusPairs: false,
   distanceSearch: "linear",
+  candidateCopy: "full",
   retryCandidate,
 });
 assert.deepEqual(
@@ -52,25 +54,42 @@ assert.deepEqual(
 console.log(
   `Warm-up PASS: ${candidates.length} candidates, identical graph/decisions`,
 );
-const variants = {
-  previous: { focusPairs: false, distanceSearch: "linear" },
-  focused: { focusPairs: true, distanceSearch: "linear" },
-  optimized: { focusPairs: true, distanceSearch: "boxed" },
-};
+const variants = compareCopy
+  ? {
+      full: { candidateCopy: "full" },
+      local: { candidateCopy: "local" },
+    }
+  : {
+      previous: {
+        focusPairs: false,
+        distanceSearch: "linear",
+        candidateCopy: "full",
+      },
+      focused: {
+        focusPairs: true,
+        distanceSearch: "linear",
+        candidateCopy: "full",
+      },
+      optimized: {
+        focusPairs: true,
+        distanceSearch: "boxed",
+        candidateCopy: "full",
+      },
+    };
 for (const options of Object.values(variants))
   assert.deepEqual(
     G.applyCandidates(graph, candidates, { ...options, retryCandidate }),
     reference,
   );
-const samples = { previous: [], focused: [], optimized: [] },
-  stages = { previous: [], focused: [], optimized: [] },
-  cpuSamples = { previous: [], focused: [], optimized: [] },
+const keys = Object.keys(variants),
+  rows = () => Object.fromEntries(keys.map((k) => [k, []]));
+const samples = rows(),
+  stages = rows(),
+  cpuSamples = rows(),
   counts = {},
   retryCount = cache.size;
 for (let pass = 0; pass < 4; pass++)
-  for (const key of pass % 2
-    ? ["optimized", "focused", "previous"]
-    : ["previous", "focused", "optimized"]) {
+  for (const key of pass % 2 ? [...keys].reverse() : keys) {
     const stats = {},
       timings = {},
       cpu = process.cpuUsage(),
@@ -94,10 +113,10 @@ for (let pass = 0; pass < 4; pass++)
     counts[key] = stats;
     console.log(`${key} ${pass + 1}/4: ${samples[key].at(-1).toFixed(1)} ms`);
   }
-assert.equal(counts.focused.exactPairChecks, counts.previous.exactPairChecks);
-assert.equal(counts.focused.faceChecks, counts.previous.faceChecks);
-assert.equal(counts.optimized.exactPairChecks, counts.previous.exactPairChecks);
-assert.equal(counts.optimized.faceChecks, counts.previous.faceChecks);
+for (const key of keys) {
+  assert.equal(counts[key].exactPairChecks, counts[keys[0]].exactPairChecks);
+  assert.equal(counts[key].faceChecks, counts[keys[0]].faceChecks);
+}
 const median = (xs) => {
   const sorted = [...xs].sort((a, b) => a - b);
   return (sorted[1] + sorted[2]) / 2;
@@ -120,7 +139,11 @@ const hashes = Object.fromEntries(
 );
 const report = {
   scope:
-    "Same captured real 111-field graph, 269 candidates. Four alternating runs per variant after warm-up: previous (all indexed queries, linear point distance), focused queries only, optimized (focused + distance boxes). Initial/retry fits cached outside timing. Includes full baseline and final checks on every run. No image regeneration. Not full generator speed or visual certification.",
+    "Same captured real 111-field graph, 269 candidates. Four alternating runs per variant after warm-up. Initial/retry fits cached outside timing. Includes full baseline and final checks on every run. No image regeneration. Not full generator speed or visual certification.",
+  variants,
+  comparison: compareCopy
+    ? "Full candidate graph copy vs local edge/seam transaction, same focused+boxed validator"
+    : "Focused queries and point distance broad phase, all variants use full candidate graph copies",
   capturedHash: crypto.createHash("sha256").update(captured).digest("hex"),
   hashes,
   sourceReport: "real-contour-results-eye-all-0.6.json",
@@ -131,11 +154,7 @@ const report = {
   samplesMs: samples,
   cpuSamplesMs: cpuSamples,
   stageSamplesMs: stages,
-  medianMs: {
-    previous: median(samples.previous),
-    focused: median(samples.focused),
-    optimized: median(samples.optimized),
-  },
+  medianMs: Object.fromEntries(keys.map((k) => [k, median(samples[k])])),
   counts,
   accepted: reference.decisions.filter((d) => d.ok).length,
   rejected: reference.decisions.filter((d) => !d.ok).length,
@@ -143,13 +162,16 @@ const report = {
   totalMs: performance.now() - began,
 };
 fs.writeFileSync(
-  path.join(__dirname, "contour-focused-results.json"),
+  path.join(
+    __dirname,
+    compareCopy ? "contour-copy-results.json" : "contour-focused-results.json",
+  ),
   JSON.stringify(report, null, 2) + "\n",
 );
 console.log(
   JSON.stringify({
     medianMs: report.medianMs,
-    queries: [counts.previous.indexedQueries, counts.focused.indexedQueries],
-    checks: counts.focused.exactPairChecks,
+    queries: keys.map((k) => counts[k].indexedQueries),
+    checks: counts[keys[0]].exactPairChecks,
   }),
 );
