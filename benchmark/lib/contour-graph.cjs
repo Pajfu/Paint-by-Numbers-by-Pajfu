@@ -2,6 +2,7 @@
 // Collision certificates use Bezier control hulls, not sampled intersections.
 const F = require("./adaptive-contour.cjs");
 const spatial = require("./contour-spatial-index.cjs");
+const transactionIndex = require("./contour-transaction-index.cjs");
 const EPS = 1e-9;
 // Only approximated curves need a flattening-error buffer. Linear production
 // snapshots are exact; an invented flatMm error would reject valid margins.
@@ -351,17 +352,28 @@ function validateInternal(
     for (let i = 0; i < pieces.length; i++)
       for (let j = i + 1; j < pieces.length; j++) yield [i, j];
   }
+  // The private session index is only available after full baseline QA and
+  // one-edge transactional validation. Public/full validation remains fresh.
+  if (changed?.index)
+    changed.indexTrial = changed.index.trial(
+      edgesById.get(changed.edge),
+      stats,
+    );
   for (const [i, j] of pairSearch === "all"
     ? allPairs()
-    : spatial.pairs(
-        pieces,
-        stats,
-        changed && focusPairs
-          ? new Set(
-              pieces.flatMap((p, i) => (p.edge.id === changed.edge ? [i] : [])),
-            )
-          : null,
-      )) {
+    : changed?.indexTrial
+      ? changed.indexTrial.pairs(stats)
+      : spatial.pairs(
+          pieces,
+          stats,
+          changed && focusPairs
+            ? new Set(
+                pieces.flatMap((p, i) =>
+                  p.edge.id === changed.edge ? [i] : [],
+                ),
+              )
+            : null,
+        )) {
     if (
       changed &&
       pieces[i].edge.id !== changed.edge &&
@@ -550,6 +562,16 @@ function applyCandidates(baseline, candidates, options = {}) {
   // Scoped to one application, never exposed to public validate() or callers.
   // localSeams:false retains the pre-optimization executable reference.
   const seamCache = options.localSeams === false ? null : new Map();
+  const index =
+    options.transactionIndex !== false &&
+    options.pairSearch !== "all" &&
+    options.focusPairs !== false &&
+    options.incremental !== false &&
+    graph.edges.length
+      ? timed("initialIndexMs", () =>
+          transactionIndex.create(graph.edges, options.stats),
+        )
+      : null;
   const decisions = [];
   for (const original of candidates) {
     let candidate = original;
@@ -588,18 +610,18 @@ function applyCandidates(baseline, candidates, options = {}) {
       const movedNode = movedNodes.length > 0;
       // Only this function may use partial validation: graph was fully validated
       // initially and each candidate mutates exactly one edge (and its seam).
+      const changed =
+        options.incremental === false
+          ? null
+          : { edge: edge.id, movedNode, movedNodes, seamCache, index };
       const result = timed("candidateValidationMs", () =>
-        validateInternal(
-          next,
-          baseline,
-          options,
-          options.incremental === false
-            ? null
-            : { edge: edge.id, movedNode, movedNodes, seamCache },
-        ),
+        validateInternal(next, baseline, options, changed),
       );
       attempts.push(result);
-      if (result.ok) graph = next;
+      if (result.ok) {
+        changed?.indexTrial?.commit();
+        graph = next;
+      }
       if (result.ok || !options.retryCandidate || attempt === 2) break;
       candidate = options.retryCandidate(original, attempt + 1, result);
       if (!candidate) break;

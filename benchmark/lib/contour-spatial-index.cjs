@@ -77,4 +77,4 @@ function* pairs(pieces, stats = {}, focus = null) {
   // preserve which rejection is reported first, independently of Set order.
   if (focus) yield* focusedPairs.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
 }
-module.exports = { pairs };
+module.exports = { pairs, bounds, apart };

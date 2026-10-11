@@ -8,6 +8,7 @@ const G = require("./lib/contour-graph.cjs"),
   A = require("./lib/engine-contour-adapter.cjs");
 const input = process.argv[2];
 if (!input) throw Error("Provide private full browser snapshot");
+const compareIndex = process.argv.includes("--index");
 const hash = (x) => crypto.createHash("sha256").update(x).digest("hex");
 const captured = fs.readFileSync(input, "utf8"),
   snapshot = JSON.parse(captured),
@@ -46,7 +47,12 @@ const retryCandidate = (original, attempt, failure) => {
   }
   return cache.get(key);
 };
-const variants = { previous: { localSeams: false }, local: {} };
+const variants = compareIndex
+  ? { previous: { transactionIndex: false }, local: { transactionIndex: true } }
+  : {
+      previous: { localSeams: false, transactionIndex: false },
+      local: { transactionIndex: false },
+    };
 console.log(
   `Warm-up: ${graph.faces.length} fields, ${candidates.length} candidates`,
 );
@@ -56,7 +62,7 @@ const reference = G.applyCandidates(graph, candidates, {
 });
 assert.deepEqual(reference.decisions, expected.decisions);
 assert.deepEqual(
-  G.applyCandidates(graph, candidates, { retryCandidate }),
+  G.applyCandidates(graph, candidates, { ...variants.local, retryCandidate }),
   reference,
 );
 const retryCount = cache.size;
@@ -107,6 +113,7 @@ const hashes = Object.fromEntries(
     "contour-seam-probe.cjs",
     "lib/contour-graph.cjs",
     "lib/contour-spatial-index.cjs",
+    "lib/contour-transaction-index.cjs",
     "lib/engine-contour-adapter.cjs",
     "lib/adaptive-contour.cjs",
     "lib/closed-contour.cjs",
@@ -116,6 +123,9 @@ const report = {
   scope:
     "Same frozen full 2553-field graph and 12 closed candidates. Four alternating pairs after warm-up; fits/retries outside timing, full baseline/final on every run. Exact previous-vs-local geometry, decisions and retry/rollback equality. No image regeneration; not full generator speed or all-boundary certification.",
   productionReady: false,
+  comparison: compareIndex
+    ? "Rebuilt flat segment BVH vs private persistent two-level edge/segment index; same local seam validator"
+    : "Full moved-seam face checks vs private face geometry cache; both rebuild flat segment BVH",
   capturedHash: hash(captured),
   inputGraphHash,
   hashes,
@@ -140,7 +150,12 @@ const report = {
   totalMs: performance.now() - began,
 };
 fs.writeFileSync(
-  path.join(__dirname, "contour-seam-results.json"),
+  path.join(
+    __dirname,
+    compareIndex
+      ? "contour-transaction-index-results.json"
+      : "contour-seam-results.json",
+  ),
   JSON.stringify(report, null, 2) + "\n",
 );
 console.log(
