@@ -1,0 +1,328 @@
+{
+  "scope": "One statistical profile of optimized validation of the same 128 selected boundaries (117 candidates), including full baseline/final and uncached retries. Not a controlled timing comparison. Full vs candidate samples classified by validateInternal/validate stack; exclusive rows omit non-project/native/GC samples and inclusive totals overlap. Raw profile stays ignored/private.",
+  "capturedHash": "811d461a05d1e4b837ed7b9f937169f8bce0b6a59648a5c9f2d2cee1a769ad1f",
+  "sourceHashes": {
+    "contour-local-profile.cjs": "7a7b265e4a6a4a37a6fd2cb1a103a717f27aedccd29ac97f541b4d221f6bf183",
+    "lib/contour-graph.cjs": "e8b45c9516bb51ada9f1b2a3a78fc31a9c4ec8407f8803ef9fbbfccc4bdba12a",
+    "lib/contour-spatial-index.cjs": "e00b41349fc9f450b992ec9a41ed0d0a49b2b1b1ae7544f46b5e40c0adfb2c70",
+    "lib/contour-transaction-index.cjs": "9ad059b94af360fbce74fb9acdfec2b68f235c41d07a5eccb2181797af33fe75",
+    "lib/engine-contour-adapter.cjs": "fd8a83e3164399107cfbcb058f537b161d65f69a1fd54dc68da3afac29d7f5ed",
+    "lib/adaptive-contour.cjs": "8b0d412e2cd137c03c4ec647c651f2ea777180cf6c9b04298765e5457a354659",
+    "lib/closed-contour.cjs": "88a2d5913c43f1db0632bbd1ec445288d742e516810680b51b709e63a1cf3bc9"
+  },
+  "referenceReport": "contour-transaction-index-results-128.json",
+  "timings": {
+    "baselineMs": 3329.9467,
+    "initialCopyMs": 312.03210000000036,
+    "initialIndexMs": 139.3117000000002,
+    "candidateCopyMs": 27.178999999981897,
+    "candidateValidationMs": 17438.892299999974,
+    "finalMs": 3590.7461000000003
+  },
+  "stats": {
+    "possiblePairs": 1565245120912,
+    "indexedQueries": 283140,
+    "boxNodesVisited": 12796313,
+    "exactPairChecks": 298224,
+    "faceChecks": 5420,
+    "transactionIndexBuilds": 1,
+    "transactionRefits": 159,
+    "transactionQueries": 2775,
+    "transactionSegmentTreeBuilds": 310,
+    "seamFaceChecks": 239732,
+    "seamGeometryBuilds": 2730,
+    "seamNodeChecks": 239732,
+    "seamGeometryHits": 237002
+  },
+  "stageSampledMs": {
+    "candidate": 17027.099000000544,
+    "full": 6483.289999999961,
+    "other": 2063.1369999999984
+  },
+  "candidateExclusive": [
+    {
+      "function": "validateInternal",
+      "source": "benchmark/lib/contour-graph.cjs",
+      "line": 227,
+      "exclusiveMs": 9089.022999999948,
+      "inclusiveMs": 17027.099000000544
+    },
+    {
+      "function": "<anonymous>",
+      "source": "benchmark/lib/contour-graph.cjs",
+      "line": 342,
+      "exclusiveMs": 3656.8289999999965,
+      "inclusiveMs": 4083.8049999999994
+    },
+    {
+      "function": "stableInside",
+      "source": "benchmark/lib/contour-graph.cjs",
+      "line": 133,
+      "exclusiveMs": 1165.3520000000003,
+      "inclusiveMs": 1669.5269999999998
+    },
+    {
+      "function": "<anonymous>",
+      "source": "benchmark/lib/contour-graph.cjs",
+      "line": 305,
+      "exclusiveMs": 509.88699999999983,
+      "inclusiveMs": 509.88699999999983
+    },
+    {
+      "function": "inside",
+      "source": "benchmark/lib/contour-graph.cjs",
+      "line": 120,
+      "exclusiveMs": 505.16399999999993,
+      "inclusiveMs": 505.16399999999993
+    },
+    {
+      "function": "<anonymous>",
+      "source": "benchmark/lib/contour-graph.cjs",
+      "line": 201,
+      "exclusiveMs": 463.4429999999998,
+      "inclusiveMs": 780.9990000000001
+    },
+    {
+      "function": "<anonymous>",
+      "source": "benchmark/lib/contour-graph.cjs",
+      "line": 294,
+      "exclusiveMs": 193.9740000000001,
+      "inclusiveMs": 193.9740000000001
+    },
+    {
+      "function": "separated",
+      "source": "benchmark/lib/contour-graph.cjs",
+      "line": 36,
+      "exclusiveMs": 193.04300000000003,
+      "inclusiveMs": 242.91799999999998
+    },
+    {
+      "function": "movableSeam",
+      "source": "benchmark/lib/contour-graph.cjs",
+      "line": 293,
+      "exclusiveMs": 159.40300000000005,
+      "inclusiveMs": 353.3770000000002
+    },
+    {
+      "function": "exactArea",
+      "source": "benchmark/lib/contour-graph.cjs",
+      "line": 175,
+      "exclusiveMs": 125.6180000000001,
+      "inclusiveMs": 159.71200000000005
+    },
+    {
+      "function": "stable",
+      "source": "benchmark/lib/contour-graph.cjs",
+      "line": 251,
+      "exclusiveMs": 115.64600000000002,
+      "inclusiveMs": 1785.1729999999995
+    },
+    {
+      "function": "trial",
+      "source": "benchmark/lib/contour-transaction-index.cjs",
+      "line": 55,
+      "exclusiveMs": 80.943,
+      "inclusiveMs": 86.65100000000002
+    },
+    {
+      "function": "same",
+      "source": "benchmark/lib/contour-graph.cjs",
+      "line": 11,
+      "exclusiveMs": 61.18999999999997,
+      "inclusiveMs": 61.18999999999997
+    },
+    {
+      "function": "<anonymous>",
+      "source": "benchmark/lib/contour-graph.cjs",
+      "line": 344,
+      "exclusiveMs": 55.085,
+      "inclusiveMs": 426.9760000000002
+    },
+    {
+      "function": "flattenChain",
+      "source": "benchmark/lib/adaptive-contour.cjs",
+      "line": 353,
+      "exclusiveMs": 50.00099999999998,
+      "inclusiveMs": 270.261
+    },
+    {
+      "function": "<anonymous>",
+      "source": "benchmark/lib/adaptive-contour.cjs",
+      "line": 8,
+      "exclusiveMs": 43.93999999999999,
+      "inclusiveMs": 43.93999999999999
+    },
+    {
+      "function": "<anonymous>",
+      "source": "benchmark/lib/contour-graph.cjs",
+      "line": 421,
+      "exclusiveMs": 43.888000000000005,
+      "inclusiveMs": 48.168000000000006
+    },
+    {
+      "function": "<anonymous>",
+      "source": "benchmark/lib/adaptive-contour.cjs",
+      "line": 10,
+      "exclusiveMs": 42.347999999999985,
+      "inclusiveMs": 42.347999999999985
+    },
+    {
+      "function": "norm",
+      "source": "benchmark/lib/contour-graph.cjs",
+      "line": 14,
+      "exclusiveMs": 42.111,
+      "inclusiveMs": 42.111
+    },
+    {
+      "function": "<anonymous>",
+      "source": "benchmark/lib/contour-graph.cjs",
+      "line": 320,
+      "exclusiveMs": 40.206999999999994,
+      "inclusiveMs": 40.206999999999994
+    }
+  ],
+  "candidateInclusive": [
+    {
+      "function": "validateInternal",
+      "source": "benchmark/lib/contour-graph.cjs",
+      "line": 227,
+      "exclusiveMs": 9089.022999999948,
+      "inclusiveMs": 17027.099000000544
+    },
+    {
+      "function": "<anonymous>",
+      "source": "benchmark/lib/contour-graph.cjs",
+      "line": 617,
+      "exclusiveMs": 0,
+      "inclusiveMs": 17027.099000000544
+    },
+    {
+      "function": "timed",
+      "source": "benchmark/lib/contour-graph.cjs",
+      "line": 545,
+      "exclusiveMs": 0,
+      "inclusiveMs": 17027.099000000544
+    },
+    {
+      "function": "applyCandidates",
+      "source": "benchmark/lib/contour-graph.cjs",
+      "line": 541,
+      "exclusiveMs": 0,
+      "inclusiveMs": 17027.099000000544
+    },
+    {
+      "function": "<anonymous>",
+      "source": "benchmark/contour-local-profile.cjs",
+      "line": 10,
+      "exclusiveMs": 0,
+      "inclusiveMs": 17027.099000000544
+    },
+    {
+      "function": "<anonymous>",
+      "source": "benchmark/lib/contour-graph.cjs",
+      "line": 342,
+      "exclusiveMs": 3656.8289999999965,
+      "inclusiveMs": 4083.8049999999994
+    },
+    {
+      "function": "stable",
+      "source": "benchmark/lib/contour-graph.cjs",
+      "line": 251,
+      "exclusiveMs": 115.64600000000002,
+      "inclusiveMs": 1785.1729999999995
+    },
+    {
+      "function": "<anonymous>",
+      "source": "benchmark/lib/contour-graph.cjs",
+      "line": 254,
+      "exclusiveMs": 1.598,
+      "inclusiveMs": 1731.8290000000002
+    },
+    {
+      "function": "stableInside",
+      "source": "benchmark/lib/contour-graph.cjs",
+      "line": 133,
+      "exclusiveMs": 1165.3520000000003,
+      "inclusiveMs": 1669.5269999999998
+    },
+    {
+      "function": "member",
+      "source": "benchmark/lib/contour-graph.cjs",
+      "line": 253,
+      "exclusiveMs": 13.756,
+      "inclusiveMs": 1659.1100000000001
+    },
+    {
+      "function": "<anonymous>",
+      "source": "benchmark/lib/contour-graph.cjs",
+      "line": 201,
+      "exclusiveMs": 463.4429999999998,
+      "inclusiveMs": 780.9990000000001
+    },
+    {
+      "function": "rings",
+      "source": "benchmark/lib/contour-graph.cjs",
+      "line": 200,
+      "exclusiveMs": 4.616,
+      "inclusiveMs": 703.473
+    },
+    {
+      "function": "<anonymous>",
+      "source": "benchmark/lib/contour-graph.cjs",
+      "line": 305,
+      "exclusiveMs": 509.88699999999983,
+      "inclusiveMs": 509.88699999999983
+    },
+    {
+      "function": "inside",
+      "source": "benchmark/lib/contour-graph.cjs",
+      "line": 120,
+      "exclusiveMs": 505.16399999999993,
+      "inclusiveMs": 505.16399999999993
+    },
+    {
+      "function": "<anonymous>",
+      "source": "benchmark/lib/contour-graph.cjs",
+      "line": 344,
+      "exclusiveMs": 55.085,
+      "inclusiveMs": 426.9760000000002
+    },
+    {
+      "function": "movableSeam",
+      "source": "benchmark/lib/contour-graph.cjs",
+      "line": 293,
+      "exclusiveMs": 159.40300000000005,
+      "inclusiveMs": 353.3770000000002
+    },
+    {
+      "function": "disjoint",
+      "source": "benchmark/lib/contour-graph.cjs",
+      "line": 90,
+      "exclusiveMs": 34.179,
+      "inclusiveMs": 277.09700000000004
+    },
+    {
+      "function": "flattenChain",
+      "source": "benchmark/lib/adaptive-contour.cjs",
+      "line": 353,
+      "exclusiveMs": 50.00099999999998,
+      "inclusiveMs": 270.261
+    },
+    {
+      "function": "separated",
+      "source": "benchmark/lib/contour-graph.cjs",
+      "line": 36,
+      "exclusiveMs": 193.04300000000003,
+      "inclusiveMs": 242.91799999999998
+    },
+    {
+      "function": "<anonymous>",
+      "source": "benchmark/lib/adaptive-contour.cjs",
+      "line": 354,
+      "exclusiveMs": 29.864000000000004,
+      "inclusiveMs": 232.64000000000004
+    }
+  ],
+  "identicalDecisions": true,
+  "unchangedFacesAndLabels": true
+}
