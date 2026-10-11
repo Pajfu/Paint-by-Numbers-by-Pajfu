@@ -9,8 +9,15 @@ const A = require("./lib/engine-contour-adapter.cjs"),
 const hash = (data) => crypto.createHash("sha256").update(data).digest("hex");
 (async () => {
   const input = process.argv[2];
+  const structureMode = process.argv.includes("--structure");
+  const count = Number(
+    process.argv.find((arg) => arg.startsWith("--count="))?.slice(8) || 128,
+  );
+  if (![128, 512].includes(count))
+    throw Error("Profile count must be 128 or 512");
   if (!input) throw Error("Provide the private frozen full snapshot");
-  const reference = require("./contour-transaction-index-results-128.json"),
+  const referenceReport = `${structureMode ? "contour-structure" : "contour-transaction-index"}-results-${count}.json`;
+  const reference = require(`./${referenceReport}`),
     captured = fs.readFileSync(input),
     graph = A.adapt(JSON.parse(captured)),
     fitOptions = { toleranceMm: 0.6, endpointWeight: 2, cornerWindowMm: 6 };
@@ -48,7 +55,7 @@ const hash = (data) => crypto.createHash("sha256").update(data).digest("hex");
   assert.deepEqual(result.graph.faces, graph.faces);
   const raw = path.join(
     __dirname,
-    "outputs/adaptive-contour/transaction-128.cpuprofile",
+    `outputs/adaptive-contour/${structureMode ? "structure" : "transaction"}-${count}.cpuprofile`,
   );
   fs.writeFileSync(raw, JSON.stringify(profile));
   const nodes = new Map(profile.nodes.map((n) => [n.id, n])),
@@ -97,16 +104,21 @@ const hash = (data) => crypto.createHash("sha256").update(data).digest("hex");
     }
   }
   const report = {
-    scope:
-      "One statistical profile of optimized validation of the same 128 selected boundaries (117 candidates), including full baseline/final and uncached retries. Not a controlled timing comparison. Full vs candidate samples classified by validateInternal/validate stack; exclusive rows omit non-project/native/GC samples and inclusive totals overlap. Raw profile stays ignored/private.",
+    scope: `One statistical profile of optimized validation of the same ${count} selected boundaries (${candidates.length} candidates), including full baseline/final and uncached retries. Fitting before profiling. Not a controlled timing comparison. Full vs candidate samples classified by validateInternal/validate stack; exclusive rows omit non-project/native/GC samples and inclusive totals overlap. Raw profile stays ignored/private.`,
     capturedHash: hash(captured),
+    mode: structureMode
+      ? "After private structure optimization"
+      : "Current guard",
     sourceHashes: Object.fromEntries(
       [
         "contour-local-profile.cjs",
-        ...Object.keys(reference.hashes).filter((f) => f.startsWith("lib/")),
+        ...Object.keys(reference.hashes).filter(
+          (f) => f.startsWith("lib/") || f.endsWith("contour-contract.cjs"),
+        ),
       ].map((f) => [f, hash(fs.readFileSync(path.join(__dirname, f)))]),
     ),
-    referenceReport: "contour-transaction-index-results-128.json",
+    referenceReport,
+    outputGraphHash: hash(JSON.stringify(result.graph)),
     timings,
     stats,
     stageSampledMs,
@@ -120,7 +132,10 @@ const hash = (data) => crypto.createHash("sha256").update(data).digest("hex");
     unchangedFacesAndLabels: true,
   };
   fs.writeFileSync(
-    path.join(__dirname, "contour-transaction-profile-summary.json"),
+    path.join(
+      __dirname,
+      `contour-${structureMode ? "structure" : "transaction"}-profile-summary${count === 128 ? "" : `-${count}`}.json`,
+    ),
     JSON.stringify(report, null, 2) + "\n",
   );
   console.log(

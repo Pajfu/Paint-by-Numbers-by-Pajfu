@@ -224,6 +224,38 @@ function rings(graph, face, flatMm) {
     return points;
   });
 }
+// Owned by one applyCandidates call AFTER full baseline validation. Every
+// trial replaces one edge and optionally its start node; no other owned object
+// is exposed or mutated. Commit these lookup maps only after ALL QA passes.
+function createStructure(graph, stats = {}) {
+  const edges = new Map(graph.edges.map((e) => [e.id, e])),
+    nodes = new Map(graph.nodes.map((n) => [n.id, n.point])),
+    incidence = new Map();
+  for (const edge of graph.edges)
+    for (const id of new Set([edge.from, edge.to])) {
+      if (!incidence.has(id)) incidence.set(id, []);
+      incidence.get(id).push(edge);
+    }
+  const movable = new Set(
+    [...incidence]
+      .filter(
+        ([, es]) =>
+          es.length === 1 &&
+          es[0].from === es[0].to &&
+          es[0].seamMovable &&
+          !es[0].manual,
+      )
+      .map(([id]) => id),
+  );
+  stats.structureBuilds = (stats.structureBuilds || 0) + 1;
+  return {
+    edges,
+    nodes,
+    originalEdges: new Map(edges),
+    originalNodes: new Map(nodes),
+    movable,
+  };
+}
 function validateInternal(
   graph,
   baseline = graph,
@@ -234,6 +266,7 @@ function validateInternal(
     distanceSearch = "boxed",
     stats = {},
     diagnostics,
+    localStructure = true,
   } = {},
   changed = null,
 ) {
@@ -245,7 +278,13 @@ function validateInternal(
     throw Error("Invalid flatten tolerance");
   let context = { stage: "graph" };
   const fail = (reason, detail = {}) => {
-    if (diagnostics) Object.assign(diagnostics, context, detail, { reason });
+    // Diagnostic coordinates may come from flattened cubic endpoints. Never
+    // expose an owned curve/node reference to a caller or retry callback.
+    if (diagnostics)
+      Object.assign(
+        diagnostics,
+        structuredClone({ ...context, ...detail, reason }),
+      );
     return { ok: false, reason };
   };
   const stable = (p, ring) =>
@@ -256,12 +295,35 @@ function validateInternal(
       ? null
       : values[0] && !values.slice(1).some(Boolean);
   };
-  for (const collection of [graph.nodes, graph.edges, graph.faces])
-    if (new Set(collection.map((x) => x.id)).size !== collection.length)
-      return fail("duplicateId");
-  const nodes = new Map(graph.nodes.map((n) => [n.id, n.point]));
-  const baselineNodes = new Map(baseline.nodes.map((n) => [n.id, n.point]));
-  const edgesById = new Map(graph.edges.map((e) => [e.id, e]));
+  // Reference modes may be selected between retry attempts. They need a full
+  // piece array; the trusted structure shortcut is valid only for focused QA.
+  const structure =
+    pairSearch === "indexed" && focusPairs && localStructure
+      ? changed?.structure
+      : null;
+  if (!structure)
+    for (const collection of [graph.nodes, graph.edges, graph.faces])
+      if (new Set(collection.map((x) => x.id)).size !== collection.length)
+        return fail("duplicateId");
+  const changedEdge =
+    structure && graph.edges.find((e) => e.id === changed.edge);
+  const nodes = structure
+    ? {
+        has: (id) => structure.nodes.has(id),
+        get: (id) =>
+          changed.movedNodes.find((n) => n.id === id)?.point ||
+          structure.nodes.get(id),
+      }
+    : new Map(graph.nodes.map((n) => [n.id, n.point]));
+  const baselineNodes =
+    structure?.originalNodes ||
+    new Map(baseline.nodes.map((n) => [n.id, n.point]));
+  const edgesById = structure
+    ? {
+        get: (id) =>
+          id === changed.edge ? changedEdge : structure.edges.get(id),
+      }
+    : new Map(graph.edges.map((e) => [e.id, e]));
   const ringNodes = (refs) =>
     new Set(
       refs.flatMap((ref) => {
@@ -291,6 +353,7 @@ function validateInternal(
     return relation; // all-contact / unresolved => reject
   };
   const movableSeam = (id) => {
+    if (structure) return structure.movable.has(id);
     const incident = baseline.edges.filter((e) => e.from === id || e.to === id);
     return (
       incident.length === 1 &&
@@ -300,9 +363,13 @@ function validateInternal(
     );
   };
   const pieces = [];
-  for (const edge of graph.edges) {
+  if (structure) stats.structureTrials = (stats.structureTrials || 0) + 1;
+  for (const edge of structure ? [changedEdge] : graph.edges) {
     if (diagnostics) context = { stage: "edge", edge: edge.id };
-    const old = baseline.edges.find((e) => e.id === edge.id);
+    stats.structuralEdgesChecked = (stats.structuralEdgesChecked || 0) + 1;
+    const old = structure
+      ? structure.originalEdges.get(edge.id)
+      : baseline.edges.find((e) => e.id === edge.id);
     if (!old || edge.from !== old.from || edge.to !== old.to)
       return fail("incidence");
     if (
@@ -312,6 +379,8 @@ function validateInternal(
       return fail("manual");
     if (!edge.segments.length) return fail("empty");
     for (let i = 0; i < edge.segments.length; i++) {
+      stats.structuralSegmentsChecked =
+        (stats.structuralSegmentsChecked || 0) + 1;
       const s = edge.segments[i];
       if (
         !["L", "C"].includes(s.type) ||
@@ -325,7 +394,7 @@ function validateInternal(
         return fail("selfIntersectionOrUncertain");
       if (i && !same(edge.segments[i - 1].points.at(-1), s.points[0]))
         return fail("openChain");
-      pieces.push({ s, edge, index: i });
+      if (!structure) pieces.push({ s, edge, index: i });
     }
     if (
       !nodes.has(edge.from) ||
@@ -338,16 +407,19 @@ function validateInternal(
   if (
     graph.edges.length !== baseline.edges.length ||
     graph.nodes.length !== baseline.nodes.length ||
-    graph.nodes.some(
-      (n) =>
-        !baseline.nodes.some(
-          (b) => b.id === n.id && (same(b.point, n.point) || movableSeam(n.id)),
-        ),
-    )
+    (structure ? changed.movedNodes : graph.nodes).some((n) => {
+      stats.structuralNodesChecked = (stats.structuralNodesChecked || 0) + 1;
+      if (structure)
+        return (
+          !baselineNodes.has(n.id) ||
+          (!same(baselineNodes.get(n.id), n.point) && !movableSeam(n.id))
+        );
+      return !baseline.nodes.some(
+        (b) => b.id === n.id && (same(b.point, n.point) || movableSeam(n.id)),
+      );
+    })
   )
     return fail("graphChanged");
-  stats.possiblePairs =
-    (stats.possiblePairs || 0) + (pieces.length * (pieces.length - 1)) / 2;
   function* allPairs() {
     for (let i = 0; i < pieces.length; i++)
       for (let j = i + 1; j < pieces.length; j++) yield [i, j];
@@ -359,9 +431,13 @@ function validateInternal(
       edgesById.get(changed.edge),
       stats,
     );
+  const pieceCount = structure ? changed.indexTrial.length : pieces.length;
+  stats.possiblePairs =
+    (stats.possiblePairs || 0) + (pieceCount * (pieceCount - 1)) / 2;
+  const piece = (i) => (structure ? changed.indexTrial.piece(i) : pieces[i]);
   for (const [i, j] of pairSearch === "all"
     ? allPairs()
-    : changed?.indexTrial
+    : changed?.indexTrial && focusPairs
       ? changed.indexTrial.pairs(stats)
       : spatial.pairs(
           pieces,
@@ -374,21 +450,17 @@ function validateInternal(
               )
             : null,
         )) {
-    if (
-      changed &&
-      pieces[i].edge.id !== changed.edge &&
-      pieces[j].edge.id !== changed.edge
-    )
+    const a = piece(i),
+      b = piece(j);
+    if (changed && a.edge.id !== changed.edge && b.edge.id !== changed.edge)
       continue;
     stats.exactPairChecks = (stats.exactPairChecks || 0) + 1;
     if (diagnostics)
       context = {
         stage: "collision",
-        edges: [pieces[i].edge.id, pieces[j].edge.id],
-        segments: [pieces[i].index, pieces[j].index],
+        edges: [a.edge.id, b.edge.id],
+        segments: [a.index, b.index],
       };
-    const a = pieces[i],
-      b = pieces[j];
     let allowed = null;
     if (a.edge.id === b.edge.id && b.index === a.index + 1)
       allowed = a.s.points.at(-1);
@@ -552,13 +624,16 @@ function applyCandidates(baseline, candidates, options = {}) {
         (options.timings[key] || 0) + performance.now() - start;
     }
   };
+  // Detach every input object once. Following trials share only this privately
+  // owned snapshot: validation is read-only and no intermediate graph escapes.
+  let graph = timed("initialCopyMs", () => structuredClone(baseline));
+  // Keep the original reference owned too: retry callbacks must not be able
+  // to alter manual snapshots/labels by mutating the caller's baseline.
+  baseline = graph;
   const initial = timed("baselineMs", () =>
     validate(baseline, baseline, options),
   );
   if (!initial.ok) throw Error("Invalid baseline: " + initial.reason);
-  // Detach every input object once. Following trials share only this privately
-  // owned snapshot: validation is read-only and no intermediate graph escapes.
-  let graph = timed("initialCopyMs", () => structuredClone(baseline));
   // Scoped to one application, never exposed to public validate() or callers.
   // localSeams:false retains the pre-optimization executable reference.
   const seamCache = options.localSeams === false ? null : new Map();
@@ -571,6 +646,10 @@ function applyCandidates(baseline, candidates, options = {}) {
       ? timed("initialIndexMs", () =>
           transactionIndex.create(graph.edges, options.stats),
         )
+      : null;
+  const structure =
+    index && candidateCopy === "local" && options.localStructure !== false
+      ? timed("initialStructureMs", () => createStructure(graph, options.stats))
       : null;
   const decisions = [];
   for (const original of candidates) {
@@ -613,13 +692,25 @@ function applyCandidates(baseline, candidates, options = {}) {
       const changed =
         options.incremental === false
           ? null
-          : { edge: edge.id, movedNode, movedNodes, seamCache, index };
+          : {
+              edge: edge.id,
+              movedNode,
+              movedNodes,
+              seamCache,
+              index,
+              structure,
+            };
       const result = timed("candidateValidationMs", () =>
         validateInternal(next, baseline, options, changed),
       );
       attempts.push(result);
       if (result.ok) {
         changed?.indexTrial?.commit();
+        if (structure) {
+          structure.edges.set(edge.id, edge);
+          for (const node of movedNodes)
+            structure.nodes.set(node.id, node.point);
+        }
         graph = next;
       }
       if (result.ok || !options.retryCandidate || attempt === 2) break;

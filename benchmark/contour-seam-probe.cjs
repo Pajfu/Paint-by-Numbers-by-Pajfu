@@ -23,6 +23,8 @@ const requestedCount = integerOption("count", 12, 6934),
 const input = process.argv[2];
 if (!input) throw Error("Provide private full browser snapshot");
 const compareIndex = process.argv.includes("--index");
+const compareStructure = process.argv.includes("--structure");
+if (compareIndex && compareStructure) throw Error("Choose one comparison mode");
 const hash = (x) => crypto.createHash("sha256").update(x).digest("hex");
 const captured = fs.readFileSync(input, "utf8"),
   snapshot = JSON.parse(captured),
@@ -73,12 +75,17 @@ const retryCandidate = (original, attempt, failure) => {
   }
   return cache.get(key);
 };
-const variants = compareIndex
-  ? { previous: { transactionIndex: false }, local: { transactionIndex: true } }
-  : {
-      previous: { localSeams: false, transactionIndex: false },
-      local: { transactionIndex: false },
-    };
+const variants = compareStructure
+  ? { previous: { localStructure: false }, local: { localStructure: true } }
+  : compareIndex
+    ? {
+        previous: { transactionIndex: false },
+        local: { transactionIndex: true },
+      }
+    : {
+        previous: { localSeams: false, transactionIndex: false },
+        local: { transactionIndex: false },
+      };
 console.log(
   `Warm-up: ${graph.faces.length} fields, ${candidates.length} candidates`,
 );
@@ -90,6 +97,14 @@ assert.deepEqual(
   reference.decisions.slice(0, Math.min(12, requestedCount)),
   expected.decisions.slice(0, Math.min(12, requestedCount)),
 );
+const priorDecisionReport = [128, 512].includes(requestedCount)
+  ? `contour-transaction-index-results-${requestedCount}.json`
+  : null;
+if (priorDecisionReport)
+  assert.deepEqual(
+    reference.decisions,
+    require(`./${priorDecisionReport}`).decisions,
+  );
 assert.deepEqual(
   G.applyCandidates(graph, candidates, { ...variants.local, retryCandidate }),
   reference,
@@ -149,18 +164,24 @@ const hashes = Object.fromEntries(
     "lib/engine-contour-adapter.cjs",
     "lib/adaptive-contour.cjs",
     "lib/closed-contour.cjs",
+    "lib/continuous-guide.cjs",
+    "../tests/fixtures/contour-contract.cjs",
   ].map((f) => [f, hash(fs.readFileSync(path.join(__dirname, f)))]),
 );
 const report = {
   scope: `Same frozen full ${graph.faces.length}-field graph and ${selected.length} selected boundaries, closed-first then descending raw length. ${runs} alternating pairs after warm-up; fits/retries outside timing, full baseline/final on every run. Exact previous-vs-local geometry, decisions and retry/rollback equality. No image regeneration; not full generator speed or all-boundary certification.`,
   productionReady: false,
-  comparison: compareIndex
-    ? "Rebuilt flat segment BVH vs private persistent two-level edge/segment index; same local seam validator"
-    : "Full moved-seam face checks vs private face geometry cache; both rebuild flat segment BVH",
+  comparison: compareStructure
+    ? "Repeated full structure scans vs private owned one-edge structure checks; both use the transactional collision index and local seam cache"
+    : compareIndex
+      ? "Rebuilt flat segment BVH vs private persistent two-level edge/segment index; same local seam validator"
+      : "Full moved-seam face checks vs private face geometry cache; both rebuild flat segment BVH",
   capturedHash: hash(captured),
   inputGraphHash,
   hashes,
   sourceReport: "real-contour-results-full-final-0.6.json",
+  priorDecisionReport,
+  outputGraphHash: hash(JSON.stringify(reference.graph)),
   fields: graph.faces.length,
   boundaries: graph.edges.length,
   selectedChains: selected.map((e) => e.id),
@@ -203,7 +224,7 @@ const report = {
 fs.writeFileSync(
   path.join(
     __dirname,
-    `${compareIndex ? "contour-transaction-index" : "contour-seam"}-results${requestedCount === 12 ? "" : `-${requestedCount}`}.json`,
+    `${compareStructure ? "contour-structure" : compareIndex ? "contour-transaction-index" : "contour-seam"}-results${requestedCount === 12 ? "" : `-${requestedCount}`}.json`,
   ),
   JSON.stringify(report, null, 2) + "\n",
 );
