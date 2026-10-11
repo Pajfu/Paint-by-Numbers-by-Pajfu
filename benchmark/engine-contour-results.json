@@ -2,7 +2,7 @@
   "scope": "Synthetic 40 mm map processed by actual rf and Edge Canvas font metrics. Isolated SVG, not production export. No photo or brush certification. Validation time includes repeated baseline checks.",
   "hashes": {
     "lib/engine-contour-adapter.cjs": "fd8a83e3164399107cfbcb058f537b161d65f69a1fd54dc68da3afac29d7f5ed",
-    "lib/contour-graph.cjs": "611bb6979ebc1e1ea39d276c851c341110f88b06562b8e8e35a8ca6e8145a243",
+    "lib/contour-graph.cjs": "5c5f4eba93cdd4ee8ca12f6181ae9e78802b314c091ab5190752919fb19537af",
     "lib/contour-spatial-index.cjs": "be40cd4987714cc59f9658e7755ceb6b975adccca0695a0e8cac7ee2b25cf15f",
     "lib/adaptive-contour.cjs": "8b0d412e2cd137c03c4ec647c651f2ea777180cf6c9b04298765e5457a354659",
     "lib/continuous-guide.cjs": "e9ba21827a29f4e75c077308200396e18ff8b71f2daddf6fc8f08e186d8b6432",
@@ -34,12 +34,12 @@
         "ok": false,
         "reason": "intersectionOrUncertain"
       },
-      "snapshotMs": 75.28290000000004,
-      "adapterMs": 1.1132000000000062,
-      "baselineValidationMs": 14.93500000000006,
-      "fitMs": 152.48559999999998,
-      "validationMs": 17.499700000000075,
-      "svgQaAndPreviewMs": 175.42549999999994
+      "snapshotMs": 70.88429999999994,
+      "adapterMs": 1.357599999999934,
+      "baselineValidationMs": 20.474699999999984,
+      "fitMs": 133.01279999999997,
+      "validationMs": 14.468700000000013,
+      "svgQaAndPreviewMs": 153.62779999999998
     },
     {
       "px": 40,
@@ -64,13 +64,13 @@
         "ok": false,
         "reason": "intersectionOrUncertain"
       },
-      "snapshotMs": 153.40159999999992,
-      "adapterMs": 0.43800000000010186,
-      "baselineValidationMs": 6.691400000000158,
-      "fitMs": 223.85940000000005,
-      "validationMs": 19.66859999999997,
-      "svgQaAndPreviewMs": 121.2539999999999
+      "snapshotMs": 137.90970000000016,
+      "adapterMs": 0.42620000000010805,
+      "baselineValidationMs": 6.495800000000145,
+      "fitMs": 204.2270000000001,
+      "validationMs": 17.434999999999945,
+      "svgQaAndPreviewMs": 114.54870000000005
     }
   ],
-  "totalMs": 1241.9861999999998
+  "totalMs": 1139.6236
 }
