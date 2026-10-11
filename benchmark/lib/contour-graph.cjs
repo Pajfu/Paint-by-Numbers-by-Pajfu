@@ -3,6 +3,10 @@
 const F = require("./adaptive-contour.cjs");
 const spatial = require("./contour-spatial-index.cjs");
 const EPS = 1e-9;
+// Only approximated curves need a flattening-error buffer. Linear production
+// snapshots are exact; an invented flatMm error would reject valid margins.
+const ringError = new WeakMap();
+const ringBounds = new WeakMap();
 const same = (a, b) => a[0] === b[0] && a[1] === b[1];
 const sub = (a, b) => [a[0] - b[0], a[1] - b[1]];
 const dot = (a, b) => a[0] * b[0] + a[1] * b[1];
@@ -127,6 +131,16 @@ function inside(p, ring) {
 }
 function stableInside(p, ring, epsilon, distanceSearch) {
   const limit = epsilon + EPS;
+  const box = ringBounds.get(ring);
+  if (
+    distanceSearch !== "linear" &&
+    box &&
+    (p[0] < box.lo[0] - limit ||
+      p[0] > box.hi[0] + limit ||
+      p[1] < box.lo[1] - limit ||
+      p[1] > box.hi[1] + limit)
+  )
+    return false;
   for (let i = 1; i < ring.length; i++) {
     const a = ring[i - 1],
       b = ring[i];
@@ -185,9 +199,11 @@ function exactArea(graph, refs) {
 function rings(graph, face, flatMm) {
   return face.rings.map((refs) => {
     const points = [];
+    let curved = false;
     for (const ref of refs) {
       const edge = graph.edges.find((e) => e.id === ref.id);
       if (!edge) throw Error("Unknown face edge");
+      curved ||= edge.segments.some((s) => s.type === "C");
       let ps = F.flattenChain(edge, flatMm);
       if (ref.reverse) ps = ps.reverse();
       if (points.length && !same(points.at(-1), ps[0]))
@@ -196,6 +212,14 @@ function rings(graph, face, flatMm) {
     }
     if (!points.length || !same(points[0], points.at(-1)))
       throw Error("Open face ring");
+    ringError.set(points, curved ? flatMm : 0);
+    const box = { lo: [Infinity, Infinity], hi: [-Infinity, -Infinity] };
+    for (const p of points)
+      for (let k = 0; k < 2; k++) {
+        box.lo[k] = Math.min(box.lo[k], p[k]);
+        box.hi[k] = Math.max(box.hi[k], p[k]);
+      }
+    ringBounds.set(points, box);
     return points;
   });
 }
@@ -208,6 +232,7 @@ function validateInternal(
     focusPairs = true,
     distanceSearch = "boxed",
     stats = {},
+    diagnostics,
   } = {},
   changed = null,
 ) {
@@ -217,12 +242,47 @@ function validateInternal(
     throw Error("Invalid distance search");
   if (!(Number.isFinite(flatMm) && flatMm > 0))
     throw Error("Invalid flatten tolerance");
-  const fail = (reason) => ({ ok: false, reason });
-  const stable = (p, ring) => stableInside(p, ring, flatMm, distanceSearch);
+  let context = { stage: "graph" };
+  const fail = (reason, detail = {}) => {
+    if (diagnostics) Object.assign(diagnostics, context, detail, { reason });
+    return { ok: false, reason };
+  };
+  const stable = (p, ring) =>
+    stableInside(p, ring, ringError.get(ring) ?? flatMm, distanceSearch);
   for (const collection of [graph.nodes, graph.edges, graph.faces])
     if (new Set(collection.map((x) => x.id)).size !== collection.length)
       return fail("duplicateId");
   const nodes = new Map(graph.nodes.map((n) => [n.id, n.point]));
+  const baselineNodes = new Map(baseline.nodes.map((n) => [n.id, n.point]));
+  const edgesById = new Map(graph.edges.map((e) => [e.id, e]));
+  const ringNodes = (refs) =>
+    new Set(
+      refs.flatMap((ref) => {
+        const edge = edgesById.get(ref.id);
+        return edge ? [edge.from, edge.to] : [];
+      }),
+    );
+  const ringRelation = (a, b, aRefs, bRefs) => {
+    const aa = ringNodes(aRefs),
+      bb = ringNodes(bRefs);
+    const contacts = [...aa]
+      .filter((id) => bb.has(id))
+      .map((id) => nodes.get(id));
+    if (!contacts.length) return stable(a[0], b);
+    // Curve collision checks already certify that rings can meet only at
+    // their shared graph junctions. Such a contact is not a containment
+    // witness. Require every other sampled vertex to agree, so arcs passing
+    // through several shared junctions cannot switch from inside to outside.
+    let relation = null;
+    for (const p of a.slice(0, -1)) {
+      const value = stable(p, b);
+      if (value === null && contacts.some((q) => q && same(p, q))) continue;
+      if (value === null || (relation !== null && value !== relation))
+        return null;
+      relation = value;
+    }
+    return relation; // all-contact / unresolved => reject
+  };
   const movableSeam = (id) => {
     const incident = baseline.edges.filter((e) => e.from === id || e.to === id);
     return (
@@ -234,6 +294,7 @@ function validateInternal(
   };
   const pieces = [];
   for (const edge of graph.edges) {
+    if (diagnostics) context = { stage: "edge", edge: edge.id };
     const old = baseline.edges.find((e) => e.id === edge.id);
     if (!old || edge.from !== old.from || edge.to !== old.to)
       return fail("incidence");
@@ -302,6 +363,12 @@ function validateInternal(
     )
       continue;
     stats.exactPairChecks = (stats.exactPairChecks || 0) + 1;
+    if (diagnostics)
+      context = {
+        stage: "collision",
+        edges: [pieces[i].edge.id, pieces[j].edge.id],
+        segments: [pieces[i].index, pieces[j].index],
+      };
     const a = pieces[i],
       b = pieces[j];
     let allowed = null;
@@ -329,6 +396,7 @@ function validateInternal(
     )
       continue;
     stats.faceChecks = (stats.faceChecks || 0) + 1;
+    if (diagnostics) context = { stage: "face", face: face.id };
     const before = baseline.faces.find((f) => f.id === face.id);
     if (!before || JSON.stringify(face.rings) !== JSON.stringify(before.rings))
       return fail("faceChanged");
@@ -345,8 +413,17 @@ function validateInternal(
       )
     )
       return fail("orientation");
-    if (rr.slice(1).some((h) => stable(h[0], rr[0]) !== true))
-      return fail("holeOutside");
+    const badHole = rr
+      .slice(1)
+      .findIndex(
+        (h, i) =>
+          ringRelation(h, rr[0], face.rings[i + 1], face.rings[0]) !== true,
+      );
+    if (badHole >= 0)
+      return fail("holeOutside", {
+        hole: badHole + 1,
+        point: rr[badHole + 1][0],
+      });
     const boundaryNodes = new Set(
       face.rings.flatMap((refs) =>
         refs.flatMap((ref) => {
@@ -364,14 +441,15 @@ function validateInternal(
     for (const node of graph.nodes)
       if (!boundaryNodes.has(node.id)) {
         const a = member(node.point, rr),
-          b = member(node.point, old);
-        if (a === null || b === null || a !== b) return fail("nodeEmbedding");
+          b = member(baselineNodes.get(node.id), old);
+        if (a === null || b === null || a !== b)
+          return fail("nodeEmbedding", { node: node.id });
       }
     for (let i = 1; i < rr.length; i++)
       for (let j = i + 1; j < rr.length; j++)
         if (
-          stable(rr[i][0], rr[j]) !== false ||
-          stable(rr[j][0], rr[i]) !== false
+          ringRelation(rr[i], rr[j], face.rings[i], face.rings[j]) !== false ||
+          ringRelation(rr[j], rr[i], face.rings[j], face.rings[i]) !== false
         )
           return fail("nestedHoles");
     // Frozen conservative glyph envelopes supplied by caller, already including

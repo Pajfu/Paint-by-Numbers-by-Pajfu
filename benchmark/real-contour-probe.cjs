@@ -20,6 +20,8 @@ const hash = (x) => crypto.createHash("sha256").update(x).digest("hex");
       y: Number(process.argv[4] || 430),
       side: Number(process.argv[5] || 96),
     };
+  const fullImage = process.argv.includes("--full");
+  const capturedSnapshot = process.argv.includes("--snapshot");
   const browser = await chromium.launch({ channel: "msedge", headless: true });
   const detailMode = process.argv.includes("--details");
   const allBoundaries = process.argv.includes("--all");
@@ -30,9 +32,10 @@ const hash = (x) => crypto.createHash("sha256").update(x).digest("hex");
   if (!Number.isFinite(tolerance) || tolerance <= 0)
     throw Error("Invalid tolerance");
   const tag =
-    process.argv.find((a) => a.startsWith("--tag="))?.split("=")[1] || "detail";
+    process.argv.find((a) => a.startsWith("--tag="))?.split("=")[1] ||
+    (fullImage ? "full" : "detail");
   if (!/^[a-z0-9-]+$/.test(tag)) throw Error("Invalid report tag");
-  const suffix = detailMode ? `-${tag}-${tolerance}` : "";
+  const suffix = detailMode || fullImage ? `-${tag}-${tolerance}` : "";
   const endpointWeight = process.argv.includes("--old-ranking") ? 0 : 2;
   const cornerWindowMm = Number(
     process.argv.find((a) => a.startsWith("--corner-window="))?.split("=")[1] ||
@@ -40,14 +43,20 @@ const hash = (x) => crypto.createHash("sha256").update(x).digest("hex");
   );
   const report = {
     inputHash: hash(json),
-    crop,
+    crop: fullImage ? null : crop,
+    fullImage,
+    capturedSnapshot,
+    productionReady: false,
     detailMode,
     allBoundaries,
     toleranceMm: tolerance,
     endpointWeight,
     cornerWindowMm,
-    scope:
-      "Cropped existing color map; boundary fields truncated and labels placed anew in crop. Not evidence that original full-image labels or all semantic features survive. No quantization/repair. Private previews local only.",
+    scope: capturedSnapshot
+      ? "Frozen browser-measured full snapshot: reuse geometry, labels and original numbers; no regeneration, quantization or repair. Private pixels/geometry/previews stay local. Only selected candidates are graph-validated unless allBoundaries is true; fit-only does not validate candidates."
+      : fullImage
+        ? "Full saved color map; current strong baseline and labels rebuilt once from saved palette/numbers. No quantization/reduction/repair. Compare frozen baseline labels and manual locks against prototype. Not original saved label positions (snapshot has no labels). Private previews local only."
+        : "Cropped existing color map; boundary fields truncated and labels placed anew in crop. Not evidence that original full-image labels or all semantic features survive. No quantization/repair. Private previews local only.",
     timings: {},
   };
   const began = performance.now();
@@ -60,96 +69,130 @@ const hash = (x) => crypto.createHash("sha256").update(x).digest("hex");
           .replace(/\\/g, "/"),
     );
     let t = performance.now();
-    const snapshot = await page.evaluate(
-      ({ json, crop }) => {
-        const src = JSON.parse(json, (_, v) =>
-          v?.typed
-            ? new { Uint8Array, Uint16Array, Uint32Array, Float32Array }[
-                v.typed
-              ](v.data)
-            : v,
-        );
-        const { x, y, side } = crop;
-        if (x < 0 || y < 0 || x + side > src.W || y + side > src.H)
-          throw Error("Crop outside input");
-        const extract = (array) =>
-          array
-            ? Uint8Array.from(
-                { length: side * side },
-                (_, i) =>
-                  array[(y + Math.floor(i / side)) * src.W + x + (i % side)],
-              )
-            : undefined;
-        const r = {
-          W: side,
-          H: side,
-          cm: extract(src.cm),
-          pri: extract(src.pri),
-          protect: extract(src.protect),
-          pal: src.pal,
-          px: src.px,
-          minFontPt: src.minFontPt || 4.5,
-          brushMm: 1,
-          toleranceMm: 0.4,
-          numberById: src.numberById,
-          smoothing: "strong",
-        };
-        const before = Array.from(r.cm);
-        rf(r);
-        const context = document.createElement("canvas").getContext("2d"),
-          measure = (text, font) => {
-            context.font = font + "px sans-serif";
-            const m = context.measureText(text);
-            return {
-              width: m.width,
-              height: Math.max(
-                font,
-                m.actualBoundingBoxAscent + m.actualBoundingBoxDescent,
-              ),
-            };
-          };
-        const lockedFields = [
-          ...new Set(
-            Array.from(r.protect || [], (v, i) => (v ? r.a.id[i] : -1)).filter(
-              (v) => v >= 0,
-            ),
-          ),
-        ];
-        const mm = 10 / r.px;
-        return {
-          geometry: r.geometry,
-          px: r.px,
-          W: side,
-          H: side,
-          cm: Array.from(r.cm),
-          before,
-          lockedFields,
-          labels: r.labels.map((l) => ({
-            ...l,
-            metrics: l.unresolved
-              ? null
-              : PBN.labelMetrics(l.text, l.font, measure, l.angle),
-          })),
-          svgLabels: r.labels
-            .filter((l) => !l.unresolved)
-            .map((l) =>
-              PBN.numberLabelSVG(
-                { ...l, x: l.x * mm, y: l.y * mm, font: l.font * mm },
-                "#222",
-              ),
+    const snapshot = capturedSnapshot
+      ? JSON.parse(json)
+      : await page.evaluate(
+          ({ json, crop, fullImage }) => {
+            const src = JSON.parse(json, (_, v) =>
+              v?.typed
+                ? new { Uint8Array, Uint16Array, Uint32Array, Float32Array }[
+                    v.typed
+                  ](v.data)
+                : v,
+            );
+            const { x, y, side } = crop;
+            if (
+              !fullImage &&
+              (x < 0 || y < 0 || x + side > src.W || y + side > src.H)
             )
-            .join(""),
-          colors: r.a.fields.map((f) => hex(r.pal[f.color].c)),
-          priorities: r.a.fields.map((f) => f.priority),
-        };
-      },
-      { json, crop },
-    );
+              throw Error("Crop outside input");
+            const extract = (array) =>
+              array
+                ? Uint8Array.from(
+                    { length: side * side },
+                    (_, i) =>
+                      array[
+                        (y + Math.floor(i / side)) * src.W + x + (i % side)
+                      ],
+                  )
+                : undefined;
+            const r = fullImage
+              ? {
+                  ...src,
+                  smoothing: "strong",
+                  toleranceMm: 0.4,
+                  minFontPt: src.minFontPt || 4.5,
+                  brushMm: src.brushMm || 1,
+                }
+              : {
+                  W: side,
+                  H: side,
+                  cm: extract(src.cm),
+                  pri: extract(src.pri),
+                  protect: extract(src.protect),
+                  pal: src.pal,
+                  px: src.px,
+                  minFontPt: src.minFontPt || 4.5,
+                  brushMm: 1,
+                  toleranceMm: 0.4,
+                  numberById: src.numberById,
+                  smoothing: "strong",
+                };
+            const before = Array.from(r.cm);
+            rf(r);
+            const context = document.createElement("canvas").getContext("2d"),
+              measure = (text, font) => {
+                context.font = font + "px sans-serif";
+                const m = context.measureText(text);
+                return {
+                  width: m.width,
+                  height: Math.max(
+                    font,
+                    m.actualBoundingBoxAscent + m.actualBoundingBoxDescent,
+                  ),
+                };
+              };
+            const lockedFields = [
+              ...new Set(
+                Array.from(r.protect || [], (v, i) =>
+                  v ? r.a.id[i] : -1,
+                ).filter((v) => v >= 0),
+              ),
+            ];
+            const mm = 10 / r.px;
+            return {
+              geometry: r.geometry,
+              px: r.px,
+              W: r.W,
+              H: r.H,
+              cm: Array.from(r.cm),
+              before,
+              lockedFields,
+              labels: r.labels.map((l) => ({
+                ...l,
+                metrics: l.unresolved
+                  ? null
+                  : PBN.labelMetrics(l.text, l.font, measure, l.angle),
+              })),
+              svgLabels: r.labels
+                .filter((l) => !l.unresolved)
+                .map((l) =>
+                  PBN.numberLabelSVG(
+                    { ...l, x: l.x * mm, y: l.y * mm, font: l.font * mm },
+                    "#222",
+                  ),
+                )
+                .join(""),
+              colors: r.a.fields.map((f) => hex(r.pal[f.color].c)),
+              priorities: r.a.fields.map((f) => f.priority),
+            };
+          },
+          { json, crop, fullImage },
+        );
     report.timings.snapshotMs = performance.now() - t;
     assert.deepEqual(snapshot.cm, snapshot.before);
     report.changedMapPixels = 0;
     report.mapHash = hash(Buffer.from(snapshot.cm));
     report.fields = snapshot.geometry.paths.length;
+    report.dimensions = {
+      widthPx: snapshot.W,
+      heightPx: snapshot.H,
+      pxPerCm: snapshot.px,
+    };
+    report.manualLockedFields = snapshot.lockedFields.length;
+    if (process.argv.includes("--capture")) {
+      const dir = path.join(__dirname, "outputs/adaptive-contour");
+      fs.mkdirSync(dir, { recursive: true });
+      fs.writeFileSync(
+        path.join(
+          dir,
+          fullImage
+            ? "private-full-snapshot.json"
+            : "private-crop-snapshot.json",
+        ),
+        JSON.stringify(snapshot),
+      );
+    }
     report.readableLabels = snapshot.labels.filter((l) => !l.unresolved).length;
     report.unresolved = snapshot.labels.filter((l) => l.unresolved).length;
     t = performance.now();
@@ -162,13 +205,21 @@ const hash = (x) => crypto.createHash("sha256").update(x).digest("hex");
     }
     report.timings.adapterMs = performance.now() - t;
     t = performance.now();
-    const validation = G.validate(graph);
+    const diagnostics = {};
+    const baselineCPU = process.cpuUsage();
+    const validation = G.validate(graph, graph, { diagnostics });
+    const cpu = process.cpuUsage(baselineCPU);
+    report.timings.baselineCPUMs = (cpu.user + cpu.system) / 1000;
     report.timings.baselineValidationMs = performance.now() - t;
     if (!validation.ok) {
-      report.blocker = { stage: "baseline", ...validation };
+      report.blocker = { stage: "baseline", ...validation, diagnostics };
       return;
     }
+    console.log(
+      `Full baseline PASS: ${report.fields} fields, ${graph.edges.length} boundaries, ${report.timings.baselineValidationMs.toFixed(1)} ms wall / ${report.timings.baselineCPUMs.toFixed(1)} ms CPU`,
+    );
     t = performance.now();
+    const fittingCPU = process.cpuUsage();
     // Detail mode allows automatic semantic boundaries in this isolated audit.
     // Manual locks and outer canvas boundaries remain excluded in every mode.
     const eligible = {
@@ -183,7 +234,7 @@ const hash = (x) => crypto.createHash("sha256").update(x).digest("hex");
           ].some((r) => !detailMode && r >= 0 && snapshot.priorities[r] >= 9),
       })),
     };
-    const selected = eligible.edges
+    const allEligible = eligible.edges
       .filter(
         (e) => !e.manual && !e.outer && (e.from !== e.to || e.seamMovable),
       )
@@ -194,14 +245,15 @@ const hash = (x) => crypto.createHash("sha256").update(x).digest("hex");
             : 0) ||
           C.length(b.raw) - C.length(a.raw) ||
           a.id - b.id,
-      )
-      .slice(0, allBoundaries ? Infinity : 12);
+      );
+    const selected = allEligible.slice(0, allBoundaries ? Infinity : 12);
     report.selection = `${allBoundaries ? "All eligible boundaries" : "Longest 12 eligible boundaries"}; ${detailMode ? "closed loops first, automatic priorities allowed for isolated visual audit" : "priority >=9 frozen"}; manual locks hard; closed fallbacks may reduce candidate count`;
     report.graphSize = {
       nodes: graph.nodes.length,
       boundaries: graph.edges.length,
       fields: graph.faces.length,
-      eligibleBoundaries: selected.length,
+      eligibleBoundaries: allEligible.length,
+      selectedBoundaries: selected.length,
     };
     report.selectedChains = selected.map((e) => e.id);
     report.selectedClosedLoops = selected
@@ -212,6 +264,18 @@ const hash = (x) => crypto.createHash("sha256").update(x).digest("hex");
       { toleranceMm: tolerance, endpointWeight, cornerWindowMm },
     );
     report.timings.fitMs = performance.now() - t;
+    const fittedCPU = process.cpuUsage(fittingCPU);
+    report.timings.fitCPUMs = (fittedCPU.user + fittedCPU.system) / 1000;
+    if (process.argv.includes("--fit-only")) {
+      report.fitOnly = true;
+      report.candidates = candidates.length;
+      report.candidateSegments = candidates.reduce(
+        (n, c) => n + c.segments.length,
+        0,
+      );
+      report.omittedClosedFallbacks = selected.length - candidates.length;
+      return;
+    }
     // Explain omitted closed candidates separately; do not include this repeated
     // diagnostic fit in the measured fitting/validation time.
     t = performance.now();
@@ -249,7 +313,13 @@ const hash = (x) => crypto.createHash("sha256").update(x).digest("hex");
           return candidate;
         }
       : undefined;
-    const result = G.applyCandidates(graph, candidates, { retryCandidate });
+    report.guardTimings = {};
+    report.guardCounts = {};
+    const result = G.applyCandidates(graph, candidates, {
+      retryCandidate,
+      timings: report.guardTimings,
+      stats: report.guardCounts,
+    });
     report.timings.validationMs = performance.now() - t - retryFitMs;
     report.timings.retryFitMs = retryFitMs;
     report.retryEnabled = retryEnabled;
@@ -356,9 +426,10 @@ const hash = (x) => crypto.createHash("sha256").update(x).digest("hex");
         errorUpperMm: Math.max(...c.segments.map((s) => s.errorUpperMm || 0)),
       };
     });
-    const size = (snapshot.W * 10) / snapshot.px;
+    const widthMm = (snapshot.W * 10) / snapshot.px,
+      heightMm = (snapshot.H * 10) / snapshot.px;
     const svg = (g) =>
-      `<svg xmlns="http://www.w3.org/2000/svg" width="480" height="480" viewBox="0 0 ${size} ${size}">${g.faces.map((f) => `<path fill="${snapshot.colors[f.id]}" fill-rule="evenodd" d="${A.facePath(g, f)}"/>`).join("")}<g fill="none" stroke="#444" stroke-width=".16" stroke-linejoin="round">${g.edges.map((e) => `<path d="${F.pathData(e)}"/>`).join("")}</g><g font-family="sans-serif" text-anchor="middle" dominant-baseline="central">${snapshot.svgLabels}</g></svg>`;
+      `<svg xmlns="http://www.w3.org/2000/svg" width="480" height="${(480 * heightMm) / widthMm}" viewBox="0 0 ${widthMm} ${heightMm}">${g.faces.map((f) => `<path fill="${snapshot.colors[f.id]}" fill-rule="evenodd" d="${A.facePath(g, f)}"/>`).join("")}<g fill="none" stroke="#444" stroke-width=".16" stroke-linejoin="round">${g.edges.map((e) => `<path d="${F.pathData(e)}"/>`).join("")}</g><g font-family="sans-serif" text-anchor="middle" dominant-baseline="central">${snapshot.svgLabels}</g></svg>`;
     const dir = path.join(__dirname, "outputs/adaptive-contour");
     fs.mkdirSync(dir, { recursive: true });
     if (process.argv.includes("--inspect-joins"))
@@ -444,12 +515,17 @@ const hash = (x) => crypto.createHash("sha256").update(x).digest("hex");
     // Investigate ONLY new alarms using the real SVG label renderer, fixed
     // font/margin, and two independent raster scales before accepting a result.
     const inkBegin = performance.now();
+    const inkCPU = process.cpuUsage();
     report.svgInkDiagnostics = [];
     for (const id of report.newSvgEnvelopeFailures) {
       const l = snapshot.labels.find((l) => l.r === id && !l.unresolved);
       const mm = 10 / snapshot.px,
         font = l.font * mm;
-      const extent = Math.max(5, font * (l.text.length + 4));
+      const qa = { width: l.metrics.width * mm, height: l.metrics.height * mm };
+      // Keep the same physical raster precision, but allocate around the
+      // measured glyph instead of a font*digit-count frame. Clipping still
+      // throws in glyphInk; a large font must not allocate a gigapixel canvas.
+      const extent = Math.max(2, qa.width / 2 + 1, qa.height / 2 + 1);
       const mark = P.numberLabelSVG({ ...l, x: 0, y: 0, font }, "black");
       const svgInk = `<svg xmlns="http://www.w3.org/2000/svg" width="${2 * extent}" height="${2 * extent}" viewBox="${-extent} ${-extent} ${2 * extent} ${2 * extent}"><g font-family="sans-serif" text-anchor="middle" dominant-baseline="central" transform="rotate(${-l.angle || 0})">${mark}</g></svg>`;
       const rasters = await page.evaluate(
@@ -468,7 +544,6 @@ const hash = (x) => crypto.createHash("sha256").update(x).digest("hex");
           }),
         ),
       );
-      const qa = { width: l.metrics.width * mm, height: l.metrics.height * mm };
       const checks = rasters.map(({ ink, pixelMm, scale }) => ({
         scale,
         pixelMm,
@@ -498,6 +573,9 @@ const hash = (x) => crypto.createHash("sha256").update(x).digest("hex");
       });
     }
     report.timings.svgInkDiagnosticMs = performance.now() - inkBegin;
+    const usedInkCPU = process.cpuUsage(inkCPU);
+    report.timings.svgInkDiagnosticCPUMs =
+      (usedInkCPU.user + usedInkCPU.system) / 1000;
     report.unresolvedSvgInkFailures = report.svgInkDiagnostics
       .filter((d) => d.checks.some((s) => !s.marginFits.every(Boolean)))
       .map((d) => d.field);
@@ -514,6 +592,9 @@ const hash = (x) => crypto.createHash("sha256").update(x).digest("hex");
       path: path.join(dir, `real-crop-comparison${suffix}.png`),
     });
     report.preview = "local ignored output";
+  } catch (error) {
+    report.blocker ||= { stage: "runtime", message: error.message };
+    throw error;
   } finally {
     report.totalMs = performance.now() - began;
     report.hashes = Object.fromEntries(
@@ -531,7 +612,31 @@ const hash = (x) => crypto.createHash("sha256").update(x).digest("hex");
       path.join(__dirname, `real-contour-results${suffix}.json`),
       JSON.stringify(report, null, 2) + "\n",
     );
-    console.log(JSON.stringify(report, null, 2));
+    console.log(
+      JSON.stringify(
+        process.argv.includes("--summary")
+          ? {
+              fields: report.fields,
+              readableLabels: report.readableLabels,
+              unresolved: report.unresolved,
+              blocker: report.blocker,
+              attemptSummary: report.attemptSummary,
+              graphSize: report.graphSize,
+              fitOnly: report.fitOnly,
+              candidates: report.candidates,
+              guardTimings: report.guardTimings,
+              guardCounts: report.guardCounts,
+              finalGraphQA: report.finalGraphQA,
+              newSvgEnvelopeFailures: report.newSvgEnvelopeFailures,
+              unresolvedSvgInkFailures: report.unresolvedSvgInkFailures,
+              timings: report.timings,
+              totalMs: report.totalMs,
+            }
+          : report,
+        null,
+        2,
+      ),
+    );
     await browser.close();
   }
 })().catch((e) => {

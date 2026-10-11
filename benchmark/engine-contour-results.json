@@ -2,8 +2,8 @@
   "scope": "Synthetic 40 mm map processed by actual rf and Edge Canvas font metrics. Isolated SVG, not production export. No photo or brush certification. Validation time includes repeated baseline checks.",
   "hashes": {
     "lib/engine-contour-adapter.cjs": "fd8a83e3164399107cfbcb058f537b161d65f69a1fd54dc68da3afac29d7f5ed",
-    "lib/contour-graph.cjs": "072abb81f605d0d8c51b1f9b969c866327184dffcfdd71b7c72de3317f009734",
-    "lib/contour-spatial-index.cjs": "b009defb5182747100a04c39471144fbfef459814d3b4afd607205741e2376a4",
+    "lib/contour-graph.cjs": "611bb6979ebc1e1ea39d276c851c341110f88b06562b8e8e35a8ca6e8145a243",
+    "lib/contour-spatial-index.cjs": "be40cd4987714cc59f9658e7755ceb6b975adccca0695a0e8cac7ee2b25cf15f",
     "lib/adaptive-contour.cjs": "8b0d412e2cd137c03c4ec647c651f2ea777180cf6c9b04298765e5457a354659",
     "lib/continuous-guide.cjs": "e9ba21827a29f4e75c077308200396e18ff8b71f2daddf6fc8f08e186d8b6432",
     "lib/closed-contour.cjs": "88a2d5913c43f1db0632bbd1ec445288d742e516810680b51b709e63a1cf3bc9",
@@ -34,12 +34,12 @@
         "ok": false,
         "reason": "intersectionOrUncertain"
       },
-      "snapshotMs": 69.54239999999993,
-      "adapterMs": 1.0617999999999483,
-      "baselineValidationMs": 13.670499999999947,
-      "fitMs": 141.13059999999996,
-      "validationMs": 14.547799999999938,
-      "svgQaAndPreviewMs": 143.76570000000004
+      "snapshotMs": 75.28290000000004,
+      "adapterMs": 1.1132000000000062,
+      "baselineValidationMs": 14.93500000000006,
+      "fitMs": 152.48559999999998,
+      "validationMs": 17.499700000000075,
+      "svgQaAndPreviewMs": 175.42549999999994
     },
     {
       "px": 40,
@@ -64,13 +64,13 @@
         "ok": false,
         "reason": "intersectionOrUncertain"
       },
-      "snapshotMs": 137.36879999999996,
-      "adapterMs": 0.4356999999999971,
-      "baselineValidationMs": 6.832999999999856,
-      "fitMs": 207.7820999999999,
-      "validationMs": 17.92139999999995,
-      "svgQaAndPreviewMs": 118.5340000000001
+      "snapshotMs": 153.40159999999992,
+      "adapterMs": 0.43800000000010186,
+      "baselineValidationMs": 6.691400000000158,
+      "fitMs": 223.85940000000005,
+      "validationMs": 19.66859999999997,
+      "svgQaAndPreviewMs": 121.2539999999999
     }
   ],
-  "totalMs": 1121.81
+  "totalMs": 1241.9861999999998
 }
