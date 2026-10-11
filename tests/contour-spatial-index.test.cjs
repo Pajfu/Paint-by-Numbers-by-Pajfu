@@ -113,3 +113,25 @@ test("Focused queries match filtered full pairs in exact order, including earlie
   }
   assert.throws(() => [...S.pairs([], {}, new Set([0]))], /Invalid focused/);
 });
+
+test("Full-image segment counts do not exceed JS argument limits while building the index", () => {
+  const count = 150000;
+  const pieces = Array.from({ length: count }, (_, i) => ({
+    s: {
+      type: "L",
+      points: [
+        [i * 3, 0],
+        [i * 3 + 1, 1],
+      ],
+    },
+  }));
+  // Only this final segment touches its predecessor. This also verifies the
+  // large tree still returns a smaller unchanged index for a focused query.
+  pieces[count - 1].s.points[0] = pieces[count - 2].s.points[1];
+  const stats = {};
+  assert.deepEqual(
+    [...S.pairs(pieces, stats, new Set([count - 1]))],
+    [[count - 2, count - 1]],
+  );
+  assert.equal(stats.indexedQueries, 1);
+});

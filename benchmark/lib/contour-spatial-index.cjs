@@ -20,10 +20,14 @@ function* pairs(pieces, stats = {}, focus = null) {
   const boxes = pieces.map((p) => bounds(p.s.points));
   const add = (k) => (stats[k] = (stats[k] || 0) + 1);
   function build(ids) {
-    const box = {
-      lo: [0, 1].map((k) => Math.min(...ids.map((i) => boxes[i].lo[k]))),
-      hi: [0, 1].map((k) => Math.max(...ids.map((i) => boxes[i].hi[k]))),
-    };
+    // A full image can contain more segments than the JS argument limit.
+    // Reduce bounds without spreading the entire node into Math.min/max.
+    const box = { lo: [Infinity, Infinity], hi: [-Infinity, -Infinity] };
+    for (const i of ids)
+      for (let k = 0; k < 2; k++) {
+        box.lo[k] = Math.min(box.lo[k], boxes[i].lo[k]);
+        box.hi[k] = Math.max(box.hi[k], boxes[i].hi[k]);
+      }
     if (ids.length <= 8) return { box, ids };
     const axis = box.hi[0] - box.lo[0] >= box.hi[1] - box.lo[1] ? 0 : 1;
     ids.sort(

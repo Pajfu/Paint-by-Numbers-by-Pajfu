@@ -311,6 +311,7 @@ test("Disconnected component cannot silently change containing face", () => {
 
 test("A glyph too close for the flattening accuracy is uncertain, not certified", () => {
   const base = fixture();
+  base.edges.find((e) => e.id === "mid").segments = curve(10).segments;
   base.faces[0].labels = [
     {
       polygon: [
@@ -323,6 +324,14 @@ test("A glyph too close for the flattening accuracy is uncertain, not certified"
   ];
   assert.equal(G.validate(base).reason, "labelOutside");
   assert.equal(G.validate(base, base, { flatMm: 0.0001 }).ok, true);
+});
+
+test("An exact linear snapshot has no invented flattening error at a valid glyph margin", () => {
+  const base = fixture();
+  base.faces[0].labels[0].polygon[1][0] = 9.999;
+  base.faces[0].labels[0].polygon[2][0] = 9.999;
+  assert.equal(G.validate(base).ok, true);
+  assert.equal(G.validate(base, base, { flatMm: 0.1 }).ok, true);
 });
 
 test("Distance broad phase agrees at epsilon boxes, diagonals and near endpoints", () => {
