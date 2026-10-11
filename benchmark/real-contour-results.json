@@ -1,0 +1,266 @@
+{
+  "inputHash": "1abff731963e0e2eab6f4487157463e28181c51f3a83568b6a57e8fea0fd0a71",
+  "crop": {
+    "x": 220,
+    "y": 430,
+    "side": 96
+  },
+  "scope": "Cropped existing color map; boundary fields truncated and labels placed anew in crop. Not evidence that original full-image labels or all semantic features survive. No quantization/repair. Private previews local only.",
+  "timings": {
+    "snapshotMs": 2646.2829,
+    "adapterMs": 5.1247999999995955,
+    "baselineValidationMs": 243.28070000000025,
+    "fitMs": 129.45079999999962,
+    "validationMs": 1336.2155999999995
+  },
+  "changedMapPixels": 0,
+  "mapHash": "b32a5f04f038b39309ffee06a0202cae025edc27827ae16595a882d9601819bf",
+  "fields": 106,
+  "readableLabels": 87,
+  "unresolved": 19,
+  "selection": "Longest 12 eligible boundaries, priority >=9 frozen; closed-corner fallbacks may reduce candidate count",
+  "selectedChains": [
+    118,
+    73,
+    96,
+    186,
+    302,
+    74,
+    36,
+    177,
+    53,
+    183,
+    270,
+    131
+  ],
+  "validationComparison": {
+    "samplesMs": {
+      "full": [
+        6770.570100000001,
+        6744.0818,
+        6917.462699999996,
+        6699.363299999997
+      ],
+      "incremental": [
+        1376.9074,
+        1355.8989999999976,
+        1388.6209000000017,
+        1403.3787999999986
+      ]
+    },
+    "medianMs": {
+      "full": 6757.32595,
+      "incremental": 1382.7641500000009
+    },
+    "counts": {
+      "full": {
+        "possiblePairs": 28169714,
+        "boxNodesVisited": 608128,
+        "exactPairChecks": 32862,
+        "faceChecks": 1424
+      },
+      "incremental": {
+        "possiblePairs": 28169714,
+        "boxNodesVisited": 608128,
+        "exactPairChecks": 4925,
+        "faceChecks": 236
+      }
+    },
+    "identical": true
+  },
+  "decisions": [
+    {
+      "id": 118,
+      "ok": true
+    },
+    {
+      "id": 73,
+      "ok": true
+    },
+    {
+      "id": 96,
+      "ok": true
+    },
+    {
+      "id": 186,
+      "ok": false,
+      "reason": "labelOutside"
+    },
+    {
+      "id": 302,
+      "ok": true
+    },
+    {
+      "id": 74,
+      "ok": true
+    },
+    {
+      "id": 36,
+      "ok": true
+    },
+    {
+      "id": 177,
+      "ok": true
+    },
+    {
+      "id": 53,
+      "ok": true
+    },
+    {
+      "id": 183,
+      "ok": true
+    },
+    {
+      "id": 270,
+      "ok": false,
+      "reason": "labelOutside"
+    },
+    {
+      "id": 131,
+      "ok": true
+    }
+  ],
+  "candidates": 12,
+  "maxCertifiedErrorMm": 0.5985077291103561,
+  "changedChains": [
+    36,
+    53,
+    73,
+    74,
+    96,
+    118,
+    131,
+    177,
+    183,
+    302
+  ],
+  "newUnresolved": 0,
+  "acceptedMetrics": [
+    {
+      "id": 118,
+      "closed": false,
+      "beforeSegments": 49,
+      "afterSegments": 16,
+      "turningBefore": 1892.0303128082937,
+      "turningAfter": 754.6595551576241,
+      "errorUpperMm": 0.597404832568825
+    },
+    {
+      "id": 73,
+      "closed": false,
+      "beforeSegments": 36,
+      "afterSegments": 10,
+      "turningBefore": 776.5475002399555,
+      "turningAfter": 342.8005597147546,
+      "errorUpperMm": 0.5977194702406896
+    },
+    {
+      "id": 96,
+      "closed": false,
+      "beforeSegments": 36,
+      "afterSegments": 12,
+      "turningBefore": 1069.6819729925473,
+      "turningAfter": 312.2192610407166,
+      "errorUpperMm": 0.4046770151384059
+    },
+    {
+      "id": 302,
+      "closed": false,
+      "beforeSegments": 33,
+      "afterSegments": 11,
+      "turningBefore": 846.2729691030995,
+      "turningAfter": 181.4189997146755,
+      "errorUpperMm": 0.5985077291103561
+    },
+    {
+      "id": 74,
+      "closed": false,
+      "beforeSegments": 29,
+      "afterSegments": 10,
+      "turningBefore": 729.9565041294036,
+      "turningAfter": 208.120027283991,
+      "errorUpperMm": 0.491584285227386
+    },
+    {
+      "id": 36,
+      "closed": false,
+      "beforeSegments": 28,
+      "afterSegments": 18,
+      "turningBefore": 1119.6799611935903,
+      "turningAfter": 165.738547858138,
+      "errorUpperMm": 0.4769797179045044
+    },
+    {
+      "id": 177,
+      "closed": false,
+      "beforeSegments": 27,
+      "afterSegments": 9,
+      "turningBefore": 506.0399220378821,
+      "turningAfter": 242.36965349455673,
+      "errorUpperMm": 0.592669113845782
+    },
+    {
+      "id": 53,
+      "closed": false,
+      "beforeSegments": 26,
+      "afterSegments": 9,
+      "turningBefore": 996.2669337062266,
+      "turningAfter": 106.69311485746078,
+      "errorUpperMm": 0.498684145243605
+    },
+    {
+      "id": 183,
+      "closed": false,
+      "beforeSegments": 26,
+      "afterSegments": 9,
+      "turningBefore": 1160.7366016693757,
+      "turningAfter": 272.5876827994663,
+      "errorUpperMm": 0.5515775895408966
+    },
+    {
+      "id": 131,
+      "closed": false,
+      "beforeSegments": 23,
+      "afterSegments": 8,
+      "turningBefore": 499.4509377262879,
+      "turningAfter": 82.43869107926541,
+      "errorUpperMm": 0.5833477072811938
+    }
+  ],
+  "renderedGlyphQA": [
+    {
+      "ok": false,
+      "reason": "labelOutside"
+    },
+    {
+      "ok": false,
+      "reason": "labelOutside"
+    }
+  ],
+  "svgEnvelopeFailures": [
+    [
+      12,
+      27,
+      70,
+      101
+    ],
+    [
+      12,
+      27,
+      70,
+      101
+    ]
+  ],
+  "newSvgEnvelopeFailures": [],
+  "productionReady": false,
+  "preview": "local ignored output",
+  "totalMs": 46573.882900000004,
+  "hashes": {
+    "lib/engine-contour-adapter.cjs": "c271dc10b0be7e01f802f9bacabbe22f6d62d02c321641f1e3bd1bf16215a547",
+    "lib/contour-graph.cjs": "8fc84d6863c3b4f2846f5ef44a7134f11ca8975edd87ec4d6cd9e0129c7bb238",
+    "lib/adaptive-contour.cjs": "cc10013167ccadb225f016fcf9abb3955d3e58c2976cff77e742cbd8fe4573a2",
+    "lib/closed-contour.cjs": "44a665e3ff5093d30d9a741fe8ef0a6d098c0a418b771b95214b548684b10618",
+    "lib/continuous-guide.cjs": "e9ba21827a29f4e75c077308200396e18ff8b71f2daddf6fc8f08e186d8b6432",
+    "lib/contour-spatial-index.cjs": "e3fefbd2764c2dd69062288550ef01f49181ee78d5e23686a35abd719abad884"
+  }
+}

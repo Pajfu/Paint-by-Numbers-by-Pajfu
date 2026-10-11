@@ -1,0 +1,44 @@
+{
+  "scope": "Smooth analytic circles, no rasterization. Diagnostic of current corner classification; not visual acceptance or production certification.",
+  "results": [
+    {
+      "shape": "analytic circle",
+      "radiusMm": 1,
+      "reason": "cornerLoop",
+      "trials": 0,
+      "ms": 3.0893999999999977
+    },
+    {
+      "shape": "analytic circle",
+      "radiusMm": 1.5,
+      "reason": "cornerLoop",
+      "trials": 0,
+      "ms": 2.9506999999999977
+    },
+    {
+      "shape": "analytic circle",
+      "radiusMm": 2,
+      "reason": "cornerLoop",
+      "trials": 0,
+      "ms": 1.5909000000000049
+    },
+    {
+      "shape": "analytic circle",
+      "radiusMm": 3,
+      "reason": "periodicCandidateOnly",
+      "trials": 12,
+      "ms": 39.5808
+    },
+    {
+      "shape": "analytic circle",
+      "radiusMm": 5,
+      "reason": "periodicCandidateOnly",
+      "trials": 12,
+      "ms": 84.878
+    }
+  ],
+  "hashes": {
+    "benchmark/lib/adaptive-contour.cjs": "cc10013167ccadb225f016fcf9abb3955d3e58c2976cff77e742cbd8fe4573a2",
+    "benchmark/lib/closed-contour.cjs": "44a665e3ff5093d30d9a741fe8ef0a6d098c0a418b771b95214b548684b10618"
+  }
+}

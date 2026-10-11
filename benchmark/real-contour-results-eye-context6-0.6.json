@@ -1,0 +1,355 @@
+{
+  "inputHash": "1abff731963e0e2eab6f4487157463e28181c51f3a83568b6a57e8fea0fd0a71",
+  "crop": {
+    "x": 275,
+    "y": 305,
+    "side": 96
+  },
+  "detailMode": true,
+  "toleranceMm": 0.6,
+  "endpointWeight": 2,
+  "cornerWindowMm": 6,
+  "scope": "Cropped existing color map; boundary fields truncated and labels placed anew in crop. Not evidence that original full-image labels or all semantic features survive. No quantization/repair. Private previews local only.",
+  "timings": {
+    "snapshotMs": 2172.0642000000003,
+    "adapterMs": 3.3623999999999796,
+    "baselineValidationMs": 202.5573999999997,
+    "fitMs": 154.94779999999992,
+    "closedDiagnosticsMs": 0.04470000000037544,
+    "validationMs": 1587.2545000000005
+  },
+  "changedMapPixels": 0,
+  "mapHash": "22388d0fa7b5cb6198e61d680bb57d7d3aec7d34deffa350f5cf025bd8378f01",
+  "fields": 111,
+  "readableLabels": 98,
+  "unresolved": 13,
+  "selection": "Closed loops first, then length; automatic priorities allowed for isolated visual audit, manual locks hard; 12 selected max",
+  "selectedChains": [
+    160,
+    109,
+    72,
+    138,
+    182,
+    61,
+    78,
+    189,
+    105,
+    143,
+    97,
+    114
+  ],
+  "selectedClosedLoops": [],
+  "closedLoopDiagnostics": [],
+  "candidateComposition": [
+    {
+      "id": 160,
+      "anchors": 3,
+      "lines": 0,
+      "curves": 18,
+      "rawFallbacks": 0
+    },
+    {
+      "id": 109,
+      "anchors": 3,
+      "lines": 0,
+      "curves": 16,
+      "rawFallbacks": 0
+    },
+    {
+      "id": 72,
+      "anchors": 2,
+      "lines": 0,
+      "curves": 8,
+      "rawFallbacks": 0
+    },
+    {
+      "id": 138,
+      "anchors": 2,
+      "lines": 0,
+      "curves": 14,
+      "rawFallbacks": 0
+    },
+    {
+      "id": 182,
+      "anchors": 3,
+      "lines": 0,
+      "curves": 20,
+      "rawFallbacks": 0
+    },
+    {
+      "id": 61,
+      "anchors": 3,
+      "lines": 0,
+      "curves": 21,
+      "rawFallbacks": 0
+    },
+    {
+      "id": 78,
+      "anchors": 2,
+      "lines": 0,
+      "curves": 13,
+      "rawFallbacks": 0
+    },
+    {
+      "id": 189,
+      "anchors": 3,
+      "lines": 0,
+      "curves": 13,
+      "rawFallbacks": 0
+    },
+    {
+      "id": 105,
+      "anchors": 2,
+      "lines": 0,
+      "curves": 24,
+      "rawFallbacks": 0
+    },
+    {
+      "id": 143,
+      "anchors": 3,
+      "lines": 0,
+      "curves": 20,
+      "rawFallbacks": 0
+    },
+    {
+      "id": 97,
+      "anchors": 3,
+      "lines": 0,
+      "curves": 12,
+      "rawFallbacks": 0
+    },
+    {
+      "id": 114,
+      "anchors": 3,
+      "lines": 0,
+      "curves": 12,
+      "rawFallbacks": 0
+    }
+  ],
+  "decisions": [
+    {
+      "id": 160,
+      "ok": true
+    },
+    {
+      "id": 109,
+      "ok": true
+    },
+    {
+      "id": 72,
+      "ok": true
+    },
+    {
+      "id": 138,
+      "ok": true
+    },
+    {
+      "id": 182,
+      "ok": true
+    },
+    {
+      "id": 61,
+      "ok": true
+    },
+    {
+      "id": 78,
+      "ok": true
+    },
+    {
+      "id": 189,
+      "ok": true
+    },
+    {
+      "id": 105,
+      "ok": true
+    },
+    {
+      "id": 143,
+      "ok": true
+    },
+    {
+      "id": 97,
+      "ok": true
+    },
+    {
+      "id": 114,
+      "ok": false,
+      "reason": "labelOutside"
+    }
+  ],
+  "candidates": 12,
+  "maxCertifiedErrorMm": 0.5926662832310938,
+  "changedChains": [
+    61,
+    72,
+    78,
+    97,
+    105,
+    109,
+    138,
+    143,
+    160,
+    182,
+    189
+  ],
+  "newUnresolved": 0,
+  "acceptedMetrics": [
+    {
+      "id": 160,
+      "closed": false,
+      "beforeSegments": 52,
+      "afterSegments": 18,
+      "turningBefore": 1545.9984379662428,
+      "turningAfter": 608.9898164877874,
+      "endpointTurnBefore": 12.18150813995332,
+      "endpointTurnAfter": 31.5600019033597,
+      "errorUpperMm": 0.5711284758283535
+    },
+    {
+      "id": 109,
+      "closed": false,
+      "beforeSegments": 47,
+      "afterSegments": 16,
+      "turningBefore": 1436.2709573041411,
+      "turningAfter": 791.2394456007223,
+      "endpointTurnBefore": 12.18150813995332,
+      "endpointTurnAfter": 19.985438633078985,
+      "errorUpperMm": 0.5234678507569863
+    },
+    {
+      "id": 72,
+      "closed": false,
+      "beforeSegments": 45,
+      "afterSegments": 8,
+      "turningBefore": 1521.751758073522,
+      "turningAfter": 61.95552471595216,
+      "endpointTurnBefore": 15.577723194015569,
+      "endpointTurnAfter": 9.40676363186615,
+      "errorUpperMm": 0.5670747699180926
+    },
+    {
+      "id": 138,
+      "closed": false,
+      "beforeSegments": 43,
+      "afterSegments": 14,
+      "turningBefore": 1328.3487895809474,
+      "turningAfter": 106.68745954687935,
+      "endpointTurnBefore": 10.289331771199633,
+      "endpointTurnAfter": 12.7115378883319,
+      "errorUpperMm": 0.5926662832310938
+    },
+    {
+      "id": 182,
+      "closed": false,
+      "beforeSegments": 43,
+      "afterSegments": 20,
+      "turningBefore": 1327.3336331768012,
+      "turningAfter": 773.832952173894,
+      "endpointTurnBefore": 20.578663542399266,
+      "endpointTurnAfter": 12.644490840039452,
+      "errorUpperMm": 0.45778146483370197
+    },
+    {
+      "id": 61,
+      "closed": false,
+      "beforeSegments": 39,
+      "afterSegments": 21,
+      "turningBefore": 1045.7573437051944,
+      "turningAfter": 521.6177835060587,
+      "endpointTurnBefore": 17.469899562769257,
+      "endpointTurnAfter": 12.034872995273343,
+      "errorUpperMm": 0.5509622267887896
+    },
+    {
+      "id": 78,
+      "closed": false,
+      "beforeSegments": 38,
+      "afterSegments": 13,
+      "turningBefore": 1065.9924025693697,
+      "turningAfter": 89.99999999999997,
+      "endpointTurnBefore": 0,
+      "endpointTurnAfter": 0,
+      "errorUpperMm": 0.410137383999316
+    },
+    {
+      "id": 189,
+      "closed": false,
+      "beforeSegments": 38,
+      "afterSegments": 13,
+      "turningBefore": 1013.9246292873531,
+      "turningAfter": 435.23336050886206,
+      "endpointTurnBefore": 20.578663542399266,
+      "endpointTurnAfter": 13.693774597071414,
+      "errorUpperMm": 0.5738416801892792
+    },
+    {
+      "id": 105,
+      "closed": false,
+      "beforeSegments": 37,
+      "afterSegments": 24,
+      "turningBefore": 1081.0151564041473,
+      "turningAfter": 652.6156323001125,
+      "endpointTurnBefore": 31.155446388031137,
+      "endpointTurnAfter": 38.17372540706252,
+      "errorUpperMm": 0.43387628512640186
+    },
+    {
+      "id": 143,
+      "closed": false,
+      "beforeSegments": 36,
+      "afterSegments": 20,
+      "turningBefore": 1133.1405081494652,
+      "turningAfter": 829.051265934687,
+      "endpointTurnBefore": 17.469899562769257,
+      "endpointTurnAfter": 34.47948004567059,
+      "errorUpperMm": 0.4408992009456434
+    },
+    {
+      "id": 97,
+      "closed": false,
+      "beforeSegments": 34,
+      "afterSegments": 12,
+      "turningBefore": 814.7047268273247,
+      "turningAfter": 274.6543502497102,
+      "endpointTurnBefore": 10.289331771199633,
+      "endpointTurnAfter": 5.125067713967681,
+      "errorUpperMm": 0.5831867388411308
+    }
+  ],
+  "renderedGlyphQA": [
+    {
+      "ok": false,
+      "reason": "labelBoundary"
+    },
+    {
+      "ok": false,
+      "reason": "labelBoundary"
+    }
+  ],
+  "svgEnvelopeFailures": [
+    [
+      18,
+      23,
+      38,
+      62
+    ],
+    [
+      18,
+      23,
+      38,
+      62
+    ]
+  ],
+  "newSvgEnvelopeFailures": [],
+  "productionReady": false,
+  "preview": "local ignored output",
+  "totalMs": 4594.1223,
+  "hashes": {
+    "lib/engine-contour-adapter.cjs": "c271dc10b0be7e01f802f9bacabbe22f6d62d02c321641f1e3bd1bf16215a547",
+    "lib/contour-graph.cjs": "8fc84d6863c3b4f2846f5ef44a7134f11ca8975edd87ec4d6cd9e0129c7bb238",
+    "lib/adaptive-contour.cjs": "0ef7990e2f4c73dc65948b99b5bd3f7ba1f6d18e2ce92c0e85d7721b39bebbd1",
+    "lib/closed-contour.cjs": "b56b6ee2e756ed4a59e70089c9ac748f7cb59b93aba02068deb8017fbc1efb09",
+    "lib/continuous-guide.cjs": "e9ba21827a29f4e75c077308200396e18ff8b71f2daddf6fc8f08e186d8b6432",
+    "lib/contour-spatial-index.cjs": "e3fefbd2764c2dd69062288550ef01f49181ee78d5e23686a35abd719abad884"
+  }
+}

@@ -1,0 +1,343 @@
+{
+  "inputHash": "1abff731963e0e2eab6f4487157463e28181c51f3a83568b6a57e8fea0fd0a71",
+  "crop": {
+    "x": 275,
+    "y": 305,
+    "side": 96
+  },
+  "detailMode": true,
+  "toleranceMm": 0.6,
+  "endpointWeight": 2,
+  "scope": "Cropped existing color map; boundary fields truncated and labels placed anew in crop. Not evidence that original full-image labels or all semantic features survive. No quantization/repair. Private previews local only.",
+  "timings": {
+    "snapshotMs": 2133.1492,
+    "adapterMs": 4.977300000000014,
+    "baselineValidationMs": 195.8732,
+    "fitMs": 132.86250000000018,
+    "closedDiagnosticsMs": 0.04860000000007858,
+    "validationMs": 1511.1115999999997
+  },
+  "changedMapPixels": 0,
+  "mapHash": "22388d0fa7b5cb6198e61d680bb57d7d3aec7d34deffa350f5cf025bd8378f01",
+  "fields": 111,
+  "readableLabels": 98,
+  "unresolved": 13,
+  "selection": "Closed loops first, then length; automatic priorities allowed for isolated visual audit, manual locks hard; 12 selected max",
+  "selectedChains": [
+    160,
+    109,
+    72,
+    138,
+    182,
+    61,
+    78,
+    189,
+    105,
+    143,
+    97,
+    114
+  ],
+  "selectedClosedLoops": [],
+  "closedLoopDiagnostics": [],
+  "candidateComposition": [
+    {
+      "id": 160,
+      "anchors": 3,
+      "lines": 0,
+      "curves": 31,
+      "rawFallbacks": 0
+    },
+    {
+      "id": 109,
+      "anchors": 5,
+      "lines": 0,
+      "curves": 21,
+      "rawFallbacks": 0
+    },
+    {
+      "id": 72,
+      "anchors": 2,
+      "lines": 0,
+      "curves": 8,
+      "rawFallbacks": 0
+    },
+    {
+      "id": 138,
+      "anchors": 2,
+      "lines": 0,
+      "curves": 14,
+      "rawFallbacks": 0
+    },
+    {
+      "id": 182,
+      "anchors": 4,
+      "lines": 0,
+      "curves": 15,
+      "rawFallbacks": 0
+    },
+    {
+      "id": 61,
+      "anchors": 5,
+      "lines": 1,
+      "curves": 11,
+      "rawFallbacks": 0
+    },
+    {
+      "id": 78,
+      "anchors": 2,
+      "lines": 0,
+      "curves": 13,
+      "rawFallbacks": 0
+    },
+    {
+      "id": 189,
+      "anchors": 3,
+      "lines": 0,
+      "curves": 13,
+      "rawFallbacks": 0
+    },
+    {
+      "id": 105,
+      "anchors": 4,
+      "lines": 0,
+      "curves": 13,
+      "rawFallbacks": 0
+    },
+    {
+      "id": 143,
+      "anchors": 5,
+      "lines": 1,
+      "curves": 8,
+      "rawFallbacks": 0
+    },
+    {
+      "id": 97,
+      "anchors": 4,
+      "lines": 1,
+      "curves": 11,
+      "rawFallbacks": 0
+    },
+    {
+      "id": 114,
+      "anchors": 3,
+      "lines": 0,
+      "curves": 12,
+      "rawFallbacks": 0
+    }
+  ],
+  "decisions": [
+    {
+      "id": 160,
+      "ok": true
+    },
+    {
+      "id": 109,
+      "ok": false,
+      "reason": "labelOutside"
+    },
+    {
+      "id": 72,
+      "ok": true
+    },
+    {
+      "id": 138,
+      "ok": true
+    },
+    {
+      "id": 182,
+      "ok": true
+    },
+    {
+      "id": 61,
+      "ok": true
+    },
+    {
+      "id": 78,
+      "ok": true
+    },
+    {
+      "id": 189,
+      "ok": true
+    },
+    {
+      "id": 105,
+      "ok": true
+    },
+    {
+      "id": 143,
+      "ok": true
+    },
+    {
+      "id": 97,
+      "ok": true
+    },
+    {
+      "id": 114,
+      "ok": false,
+      "reason": "labelOutside"
+    }
+  ],
+  "candidates": 12,
+  "maxCertifiedErrorMm": 0.5962149151567561,
+  "changedChains": [
+    61,
+    72,
+    78,
+    97,
+    105,
+    138,
+    143,
+    160,
+    182,
+    189
+  ],
+  "newUnresolved": 0,
+  "acceptedMetrics": [
+    {
+      "id": 160,
+      "closed": false,
+      "beforeSegments": 52,
+      "afterSegments": 31,
+      "turningBefore": 1545.9984379662428,
+      "turningAfter": 833.686591220471,
+      "endpointTurnBefore": 12.18150813995332,
+      "endpointTurnAfter": 18.714711773439216,
+      "errorUpperMm": 0.42753629553064343
+    },
+    {
+      "id": 72,
+      "closed": false,
+      "beforeSegments": 45,
+      "afterSegments": 8,
+      "turningBefore": 1521.751758073522,
+      "turningAfter": 61.95552471595216,
+      "endpointTurnBefore": 15.577723194015569,
+      "endpointTurnAfter": 9.40676363186615,
+      "errorUpperMm": 0.5670747699180926
+    },
+    {
+      "id": 138,
+      "closed": false,
+      "beforeSegments": 43,
+      "afterSegments": 14,
+      "turningBefore": 1328.3487895809474,
+      "turningAfter": 106.68745954687935,
+      "endpointTurnBefore": 10.289331771199633,
+      "endpointTurnAfter": 12.7115378883319,
+      "errorUpperMm": 0.5926662832310938
+    },
+    {
+      "id": 182,
+      "closed": false,
+      "beforeSegments": 43,
+      "afterSegments": 15,
+      "turningBefore": 1327.3336331768012,
+      "turningAfter": 615.5283368967446,
+      "endpointTurnBefore": 20.578663542399266,
+      "endpointTurnAfter": 12.260330529081251,
+      "errorUpperMm": 0.5909737287861799
+    },
+    {
+      "id": 61,
+      "closed": false,
+      "beforeSegments": 39,
+      "afterSegments": 12,
+      "turningBefore": 1045.7573437051944,
+      "turningAfter": 495.54325386953576,
+      "endpointTurnBefore": 17.469899562769257,
+      "endpointTurnAfter": 4.909856646371739,
+      "errorUpperMm": 0.5509622267887896
+    },
+    {
+      "id": 78,
+      "closed": false,
+      "beforeSegments": 38,
+      "afterSegments": 13,
+      "turningBefore": 1065.9924025693697,
+      "turningAfter": 89.99999999999997,
+      "endpointTurnBefore": 0,
+      "endpointTurnAfter": 0,
+      "errorUpperMm": 0.410137383999316
+    },
+    {
+      "id": 189,
+      "closed": false,
+      "beforeSegments": 38,
+      "afterSegments": 13,
+      "turningBefore": 1013.9246292873531,
+      "turningAfter": 399.6208482537893,
+      "endpointTurnBefore": 20.578663542399266,
+      "endpointTurnAfter": 12.051384730747928,
+      "errorUpperMm": 0.5962149151567561
+    },
+    {
+      "id": 105,
+      "closed": false,
+      "beforeSegments": 37,
+      "afterSegments": 13,
+      "turningBefore": 1081.0151564041473,
+      "turningAfter": 463.74653871351427,
+      "endpointTurnBefore": 31.155446388031137,
+      "endpointTurnAfter": 11.248257815911298,
+      "errorUpperMm": 0.5902243720283801
+    },
+    {
+      "id": 143,
+      "closed": false,
+      "beforeSegments": 36,
+      "afterSegments": 9,
+      "turningBefore": 1133.1405081494652,
+      "turningAfter": 651.7886370812128,
+      "endpointTurnBefore": 17.469899562769257,
+      "endpointTurnAfter": 10.355550730238686,
+      "errorUpperMm": 0.5642830876739386
+    },
+    {
+      "id": 97,
+      "closed": false,
+      "beforeSegments": 34,
+      "afterSegments": 12,
+      "turningBefore": 814.7047268273247,
+      "turningAfter": 308.4304084928894,
+      "endpointTurnBefore": 10.289331771199633,
+      "endpointTurnAfter": 3.7469116967268468,
+      "errorUpperMm": 0.5486867647546755
+    }
+  ],
+  "renderedGlyphQA": [
+    {
+      "ok": false,
+      "reason": "labelBoundary"
+    },
+    {
+      "ok": false,
+      "reason": "labelBoundary"
+    }
+  ],
+  "svgEnvelopeFailures": [
+    [
+      18,
+      23,
+      38,
+      62
+    ],
+    [
+      18,
+      23,
+      38,
+      62
+    ]
+  ],
+  "newSvgEnvelopeFailures": [],
+  "productionReady": false,
+  "preview": "local ignored output",
+  "totalMs": 4448.5317000000005,
+  "hashes": {
+    "lib/engine-contour-adapter.cjs": "c271dc10b0be7e01f802f9bacabbe22f6d62d02c321641f1e3bd1bf16215a547",
+    "lib/contour-graph.cjs": "8fc84d6863c3b4f2846f5ef44a7134f11ca8975edd87ec4d6cd9e0129c7bb238",
+    "lib/adaptive-contour.cjs": "12f5c644bb729e1907f5f5444aa05f64d9e3fe428ab18dc9ae74c96a7644bd44",
+    "lib/closed-contour.cjs": "b56b6ee2e756ed4a59e70089c9ac748f7cb59b93aba02068deb8017fbc1efb09",
+    "lib/continuous-guide.cjs": "e9ba21827a29f4e75c077308200396e18ff8b71f2daddf6fc8f08e186d8b6432",
+    "lib/contour-spatial-index.cjs": "e3fefbd2764c2dd69062288550ef01f49181ee78d5e23686a35abd719abad884"
+  }
+}

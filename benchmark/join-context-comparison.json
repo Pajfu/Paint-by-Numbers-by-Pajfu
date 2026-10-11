@@ -1,0 +1,161 @@
+{
+  "scope": "Same 10 boundaries accepted in both real eye probes; analytic endpoint derivatives at segment joins. 25 degrees is a diagnostic display cutoff, not a safety criterion. No private geometry stored. All detected sharp joins correspond to automatic anchors, not failed continuous spans.",
+  "rows": [
+    {
+      "id": 160,
+      "before": {
+        "angles": [
+          70.434412031748
+        ],
+        "unanchored": 0
+      },
+      "after": {
+        "angles": [
+          78.30039126013638
+        ],
+        "unanchored": 0
+      }
+    },
+    {
+      "id": 72,
+      "before": {
+        "angles": [],
+        "unanchored": 0
+      },
+      "after": {
+        "angles": [],
+        "unanchored": 0
+      }
+    },
+    {
+      "id": 138,
+      "before": {
+        "angles": [],
+        "unanchored": 0
+      },
+      "after": {
+        "angles": [],
+        "unanchored": 0
+      }
+    },
+    {
+      "id": 182,
+      "before": {
+        "angles": [
+          85.88435062935213,
+          110.68260060878364
+        ],
+        "unanchored": 0
+      },
+      "after": {
+        "angles": [
+          51.33995725345793
+        ],
+        "unanchored": 0
+      }
+    },
+    {
+      "id": 61,
+      "before": {
+        "angles": [
+          116.56505117707805,
+          141.79266716387437,
+          131.0364164184888
+        ],
+        "unanchored": 0
+      },
+      "after": {
+        "angles": [
+          119.39413475944085
+        ],
+        "unanchored": 0
+      }
+    },
+    {
+      "id": 78,
+      "before": {
+        "angles": [],
+        "unanchored": 0
+      },
+      "after": {
+        "angles": [],
+        "unanchored": 0
+      }
+    },
+    {
+      "id": 189,
+      "before": {
+        "angles": [
+          150.95939988430234
+        ],
+        "unanchored": 0
+      },
+      "after": {
+        "angles": [
+          142.8404038473434
+        ],
+        "unanchored": 0
+      }
+    },
+    {
+      "id": 105,
+      "before": {
+        "angles": [
+          71.27797522702124,
+          108.84896170188986
+        ],
+        "unanchored": 0
+      },
+      "after": {
+        "angles": [],
+        "unanchored": 0
+      }
+    },
+    {
+      "id": 143,
+      "before": {
+        "angles": [
+          115.81530699687734,
+          132.32263927017405,
+          117.98627795777432
+        ],
+        "unanchored": 0
+      },
+      "after": {
+        "angles": [
+          84.60552081021882
+        ],
+        "unanchored": 0
+      }
+    },
+    {
+      "id": 97,
+      "before": {
+        "angles": [
+          89.99999999999967,
+          88.34943839834371
+        ],
+        "unanchored": 0
+      },
+      "after": {
+        "angles": [
+          93.51964254884777
+        ],
+        "unanchored": 0
+      }
+    }
+  ],
+  "countBefore": 14,
+  "countAfter": 6,
+  "productionReady": false,
+  "sourceReports": [
+    "real-contour-results-eye-joins-before-0.6.json",
+    "real-contour-results-eye-context-final-0.6.json"
+  ],
+  "hash": "8b0d412e2cd137c03c4ec647c651f2ea777180cf6c9b04298765e5457a354659",
+  "currentDefaultMatchesAllCandidates": true,
+  "acceptedBefore": 10,
+  "acceptedAfter": 11,
+  "mapIdentical": true,
+  "newSvgFailures": []
+}
