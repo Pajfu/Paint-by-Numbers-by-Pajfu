@@ -34,6 +34,8 @@ Opcja **Powtarzaj numer w dużych częściach połączonego pola — testowe** j
 
 Domyślne wygładzanie: **Mocne**, tolerancja **0,4 mm**. Dostępne są łagodniejsze warianty i testowe „Dłuższe odcinki”. Tolerancja ogranicza uproszczenie konturu; ważne granice i miejsca na numery mają zabezpieczenia. Wygładzanie nie usuwa topologicznych przewężeń pola.
 
+**Adaptacyjne krzywe — testowe** dopasowują wspólne proste i krzywe w fizycznej tolerancji 0–0,6 mm (domyślnie nadal 0,4 mm). Wybierz ten tryb przed generowaniem albo użyj **Testuj nowe kontury na bieżącym obrazie**, aby porównać kontury bez ponownej segmentacji. Obliczenia działają lokalnie w tle i można je anulować; mogą potrwać kilka minut. Zmiana niespełniająca kontroli geometrii lub numerów zachowuje bazową granicę. Podgląd, PNG, SVG i druk używają tych samych krzywych. Po edycji nieaktualne krzywe są zastępowane bazowym konturem — przelicz je przyciskiem. Projekt zapisuje wybór trybu; po wczytaniu krzywe są ponownie obliczane i sprawdzane. Ocena pędzla nadal dotyczy rastrowej mapy pól; tryb nie jest domyślny.
+
 Domyślne minimum numeru to **4,5 pt**, pędzel referencyjny **1 mm**. Samodzielne 6 i 9 mają kreskę tylko po obrocie; jest uwzględniana w dopasowaniu. Brak krzyżyków i atlasu zastępującego numery. Pomiar pędzla jest przybliżeniem geometrycznym; obejrzyj wynik w docelowej skali.
 
 SVG ma fizyczne wymiary. PNG to jeden pełny plik z metadanymi DPI, z limitem 100 mln pikseli i 32767 px na bok; dostępna pamięć może dodatkowo ograniczać eksport. Program nie obniża po cichu DPI. Druk A4/A3 zawiera legendę i skalę 50 mm: drukuj w 100%, bez nagłówków/stopki przeglądarki.
@@ -51,6 +53,7 @@ node --test tests/*.test.cjs
 node tests/browser.cjs
 node tests/production-browser.cjs
 node tests/exports.cjs
+node tests/adaptive-browser.cjs
 ```
 
 Testy przeglądarkowe korzystają z lokalnego Edge; główne testy CI obsługują `PBN_BROWSER=chromium` po `pnpm exec playwright install chromium`. Testy detekcji wymagają dostępnych modeli. Bieżące ograniczenia, invariants i jeden następny task: [PROJECT-STATE.md](PROJECT-STATE.md).

@@ -7,6 +7,8 @@ function editSnapshot() {
     labelOverrides: structuredClone(R.labelOverrides || {}),
     minFontPt: R.minFontPt,
     brushMm: R.brushMm,
+    smoothing: R.smoothing,
+    toleranceMm: R.toleranceMm,
     productionRepair: structuredClone(R.productionRepair || null),
     repairState: structuredClone(R.repairState || null),
     repairReferenceCM: R.repairReferenceCM?.slice(),
@@ -141,6 +143,11 @@ function validatePalette(p) {
 }
 function decodeResult(r) {
   if (!r) return null;
+  // A file cannot provide a trusted worker result or its validation cache.
+  // Rebuild geometry and revalidate the selected mode after deserialization.
+  delete r.adaptiveState;
+  delete r._adaptiveBaselineKey;
+  delete r.adaptiveError;
   if (
     !Number.isInteger(r.W) ||
     !Number.isInteger(r.H) ||
@@ -284,6 +291,7 @@ async function openProject(file) {
   if (R) {
     R.frameKey = imgSeq + "|" + crKey();
     rf(R);
+    await prepareAdaptiveContours(R);
     tabTo("pv");
   } else tabTo("crop");
   msg("Projekt odtworzony wraz z paletą i poprawkami.");
@@ -533,7 +541,9 @@ function showProblemField() {
   drawResult(ctx, R, "pv");
   ctx.strokeStyle = "#d90036";
   ctx.lineWidth = span / 160;
-  ctx.stroke(new Path2D(PBN.pathData(R.geometry.paths[id])));
+  ctx.stroke(
+    new Path2D(R.geometry.faceData?.[id] || PBN.pathData(R.geometry.paths[id])),
+  );
   ctx.restore();
   const d = R.paintabilityDiagnostic?.fields[id];
   const names = {

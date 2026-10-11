@@ -618,22 +618,30 @@
             <option value="medium">Średnie zaokrąglenie — próbne</option>
             <option value="strong" selected>Mocne zaokrąglenie — próbne</option>
             <option value="long">Dłuższe odcinki — testowe</option>
+            <option value="adaptive">Adaptacyjne krzywe — testowe</option>
           </select></label
         ><small
           >Wspólne granice są zaokrąglane bez zmiany kolorów. Przy pogorszeniu
           dopasowania numerów pozostaje dotychczasowy kontur. Siłę ogranicza też
-          tolerancja konturu poniżej. Po zmianie wygeneruj obraz
-          ponownie.</small
+          tolerancja konturu poniżej. Po zmianie wygeneruj obraz ponownie.
+          Adaptacyjne krzywe są liczone w tle po przygotowaniu pól; mogą
+          wydłużyć generowanie. Nie zmieniają mapy ani numerów.</small
         ><label
-          >Tolerancja konturu (mm; uproszczenie do 0,45 px, wygładzanie do 0,63
-          px)<input
+          >Tolerancja konturu (mm)<input
             id="tolerance-mm"
             type="number"
             min="0"
-            max="0.4"
+            max="0.6"
             step="0.05"
             value="0.4"
         /></label>
+        <small
+          >Adaptacyjne krzywe używają fizycznej tolerancji w mm. W pozostałych
+          trybach przesunięcie nadal ogranicza rozdzielczość mapy.</small
+        >
+        <button id="adaptive-contour-apply">
+          Testuj nowe kontury na bieżącym obrazie
+        </button>
       </details>
       <label
         ><input type="checkbox" id="repeat-lobe-numbers" />Powtarzaj numer w
@@ -899,6 +907,2008 @@
       <div id="pop" hidden></div>
     </main>
     <script>
+function createAdaptiveContours(){const factories={"geometry-measure.cjs":function(module,exports,require){
+// Physical polyline measurement bounds; graph QA is a separate responsibility.
+const length = (ps) =>
+  ps
+    .slice(1)
+    .reduce((s, p, i) => s + Math.hypot(p[0] - ps[i][0], p[1] - ps[i][1]), 0);
+function distance(p, a, b) {
+  const dx = b[0] - a[0],
+    dy = b[1] - a[1];
+  const t = Math.max(
+    0,
+    Math.min(
+      1,
+      ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / (dx * dx + dy * dy || 1),
+    ),
+  );
+  return Math.hypot(p[0] - a[0] - t * dx, p[1] - a[1] - t * dy);
+}
+function toLine(p, line) {
+  let d = Infinity;
+  for (let i = 1; i < line.length; i++)
+    d = Math.min(d, distance(p, line[i - 1], line[i]));
+  return d;
+}
+function validateLine(line) {
+  if (
+    line.length < 2 ||
+    line.some((p) => p.length !== 2 || p.some((v) => !Number.isFinite(v)))
+  )
+    throw Error("Invalid polyline");
+}
+function samples(line, step) {
+  const out = [line[0]];
+  for (let i = 1; i < line.length; i++) {
+    const a = line[i - 1],
+      b = line[i];
+    const n = Math.max(
+      1,
+      Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / step),
+    );
+    for (let k = 1; k <= n; k++)
+      out.push(a.map((v, j) => v + ((b[j] - v) * k) / n));
+  }
+  return out;
+}
+function boundaryDistance(a, b, step = 0.1) {
+  validateLine(a);
+  validateLine(b);
+  if (!(step > 0) || !Number.isFinite(step)) throw Error("Invalid sample step");
+  let max = 0;
+  for (const [from, to] of [
+    [a, b],
+    [b, a],
+  ])
+    for (const p of samples(from, step)) max = Math.max(max, toLine(p, to));
+  // Distance to a closed set is 1-Lipschitz. Every point on either
+  // polyline is at most step/2 from a sample along its segment.
+  return {
+    sampledMaxMm: max,
+    upperBoundMm: max + step / 2,
+    uncertaintyMm: step / 2,
+  };
+}
+function turning(line) {
+  let degrees = 0;
+  for (let i = 1; i < line.length - 1; i++) {
+    const a = Math.atan2(
+      line[i][1] - line[i - 1][1],
+      line[i][0] - line[i - 1][0],
+    );
+    const b = Math.atan2(
+      line[i + 1][1] - line[i][1],
+      line[i + 1][0] - line[i][0],
+    );
+    degrees +=
+      (Math.abs(Math.atan2(Math.sin(b - a), Math.cos(b - a))) * 180) / Math.PI;
+  }
+  return degrees;
+}
+module.exports = { length, turning, boundaryDistance, toLine, validateLine };
+
+},
+"continuous-guide.cjs":function(module,exports,require){
+// Experimental physical-scale guide. No dependency on production code.
+// Each anchor-to-anchor span is fitted as a unit: internal knots may move,
+// but adjacent cubics use the same derivative. No graph-wide safety claim.
+function candidates(raw, closed = false) {
+  const distance = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+  const arc = [0];
+  for (let i = 1; i < raw.length; i++)
+    arc.push(arc.at(-1) + distance(raw[i], raw[i - 1]));
+  const total = arc.at(-1);
+  if (!total) return [];
+  const at = (t) => {
+    if (closed) t = ((t % total) + total) % total;
+    let i = 1;
+    while (i < arc.length - 1 && arc[i] < t) i++;
+    const u = (t - arc[i - 1]) / (arc[i] - arc[i - 1] || 1);
+    return raw[i].map((v, k) => raw[i - 1][k] + u * (v - raw[i - 1][k]));
+  };
+  // All support widths and knot spacings are mm of raw arclength.
+  const result = [];
+  for (const window of [0.75, 1.5, 3, 6])
+    for (const spacing of [1, 2, 4]) {
+      const count = Math.max(closed ? 4 : 2, Math.ceil(total / spacing)),
+        h = total / count;
+      const knots = Array.from(
+        { length: closed ? count : count + 1 },
+        (_, i) => {
+          if (!closed && !i) return raw[0].slice();
+          if (!closed && i === count) return raw.at(-1).slice();
+          const t = i * h,
+            radius = closed
+              ? Math.min(window, total / 4)
+              : Math.min(window, t, total - t);
+          const p = [0, 0];
+          let weight = 0;
+          const samples = Math.max(8, Math.ceil(radius / 0.1));
+          for (let j = -samples; j <= samples; j++) {
+            const w = samples + 1 - Math.abs(j),
+              q = at(t + (radius * j) / samples);
+            weight += w;
+            for (let k = 0; k < 2; k++) p[k] += q[k] * w;
+          }
+          return p.map((v) => v / weight);
+        },
+      );
+      if (closed) knots.push(knots[0]);
+      const slopes = knots
+        .slice(1)
+        .map((p, i) => p.map((v, k) => (v - knots[i][k]) / h));
+      const derivatives = knots.map((p, i) =>
+        [0, 1].map((k) => {
+          if (!closed && !i) return slopes[0][k];
+          if (!closed && i === count) return slopes.at(-1)[k];
+          const a = slopes[(i - 1 + count) % count][k],
+            b = slopes[i % count][k];
+          if (closed) return (a + b) / 2;
+          if (a * b <= 0) return 0;
+          // Harmonic derivative and monotonicity limiter shared by both cubics.
+          return (
+            Math.sign(a) *
+            Math.min(
+              Math.abs((2 * a * b) / (a + b)),
+              1.5 * Math.abs(a),
+              1.5 * Math.abs(b),
+            )
+          );
+        }),
+      );
+      // With each control offset <= half a chord per coordinate, controls stay ordered.
+      const segments = slopes.map((s, i) => ({
+        type: "C",
+        points: [
+          knots[i],
+          knots[i].map((v, k) => v + (h * derivatives[i][k]) / 3),
+          knots[i + 1].map((v, k) => v - (h * derivatives[i + 1][k]) / 3),
+          knots[i + 1],
+        ],
+      }));
+      result.push({ segments, windowMm: window, knotSpacingMm: h });
+    }
+  return result;
+}
+module.exports = { candidates };
+
+},
+"adaptive-contour.cjs":function(module,exports,require){
+// Adaptive fitting. All coordinates are millimetres. Graph QA remains mandatory.
+// Fits one shared OPEN chain; contour-graph validates topology and label geometry.
+const { boundaryDistance, turning } = require("./geometry-measure.cjs");
+const guide = require("./continuous-guide.cjs");
+const sub = (a, b) => a.map((v, i) => v - b[i]);
+const norm = (v) => Math.hypot(...v);
+const lerp = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
+function pointDistance(p, a, b) {
+  const v = sub(b, a),
+    d = v[0] ** 2 + v[1] ** 2,
+    t = Math.max(
+      0,
+      Math.min(1, (sub(p, a)[0] * v[0] + sub(p, a)[1] * v[1]) / (d || 1)),
+    );
+  return norm(sub(p, lerp(a, b, t)));
+}
+function cubic(p, t) {
+  return lerp(
+    lerp(lerp(p[0], p[1], t), lerp(p[1], p[2], t), t),
+    lerp(lerp(p[1], p[2], t), lerp(p[2], p[3], t), t),
+    t,
+  );
+}
+function flatten(segment, epsilon = 0.005) {
+  if (segment.type === "L") return segment.points.map((p) => p.slice());
+  const out = [segment.points[0]];
+  function visit(p, depth) {
+    const error = Math.max(
+      pointDistance(p[1], p[0], p[3]),
+      pointDistance(p[2], p[0], p[3]),
+    );
+    if (error <= epsilon) {
+      out.push(p[3]);
+      return;
+    }
+    if (depth >= 20) throw Error("Flattening did not converge");
+    const a = lerp(p[0], p[1], 0.5),
+      b = lerp(p[1], p[2], 0.5),
+      c = lerp(p[2], p[3], 0.5),
+      d = lerp(a, b, 0.5),
+      e = lerp(b, c, 0.5),
+      m = lerp(d, e, 0.5);
+    visit([p[0], a, d, m], depth + 1);
+    visit([m, e, c, p[3]], depth + 1);
+  }
+  visit(segment.points, 0);
+  return out;
+}
+function cumulative(ps) {
+  const s = [0];
+  for (let i = 1; i < ps.length; i++)
+    s.push(s.at(-1) + norm(sub(ps[i], ps[i - 1])));
+  return s;
+}
+// Compare endpoint directions over physical support, not the last raster step.
+// This is a soft ranking cost; it does not move junctions or force adjacent
+// branches of a junction to be tangent to one another.
+function endpointTurn(raw, result) {
+  const arc = cumulative(raw),
+    total = arc.at(-1);
+  if (!total) return 0;
+  const at = (d) => {
+    let i = 1;
+    while (i < arc.length - 1 && arc[i] < d) i++;
+    return lerp(
+      raw[i - 1],
+      raw[i],
+      (d - arc[i - 1]) / (arc[i] - arc[i - 1] || 1),
+    );
+  };
+  const support = Math.min(1.5, total / 2);
+  const expected = [
+    sub(at(support), raw[0]),
+    sub(raw.at(-1), at(total - support)),
+  ];
+  const first = result.segments[0].points,
+    last = result.segments.at(-1).points;
+  const actual = [
+    first
+      .slice(1)
+      .map((p) => sub(p, first[0]))
+      .find((v) => norm(v) > 1e-12) || [0, 0],
+    last
+      .slice(0, -1)
+      .reverse()
+      .map((p) => sub(last.at(-1), p))
+      .find((v) => norm(v) > 1e-12) || [0, 0],
+  ];
+  return expected.reduce((sum, a, i) => {
+    const b = actual[i];
+    return (
+      sum +
+      (Math.abs(
+        Math.atan2(a[0] * b[1] - a[1] * b[0], a[0] * b[0] + a[1] * b[1]),
+      ) *
+        180) /
+        Math.PI
+    );
+  }, 0);
+}
+// Physical-scale corner hint, not a semantic classifier. Explicit anchors take precedence.
+function corners(ps, windowMm = 3, angleDeg = 75) {
+  const s = cumulative(ps),
+    at = (d) => {
+      let i = 1;
+      while (i < s.length - 1 && s[i] < d) i++;
+      return lerp(ps[i - 1], ps[i], (d - s[i - 1]) / (s[i] - s[i - 1] || 1));
+    },
+    candidates = [];
+  for (let i = 1; i < ps.length - 1; i++) {
+    if (s[i] < windowMm || s.at(-1) - s[i] < windowMm) continue;
+    const angleAt = (window) => {
+      const a = sub(ps[i], at(s[i] - window)),
+        b = sub(at(s[i] + window), ps[i]);
+      return (
+        (Math.acos(
+          Math.max(
+            -1,
+            Math.min(1, (a[0] * b[0] + a[1] * b[1]) / (norm(a) * norm(b) || 1)),
+          ),
+        ) *
+          180) /
+        Math.PI
+      );
+    };
+    const angle = angleAt(windowMm);
+    // A constant-curvature arc accumulates half the turning at half support;
+    // an actual corner keeps it concentrated. Experimental 0.75 discriminator,
+    // not semantic protection: explicit/manual anchors remain unconditional.
+    if (angle >= angleDeg && angleAt(windowMm / 2) >= angle * 0.75)
+      candidates.push({ i, angle });
+  }
+  const selected = [];
+  for (const c of candidates.sort((a, b) => b.angle - a.angle || a.i - b.i))
+    if (selected.every((i) => Math.abs(s[i] - s[c.i]) >= windowMm))
+      selected.push(c.i);
+  return selected.sort((a, b) => a - b);
+}
+function controls(ps) {
+  const s = cumulative(ps),
+    total = s.at(-1),
+    ts = s.map((v) => v / (total || 1)),
+    a = ps[0],
+    b = ps.at(-1);
+  let aa = 0,
+    ab = 0,
+    bb = 0,
+    ra = [0, 0],
+    rb = [0, 0];
+  for (let i = 1; i < ps.length - 1; i++) {
+    const t = ts[i],
+      u = 1 - t,
+      x = 3 * u * u * t,
+      y = 3 * u * t * t;
+    aa += x * x;
+    ab += x * y;
+    bb += y * y;
+    for (let k = 0; k < 2; k++) {
+      const r = ps[i][k] - u ** 3 * a[k] - t ** 3 * b[k];
+      ra[k] += x * r;
+      rb[k] += y * r;
+    }
+  }
+  const det = aa * bb - ab * ab;
+  if (Math.abs(det) < 1e-12)
+    return { points: [a, lerp(a, b, 1 / 3), lerp(a, b, 2 / 3), b], ts };
+  const points = [
+    a,
+    ra.map((v, k) => (v * bb - rb[k] * ab) / det),
+    rb.map((v, k) => (v * aa - ra[k] * ab) / det),
+    b,
+  ];
+  // Preserve each monotone coordinate of the input. Ordered Bezier controls
+  // have a derivative with that sign; this prevents local backward loops.
+  // It is not a graph-wide collision check for general chains.
+  for (let k = 0; k < 2; k++) {
+    const sign = Math.sign(b[k] - a[k]) || 1;
+    if (!ps.every((p, i) => !i || sign * (p[k] - ps[i - 1][k]) >= 0)) continue;
+    const extent = sign * (b[k] - a[k]);
+    let u = Math.max(0, Math.min(extent, sign * (points[1][k] - a[k])));
+    let v = Math.max(0, Math.min(extent, sign * (points[2][k] - a[k])));
+    if (u > v) u = v = (u + v) / 2;
+    points[1][k] = a[k] + sign * u;
+    points[2][k] = a[k] + sign * v;
+  }
+  return { points, ts };
+}
+function fitSharedChain(input, options = {}) {
+  const {
+    toleranceMm = 0.4,
+    flattenMm = 0.005,
+    sampleMm = 0.05,
+    manual = false,
+    anchorIndices = [],
+    autoCorners = true,
+    maxSegments = 10000,
+    continuous = true,
+    endpointWeight = 2,
+    cornerWindowMm = 6,
+  } = options;
+  if (
+    input.length < 2 ||
+    input.some((p) => p.length !== 2 || p.some((v) => !Number.isFinite(v)))
+  )
+    throw Error("Invalid chain");
+  if (
+    ![toleranceMm, flattenMm, sampleMm, cornerWindowMm].every(
+      (v) => Number.isFinite(v) && v > 0,
+    ) ||
+    !Number.isInteger(maxSegments) ||
+    maxSegments < 1 ||
+    !Number.isFinite(endpointWeight) ||
+    endpointWeight < 0
+  )
+    throw Error("Invalid fitting budget");
+  if (
+    anchorIndices.some(
+      (i) => !Number.isInteger(i) || i < 0 || i >= input.length,
+    )
+  )
+    throw Error("Invalid anchor");
+  const raw = input.map((p) => p.slice()),
+    segments = [];
+  const anchors = [
+    ...new Set([
+      0,
+      raw.length - 1,
+      ...anchorIndices,
+      ...(!manual && autoCorners
+        ? corners(raw, Math.min(cornerWindowMm, cumulative(raw).at(-1) / 4))
+        : []),
+    ]),
+  ].sort((a, b) => a - b);
+  let trials = 0,
+    fallbackSegments = 0;
+  const rawSegments = (ps) =>
+    ps.slice(1).map((p, i) => ({
+      type: "L",
+      points: [ps[i], p],
+      rawFallback: true,
+      errorUpperMm: 0,
+    }));
+  // Closed chains need cyclic fitting and a graph-level check; preserve exactly for now.
+  if (manual || norm(sub(raw[0], raw.at(-1))) === 0)
+    return {
+      segments: rawSegments(raw),
+      anchors: [0, raw.length - 1],
+      trials: 0,
+      fallbackSegments: raw.length - 1,
+      reason: manual ? "manualSnapshot" : "closedChainNotSupported",
+    };
+  function accepted(ps, segment) {
+    trials++;
+    const flat = flatten(segment, flattenMm),
+      d = boundaryDistance(ps, flat, sampleMm);
+    const upper = d.upperBoundMm + (segment.type === "C" ? flattenMm : 0);
+    if (upper > toleranceMm) return false;
+    segment.errorUpperMm = upper;
+    return true;
+  }
+  function fit(ps, depth) {
+    if (ps.length <= 2) {
+      segments.push(...rawSegments(ps));
+      fallbackSegments++;
+      return;
+    }
+    if (depth >= 24 || segments.length >= maxSegments) {
+      segments.push(...rawSegments(ps));
+      fallbackSegments += ps.length - 1;
+      return;
+    }
+    const line = { type: "L", points: [ps[0], ps.at(-1)] };
+    if (accepted(ps, line)) {
+      segments.push(line);
+      return;
+    }
+    const candidate = controls(ps),
+      curve = { type: "C", points: candidate.points };
+    if (accepted(ps, curve)) {
+      segments.push(curve);
+      return;
+    }
+    let split = Math.floor(ps.length / 2),
+      worst = -1;
+    for (let i = 1; i < ps.length - 1; i++) {
+      const error = norm(sub(ps[i], cubic(candidate.points, candidate.ts[i])));
+      if (error > worst) {
+        worst = error;
+        split = i;
+      }
+    }
+    fit(ps.slice(0, split + 1), depth + 1);
+    fit(ps.slice(split), depth + 1);
+  }
+  for (let i = 1; i < anchors.length; i++) {
+    const span = raw.slice(anchors[i - 1], anchors[i] + 1);
+    if (!continuous) {
+      fit(span, 0);
+      continue;
+    }
+    const line = { type: "L", points: [span[0], span.at(-1)] };
+    if (endpointWeight === 0 && accepted(span, line)) {
+      segments.push(line);
+      continue;
+    }
+    let best = null;
+    const single = { segments: [{ type: "C", points: controls(span).points }] };
+    for (const candidate of [
+      { segments: [line] },
+      single,
+      ...guide.candidates(span),
+    ]) {
+      trials++;
+      const flat = flattenChain(candidate, flattenMm);
+      const bound =
+        boundaryDistance(span, flat, sampleMm).upperBoundMm +
+        (candidate.segments.some((s) => s.type === "C") ? flattenMm : 0);
+      if (bound > toleranceMm) continue;
+      const score =
+        turning(flat) + endpointWeight * endpointTurn(span, candidate);
+      if (
+        !best ||
+        score < best.score - 1e-6 ||
+        (Math.abs(score - best.score) < 1e-6 &&
+          candidate.segments.length < best.segments.length)
+      ) {
+        best = { ...candidate, score };
+        for (const segment of best.segments) {
+          segment.errorUpperMm = bound; // certified for entire anchor span
+          segment.continuousSpan = i;
+        }
+      }
+    }
+    if (best) segments.push(...best.segments);
+    else {
+      // An unfit span stays exact. Do not introduce recursive raw-grid cusps
+      // disguised as a successful smooth fit.
+      segments.push(...rawSegments(span));
+      fallbackSegments += span.length - 1;
+    }
+  }
+  return {
+    segments,
+    anchors,
+    trials,
+    fallbackSegments,
+    reason: "candidateOnly",
+  };
+}
+function flattenChain(result, epsilon = 0.005) {
+  return result.segments.flatMap((s, i) => {
+    const p = flatten(s, epsilon);
+    return i ? p.slice(1) : p;
+  });
+}
+function reverseChain(result) {
+  return {
+    ...result,
+    anchors: result.anchors.map((i) => result.anchors.at(-1) - i).reverse(),
+    segments: [...result.segments]
+      .reverse()
+      .map((s) => ({ ...s, points: [...s.points].reverse() })),
+  };
+}
+function pathData(result) {
+  const pair = (p) => p.join(" ");
+  return (
+    "M" +
+    pair(result.segments[0].points[0]) +
+    result.segments
+      .map((s) => s.type + s.points.slice(1).map(pair).join(" "))
+      .join("")
+  );
+}
+module.exports = {
+  fitSharedChain,
+  flatten,
+  flattenChain,
+  reverseChain,
+  pathData,
+  corners,
+  cubic,
+  endpointTurn,
+};
+
+},
+"closed-contour.cjs":function(module,exports,require){
+// Isolated closed chains: periodic smooth loops or separately fitted spans
+// between fixed automatic corners. Explicit/manual protection remains hard.
+const F = require("./adaptive-contour.cjs"),
+  guide = require("./continuous-guide.cjs");
+const C = require("./geometry-measure.cjs");
+function bending(flat) {
+  const ring = flat.slice(0, -1);
+  let energy = 0;
+  for (let i = 0; i < ring.length; i++) {
+    const a = ring[(i - 1 + ring.length) % ring.length],
+      b = ring[i],
+      c = ring[(i + 1) % ring.length];
+    const u = [b[0] - a[0], b[1] - a[1]],
+      v = [c[0] - b[0], c[1] - b[1]];
+    const length = (Math.hypot(...u) + Math.hypot(...v)) / 2;
+    const angle = Math.atan2(
+      u[0] * v[1] - u[1] * v[0],
+      u[0] * v[0] + u[1] * v[1],
+    );
+    if (length > 1e-12) energy += (angle * angle) / length;
+  }
+  return energy;
+}
+function fitClosed(
+  input,
+  {
+    toleranceMm = 0.6,
+    flattenMm = 0.005,
+    sampleMm = 0.05,
+    manual = false,
+    anchorIndices = [],
+    autoCorners = true,
+  } = {},
+) {
+  if (
+    ![toleranceMm, flattenMm, sampleMm].every(
+      (v) => Number.isFinite(v) && v > 0,
+    ) ||
+    input.length < 4 ||
+    input.some((p) => p.length !== 2 || p.some((v) => !Number.isFinite(v)))
+  )
+    throw Error("Invalid closed fitting input");
+  const same = (a, b) => a[0] === b[0] && a[1] === b[1];
+  if (!same(input[0], input.at(-1))) throw Error("Expected closed chain");
+  if (
+    anchorIndices.some(
+      (i) => !Number.isInteger(i) || i < 0 || i >= input.length,
+    )
+  )
+    throw Error("Invalid anchor");
+  const fallback = (reason) => ({
+    ...F.fitSharedChain(input, { manual: true }),
+    reason,
+  });
+  if (manual || anchorIndices.length) return fallback("protectedLoop");
+  const ring = input
+    .slice(0, -1)
+    .filter((p, i) => !i || !same(p, input[i - 1]));
+  if (ring.length < 3) return fallback("degenerateLoop");
+  // Canonical physical start makes cyclic shifts of the same grid identical.
+  const start = ring.reduce(
+    (best, p, i) =>
+      p[0] < ring[best][0] || (p[0] === ring[best][0] && p[1] < ring[best][1])
+        ? i
+        : best,
+    0,
+  );
+  const raw = [...ring.slice(start), ...ring.slice(0, start)].map((p) =>
+    p.slice(),
+  );
+  if (autoCorners) {
+    const n = raw.length,
+      periodic = [...raw, ...raw, ...raw, raw[0]];
+    // Never let corner support span most of a small island (or wrap it).
+    // 1/8 perimeter gives a circle 45 degrees of distributed turning while
+    // a square vertex still retains its 90-degree discontinuity.
+    const windowMm = Math.min(3, C.length([...raw, raw[0]]) / 8);
+    const corners = F.corners(periodic, windowMm)
+      .filter((i) => i >= n && i < 2 * n)
+      .map((i) => i - n);
+    if (corners.length) {
+      // One anchor cannot define an open span without inventing a second
+      // fixed seam on a smooth arc. Retain that case until cyclic constrained
+      // fitting is supported, rather than introduce a hidden cusp.
+      if (corners.length < 2) return fallback("singleCornerLoop");
+      const segments = [],
+        anchors = [0];
+      let trials = 0,
+        fallbackSegments = 0,
+        offset = 0;
+      for (let i = 0; i < corners.length; i++) {
+        const a = corners[i],
+          b = corners[(i + 1) % corners.length];
+        const span =
+          b > a
+            ? raw.slice(a, b + 1)
+            : [...raw.slice(a), ...raw.slice(0, b + 1)];
+        const fit = F.fitSharedChain(span, {
+          toleranceMm,
+          flattenMm,
+          sampleMm,
+          autoCorners: false,
+        });
+        // Each corner separates spans intentionally. Never claim continuity
+        // across them or let span-local identifiers alias across the ring.
+        segments.push(
+          ...fit.segments.map((s) => ({ ...s, continuousSpan: i + 1 })),
+        );
+        trials += fit.trials;
+        fallbackSegments += fit.fallbackSegments;
+        offset += span.length - 1;
+        anchors.push(offset);
+      }
+      if (!segments.some((s) => s.type === "C")) return fallback("cornerLoop");
+      return {
+        segments,
+        anchors,
+        trials,
+        fallbackSegments,
+        reason: "cornerSpansCandidateOnly",
+      };
+    }
+  }
+  raw.push(raw[0]);
+  let best = null,
+    trials = 0;
+  for (const candidate of guide.candidates(raw, true)) {
+    trials++;
+    const flat = F.flattenChain(candidate, flattenMm),
+      upper = C.boundaryDistance(raw, flat, sampleMm).upperBoundMm + flattenMm;
+    if (upper > toleranceMm) continue;
+    const turn = C.turning([...flat, flat[1]]),
+      energy = bending(flat);
+    // Convex loops all turn 360 degrees: prefer smooth curvature, not the
+    // fewest segments (which can turn a circle into a rounded polygon).
+    if (
+      !best ||
+      turn < best.turn - 1e-6 ||
+      (Math.abs(turn - best.turn) < 1e-6 && energy < best.energy - 1e-9)
+    ) {
+      best = { ...candidate, turn, energy };
+      for (const s of best.segments) {
+        s.errorUpperMm = upper;
+        s.continuousSpan = 1;
+      }
+    }
+  }
+  if (!best) return fallback("closedBudgetFallback");
+  return {
+    ...best,
+    anchors: [0, input.length - 1],
+    trials,
+    fallbackSegments: 0,
+    reason: "periodicCandidateOnly",
+  };
+}
+module.exports = { fitClosed };
+
+},
+"contour-spatial-index.cjs":function(module,exports,require){
+// Conservative BVH over control-point boxes, which enclose entire Bezier curves.
+// Same strict gap predicate/epsilon as the narrow-phase axis test.
+const EPS = 1e-9;
+const bounds = (points) => ({
+  lo: [0, 1].map((k) => Math.min(...points.map((p) => p[k]))),
+  hi: [0, 1].map((k) => Math.max(...points.map((p) => p[k]))),
+});
+const apart = (a, b) =>
+  [0, 1].some((k) => a.hi[k] < b.lo[k] - EPS || b.hi[k] < a.lo[k] - EPS);
+function* pairs(pieces, stats = {}, focus = null) {
+  if (
+    focus !== null &&
+    (!(focus instanceof Set) ||
+      [...focus].some(
+        (i) => !Number.isInteger(i) || i < 0 || i >= pieces.length,
+      ))
+  )
+    throw Error("Invalid focused segment indices");
+  if (focus?.size === 0) return;
+  const boxes = pieces.map((p) => bounds(p.s.points));
+  const add = (k) => (stats[k] = (stats[k] || 0) + 1);
+  function build(ids) {
+    // A full image can contain more segments than the JS argument limit.
+    // Reduce bounds without spreading the entire node into Math.min/max.
+    const box = { lo: [Infinity, Infinity], hi: [-Infinity, -Infinity] };
+    for (const i of ids)
+      for (let k = 0; k < 2; k++) {
+        box.lo[k] = Math.min(box.lo[k], boxes[i].lo[k]);
+        box.hi[k] = Math.max(box.hi[k], boxes[i].hi[k]);
+      }
+    if (ids.length <= 8) return { box, ids };
+    const axis = box.hi[0] - box.lo[0] >= box.hi[1] - box.lo[1] ? 0 : 1;
+    ids.sort(
+      (a, b) =>
+        boxes[a].lo[axis] +
+          boxes[a].hi[axis] -
+          (boxes[b].lo[axis] + boxes[b].hi[axis]) || a - b,
+    );
+    const mid = Math.floor(ids.length / 2);
+    return {
+      box,
+      left: build(ids.slice(0, mid)),
+      right: build(ids.slice(mid)),
+    };
+  }
+  if (!pieces.length) return;
+  const root = build(boxes.map((_, i) => i));
+  const focusedPairs = [];
+  for (const i of focus || boxes.keys()) {
+    add("indexedQueries");
+    const found = [];
+    function query(node) {
+      add("boxNodesVisited");
+      if (apart(boxes[i], node.box)) return;
+      if (node.ids) {
+        for (const j of node.ids)
+          // A changed piece must also query unchanged pieces with smaller
+          // indices. Emit changed/changed pairs once, from their lower index.
+          if (
+            (focus ? j !== i && (j > i || !focus.has(j)) : j > i) &&
+            !apart(boxes[i], boxes[j])
+          )
+            found.push(j);
+      } else {
+        query(node.left);
+        query(node.right);
+      }
+    }
+    query(root);
+    // Preserve exhaustive traversal order, including the first reported rejection.
+    for (const j of found.sort((a, b) => a - b)) {
+      if (focus) focusedPairs.push(i < j ? [i, j] : [j, i]);
+      else yield [i, j];
+    }
+  }
+  // Identical order to full indexed enumeration followed by a focus filter:
+  // preserve which rejection is reported first, independently of Set order.
+  if (focus) yield* focusedPairs.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+}
+module.exports = { pairs, bounds, apart };
+
+},
+"contour-transaction-index.cjs":function(module,exports,require){
+// Private per-apply index. Fixed edge tree with persistent box refits; each
+// edge has a lazy segment tree. Trials replace exactly one edge. Geometry is
+// committed only after ALL graph/face/label checks succeed. Coordinates in mm.
+const { bounds, apart } = require("./contour-spatial-index.cjs");
+function union(boxes) {
+  const box = { lo: [Infinity, Infinity], hi: [-Infinity, -Infinity] };
+  for (const b of boxes)
+    for (let k = 0; k < 2; k++) {
+      box.lo[k] = Math.min(box.lo[k], b.lo[k]);
+      box.hi[k] = Math.max(box.hi[k], b.hi[k]);
+    }
+  return box;
+}
+function tree(boxes, ids = boxes.map((_, i) => i), paths = null, path = []) {
+  const box = union(ids.map((i) => boxes[i]));
+  if (ids.length <= 8) {
+    if (paths) for (const id of ids) paths[id] = path;
+    return { box, ids };
+  }
+  const axis = box.hi[0] - box.lo[0] >= box.hi[1] - box.lo[1] ? 0 : 1;
+  ids.sort(
+    (a, b) =>
+      boxes[a].lo[axis] +
+        boxes[a].hi[axis] -
+        (boxes[b].lo[axis] + boxes[b].hi[axis]) || a - b,
+  );
+  const mid = Math.floor(ids.length / 2);
+  return {
+    box,
+    left: tree(boxes, ids.slice(0, mid), paths, [...path, "left"]),
+    right: tree(boxes, ids.slice(mid), paths, [...path, "right"]),
+  };
+}
+function create(edges, stats = {}) {
+  if (!edges.length || new Set(edges.map((e) => e.id)).size !== edges.length)
+    throw Error("Invalid transaction index edges");
+  const add = (stats, key) => (stats[key] = (stats[key] || 0) + 1);
+  const record = (edge) => {
+    if (!edge.segments.length) throw Error("Empty indexed edge");
+    const boxes = edge.segments.map((s) => bounds(s.points));
+    if (boxes.some((b) => [...b.lo, ...b.hi].some((x) => !Number.isFinite(x))))
+      throw Error("Invalid indexed bounds");
+    return { edge, boxes, box: union(boxes), tree: null };
+  };
+  const order = new Map(edges.map((e, i) => [e.id, i])),
+    records = edges.map(record),
+    paths = [];
+  let root = tree(
+      records.map((r) => r.box),
+      undefined,
+      paths,
+    ),
+    version = 0;
+  add(stats, "transactionIndexBuilds");
+  function trial(edge, stats = {}) {
+    const id = order.get(edge.id);
+    if (id === undefined) throw Error("Unknown indexed edge");
+    const replacement = record(edge),
+      originalVersion = version;
+    let closed = false;
+    const get = (i) => (i === id ? replacement : records[i]);
+    function refit(node, depth = 0) {
+      if (node.ids)
+        return { ids: node.ids, box: union(node.ids.map((i) => get(i).box)) };
+      const side = paths[id][depth],
+        changed = refit(node[side], depth + 1);
+      const next = { ...node, [side]: changed };
+      next.box = union([next.left.box, next.right.box]);
+      return next;
+    }
+    const nextRoot = refit(root);
+    add(stats, "transactionRefits");
+    const offsets = [];
+    let length = 0;
+    for (let i = 0; i < records.length; i++) {
+      offsets[i] = length;
+      length += get(i).boxes.length;
+    }
+    const active = () => {
+      if (closed || version !== originalVersion)
+        throw Error("Stale index trial");
+    };
+    function* pairs(stats = {}) {
+      active();
+      const found = [];
+      for (let i = 0; i < replacement.boxes.length; i++) {
+        const box = replacement.boxes[i],
+          globalI = offsets[id] + i;
+        add(stats, "indexedQueries");
+        add(stats, "transactionQueries");
+        function querySegments(record, edgeId) {
+          if (!record.tree) {
+            record.tree = tree(record.boxes);
+            add(stats, "transactionSegmentTreeBuilds");
+          }
+          function visit(node) {
+            add(stats, "boxNodesVisited");
+            if (apart(box, node.box)) return;
+            if (node.ids) {
+              for (const j of node.ids)
+                if ((edgeId !== id || j > i) && !apart(box, record.boxes[j])) {
+                  const globalJ = offsets[edgeId] + j;
+                  found.push(
+                    globalI < globalJ ? [globalI, globalJ] : [globalJ, globalI],
+                  );
+                }
+            } else {
+              visit(node.left);
+              visit(node.right);
+            }
+          }
+          visit(record.tree);
+        }
+        function visit(node) {
+          add(stats, "boxNodesVisited");
+          if (apart(box, node.box)) return;
+          if (node.ids) {
+            for (const edgeId of node.ids) {
+              const record = get(edgeId);
+              if (!apart(box, record.box)) querySegments(record, edgeId);
+            }
+          } else {
+            visit(node.left);
+            visit(node.right);
+          }
+        }
+        visit(nextRoot);
+      }
+      // Segment counts may change, so offsets are recomputed for this trial.
+      // Match the flat reference's current numeric order, including earlier
+      // unchanged pieces; same-edge pairs appear once, never duplicated.
+      for (const pair of found.sort((a, b) => a[0] - b[0] || a[1] - b[1])) {
+        active();
+        yield pair;
+      }
+    }
+    return {
+      pairs,
+      length,
+      // Resolve only the pieces requested by collision QA. Offsets describe
+      // THIS trial, so earlier count changes and rejected trials cannot leave
+      // a stale flat array. The owning guard never exposes this private index.
+      piece(globalIndex) {
+        active();
+        if (
+          !Number.isInteger(globalIndex) ||
+          globalIndex < 0 ||
+          globalIndex >= length
+        )
+          throw Error("Invalid indexed piece");
+        let lo = 0,
+          hi = offsets.length;
+        while (lo + 1 < hi) {
+          const mid = Math.floor((lo + hi) / 2);
+          if (offsets[mid] <= globalIndex) lo = mid;
+          else hi = mid;
+        }
+        const edge = get(lo).edge,
+          index = globalIndex - offsets[lo];
+        return { edge, s: edge.segments[index], index };
+      },
+      commit() {
+        active();
+        records[id] = replacement;
+        root = nextRoot;
+        version++;
+        closed = true;
+      },
+    };
+  }
+  return { trial };
+}
+module.exports = { create };
+
+},
+"contour-graph.cjs":function(module,exports,require){
+// Conservative graph guard, coordinates in millimetres.
+// Collision certificates use Bezier control hulls, not sampled intersections.
+const F = require("./adaptive-contour.cjs");
+const spatial = require("./contour-spatial-index.cjs");
+const transactionIndex = require("./contour-transaction-index.cjs");
+const EPS = 1e-9;
+// Only approximated curves need a flattening-error buffer. Linear production
+// snapshots are exact; an invented flatMm error would reject valid margins.
+const ringError = new WeakMap();
+const ringBounds = new WeakMap();
+const same = (a, b) => a[0] === b[0] && a[1] === b[1];
+const sub = (a, b) => [a[0] - b[0], a[1] - b[1]];
+const dot = (a, b) => a[0] * b[0] + a[1] * b[1];
+const norm = (a) => Math.hypot(...a);
+const midpoint = (a, b) => a.map((v, k) => (v + b[k]) / 2);
+function split(s) {
+  const p = s.points;
+  if (s.type === "L") {
+    const m = midpoint(...p);
+    return [
+      { type: "L", points: [p[0], m] },
+      { type: "L", points: [m, p[1]] },
+    ];
+  }
+  const a = midpoint(p[0], p[1]),
+    b = midpoint(p[1], p[2]),
+    c = midpoint(p[2], p[3]);
+  const d = midpoint(a, b),
+    e = midpoint(b, c),
+    m = midpoint(d, e);
+  return [
+    { type: "C", points: [p[0], a, d, m] },
+    { type: "C", points: [m, e, c, p[3]] },
+  ];
+}
+function separated(a, b, allowed) {
+  // Every pair of control points supplies an axis; includes every hull edge.
+  const axes = [
+    [1, 0],
+    [0, 1],
+  ];
+  if (allowed) {
+    const rays = (s) =>
+      s.points
+        .map((p) => sub(p, allowed))
+        .filter((v) => norm(v) > EPS)
+        .map((v) => v.map((x) => x / norm(v)));
+    for (const u of rays(a))
+      for (const v of rays(b)) {
+        const axis = sub(u, v),
+          n = norm(axis);
+        if (n > EPS) axes.push(axis.map((x) => x / n));
+      }
+  }
+  for (const ps of [a.points, b.points])
+    for (let i = 0; i < ps.length; i++)
+      for (let j = i + 1; j < ps.length; j++) {
+        const v = sub(ps[j], ps[i]),
+          n = norm(v);
+        if (n > EPS) axes.push([-v[1] / n, v[0] / n]);
+      }
+  for (const axis of axes) {
+    const aa = a.points.map((p) => dot(p, axis)),
+      bb = b.points.map((p) => dot(p, axis));
+    const loA = Math.min(...aa),
+      hiA = Math.max(...aa),
+      loB = Math.min(...bb),
+      hiB = Math.max(...bb);
+    if (hiA < loB - EPS || hiB < loA - EPS) return true;
+    if (!allowed) continue;
+    const v = dot(allowed, axis);
+    if (!(
+      (hiA <= v + EPS && loB >= v - EPS) ||
+      (hiB <= v + EPS && loA >= v - EPS)
+    ))
+      continue;
+    // A shared endpoint is the only permitted contact. Both support faces
+    // must collapse to that endpoint, never an overlapping segment.
+    if (
+      [a.points, b.points].every((ps) =>
+        ps
+          .filter((p) => Math.abs(dot(p, axis) - v) <= EPS)
+          .every((p) => same(p, allowed)),
+      )
+    )
+      return true;
+  }
+  return false;
+}
+function disjoint(a, b, allowed = null, depth = 0) {
+  if (separated(a, b, allowed)) return true;
+  if (depth >= 16) return false; // uncertain => reject, never claim safe
+  const extent = (s) =>
+    s.points.slice(1).reduce((n, p, i) => n + norm(sub(p, s.points[i])), 0);
+  if (extent(a) >= extent(b))
+    return split(a).every((s) => disjoint(s, b, allowed, depth + 1));
+  return split(b).every((s) => disjoint(a, s, allowed, depth + 1));
+}
+function simple(s, depth = 0) {
+  if (same(s.points[0], s.points.at(-1))) return false;
+  if (s.type === "L") return true;
+  if (
+    [0, 1].some((k) => {
+      const sign = Math.sign(s.points.at(-1)[k] - s.points[0][k]);
+      return (
+        sign &&
+        s.points.every((p, i) => !i || sign * (p[k] - s.points[i - 1][k]) >= 0)
+      );
+    })
+  )
+    return true;
+  if (depth >= 12) return false;
+  const [a, b] = split(s);
+  return (
+    simple(a, depth + 1) &&
+    simple(b, depth + 1) &&
+    disjoint(a, b, a.points.at(-1))
+  );
+}
+function inside(p, ring) {
+  let yes = false;
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    const a = ring[i],
+      b = ring[j];
+    if (
+      a[1] > p[1] !== b[1] > p[1] &&
+      p[0] < ((b[0] - a[0]) * (p[1] - a[1])) / (b[1] - a[1]) + a[0]
+    )
+      yes = !yes;
+  }
+  return yes;
+}
+function stableInside(p, ring, epsilon, distanceSearch) {
+  const limit = epsilon + EPS;
+  const box = ringBounds.get(ring);
+  if (
+    distanceSearch !== "linear" &&
+    box &&
+    (p[0] < box.lo[0] - limit ||
+      p[0] > box.hi[0] + limit ||
+      p[1] < box.lo[1] - limit ||
+      p[1] > box.hi[1] + limit)
+  )
+    return false;
+  for (let i = 1; i < ring.length; i++) {
+    const a = ring[i - 1],
+      b = ring[i];
+    // A segment cannot be within limit of p outside its expanded coordinate
+    // box. Keep the original distance calculation for every possible contact,
+    // including equality at the box boundary; this is only a broad phase.
+    if (
+      distanceSearch !== "linear" &&
+      (p[0] < Math.min(a[0], b[0]) - limit ||
+        p[0] > Math.max(a[0], b[0]) + limit ||
+        p[1] < Math.min(a[1], b[1]) - limit ||
+        p[1] > Math.max(a[1], b[1]) + limit)
+    )
+      continue;
+    const v = sub(b, a),
+      d = dot(v, v);
+    const t = Math.max(0, Math.min(1, dot(sub(p, a), v) / (d || 1)));
+    if (
+      norm(
+        sub(
+          p,
+          a.map((x, k) => x + t * v[k]),
+        ),
+      ) <=
+      epsilon + EPS
+    )
+      return null;
+  }
+  return inside(p, ring);
+}
+function exactArea(graph, refs) {
+  let sum = 0;
+  for (const ref of refs)
+    for (const s of graph.edges.find((e) => e.id === ref.id).segments) {
+      const coefficients = [0, 1].map((k) => {
+        const p = s.points.map((p) => p[k]);
+        return s.type === "L"
+          ? [p[0], p[1] - p[0]]
+          : [
+              p[0],
+              3 * (p[1] - p[0]),
+              3 * (p[2] - 2 * p[1] + p[0]),
+              p[3] - 3 * p[2] + 3 * p[1] - p[0],
+            ];
+      });
+      const [x, y] = coefficients;
+      for (let i = 0; i < x.length; i++)
+        for (let j = 1; j < x.length; j++)
+          sum +=
+            ((ref.reverse ? -1 : 1) * j * (x[i] * y[j] - y[i] * x[j])) /
+            (i + j) /
+            2;
+    }
+  return sum;
+}
+function rings(graph, face, flatMm) {
+  return face.rings.map((refs) => {
+    const points = [];
+    let curved = false;
+    for (const ref of refs) {
+      const edge = graph.edges.find((e) => e.id === ref.id);
+      if (!edge) throw Error("Unknown face edge");
+      curved ||= edge.segments.some((s) => s.type === "C");
+      let ps = F.flattenChain(edge, flatMm);
+      if (ref.reverse) ps = ps.reverse();
+      if (points.length && !same(points.at(-1), ps[0]))
+        throw Error("Open face ring");
+      points.push(...(points.length ? ps.slice(1) : ps));
+    }
+    if (!points.length || !same(points[0], points.at(-1)))
+      throw Error("Open face ring");
+    ringError.set(points, curved ? flatMm : 0);
+    const box = { lo: [Infinity, Infinity], hi: [-Infinity, -Infinity] };
+    for (const p of points)
+      for (let k = 0; k < 2; k++) {
+        box.lo[k] = Math.min(box.lo[k], p[k]);
+        box.hi[k] = Math.max(box.hi[k], p[k]);
+      }
+    ringBounds.set(points, box);
+    return points;
+  });
+}
+// Owned by one applyCandidates call AFTER full baseline validation. Every
+// trial replaces one edge and optionally its start node; no other owned object
+// is exposed or mutated. Commit these lookup maps only after ALL QA passes.
+function createStructure(graph, stats = {}) {
+  const edges = new Map(graph.edges.map((e) => [e.id, e])),
+    nodes = new Map(graph.nodes.map((n) => [n.id, n.point])),
+    incidence = new Map();
+  for (const edge of graph.edges)
+    for (const id of new Set([edge.from, edge.to])) {
+      if (!incidence.has(id)) incidence.set(id, []);
+      incidence.get(id).push(edge);
+    }
+  const movable = new Set(
+    [...incidence]
+      .filter(
+        ([, es]) =>
+          es.length === 1 &&
+          es[0].from === es[0].to &&
+          es[0].seamMovable &&
+          !es[0].manual,
+      )
+      .map(([id]) => id),
+  );
+  stats.structureBuilds = (stats.structureBuilds || 0) + 1;
+  return {
+    edges,
+    nodes,
+    originalEdges: new Map(edges),
+    originalNodes: new Map(nodes),
+    movable,
+  };
+}
+function validateInternal(
+  graph,
+  baseline = graph,
+  {
+    flatMm = 0.002,
+    pairSearch = "indexed",
+    focusPairs = true,
+    distanceSearch = "boxed",
+    stats = {},
+    diagnostics,
+    localStructure = true,
+  } = {},
+  changed = null,
+) {
+  if (!["indexed", "all"].includes(pairSearch))
+    throw Error("Invalid pair search");
+  if (!["boxed", "linear"].includes(distanceSearch))
+    throw Error("Invalid distance search");
+  if (!(Number.isFinite(flatMm) && flatMm > 0))
+    throw Error("Invalid flatten tolerance");
+  let context = { stage: "graph" };
+  const fail = (reason, detail = {}) => {
+    // Diagnostic coordinates may come from flattened cubic endpoints. Never
+    // expose an owned curve/node reference to a caller or retry callback.
+    if (diagnostics)
+      Object.assign(
+        diagnostics,
+        structuredClone({ ...context, ...detail, reason }),
+      );
+    return { ok: false, reason };
+  };
+  const stable = (p, ring) =>
+    stableInside(p, ring, ringError.get(ring) ?? flatMm, distanceSearch);
+  const member = (p, rs) => {
+    const values = rs.map((r) => stable(p, r));
+    return values.includes(null)
+      ? null
+      : values[0] && !values.slice(1).some(Boolean);
+  };
+  // Reference modes may be selected between retry attempts. They need a full
+  // piece array; the trusted structure shortcut is valid only for focused QA.
+  const structure =
+    pairSearch === "indexed" && focusPairs && localStructure
+      ? changed?.structure
+      : null;
+  if (!structure)
+    for (const collection of [graph.nodes, graph.edges, graph.faces])
+      if (new Set(collection.map((x) => x.id)).size !== collection.length)
+        return fail("duplicateId");
+  const changedEdge =
+    structure && graph.edges.find((e) => e.id === changed.edge);
+  const nodes = structure
+    ? {
+        has: (id) => structure.nodes.has(id),
+        get: (id) =>
+          changed.movedNodes.find((n) => n.id === id)?.point ||
+          structure.nodes.get(id),
+      }
+    : new Map(graph.nodes.map((n) => [n.id, n.point]));
+  const baselineNodes =
+    structure?.originalNodes ||
+    new Map(baseline.nodes.map((n) => [n.id, n.point]));
+  const edgesById = structure
+    ? {
+        get: (id) =>
+          id === changed.edge ? changedEdge : structure.edges.get(id),
+      }
+    : new Map(graph.edges.map((e) => [e.id, e]));
+  const ringNodes = (refs) =>
+    new Set(
+      refs.flatMap((ref) => {
+        const edge = edgesById.get(ref.id);
+        return edge ? [edge.from, edge.to] : [];
+      }),
+    );
+  const ringRelation = (a, b, aRefs, bRefs) => {
+    const aa = ringNodes(aRefs),
+      bb = ringNodes(bRefs);
+    const contacts = [...aa]
+      .filter((id) => bb.has(id))
+      .map((id) => nodes.get(id));
+    if (!contacts.length) return stable(a[0], b);
+    // Curve collision checks already certify that rings can meet only at
+    // their shared graph junctions. Such a contact is not a containment
+    // witness. Require every other sampled vertex to agree, so arcs passing
+    // through several shared junctions cannot switch from inside to outside.
+    let relation = null;
+    for (const p of a.slice(0, -1)) {
+      const value = stable(p, b);
+      if (value === null && contacts.some((q) => q && same(p, q))) continue;
+      if (value === null || (relation !== null && value !== relation))
+        return null;
+      relation = value;
+    }
+    return relation; // all-contact / unresolved => reject
+  };
+  const movableSeam = (id) => {
+    if (structure) return structure.movable.has(id);
+    const incident = baseline.edges.filter((e) => e.from === id || e.to === id);
+    return (
+      incident.length === 1 &&
+      incident[0].from === incident[0].to &&
+      incident[0].seamMovable &&
+      !incident[0].manual
+    );
+  };
+  const pieces = [];
+  if (structure) stats.structureTrials = (stats.structureTrials || 0) + 1;
+  for (const edge of structure ? [changedEdge] : graph.edges) {
+    if (diagnostics) context = { stage: "edge", edge: edge.id };
+    stats.structuralEdgesChecked = (stats.structuralEdgesChecked || 0) + 1;
+    const old = structure
+      ? structure.originalEdges.get(edge.id)
+      : baseline.edges.find((e) => e.id === edge.id);
+    if (!old || edge.from !== old.from || edge.to !== old.to)
+      return fail("incidence");
+    if (
+      old.manual &&
+      JSON.stringify(edge.segments) !== JSON.stringify(old.segments)
+    )
+      return fail("manual");
+    if (!edge.segments.length) return fail("empty");
+    for (let i = 0; i < edge.segments.length; i++) {
+      stats.structuralSegmentsChecked =
+        (stats.structuralSegmentsChecked || 0) + 1;
+      const s = edge.segments[i];
+      if (
+        !["L", "C"].includes(s.type) ||
+        s.points.length !== (s.type === "L" ? 2 : 4) ||
+        s.points.some(
+          (p) => p.length !== 2 || p.some((v) => !Number.isFinite(v)),
+        )
+      )
+        return fail("invalidSegment");
+      if ((!changed || changed.edge === edge.id) && !simple(s))
+        return fail("selfIntersectionOrUncertain");
+      if (i && !same(edge.segments[i - 1].points.at(-1), s.points[0]))
+        return fail("openChain");
+      if (!structure) pieces.push({ s, edge, index: i });
+    }
+    if (
+      !nodes.has(edge.from) ||
+      !nodes.has(edge.to) ||
+      !same(edge.segments[0].points[0], nodes.get(edge.from)) ||
+      !same(edge.segments.at(-1).points.at(-1), nodes.get(edge.to))
+    )
+      return fail("junction");
+  }
+  if (
+    graph.edges.length !== baseline.edges.length ||
+    graph.nodes.length !== baseline.nodes.length ||
+    (structure ? changed.movedNodes : graph.nodes).some((n) => {
+      stats.structuralNodesChecked = (stats.structuralNodesChecked || 0) + 1;
+      if (structure)
+        return (
+          !baselineNodes.has(n.id) ||
+          (!same(baselineNodes.get(n.id), n.point) && !movableSeam(n.id))
+        );
+      return !baseline.nodes.some(
+        (b) => b.id === n.id && (same(b.point, n.point) || movableSeam(n.id)),
+      );
+    })
+  )
+    return fail("graphChanged");
+  function* allPairs() {
+    for (let i = 0; i < pieces.length; i++)
+      for (let j = i + 1; j < pieces.length; j++) yield [i, j];
+  }
+  // The private session index is only available after full baseline QA and
+  // one-edge transactional validation. Public/full validation remains fresh.
+  if (changed?.index)
+    changed.indexTrial = changed.index.trial(
+      edgesById.get(changed.edge),
+      stats,
+    );
+  const pieceCount = structure ? changed.indexTrial.length : pieces.length;
+  stats.possiblePairs =
+    (stats.possiblePairs || 0) + (pieceCount * (pieceCount - 1)) / 2;
+  const piece = (i) => (structure ? changed.indexTrial.piece(i) : pieces[i]);
+  for (const [i, j] of pairSearch === "all"
+    ? allPairs()
+    : changed?.indexTrial && focusPairs
+      ? changed.indexTrial.pairs(stats)
+      : spatial.pairs(
+          pieces,
+          stats,
+          changed && focusPairs
+            ? new Set(
+                pieces.flatMap((p, i) =>
+                  p.edge.id === changed.edge ? [i] : [],
+                ),
+              )
+            : null,
+        )) {
+    const a = piece(i),
+      b = piece(j);
+    if (changed && a.edge.id !== changed.edge && b.edge.id !== changed.edge)
+      continue;
+    stats.exactPairChecks = (stats.exactPairChecks || 0) + 1;
+    if (diagnostics)
+      context = {
+        stage: "collision",
+        edges: [a.edge.id, b.edge.id],
+        segments: [a.index, b.index],
+      };
+    let allowed = null;
+    if (a.edge.id === b.edge.id && b.index === a.index + 1)
+      allowed = a.s.points.at(-1);
+    else {
+      const ends = (p) => [
+        ...(p.index === 0 ? [[p.edge.from, p.s.points[0]]] : []),
+        ...(p.index === p.edge.segments.length - 1
+          ? [[p.edge.to, p.s.points.at(-1)]]
+          : []),
+      ];
+      for (const [id, p] of ends(a))
+        if (ends(b).some(([bid, q]) => id === bid && same(p, q))) allowed = p;
+    }
+    if (!disjoint(a.s, b.s, allowed)) return fail("intersectionOrUncertain");
+  }
+  for (const face of graph.faces) {
+    const incident =
+      changed &&
+      face.rings.some((refs) => refs.some((ref) => ref.id === changed.edge));
+    if (changed && !incident) {
+      if (!changed.movedNode) continue;
+      if (changed.seamCache) {
+        // Only applyCandidates can supply this private cache: the previous
+        // graph passed validation and this transaction changes one edge/seam.
+        // An unrelated face retains its curves, holes, area and labels. Only
+        // membership of the newly moved node can change. Previously accepted
+        // seam positions remain valid; compare this one to ORIGINAL baseline.
+        stats.seamFaceChecks = (stats.seamFaceChecks || 0) + 1;
+        if (diagnostics) context = { stage: "face", face: face.id };
+        const edges = face.rings.flatMap((refs) =>
+          refs.map((ref) => edgesById.get(ref.id)),
+        );
+        let cached = changed.seamCache.get(face.id);
+        if (!cached || edges.some((edge, i) => edge !== cached.edges[i])) {
+          // Edge identity changes even for an accepted line-only deformation.
+          // Rejected trial geometry is never cached for its incident faces.
+          const before = baseline.faces.find((f) => f.id === face.id);
+          try {
+            cached = {
+              edges,
+              current: rings(graph, face, flatMm),
+              original: rings(baseline, before, flatMm),
+              boundaryNodes: new Set(edges.flatMap((e) => [e.from, e.to])),
+            };
+          } catch {
+            return fail("openFace");
+          }
+          changed.seamCache.set(face.id, cached);
+          stats.seamGeometryBuilds = (stats.seamGeometryBuilds || 0) + 1;
+        } else stats.seamGeometryHits = (stats.seamGeometryHits || 0) + 1;
+        for (const node of changed.movedNodes)
+          if (!cached.boundaryNodes.has(node.id)) {
+            stats.seamNodeChecks = (stats.seamNodeChecks || 0) + 1;
+            const a = member(node.point, cached.current),
+              b = member(baselineNodes.get(node.id), cached.original);
+            if (a === null || b === null || a !== b)
+              return fail("nodeEmbedding", { node: node.id });
+          }
+        continue;
+      }
+      // Reference path deliberately repeats ALL checks when a seam moves.
+    }
+    stats.faceChecks = (stats.faceChecks || 0) + 1;
+    if (diagnostics) context = { stage: "face", face: face.id };
+    const before = baseline.faces.find((f) => f.id === face.id);
+    if (!before || JSON.stringify(face.rings) !== JSON.stringify(before.rings))
+      return fail("faceChanged");
+    let rr, old;
+    try {
+      rr = rings(graph, face, flatMm);
+      old = rings(baseline, before, flatMm);
+    } catch {
+      return fail("openFace");
+    }
+    if (
+      face.rings.some(
+        (refs) => exactArea(graph, refs) * exactArea(baseline, refs) <= EPS,
+      )
+    )
+      return fail("orientation");
+    const badHole = rr
+      .slice(1)
+      .findIndex(
+        (h, i) =>
+          ringRelation(h, rr[0], face.rings[i + 1], face.rings[0]) !== true,
+      );
+    if (badHole >= 0)
+      return fail("holeOutside", {
+        hole: badHole + 1,
+        point: rr[badHole + 1][0],
+      });
+    const boundaryNodes = new Set(
+      face.rings.flatMap((refs) =>
+        refs.flatMap((ref) => {
+          const edge = graph.edges.find((e) => e.id === ref.id);
+          return [edge.from, edge.to];
+        }),
+      ),
+    );
+    for (const node of graph.nodes)
+      if (!boundaryNodes.has(node.id)) {
+        const a = member(node.point, rr),
+          b = member(baselineNodes.get(node.id), old);
+        if (a === null || b === null || a !== b)
+          return fail("nodeEmbedding", { node: node.id });
+      }
+    for (let i = 1; i < rr.length; i++)
+      for (let j = i + 1; j < rr.length; j++)
+        if (
+          ringRelation(rr[i], rr[j], face.rings[i], face.rings[j]) !== false ||
+          ringRelation(rr[j], rr[i], face.rings[j], face.rings[i]) !== false
+        )
+          return fail("nestedHoles");
+    // Frozen conservative glyph envelopes supplied by caller, already including
+    // font margin. This module does not invent font metrics or place numbers.
+    for (const label of before.labels || []) {
+      const p = label.polygon;
+      if (
+        p.length < 3 ||
+        p.some(
+          (v) =>
+            stable(v, rr[0]) !== true ||
+            rr.slice(1).some((h) => stable(v, h) !== false),
+        )
+      )
+        return fail("labelOutside");
+      for (const refs of face.rings)
+        for (const ref of refs) {
+          const e = graph.edges.find((e) => e.id === ref.id);
+          for (const s of e.segments) {
+            if (inside(s.points[0], p)) return fail("labelContainsBoundary");
+            for (let k = 0; k < p.length; k++)
+              if (
+                !disjoint(s, {
+                  type: "L",
+                  points: [p[k], p[(k + 1) % p.length]],
+                })
+              )
+                return fail("labelBoundary");
+          }
+        }
+    }
+  }
+  if (graph.faces.length !== baseline.faces.length) return fail("faceChanged");
+  return { ok: true };
+}
+function validate(graph, baseline = graph, options) {
+  return validateInternal(graph, baseline, options);
+}
+function applyCandidates(baseline, candidates, options = {}) {
+  const candidateCopy = options.candidateCopy || "local";
+  if (!["local", "full"].includes(candidateCopy))
+    throw Error("Invalid candidate copy mode");
+  const timed = (key, run) => {
+    if (!options.timings) return run();
+    const start = performance.now();
+    try {
+      return run();
+    } finally {
+      options.timings[key] =
+        (options.timings[key] || 0) + performance.now() - start;
+    }
+  };
+  // Detach every input object once. Following trials share only this privately
+  // owned snapshot: validation is read-only and no intermediate graph escapes.
+  let graph = timed("initialCopyMs", () => structuredClone(baseline));
+  // Keep the original reference owned too: retry callbacks must not be able
+  // to alter manual snapshots/labels by mutating the caller's baseline.
+  baseline = graph;
+  const initial = timed("baselineMs", () =>
+    validate(baseline, baseline, options),
+  );
+  if (!initial.ok) throw Error("Invalid baseline: " + initial.reason);
+  // Scoped to one application, never exposed to public validate() or callers.
+  // localSeams:false retains the pre-optimization executable reference.
+  const seamCache = options.localSeams === false ? null : new Map();
+  const index =
+    options.transactionIndex !== false &&
+    options.pairSearch !== "all" &&
+    options.focusPairs !== false &&
+    options.incremental !== false &&
+    graph.edges.length
+      ? timed("initialIndexMs", () =>
+          transactionIndex.create(graph.edges, options.stats),
+        )
+      : null;
+  const structure =
+    index && candidateCopy === "local" && options.localStructure !== false
+      ? timed("initialStructureMs", () => createStructure(graph, options.stats))
+      : null;
+  const decisions = [];
+  for (const original of candidates) {
+    let candidate = original;
+    const attempts = [];
+    for (let attempt = 0; attempt < 3; attempt++) {
+      const { next, edge } = timed("candidateCopyMs", () => {
+        // Full copies remain as an executable reference. The local transaction
+        // replaces exactly one edge, and optionally its seam node; rejecting a
+        // trial therefore cannot mutate any earlier accepted graph.
+        const next =
+          candidateCopy === "full"
+            ? structuredClone(graph)
+            : { ...graph, edges: graph.edges.slice() };
+        const index = next.edges.findIndex((e) => e.id === candidate.id);
+        if (index < 0) throw Error("Unknown candidate edge");
+        const edge =
+          candidateCopy === "full"
+            ? next.edges[index]
+            : { ...next.edges[index] };
+        edge.segments = structuredClone(candidate.segments);
+        next.edges[index] = edge;
+        if (candidate.seamPoint) {
+          const index = next.nodes.findIndex((n) => n.id === edge.from);
+          if (index >= 0) {
+            if (candidateCopy !== "full") next.nodes = graph.nodes.slice();
+            if (candidateCopy !== "full")
+              next.nodes[index] = { ...next.nodes[index] };
+            next.nodes[index].point = [...candidate.seamPoint];
+          }
+        }
+        return { next, edge };
+      });
+      const movedNodes = next.nodes.filter(
+        (n, i) => !same(n.point, graph.nodes[i].point),
+      );
+      const movedNode = movedNodes.length > 0;
+      // Only this function may use partial validation: graph was fully validated
+      // initially and each candidate mutates exactly one edge (and its seam).
+      const changed =
+        options.incremental === false
+          ? null
+          : {
+              edge: edge.id,
+              movedNode,
+              movedNodes,
+              seamCache,
+              index,
+              structure,
+            };
+      const result = timed("candidateValidationMs", () =>
+        validateInternal(next, baseline, options, changed),
+      );
+      attempts.push(result);
+      if (result.ok) {
+        changed?.indexTrial?.commit();
+        if (structure) {
+          structure.edges.set(edge.id, edge);
+          for (const node of movedNodes)
+            structure.nodes.set(node.id, node.point);
+        }
+        graph = next;
+      }
+      if (result.ok || !options.retryCandidate || attempt === 2) break;
+      candidate = options.retryCandidate(original, attempt + 1, result);
+      if (!candidate) break;
+      if (candidate.id !== original.id)
+        throw Error("Retry must target the same edge");
+    }
+    const result = attempts.at(-1);
+    decisions.push({
+      id: original.id,
+      ...result,
+      ...(options.retryCandidate
+        ? { attempts, acceptedAttempt: result.ok ? attempts.length - 1 : null }
+        : {}),
+    });
+  }
+  const final = timed("finalMs", () => validate(graph, baseline, options));
+  if (!final.ok) throw Error("Final graph validation failed: " + final.reason);
+  return { graph, decisions };
+}
+module.exports = { validate, applyCandidates, rings, disjoint };
+
+},
+"engine-contour-adapter.cjs":function(module,exports,require){
+// Adapter for an actual geometry/label snapshot from rf().
+const F = require("./adaptive-contour.cjs");
+const { fitClosed } = require("./closed-contour.cjs");
+const same = (a, b) => a[0] === b[0] && a[1] === b[1];
+const signed = (ps) =>
+  ps.reduce((sum, p, i) => {
+    const q = ps[(i + 1) % ps.length];
+    return sum + p[0] * q[1] - p[1] * q[0];
+  }, 0) / 2;
+function adapt(snapshot) {
+  const { geometry: g, px, labels, lockedFields = [] } = snapshot;
+  if (!(Number.isFinite(px) && px > 0)) throw Error("Invalid physical scale");
+  const mm = 10 / px,
+    physical = (p) => p.map((v) => v * mm),
+    locked = new Set(lockedFields);
+  const nodes = new Map();
+  const edges = g.chains.map((c, i) => {
+    for (const [id, p] of [
+      [c.start, c.points[0]],
+      [c.end, c.points.at(-1)],
+    ]) {
+      if (nodes.has(id) && !same(nodes.get(id), physical(p)))
+        throw Error("Inconsistent junction");
+      nodes.set(id, physical(p));
+    }
+    return {
+      id: i,
+      from: c.start,
+      to: c.end,
+      manual: locked.has(c.left) || locked.has(c.right),
+      outer: c.left < 0 || c.right < 0,
+      raw: c.raw.map(physical),
+      segments: c.points.slice(1).map((p, j) => ({
+        type: "L",
+        points: [physical(c.points[j]), physical(p)],
+      })),
+    };
+  });
+  for (const e of edges)
+    e.seamMovable =
+      e.from === e.to &&
+      !e.manual &&
+      !e.outer &&
+      edges.filter((other) => other.from === e.from || other.to === e.from)
+        .length === 1;
+  const faces = g.paths.map((loops, r) => {
+    const available = g.chains.flatMap((c, i) => [
+      ...(c.right === r ? [{ id: i, reverse: false, points: c.points }] : []),
+      ...(c.left === r
+        ? [{ id: i, reverse: true, points: [...c.points].reverse() }]
+        : []),
+    ]);
+    const refs = loops
+      .map((ring) => {
+        const result = [];
+        let used = 0;
+        while (used < ring.length) {
+          const match = available.find(
+            (c) =>
+              c.points.length - 1 <= ring.length - used &&
+              c.points.every((p, j) => same(p, ring[(used + j) % ring.length])),
+          );
+          if (!match) throw Error("Cannot map engine ring to shared chains");
+          result.push({ id: match.id, reverse: match.reverse });
+          available.splice(available.indexOf(match), 1);
+          used += match.points.length - 1;
+        }
+        return { refs: result, area: signed(ring) };
+      })
+      .sort((a, b) => Math.abs(b.area) - Math.abs(a.area));
+    if (available.length || !refs.length)
+      throw Error("Unused chains or empty face");
+    if (refs.slice(1).some((v) => v.area * refs[0].area > 0))
+      throw Error("Multiple outer rings unsupported");
+    return {
+      id: r,
+      rings: refs.map((v) => v.refs),
+      labels: labels
+        .filter((l) => l.r === r && !l.unresolved)
+        .map((l) => {
+          if (!l.metrics || !(l.metrics.width > 0 && l.metrics.height > 0))
+            throw Error("Real measured metrics required");
+          const w = (l.metrics.width * mm) / 2 + 0.15,
+            h = (l.metrics.height * mm) / 2 + 0.15;
+          const angle = ((l.angle || 0) * Math.PI) / 180,
+            c = Math.cos(angle),
+            s = Math.sin(angle);
+          return {
+            text: l.text,
+            fontPt: (l.font * mm * 72) / 25.4,
+            angle: l.angle || 0,
+            marginMm: 0.15,
+            polygon: [
+              [-w, -h],
+              [w, -h],
+              [w, h],
+              [-w, h],
+            ].map(([x, y]) => [
+              l.x * mm + c * x - s * y,
+              l.y * mm + s * x + c * y,
+            ]),
+          };
+        }),
+    };
+  });
+  return {
+    nodes: [...nodes].map(([id, point]) => ({ id, point })),
+    edges,
+    faces,
+  };
+}
+function fitCandidates(graph, options = {}) {
+  return graph.edges
+    .filter((e) => !e.manual && !e.outer && (e.from !== e.to || e.seamMovable))
+    .flatMap((e) => {
+      const fit =
+        e.from === e.to
+          ? fitClosed(e.raw, options)
+          : F.fitSharedChain(e.raw, options);
+      // Keep the accepted engine snapshot, not raw stairs, on a closed fallback.
+      if (
+        e.from === e.to &&
+        !["periodicCandidateOnly", "cornerSpansCandidateOnly"].includes(
+          fit.reason,
+        )
+      )
+        return [];
+      return [
+        {
+          id: e.id,
+          ...fit,
+          ...(e.from === e.to ? { seamPoint: fit.segments[0].points[0] } : {}),
+        },
+      ];
+    });
+}
+function facePath(graph, face) {
+  return face.rings
+    .map((refs) => {
+      let d = "";
+      for (const ref of refs) {
+        let e = {
+          ...graph.edges.find((e) => e.id === ref.id),
+          anchors: [0, 1],
+        };
+        if (ref.reverse) e = F.reverseChain(e);
+        const path = F.pathData(e);
+        d += d ? path.slice(path.search(/[LC]/)) : path;
+      }
+      return d + "Z";
+    })
+    .join("");
+}
+// Lazily refit only a rejected edge, with smaller physical error budgets.
+// A smaller budget is not itself a safety proof: the graph guard checks each.
+function retryFactory(graph, options = {}) {
+  const tolerance = options.toleranceMm ?? 0.4;
+  return (original, attempt, failure) => {
+    if (
+      !["labelOutside", "labelBoundary", "labelContainsBoundary"].includes(
+        failure.reason,
+      )
+    )
+      return null;
+    if (attempt !== 1 && attempt !== 2) return null;
+    const edge = graph.edges.find((e) => e.id === original.id);
+    if (!edge) return null;
+    return (
+      fitCandidates(
+        { ...graph, edges: [edge] },
+        {
+          ...options,
+          toleranceMm: tolerance * (attempt === 1 ? 2 / 3 : 1 / 3),
+        },
+      )[0] || null
+    );
+  };
+}
+module.exports = { adapt, fitCandidates, facePath, retryFactory };
+
+},
+"controller.cjs":function(module,exports,require){
+// The worker sees an owned geometry/label snapshot, never live app buffers.
+const A = require("./engine-contour-adapter.cjs"),
+  G = require("./contour-graph.cjs"),
+  F = require("./adaptive-contour.cjs"),
+  M = require("./geometry-measure.cjs");
+function renderGeometry(snapshot, baseline, graph) {
+  const scale = snapshot.px / 10;
+  // Keep untouched/manual pixel coordinates exact, including local fallbacks.
+  const pixel = {
+    ...graph,
+    edges: graph.edges.map((e, i) => ({
+      ...e,
+      segments:
+        JSON.stringify(e.segments) ===
+        JSON.stringify(baseline.edges[i].segments)
+          ? snapshot.geometry.chains[i].points.slice(1).map((p, j) => ({
+              type: "L",
+              points: [snapshot.geometry.chains[i].points[j], p],
+            }))
+          : e.segments.map((s) => ({
+              ...s,
+              points: s.points.map((p) => p.map((v) => v * scale)),
+            })),
+    })),
+  };
+  return {
+    ...snapshot.geometry,
+    paths: pixel.faces.map((f) =>
+      G.rings(pixel, f, 0.005 * scale).map((ring) => ring.slice(0, -1)),
+    ),
+    chains: pixel.edges.map((e, i) => ({
+      ...snapshot.geometry.chains[i],
+      points: F.flattenChain(e, 0.005 * scale),
+    })),
+    faceData: pixel.faces.map((f) => A.facePath(pixel, f)),
+    chainData: pixel.edges.map((e) => F.pathData(e)),
+    adaptive: true,
+    flattenErrorMm: 0.005,
+  };
+}
+function run(snapshot, options = {}, progress = () => {}) {
+  const toleranceMm = options.toleranceMm;
+  if (!(Number.isFinite(toleranceMm) && toleranceMm > 0 && toleranceMm <= 0.6))
+    throw Error("Adaptive tolerance must be in (0, 0.6] mm");
+  const timings = {},
+    began = performance.now();
+  let t = performance.now();
+  const graph = A.adapt(snapshot);
+  timings.adapterMs = performance.now() - t;
+  progress("Dopasowanie wspólnych krzywych");
+  const selected = graph.edges
+    .filter((e) => !e.manual && !e.outer && (e.from !== e.to || e.seamMovable))
+    .sort(
+      (a, b) =>
+        Number(b.from === b.to) - Number(a.from === a.to) ||
+        M.length(b.raw) - M.length(a.raw) ||
+        a.id - b.id,
+    );
+  const fitOptions = { toleranceMm, endpointWeight: 2, cornerWindowMm: 6 };
+  t = performance.now();
+  const candidates = A.fitCandidates({ ...graph, edges: selected }, fitOptions);
+  timings.fitMs = performance.now() - t;
+  const retry = A.retryFactory(graph, fitOptions),
+    guardTimings = {},
+    stats = {};
+  let retryFitMs = 0;
+  progress("Kontrola bezpieczeństwa konturów i numerów");
+  t = performance.now();
+  const result = G.applyCandidates(graph, candidates, {
+    timings: guardTimings,
+    stats,
+    retryCandidate: (original, attempt, failure) => {
+      const start = performance.now();
+      const fitted = retry(original, attempt, failure);
+      retryFitMs += performance.now() - start;
+      return fitted;
+    },
+  });
+  timings.guardMs = performance.now() - t - retryFitMs;
+  timings.retryFitMs = retryFitMs;
+  progress("Przygotowanie wspólnych ścieżek podglądu i eksportu");
+  t = performance.now();
+  const geometry = renderGeometry(snapshot, graph, result.graph);
+  timings.renderGeometryMs = performance.now() - t;
+  timings.totalMs = performance.now() - began;
+  const accepted = result.decisions.filter((d) => d.ok).length;
+  return {
+    geometry,
+    report: {
+      selected: selected.length,
+      candidates: candidates.length,
+      accepted,
+      fallback: selected.length - accepted,
+      manualEdges: graph.edges.filter((e) => e.manual).length,
+      frozenLabels: graph.faces.reduce((n, f) => n + f.labels.length, 0),
+      timings,
+      guardTimings,
+      counts: stats,
+    },
+  };
+}
+module.exports = { run, renderGeometry };
+
+}},cache={};
+    function load(id){id=id.replace(/^\.\//,'');if(cache[id])return cache[id].exports;
+      if(!Object.hasOwn(factories,id))throw Error('Unknown contour module: '+id);
+      const module=cache[id]={exports:{}};factories[id](module,module.exports,load);return module.exports;}
+    return load('controller.cjs');}
 const PICARTA = {"format":"pbn-palette","version":1,"name":"Picarta — paleta główna","source":"KoloryPicarta.txt — lista użytkownika","sourceSha256":"c00717a40196ec2839b06e149deb85fec30037f630e8381b06357e8718f82910","note":"Rows are positions in the supplied list, not manufacturer paint codes. Identical RGB entries share one paint ID.","duplicates":[{"line":115,"duplicateOf":97,"c":[21,125,75]}],"colors":[{"id":"picarta-016e46","c":[1,110,70],"on":true,"name":"Picarta RGB 1,110,70","code":"","sourceRows":[1]},{"id":"picarta-656e6f","c":[101,110,111],"on":true,"name":"Picarta RGB 101,110,111","code":"","sourceRows":[2]},{"id":"picarta-657169","c":[101,113,105],"on":true,"name":"Picarta RGB 101,113,105","code":"","sourceRows":[3]},{"id":"picarta-6a3c2b","c":[106,60,43],"on":true,"name":"Picarta RGB 106,60,43","code":"","sourceRows":[4]},{"id":"picarta-6c9166","c":[108,145,102],"on":true,"name":"Picarta RGB 108,145,102","code":"","sourceRows":[5]},{"id":"picarta-717b7a","c":[113,123,122],"on":true,"name":"Picarta RGB 113,123,122","code":"","sourceRows":[6]},{"id":"picarta-7a3f23","c":[122,63,35],"on":true,"name":"Picarta RGB 122,63,35","code":"","sourceRows":[7]},{"id":"picarta-7a4e3c","c":[122,78,60],"on":true,"name":"Picarta RGB 122,78,60","code":"","sourceRows":[8]},{"id":"picarta-85341d","c":[133,52,29],"on":true,"name":"Picarta RGB 133,52,29","code":"","sourceRows":[9]},{"id":"picarta-868d8b","c":[134,141,139],"on":true,"name":"Picarta RGB 134,141,139","code":"","sourceRows":[10]},{"id":"picarta-895f4f","c":[137,95,79],"on":true,"name":"Picarta RGB 137,95,79","code":"","sourceRows":[11]},{"id":"picarta-8ec0da","c":[142,192,218],"on":true,"name":"Picarta RGB 142,192,218","code":"","sourceRows":[12]},{"id":"picarta-907cb3","c":[144,124,179],"on":true,"name":"Picarta RGB 144,124,179","code":"","sourceRows":[13]},{"id":"picarta-919694","c":[145,150,148],"on":true,"name":"Picarta RGB 145,150,148","code":"","sourceRows":[14]},{"id":"picarta-987463","c":[152,116,99],"on":true,"name":"Picarta RGB 152,116,99","code":"","sourceRows":[15]},{"id":"picarta-984e22","c":[152,78,34],"on":true,"name":"Picarta RGB 152,78,34","code":"","sourceRows":[16]},{"id":"picarta-9fbc9b","c":[159,188,155],"on":true,"name":"Picarta RGB 159,188,155","code":"","sourceRows":[17]},{"id":"picarta-a15c2f","c":[161,92,47],"on":true,"name":"Picarta RGB 161,92,47","code":"","sourceRows":[18]},{"id":"picarta-a66537","c":[166,101,55],"on":true,"name":"Picarta RGB 166,101,55","code":"","sourceRows":[19]},{"id":"picarta-113738","c":[17,55,56],"on":true,"name":"Picarta RGB 17,55,56","code":"","sourceRows":[20]},{"id":"picarta-aa801c","c":[170,128,28],"on":true,"name":"Picarta RGB 170,128,28","code":"","sourceRows":[21]},{"id":"picarta-aeb1ac","c":[174,177,172],"on":true,"name":"Picarta RGB 174,177,172","code":"","sourceRows":[22]},{"id":"picarta-ae3533","c":[174,53,51],"on":true,"name":"Picarta RGB 174,53,51","code":"","sourceRows":[23]},{"id":"picarta-af9283","c":[175,146,131],"on":true,"name":"Picarta RGB 175,146,131","code":"","sourceRows":[24]},{"id":"picarta-af9ec4","c":[175,158,196],"on":true,"name":"Picarta RGB 175,158,196","code":"","sourceRows":[25]},{"id":"picarta-b17245","c":[177,114,69],"on":true,"name":"Picarta RGB 177,114,69","code":"","sourceRows":[26]},{"id":"picarta-b14e7e","c":[177,78,126],"on":true,"name":"Picarta RGB 177,78,126","code":"","sourceRows":[27]},{"id":"picarta-b94044","c":[185,64,68],"on":true,"name":"Picarta RGB 185,64,68","code":"","sourceRows":[28]},{"id":"picarta-bb885f","c":[187,136,95],"on":true,"name":"Picarta RGB 187,136,95","code":"","sourceRows":[29]},{"id":"picarta-bbbeb5","c":[187,190,181],"on":true,"name":"Picarta RGB 187,190,181","code":"","sourceRows":[30]},{"id":"picarta-bfa99a","c":[191,169,154],"on":true,"name":"Picarta RGB 191,169,154","code":"","sourceRows":[31]},{"id":"picarta-c26e92","c":[194,110,146],"on":true,"name":"Picarta RGB 194,110,146","code":"","sourceRows":[32]},{"id":"picarta-c24f56","c":[194,79,86],"on":true,"name":"Picarta RGB 194,79,86","code":"","sourceRows":[33]},{"id":"picarta-c3a245","c":[195,162,69],"on":true,"name":"Picarta RGB 195,162,69","code":"","sourceRows":[34]},{"id":"picarta-146fb3","c":[20,111,179],"on":true,"name":"Picarta RGB 20,111,179","code":"","sourceRows":[35]},{"id":"picarta-14196d","c":[20,25,109],"on":true,"name":"Picarta RGB 20,25,109","code":"","sourceRows":[36]},{"id":"picarta-c99a75","c":[201,154,117],"on":true,"name":"Picarta RGB 201,154,117","code":"","sourceRows":[37]},{"id":"picarta-ca656c","c":[202,101,108],"on":true,"name":"Picarta RGB 202,101,108","code":"","sourceRows":[38]},{"id":"picarta-cbb036","c":[203,176,54],"on":true,"name":"Picarta RGB 203,176,54","code":"","sourceRows":[39]},{"id":"picarta-cbcec8","c":[203,206,200],"on":true,"name":"Picarta RGB 203,206,200","code":"","sourceRows":[40]},{"id":"picarta-cec1b4","c":[206,193,180],"on":true,"name":"Picarta RGB 206,193,180","code":"","sourceRows":[41]},{"id":"picarta-d0c5b9","c":[208,197,185],"on":true,"name":"Picarta RGB 208,197,185","code":"","sourceRows":[42]},{"id":"picarta-d1aa8c","c":[209,170,140],"on":true,"name":"Picarta RGB 209,170,140","code":"","sourceRows":[43]},{"id":"picarta-154872","c":[21,72,114],"on":true,"name":"Picarta RGB 21,72,114","code":"","sourceRows":[44]},{"id":"picarta-d26a23","c":[210,106,35],"on":true,"name":"Picarta RGB 210,106,35","code":"","sourceRows":[45]},{"id":"picarta-d3d5cc","c":[211,213,204],"on":true,"name":"Picarta RGB 211,213,204","code":"","sourceRows":[46]},{"id":"picarta-d6cec4","c":[214,206,196],"on":true,"name":"Picarta RGB 214,206,196","code":"","sourceRows":[47]},{"id":"picarta-d8cd82","c":[216,205,130],"on":true,"name":"Picarta RGB 216,205,130","code":"","sourceRows":[48]},{"id":"picarta-d9baa4","c":[217,186,164],"on":true,"name":"Picarta RGB 217,186,164","code":"","sourceRows":[49]},{"id":"picarta-dbcc3d","c":[219,204,61],"on":true,"name":"Picarta RGB 219,204,61","code":"","sourceRows":[50]},{"id":"picarta-dbdbcf","c":[219,219,207],"on":true,"name":"Picarta RGB 219,219,207","code":"","sourceRows":[51]},{"id":"picarta-dcc9b6","c":[220,201,182],"on":true,"name":"Picarta RGB 220,201,182","code":"","sourceRows":[52]},{"id":"picarta-dcd6bc","c":[220,214,188],"on":true,"name":"Picarta RGB 220,214,188","code":"","sourceRows":[53]},{"id":"picarta-ddb736","c":[221,183,54],"on":true,"name":"Picarta RGB 221,183,54","code":"","sourceRows":[54]},{"id":"picarta-ddd7cb","c":[221,215,203],"on":true,"name":"Picarta RGB 221,215,203","code":"","sourceRows":[55]},{"id":"picarta-182860","c":[24,40,96],"on":true,"name":"Picarta RGB 24,40,96","code":"","sourceRows":[56]},{"id":"picarta-1a1c1a","c":[26,28,26],"on":true,"name":"Picarta RGB 26,28,26","code":"","sourceRows":[57]},{"id":"picarta-272e23","c":[39,46,35],"on":true,"name":"Picarta RGB 39,46,35","code":"","sourceRows":[58]},{"id":"picarta-28a5af","c":[40,165,175],"on":true,"name":"Picarta RGB 40,165,175","code":"","sourceRows":[59]},{"id":"picarta-282828","c":[40,40,40],"on":true,"name":"Picarta RGB 40,40,40","code":"","sourceRows":[60]},{"id":"picarta-2e51b1","c":[46,81,177],"on":true,"name":"Picarta RGB 46,81,177","code":"","sourceRows":[61]},{"id":"picarta-2f3d25","c":[47,61,37],"on":true,"name":"Picarta RGB 47,61,37","code":"","sourceRows":[62]},{"id":"picarta-303639","c":[48,54,57],"on":true,"name":"Picarta RGB 48,54,57","code":"","sourceRows":[63]},{"id":"picarta-35291c","c":[53,41,28],"on":true,"name":"Picarta RGB 53,41,28","code":"","sourceRows":[64]},{"id":"picarta-37261c","c":[55,38,28],"on":true,"name":"Picarta RGB 55,38,28","code":"","sourceRows":[65]},{"id":"picarta-383e3f","c":[56,62,63],"on":true,"name":"Picarta RGB 56,62,63","code":"","sourceRows":[66]},{"id":"picarta-3a6731","c":[58,103,49],"on":true,"name":"Picarta RGB 58,103,49","code":"","sourceRows":[67]},{"id":"picarta-3a3276","c":[58,50,118],"on":true,"name":"Picarta RGB 58,50,118","code":"","sourceRows":[68]},{"id":"picarta-414d45","c":[65,77,69],"on":true,"name":"Picarta RGB 65,77,69","code":"","sourceRows":[69]},{"id":"picarta-4391c8","c":[67,145,200],"on":true,"name":"Picarta RGB 67,145,200","code":"","sourceRows":[70]},{"id":"picarta-439abe","c":[67,154,190],"on":true,"name":"Picarta RGB 67,154,190","code":"","sourceRows":[71]},{"id":"picarta-474d4d","c":[71,77,77],"on":true,"name":"Picarta RGB 71,77,77","code":"","sourceRows":[72]},{"id":"picarta-085543","c":[8,85,67],"on":true,"name":"Picarta RGB 8,85,67","code":"","sourceRows":[73]},{"id":"picarta-085e6d","c":[8,94,109],"on":true,"name":"Picarta RGB 8,94,109","code":"","sourceRows":[74]},{"id":"picarta-525b5c","c":[82,91,92],"on":true,"name":"Picarta RGB 82,91,92","code":"","sourceRows":[75]},{"id":"picarta-536057","c":[83,96,87],"on":true,"name":"Picarta RGB 83,96,87","code":"","sourceRows":[76]},{"id":"picarta-543f34","c":[84,63,52],"on":true,"name":"Picarta RGB 84,63,52","code":"","sourceRows":[77]},{"id":"picarta-56211c","c":[86,33,28],"on":true,"name":"Picarta RGB 86,33,28","code":"","sourceRows":[78]},{"id":"picarta-562a1d","c":[86,42,29],"on":true,"name":"Picarta RGB 86,42,29","code":"","sourceRows":[79]},{"id":"picarta-596365","c":[89,99,101],"on":true,"name":"Picarta RGB 89,99,101","code":"","sourceRows":[80]},{"id":"picarta-5c503b","c":[92,80,59],"on":true,"name":"Picarta RGB 92,80,59","code":"","sourceRows":[81]},{"id":"picarta-63311f","c":[99,49,31],"on":true,"name":"Picarta RGB 99,49,31","code":"","sourceRows":[82]},{"id":"picarta-6a7f33","c":[106,127,51],"on":true,"name":"Picarta RGB 106,127,51","code":"","sourceRows":[83]},{"id":"picarta-838c34","c":[131,140,52],"on":true,"name":"Picarta RGB 131,140,52","code":"","sourceRows":[84]},{"id":"picarta-9b9834","c":[155,152,52],"on":true,"name":"Picarta RGB 155,152,52","code":"","sourceRows":[85]},{"id":"picarta-7642cb","c":[118,66,203],"on":true,"name":"Picarta RGB 118,66,203","code":"","sourceRows":[86]},{"id":"picarta-fa47f4","c":[250,71,244],"on":true,"name":"Picarta RGB 250,71,244","code":"","sourceRows":[87]},{"id":"picarta-046787","c":[4,103,135],"on":true,"name":"Picarta RGB 4,103,135","code":"","sourceRows":[88]},{"id":"picarta-b1d2e3","c":[177,210,227],"on":true,"name":"Picarta RGB 177,210,227","code":"","sourceRows":[89]},{"id":"picarta-d3e5ef","c":[211,229,239],"on":true,"name":"Picarta RGB 211,229,239","code":"","sourceRows":[90]},{"id":"picarta-9fc6e3","c":[159,198,227],"on":true,"name":"Picarta RGB 159,198,227","code":"","sourceRows":[91]},{"id":"picarta-036f54","c":[3,111,84],"on":true,"name":"Picarta RGB 3,111,84","code":"","sourceRows":[92]},{"id":"picarta-69a68b","c":[105,166,139],"on":true,"name":"Picarta RGB 105,166,139","code":"","sourceRows":[93]},{"id":"picarta-245342","c":[36,83,66],"on":true,"name":"Picarta RGB 36,83,66","code":"","sourceRows":[94]},{"id":"picarta-4b9a91","c":[75,154,145],"on":true,"name":"Picarta RGB 75,154,145","code":"","sourceRows":[95]},{"id":"picarta-51af63","c":[81,175,99],"on":true,"name":"Picarta RGB 81,175,99","code":"","sourceRows":[96]},{"id":"picarta-157d4b","c":[21,125,75],"on":true,"name":"Picarta RGB 21,125,75","code":"","sourceRows":[97,115]},{"id":"picarta-9a875d","c":[154,135,93],"on":true,"name":"Picarta RGB 154,135,93","code":"","sourceRows":[98]},{"id":"picarta-115d3f","c":[17,93,63],"on":true,"name":"Picarta RGB 17,93,63","code":"","sourceRows":[99]},{"id":"picarta-991d19","c":[153,29,25],"on":true,"name":"Picarta RGB 153,29,25","code":"","sourceRows":[100]},{"id":"picarta-308fae","c":[48,143,174],"on":true,"name":"Picarta RGB 48,143,174","code":"","sourceRows":[101]},{"id":"picarta-757d50","c":[117,125,80],"on":true,"name":"Picarta RGB 117,125,80","code":"","sourceRows":[102]},{"id":"picarta-0250a4","c":[2,80,164],"on":true,"name":"Picarta RGB 2,80,164","code":"","sourceRows":[103]},{"id":"picarta-b3847a","c":[179,132,122],"on":true,"name":"Picarta RGB 179,132,122","code":"","sourceRows":[104]},{"id":"picarta-3ca079","c":[60,160,121],"on":true,"name":"Picarta RGB 60,160,121","code":"","sourceRows":[105]},{"id":"picarta-9f6f73","c":[159,111,115],"on":true,"name":"Picarta RGB 159,111,115","code":"","sourceRows":[106]},{"id":"picarta-1047b0","c":[16,71,176],"on":true,"name":"Picarta RGB 16,71,176","code":"","sourceRows":[107]},{"id":"picarta-0576a2","c":[5,118,162],"on":true,"name":"Picarta RGB 5,118,162","code":"","sourceRows":[108]},{"id":"picarta-085a9d","c":[8,90,157],"on":true,"name":"Picarta RGB 8,90,157","code":"","sourceRows":[109]},{"id":"picarta-097685","c":[9,118,133],"on":true,"name":"Picarta RGB 9,118,133","code":"","sourceRows":[110]},{"id":"picarta-765187","c":[118,81,135],"on":true,"name":"Picarta RGB 118,81,135","code":"","sourceRows":[111]},{"id":"picarta-03a8ad","c":[3,168,173],"on":true,"name":"Picarta RGB 3,168,173","code":"","sourceRows":[112]},{"id":"picarta-0283b4","c":[2,131,180],"on":true,"name":"Picarta RGB 2,131,180","code":"","sourceRows":[113]},{"id":"picarta-0a7786","c":[10,119,134],"on":true,"name":"Picarta RGB 10,119,134","code":"","sourceRows":[114]},{"id":"picarta-b26eac","c":[178,110,172],"on":true,"name":"Picarta RGB 178,110,172","code":"","sourceRows":[116]},{"id":"picarta-0267ba","c":[2,103,186],"on":true,"name":"Picarta RGB 2,103,186","code":"","sourceRows":[117]},{"id":"picarta-488b9f","c":[72,139,159],"on":true,"name":"Picarta RGB 72,139,159","code":"","sourceRows":[118]}]};
 
 // Source: engine/core.js
@@ -3141,10 +5151,14 @@ function createPBN() {
     return current;
   }
   function geometry(a, W, H, tolerance = 0, options = {}) {
-    const locked = new Set(options.lockedFields || []);
+    const locked = new Set(options.lockedFields || []),
+      manual = new Set();
     if (options.protect)
       for (let p = 0; p < W * H; p++)
-        if (options.protect[p]) locked.add(a.id[p]);
+        if (options.protect[p]) {
+          locked.add(a.id[p]);
+          manual.add(a.id[p]);
+        }
     const edges = [],
       vertices = new Map(),
       stride = W + 1,
@@ -3196,7 +5210,9 @@ function createPBN() {
       }
       // Conservative subpixel tolerance. Endpoints/junctions and outer edges never move.
       let simplified = points;
-      if (points.length > 2) {
+      const freezeManual =
+        options.freezeManualRaw && (manual.has(right) || manual.has(left));
+      if (points.length > 2 && !freezeManual) {
         const closed = start === cur;
         if (closed) {
           const mid = Math.floor(points.length / 2);
@@ -3206,6 +5222,7 @@ function createPBN() {
         } else simplified = rdp(points, Math.min(0.45, tolerance));
       }
       if (
+        !freezeManual &&
         tolerance > 0 &&
         right >= 0 &&
         left >= 0 &&
@@ -3236,6 +5253,7 @@ function createPBN() {
         simplified = rounded;
       }
       if (
+        !freezeManual &&
         smoothingAmount(options.smoothing, tolerance) > 0 &&
         tolerance > 0 &&
         right >= 0 &&
@@ -10149,6 +12167,7 @@ const xmlEscape = (s) =>
     (c) => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;", '"': "&quot;" })[c],
   );
 function rf(r) {
+  const smoothing = r.smoothing === "adaptive" ? "strong" : r.smoothing;
   const initialNumbers =
     !r.numberById && !Object.keys(r.labelOverrides || {}).length;
   r.pal.forEach((p) => {
@@ -10199,7 +12218,15 @@ function rf(r) {
     .map((_, i) => i)
     .filter((i) => r.cnt[i])
     .sort((a, b) => r.num[a] - r.num[b]);
-  r.geometry = PBN.geometry(r.a, r.W, r.H, ((r.toleranceMm || 0) * r.px) / 10);
+  r.geometry = PBN.geometry(
+    r.a,
+    r.W,
+    r.H,
+    ((r.toleranceMm || 0) * r.px) / 10,
+    r.smoothing === "adaptive"
+      ? { protect: r.protect, freezeManualRaw: true }
+      : {},
+  );
   const context = document.createElement("canvas").getContext("2d");
   const measure = (text, font) => {
     context.font = font + "px sans-serif";
@@ -10241,7 +12268,7 @@ function rf(r) {
   }
   // Experimental long-run filtering must retain every label already readable
   // in the established strong mode, not just match the unresolved count.
-  if (r.smoothing === "long") {
+  if (smoothing === "long") {
     const baseline = { ...r, smoothing: "strong" };
     rf(baseline);
     r.geometry = baseline.geometry;
@@ -10249,7 +12276,7 @@ function rf(r) {
   }
   r.smoothingStatus = "off";
   r.smoothingFallbackFields = 0;
-  if (PBN.smoothingAmount(r.smoothing, 1) > 0) {
+  if (PBN.smoothingAmount(smoothing, 1) > 0) {
     const previouslyReadable = new Set(
       r.labels.filter((l) => !l.unresolved).map((l) => l.r),
     );
@@ -10258,7 +12285,7 @@ function rf(r) {
     // Keep narrow regions unchanged instead of claiming a new vector-width proof.
     const displacement =
       Math.SQRT2 *
-      PBN.smoothingAmount(r.smoothing, ((r.toleranceMm || 0) * r.px) / 10);
+      PBN.smoothingAmount(smoothing, ((r.toleranceMm || 0) * r.px) / 10);
     for (const f of r.a.fields)
       if (
         (2 * r.a.best[f.id] * 10) / r.px <=
@@ -10272,7 +12299,12 @@ function rf(r) {
         r.W,
         r.H,
         ((r.toleranceMm || 0) * r.px) / 10,
-        { smoothing: r.smoothing, protect: r.protect, lockedFields },
+        {
+          smoothing,
+          protect: r.protect,
+          lockedFields,
+          freezeManualRaw: r.smoothing === "adaptive",
+        },
       );
       const labels = PBN.labels(
         r.a,
@@ -10290,7 +12322,7 @@ function rf(r) {
       if (!regressions.length) {
         r.geometry = candidate;
         r.labels = labels;
-        r.smoothingStatus = r.smoothing;
+        r.smoothingStatus = smoothing;
         break;
       }
       for (const label of regressions) lockedFields.add(label.r);
@@ -10327,6 +12359,7 @@ function rf(r) {
       overBudget: Math.max(0, r.a.n - budget.targetFacets),
     };
   }
+  applyCachedAdaptive(r);
 }
 function productionProblems(r) {
   r.paintabilityDiagnostic = Paintability.diagnose(r, r.repairBlocked);
@@ -10384,6 +12417,7 @@ async function prepareProduction(r) {
       const result = await prepareProduction(r);
       rf(r);
       r.finalMicrofields = Paintability.microfieldMetrics(r);
+      await prepareAdaptiveContours(r, token);
       // Keep a generated preview even when manual geometry prevents cleanup.
       // productionReady still rejects unresolved microfields for template export.
       return result;
@@ -10551,18 +12585,25 @@ function drawResult(ctx, r, mode) {
   if (fill)
     r.geometry.paths.forEach((loops, i) => {
       ctx.fillStyle = hex(r.pal[r.a.fields[i].color].c);
-      ctx.fill(new Path2D(PBN.pathData(loops)), "evenodd");
+      ctx.fill(
+        new Path2D(r.geometry.faceData?.[i] || PBN.pathData(loops)),
+        "evenodd",
+      );
     });
   if (labels) {
     ctx.strokeStyle = "#444";
     ctx.lineWidth = 0.022 * r.px;
     ctx.lineJoin = "round";
     ctx.lineCap = "round";
-    ctx.beginPath();
-    for (const c of r.geometry.chains) {
-      c.points.forEach((p, i) => (i ? ctx.lineTo(...p) : ctx.moveTo(...p)));
-    }
-    ctx.stroke();
+    ctx.stroke(
+      new Path2D(
+        r.geometry.chainData
+          ? r.geometry.chainData.join("")
+          : r.geometry.chains
+              .map((c) => "M" + c.points.map((p) => p.join(" ")).join("L"))
+              .join(""),
+      ),
+    );
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     for (const l of [...r.labels, ...(r.extraLabels || [])]) {
@@ -10583,7 +12624,12 @@ function drawResult(ctx, r, mode) {
     if (mode === "pv")
       for (const id of productionProblems(r)) {
         ctx.fillStyle = "rgba(220,35,70,.35)";
-        ctx.fill(new Path2D(PBN.pathData(r.geometry.paths[id])), "evenodd");
+        ctx.fill(
+          new Path2D(
+            r.geometry.faceData?.[id] || PBN.pathData(r.geometry.paths[id]),
+          ),
+          "evenodd",
+        );
       }
   }
 }
@@ -10616,7 +12662,7 @@ function svgDocument(r, fill = true, showLabels = true) {
       r.geometry.paths
         .map(
           (p, i) =>
-            `<path data-field="${i}" fill="${hex(r.pal[r.a.fields[i].color].c)}" fill-rule="evenodd" d="${PBN.pathData(p)}"/>`,
+            `<path data-field="${i}" fill="${hex(r.pal[r.a.fields[i].color].c)}" fill-rule="evenodd" d="${r.geometry.faceData?.[i] || PBN.pathData(p)}"/>`,
         )
         .join("") +
       "</g>";
@@ -10625,7 +12671,8 @@ function svgDocument(r, fill = true, showLabels = true) {
       `<g id="kontury" fill="none" stroke="#444" stroke-width="${0.022 * r.px}" stroke-linejoin="round" stroke-linecap="round">` +
       r.geometry.chains
         .map(
-          (c) => `<path d="M${c.points.map((p) => p.join(" ")).join("L")}"/>`,
+          (c, i) =>
+            `<path d="${r.geometry.chainData?.[i] || "M" + c.points.map((p) => p.join(" ")).join("L")}"/>`,
         )
         .join("") +
       '</g><g id="numery" font-family="sans-serif" text-anchor="middle" dominant-baseline="central">';
@@ -10723,11 +12770,15 @@ function updateQuality() {
       ? `Limit ${R.fieldBudget.mode === "auto" ? "automatyczny" : "własny"}: ${R.fieldBudget.limit} · ${R.a.n > R.fieldBudget.limit ? "PRZEKROCZONY — eksport zablokowany" : "osiągnięty"}${R.fieldBudget.mode === "auto" ? ` (${R.fieldBudget.areaDm2.toFixed(1)} dm², rozpoznane obiekty: ${R.fieldBudget.subjects})` : ""} · `
       : "") +
     `Pola: ${q.facets} · numery w polach: ${(q.labelCoverage * 100).toFixed(1)}% · ${productionProblems(R).length ? productionProblems(R).length + " pól do poprawy (czerwone w edytorze); eksport zablokowany" : "numery mieszczą się w polach; sprawdź ocenę pędzla"} · ${R.stats?.totalMs || 0} ms (rdzeń)` +
-    (PBN.smoothingAmount(R.smoothing, 1) > 0
-      ? R.smoothingStatus === "labelFallback"
-        ? " · zachowano dotychczasowy kontur dla czytelności numerów"
-        : ` · wygładzanie: ${{ gentle: "łagodne", medium: "średnie", strong: "mocne", long: "dłuższe odcinki — testowe" }[R.smoothing]}; pola z zachowanym konturem dla numeru lub pędzla: ${R.smoothingFallbackFields || 0}`
-      : "") +
+    (R.smoothing === "adaptive"
+      ? R.smoothingStatus === "adaptive"
+        ? ` · adaptacyjne kontury — testowe: ${R.adaptiveState.report.accepted} nowych granic, ${R.adaptiveState.report.fallback} zachowanych; ${Math.round(R.adaptiveState.report.timings.applicationMs)} ms; ocena pędzla dotyczy mapy pól`
+        : ` · zachowano mocny kontur${R.adaptiveError ? ": " + R.adaptiveError : "; przelicz adaptacyjne kontury po edycji"}`
+      : PBN.smoothingAmount(R.smoothing, 1) > 0
+        ? R.smoothingStatus === "labelFallback"
+          ? " · zachowano dotychczasowy kontur dla czytelności numerów"
+          : ` · wygładzanie: ${{ gentle: "łagodne", medium: "średnie", strong: "mocne", long: "dłuższe odcinki — testowe" }[R.smoothing]}; pola z zachowanym konturem dla numeru lub pędzla: ${R.smoothingFallbackFields || 0}`
+        : "") +
     (R.paintabilityDiagnostic
       ? ` · całe pola niemalowalne: ${R.paintabilityDiagnostic.counts.wholeFieldUnpaintable} · ręczna ochrona: ${R.paintabilityDiagnostic.counts.manualProtectionConflict} · przebiegi naprawy: ${R.productionRepair?.passes || 0} · zatrzymanie: ${R.productionRepair?.stopReason || "—"} · uwagi do sprawdzenia (bez blokady): ${R.paintabilityDiagnostic.warningOnlyTotal} · brak numeru: ${R.paintabilityDiagnostic.counts.unresolvedLabel}, mała powierzchnia: ${R.paintabilityDiagnostic.counts.belowMinArea}, za wąskie: ${R.paintabilityDiagnostic.counts.brushTooNarrow}, niedostępne fragmenty: ${R.paintabilityDiagnostic.counts.brushInaccessible}, przewężenia: ${R.paintabilityDiagnostic.counts.narrowNeck}, bez bezpiecznego scalenia: ${R.paintabilityDiagnostic.counts.noSafeMerge}, limit zmian: ${R.paintabilityDiagnostic.counts.changeBudgetExceeded} (przyczyny mogą się nakładać)`
       : "") +
@@ -10744,6 +12795,169 @@ function updateQuality() {
   $("editor-tools").hidden = false;
   updateProblemInspector();
 }
+
+
+// Source: export/adaptive.js
+function adaptiveSnapshot(r) {
+  const context = document.createElement("canvas").getContext("2d"),
+    measure = (text, font) => {
+      context.font = font + "px sans-serif";
+      const m = context.measureText(text);
+      return {
+        width: m.width,
+        height: Math.max(
+          font,
+          m.actualBoundingBoxAscent + m.actualBoundingBoxDescent,
+        ),
+      };
+    },
+    lockedFields = new Set();
+  for (let i = 0; i < (r.protect?.length || 0); i++)
+    if (r.protect[i]) lockedFields.add(r.a.id[i]);
+  // Until brush QA uses vector curves, freeze a field whose largest raster
+  // core has too little clearance for the brush plus possible displacement.
+  for (const f of r.a.fields)
+    if (
+      (2 * r.a.best[f.id] * 10) / r.px <=
+      (r.brushMm || 1) + 2 * (r.toleranceMm || 0)
+    )
+      lockedFields.add(f.id);
+  return {
+    geometry: r.geometry,
+    px: r.px,
+    lockedFields: [...lockedFields],
+    labels: [...r.labels, ...(r.extraLabels || [])].map((l) => ({
+      ...l,
+      metrics: l.unresolved
+        ? null
+        : PBN.labelMetrics(l.text, l.font, measure, l.angle),
+    })),
+  };
+}
+function adaptiveKey(r) {
+  // Exact comparison rather than a collision-prone hash. Geometry/labels are
+  // regenerated by rf before this key is taken. Keep just one cached result.
+  return JSON.stringify({
+    geometry: r.geometry,
+    labels: r.labels,
+    extraLabels: r.extraLabels,
+    px: r.px,
+    toleranceMm: r.toleranceMm,
+    brushMm: r.brushMm,
+    protect: r.protect ? Array.from(r.protect) : [],
+  });
+}
+function applyCachedAdaptive(r) {
+  if (r.smoothing !== "adaptive") {
+    delete r.adaptiveState;
+    delete r._adaptiveBaselineKey;
+    return;
+  }
+  const key = adaptiveKey(r);
+  r._adaptiveBaselineKey = key;
+  if (r.adaptiveState?.key === key) {
+    r.geometry = r.adaptiveState.geometry;
+    r.smoothingStatus = "adaptive";
+  } else {
+    delete r.adaptiveState;
+    r.smoothingStatus = "adaptivePending";
+  }
+}
+function runAdaptiveWorker(snapshot, toleranceMm) {
+  return new Promise((resolve, reject) => {
+    const code = `const C=(${createAdaptiveContours.toString()})();onmessage=e=>{
+      try{const result=C.run(e.data.snapshot,e.data.options,stage=>postMessage({stage}));postMessage({result});}
+      catch(error){postMessage({error:error.message});}}`;
+    const url = URL.createObjectURL(
+        new Blob([code], { type: "text/javascript" }),
+      ),
+      worker = new Worker(url);
+    URL.revokeObjectURL(url);
+    engineWorker = worker;
+    pendingEngine = reject;
+    const clear = () => {
+      worker.terminate();
+      if (engineWorker === worker) {
+        engineWorker = null;
+        pendingEngine = null;
+      }
+    };
+    worker.onmessage = (e) => {
+      if (e.data.stage) {
+        msg(e.data.stage + "…");
+        return;
+      }
+      clear();
+      if (e.data.error) reject(Error(e.data.error));
+      else resolve(e.data.result);
+    };
+    worker.onerror = (e) => {
+      clear();
+      reject(Error(e.message || "Błąd wygładzania konturów"));
+    };
+    try {
+      worker.postMessage({ snapshot, options: { toleranceMm } });
+    } catch (error) {
+      clear();
+      reject(error);
+    }
+  });
+}
+async function prepareAdaptiveContours(r, token = operation) {
+  if (
+    r.smoothing !== "adaptive" ||
+    r.adaptiveState?.key === r._adaptiveBaselineKey
+  )
+    return;
+  if (!(r.toleranceMm > 0)) {
+    r.smoothingStatus = "adaptiveFallback";
+    r.adaptiveError = "Zerowa tolerancja — zachowano mocny kontur.";
+    return;
+  }
+  const began = performance.now(),
+    key = r._adaptiveBaselineKey,
+    snapshot = adaptiveSnapshot(r);
+  msg("Przygotowanie adaptacyjnych konturów…");
+  await tick();
+  checkOperation(token);
+  try {
+    const result = await runAdaptiveWorker(snapshot, r.toleranceMm);
+    checkOperation(token);
+    if (r._adaptiveBaselineKey !== key || adaptiveKey(r) !== key)
+      throw Error("Geometria zmieniła się podczas wygładzania.");
+    r.adaptiveState = { key, geometry: result.geometry, report: result.report };
+    r.geometry = result.geometry;
+    r.smoothingStatus = "adaptive";
+    delete r.adaptiveError;
+    r.adaptiveState.report.timings.applicationMs = performance.now() - began;
+  } catch (error) {
+    checkOperation(token); // Cancellation must not publish a fallback/new result.
+    r.smoothingStatus = "adaptiveFallback";
+    r.adaptiveError = error.message;
+  }
+}
+$("adaptive-contour-apply").onclick = () =>
+  exclusive(async (token) => {
+    if (!R) return msg("Najpierw wygeneruj obraz.");
+    const previous = R,
+      candidate = {
+        ...R,
+        smoothing: "adaptive",
+        toleranceMm: +$("tolerance-mm").value,
+      };
+    rf(candidate);
+    await prepareAdaptiveContours(candidate, token);
+    checkOperation(token);
+    if (R !== previous) throw Error("Obraz zmienił się podczas wygładzania.");
+    rememberEdit();
+    R = candidate;
+    $("smoothing").value = "adaptive";
+    rpv();
+    msg(
+      candidate.adaptiveError ||
+        "Adaptacyjne kontury gotowe; mapa i numery bez zmian.",
+    );
+  });
 
 
 // Source: app/ai.js
@@ -11579,6 +13793,8 @@ function editSnapshot() {
     labelOverrides: structuredClone(R.labelOverrides || {}),
     minFontPt: R.minFontPt,
     brushMm: R.brushMm,
+    smoothing: R.smoothing,
+    toleranceMm: R.toleranceMm,
     productionRepair: structuredClone(R.productionRepair || null),
     repairState: structuredClone(R.repairState || null),
     repairReferenceCM: R.repairReferenceCM?.slice(),
@@ -11713,6 +13929,11 @@ function validatePalette(p) {
 }
 function decodeResult(r) {
   if (!r) return null;
+  // A file cannot provide a trusted worker result or its validation cache.
+  // Rebuild geometry and revalidate the selected mode after deserialization.
+  delete r.adaptiveState;
+  delete r._adaptiveBaselineKey;
+  delete r.adaptiveError;
   if (
     !Number.isInteger(r.W) ||
     !Number.isInteger(r.H) ||
@@ -11856,6 +14077,7 @@ async function openProject(file) {
   if (R) {
     R.frameKey = imgSeq + "|" + crKey();
     rf(R);
+    await prepareAdaptiveContours(R);
     tabTo("pv");
   } else tabTo("crop");
   msg("Projekt odtworzony wraz z paletą i poprawkami.");
@@ -12105,7 +14327,9 @@ function showProblemField() {
   drawResult(ctx, R, "pv");
   ctx.strokeStyle = "#d90036";
   ctx.lineWidth = span / 160;
-  ctx.stroke(new Path2D(PBN.pathData(R.geometry.paths[id])));
+  ctx.stroke(
+    new Path2D(R.geometry.faceData?.[id] || PBN.pathData(R.geometry.paths[id])),
+  );
   ctx.restore();
   const d = R.paintabilityDiagnostic?.fields[id];
   const names = {

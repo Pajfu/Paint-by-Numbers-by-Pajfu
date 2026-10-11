@@ -4,6 +4,7 @@ const xmlEscape = (s) =>
     (c) => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;", '"': "&quot;" })[c],
   );
 function rf(r) {
+  const smoothing = r.smoothing === "adaptive" ? "strong" : r.smoothing;
   const initialNumbers =
     !r.numberById && !Object.keys(r.labelOverrides || {}).length;
   r.pal.forEach((p) => {
@@ -54,7 +55,15 @@ function rf(r) {
     .map((_, i) => i)
     .filter((i) => r.cnt[i])
     .sort((a, b) => r.num[a] - r.num[b]);
-  r.geometry = PBN.geometry(r.a, r.W, r.H, ((r.toleranceMm || 0) * r.px) / 10);
+  r.geometry = PBN.geometry(
+    r.a,
+    r.W,
+    r.H,
+    ((r.toleranceMm || 0) * r.px) / 10,
+    r.smoothing === "adaptive"
+      ? { protect: r.protect, freezeManualRaw: true }
+      : {},
+  );
   const context = document.createElement("canvas").getContext("2d");
   const measure = (text, font) => {
     context.font = font + "px sans-serif";
@@ -96,7 +105,7 @@ function rf(r) {
   }
   // Experimental long-run filtering must retain every label already readable
   // in the established strong mode, not just match the unresolved count.
-  if (r.smoothing === "long") {
+  if (smoothing === "long") {
     const baseline = { ...r, smoothing: "strong" };
     rf(baseline);
     r.geometry = baseline.geometry;
@@ -104,7 +113,7 @@ function rf(r) {
   }
   r.smoothingStatus = "off";
   r.smoothingFallbackFields = 0;
-  if (PBN.smoothingAmount(r.smoothing, 1) > 0) {
+  if (PBN.smoothingAmount(smoothing, 1) > 0) {
     const previouslyReadable = new Set(
       r.labels.filter((l) => !l.unresolved).map((l) => l.r),
     );
@@ -113,7 +122,7 @@ function rf(r) {
     // Keep narrow regions unchanged instead of claiming a new vector-width proof.
     const displacement =
       Math.SQRT2 *
-      PBN.smoothingAmount(r.smoothing, ((r.toleranceMm || 0) * r.px) / 10);
+      PBN.smoothingAmount(smoothing, ((r.toleranceMm || 0) * r.px) / 10);
     for (const f of r.a.fields)
       if (
         (2 * r.a.best[f.id] * 10) / r.px <=
@@ -127,7 +136,12 @@ function rf(r) {
         r.W,
         r.H,
         ((r.toleranceMm || 0) * r.px) / 10,
-        { smoothing: r.smoothing, protect: r.protect, lockedFields },
+        {
+          smoothing,
+          protect: r.protect,
+          lockedFields,
+          freezeManualRaw: r.smoothing === "adaptive",
+        },
       );
       const labels = PBN.labels(
         r.a,
@@ -145,7 +159,7 @@ function rf(r) {
       if (!regressions.length) {
         r.geometry = candidate;
         r.labels = labels;
-        r.smoothingStatus = r.smoothing;
+        r.smoothingStatus = smoothing;
         break;
       }
       for (const label of regressions) lockedFields.add(label.r);
@@ -182,6 +196,7 @@ function rf(r) {
       overBudget: Math.max(0, r.a.n - budget.targetFacets),
     };
   }
+  applyCachedAdaptive(r);
 }
 function productionProblems(r) {
   r.paintabilityDiagnostic = Paintability.diagnose(r, r.repairBlocked);
@@ -239,6 +254,7 @@ async function prepareProduction(r) {
       const result = await prepareProduction(r);
       rf(r);
       r.finalMicrofields = Paintability.microfieldMetrics(r);
+      await prepareAdaptiveContours(r, token);
       // Keep a generated preview even when manual geometry prevents cleanup.
       // productionReady still rejects unresolved microfields for template export.
       return result;
@@ -406,18 +422,25 @@ function drawResult(ctx, r, mode) {
   if (fill)
     r.geometry.paths.forEach((loops, i) => {
       ctx.fillStyle = hex(r.pal[r.a.fields[i].color].c);
-      ctx.fill(new Path2D(PBN.pathData(loops)), "evenodd");
+      ctx.fill(
+        new Path2D(r.geometry.faceData?.[i] || PBN.pathData(loops)),
+        "evenodd",
+      );
     });
   if (labels) {
     ctx.strokeStyle = "#444";
     ctx.lineWidth = 0.022 * r.px;
     ctx.lineJoin = "round";
     ctx.lineCap = "round";
-    ctx.beginPath();
-    for (const c of r.geometry.chains) {
-      c.points.forEach((p, i) => (i ? ctx.lineTo(...p) : ctx.moveTo(...p)));
-    }
-    ctx.stroke();
+    ctx.stroke(
+      new Path2D(
+        r.geometry.chainData
+          ? r.geometry.chainData.join("")
+          : r.geometry.chains
+              .map((c) => "M" + c.points.map((p) => p.join(" ")).join("L"))
+              .join(""),
+      ),
+    );
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     for (const l of [...r.labels, ...(r.extraLabels || [])]) {
@@ -438,7 +461,12 @@ function drawResult(ctx, r, mode) {
     if (mode === "pv")
       for (const id of productionProblems(r)) {
         ctx.fillStyle = "rgba(220,35,70,.35)";
-        ctx.fill(new Path2D(PBN.pathData(r.geometry.paths[id])), "evenodd");
+        ctx.fill(
+          new Path2D(
+            r.geometry.faceData?.[id] || PBN.pathData(r.geometry.paths[id]),
+          ),
+          "evenodd",
+        );
       }
   }
 }
@@ -471,7 +499,7 @@ function svgDocument(r, fill = true, showLabels = true) {
       r.geometry.paths
         .map(
           (p, i) =>
-            `<path data-field="${i}" fill="${hex(r.pal[r.a.fields[i].color].c)}" fill-rule="evenodd" d="${PBN.pathData(p)}"/>`,
+            `<path data-field="${i}" fill="${hex(r.pal[r.a.fields[i].color].c)}" fill-rule="evenodd" d="${r.geometry.faceData?.[i] || PBN.pathData(p)}"/>`,
         )
         .join("") +
       "</g>";
@@ -480,7 +508,8 @@ function svgDocument(r, fill = true, showLabels = true) {
       `<g id="kontury" fill="none" stroke="#444" stroke-width="${0.022 * r.px}" stroke-linejoin="round" stroke-linecap="round">` +
       r.geometry.chains
         .map(
-          (c) => `<path d="M${c.points.map((p) => p.join(" ")).join("L")}"/>`,
+          (c, i) =>
+            `<path d="${r.geometry.chainData?.[i] || "M" + c.points.map((p) => p.join(" ")).join("L")}"/>`,
         )
         .join("") +
       '</g><g id="numery" font-family="sans-serif" text-anchor="middle" dominant-baseline="central">';
@@ -578,11 +607,15 @@ function updateQuality() {
       ? `Limit ${R.fieldBudget.mode === "auto" ? "automatyczny" : "własny"}: ${R.fieldBudget.limit} · ${R.a.n > R.fieldBudget.limit ? "PRZEKROCZONY — eksport zablokowany" : "osiągnięty"}${R.fieldBudget.mode === "auto" ? ` (${R.fieldBudget.areaDm2.toFixed(1)} dm², rozpoznane obiekty: ${R.fieldBudget.subjects})` : ""} · `
       : "") +
     `Pola: ${q.facets} · numery w polach: ${(q.labelCoverage * 100).toFixed(1)}% · ${productionProblems(R).length ? productionProblems(R).length + " pól do poprawy (czerwone w edytorze); eksport zablokowany" : "numery mieszczą się w polach; sprawdź ocenę pędzla"} · ${R.stats?.totalMs || 0} ms (rdzeń)` +
-    (PBN.smoothingAmount(R.smoothing, 1) > 0
-      ? R.smoothingStatus === "labelFallback"
-        ? " · zachowano dotychczasowy kontur dla czytelności numerów"
-        : ` · wygładzanie: ${{ gentle: "łagodne", medium: "średnie", strong: "mocne", long: "dłuższe odcinki — testowe" }[R.smoothing]}; pola z zachowanym konturem dla numeru lub pędzla: ${R.smoothingFallbackFields || 0}`
-      : "") +
+    (R.smoothing === "adaptive"
+      ? R.smoothingStatus === "adaptive"
+        ? ` · adaptacyjne kontury — testowe: ${R.adaptiveState.report.accepted} nowych granic, ${R.adaptiveState.report.fallback} zachowanych; ${Math.round(R.adaptiveState.report.timings.applicationMs)} ms; ocena pędzla dotyczy mapy pól`
+        : ` · zachowano mocny kontur${R.adaptiveError ? ": " + R.adaptiveError : "; przelicz adaptacyjne kontury po edycji"}`
+      : PBN.smoothingAmount(R.smoothing, 1) > 0
+        ? R.smoothingStatus === "labelFallback"
+          ? " · zachowano dotychczasowy kontur dla czytelności numerów"
+          : ` · wygładzanie: ${{ gentle: "łagodne", medium: "średnie", strong: "mocne", long: "dłuższe odcinki — testowe" }[R.smoothing]}; pola z zachowanym konturem dla numeru lub pędzla: ${R.smoothingFallbackFields || 0}`
+        : "") +
     (R.paintabilityDiagnostic
       ? ` · całe pola niemalowalne: ${R.paintabilityDiagnostic.counts.wholeFieldUnpaintable} · ręczna ochrona: ${R.paintabilityDiagnostic.counts.manualProtectionConflict} · przebiegi naprawy: ${R.productionRepair?.passes || 0} · zatrzymanie: ${R.productionRepair?.stopReason || "—"} · uwagi do sprawdzenia (bez blokady): ${R.paintabilityDiagnostic.warningOnlyTotal} · brak numeru: ${R.paintabilityDiagnostic.counts.unresolvedLabel}, mała powierzchnia: ${R.paintabilityDiagnostic.counts.belowMinArea}, za wąskie: ${R.paintabilityDiagnostic.counts.brushTooNarrow}, niedostępne fragmenty: ${R.paintabilityDiagnostic.counts.brushInaccessible}, przewężenia: ${R.paintabilityDiagnostic.counts.narrowNeck}, bez bezpiecznego scalenia: ${R.paintabilityDiagnostic.counts.noSafeMerge}, limit zmian: ${R.paintabilityDiagnostic.counts.changeBudgetExceeded} (przyczyny mogą się nakładać)`
       : "") +
