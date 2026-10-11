@@ -16,6 +16,11 @@ function match(index, current, replacement) {
       flat.flatMap((p, i) => (p.edge.id === replacement.id ? [i] : [])),
     );
   const got = [...trial.pairs()];
+  assert.equal(trial.length, flat.length);
+  for (let i = 0; i < flat.length; i++)
+    assert.deepEqual(trial.piece(i), flat[i]);
+  for (const invalid of [-1, flat.length, 0.5, NaN])
+    assert.throws(() => trial.piece(invalid), /Invalid indexed piece/);
   assert.deepEqual(got, [...S.pairs(flat, {}, focus)]);
   assert.equal(new Set(got.map((p) => p.join("/"))).size, got.length);
   return { trial, edges };
@@ -108,6 +113,7 @@ test("A rejected or stale trial cannot replace the committed index, even while p
   b.commit();
   assert.throws(() => iterator.next(), /Stale/);
   assert.throws(() => a.commit(), /Stale/);
+  assert.throws(() => a.piece(0), /Stale/);
   assert.throws(() => b.commit(), /Stale/);
   match(index, edges, edges[2]);
 });

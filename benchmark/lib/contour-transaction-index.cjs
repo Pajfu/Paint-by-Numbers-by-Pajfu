@@ -40,7 +40,7 @@ function create(edges, stats = {}) {
     const boxes = edge.segments.map((s) => bounds(s.points));
     if (boxes.some((b) => [...b.lo, ...b.hi].some((x) => !Number.isFinite(x))))
       throw Error("Invalid indexed bounds");
-    return { boxes, box: union(boxes), tree: null };
+    return { edge, boxes, box: union(boxes), tree: null };
   };
   const order = new Map(edges.map((e, i) => [e.id, i])),
     records = edges.map(record),
@@ -136,6 +136,29 @@ function create(edges, stats = {}) {
     }
     return {
       pairs,
+      length,
+      // Resolve only the pieces requested by collision QA. Offsets describe
+      // THIS trial, so earlier count changes and rejected trials cannot leave
+      // a stale flat array. The owning guard never exposes this private index.
+      piece(globalIndex) {
+        active();
+        if (
+          !Number.isInteger(globalIndex) ||
+          globalIndex < 0 ||
+          globalIndex >= length
+        )
+          throw Error("Invalid indexed piece");
+        let lo = 0,
+          hi = offsets.length;
+        while (lo + 1 < hi) {
+          const mid = Math.floor((lo + hi) / 2);
+          if (offsets[mid] <= globalIndex) lo = mid;
+          else hi = mid;
+        }
+        const edge = get(lo).edge,
+          index = globalIndex - offsets[lo];
+        return { edge, s: edge.segments[index], index };
+      },
       commit() {
         active();
         records[id] = replacement;
