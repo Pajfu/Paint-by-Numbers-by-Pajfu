@@ -1,0 +1,102 @@
+// The worker sees an owned geometry/label snapshot, never live app buffers.
+const A = require("./engine-contour-adapter.cjs"),
+  G = require("./contour-graph.cjs"),
+  F = require("./adaptive-contour.cjs"),
+  M = require("./geometry-measure.cjs");
+function renderGeometry(snapshot, baseline, graph) {
+  const scale = snapshot.px / 10;
+  // Keep untouched/manual pixel coordinates exact, including local fallbacks.
+  const pixel = {
+    ...graph,
+    edges: graph.edges.map((e, i) => ({
+      ...e,
+      segments:
+        JSON.stringify(e.segments) ===
+        JSON.stringify(baseline.edges[i].segments)
+          ? snapshot.geometry.chains[i].points.slice(1).map((p, j) => ({
+              type: "L",
+              points: [snapshot.geometry.chains[i].points[j], p],
+            }))
+          : e.segments.map((s) => ({
+              ...s,
+              points: s.points.map((p) => p.map((v) => v * scale)),
+            })),
+    })),
+  };
+  return {
+    ...snapshot.geometry,
+    paths: pixel.faces.map((f) =>
+      G.rings(pixel, f, 0.005 * scale).map((ring) => ring.slice(0, -1)),
+    ),
+    chains: pixel.edges.map((e, i) => ({
+      ...snapshot.geometry.chains[i],
+      points: F.flattenChain(e, 0.005 * scale),
+    })),
+    faceData: pixel.faces.map((f) => A.facePath(pixel, f)),
+    chainData: pixel.edges.map((e) => F.pathData(e)),
+    adaptive: true,
+    flattenErrorMm: 0.005,
+  };
+}
+function run(snapshot, options = {}, progress = () => {}) {
+  const toleranceMm = options.toleranceMm;
+  if (!(Number.isFinite(toleranceMm) && toleranceMm > 0 && toleranceMm <= 0.6))
+    throw Error("Adaptive tolerance must be in (0, 0.6] mm");
+  const timings = {},
+    began = performance.now();
+  let t = performance.now();
+  const graph = A.adapt(snapshot);
+  timings.adapterMs = performance.now() - t;
+  progress("Dopasowanie wspólnych krzywych");
+  const selected = graph.edges
+    .filter((e) => !e.manual && !e.outer && (e.from !== e.to || e.seamMovable))
+    .sort(
+      (a, b) =>
+        Number(b.from === b.to) - Number(a.from === a.to) ||
+        M.length(b.raw) - M.length(a.raw) ||
+        a.id - b.id,
+    );
+  const fitOptions = { toleranceMm, endpointWeight: 2, cornerWindowMm: 6 };
+  t = performance.now();
+  const candidates = A.fitCandidates({ ...graph, edges: selected }, fitOptions);
+  timings.fitMs = performance.now() - t;
+  const retry = A.retryFactory(graph, fitOptions),
+    guardTimings = {},
+    stats = {};
+  let retryFitMs = 0;
+  progress("Kontrola bezpieczeństwa konturów i numerów");
+  t = performance.now();
+  const result = G.applyCandidates(graph, candidates, {
+    timings: guardTimings,
+    stats,
+    retryCandidate: (original, attempt, failure) => {
+      const start = performance.now();
+      const fitted = retry(original, attempt, failure);
+      retryFitMs += performance.now() - start;
+      return fitted;
+    },
+  });
+  timings.guardMs = performance.now() - t - retryFitMs;
+  timings.retryFitMs = retryFitMs;
+  progress("Przygotowanie wspólnych ścieżek podglądu i eksportu");
+  t = performance.now();
+  const geometry = renderGeometry(snapshot, graph, result.graph);
+  timings.renderGeometryMs = performance.now() - t;
+  timings.totalMs = performance.now() - began;
+  const accepted = result.decisions.filter((d) => d.ok).length;
+  return {
+    geometry,
+    report: {
+      selected: selected.length,
+      candidates: candidates.length,
+      accepted,
+      fallback: selected.length - accepted,
+      manualEdges: graph.edges.filter((e) => e.manual).length,
+      frozenLabels: graph.faces.reduce((n, f) => n + f.labels.length, 0),
+      timings,
+      guardTimings,
+      counts: stats,
+    },
+  };
+}
+module.exports = { run, renderGeometry };

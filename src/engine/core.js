@@ -2237,10 +2237,14 @@ function createPBN() {
     return current;
   }
   function geometry(a, W, H, tolerance = 0, options = {}) {
-    const locked = new Set(options.lockedFields || []);
+    const locked = new Set(options.lockedFields || []),
+      manual = new Set();
     if (options.protect)
       for (let p = 0; p < W * H; p++)
-        if (options.protect[p]) locked.add(a.id[p]);
+        if (options.protect[p]) {
+          locked.add(a.id[p]);
+          manual.add(a.id[p]);
+        }
     const edges = [],
       vertices = new Map(),
       stride = W + 1,
@@ -2292,7 +2296,9 @@ function createPBN() {
       }
       // Conservative subpixel tolerance. Endpoints/junctions and outer edges never move.
       let simplified = points;
-      if (points.length > 2) {
+      const freezeManual =
+        options.freezeManualRaw && (manual.has(right) || manual.has(left));
+      if (points.length > 2 && !freezeManual) {
         const closed = start === cur;
         if (closed) {
           const mid = Math.floor(points.length / 2);
@@ -2302,6 +2308,7 @@ function createPBN() {
         } else simplified = rdp(points, Math.min(0.45, tolerance));
       }
       if (
+        !freezeManual &&
         tolerance > 0 &&
         right >= 0 &&
         left >= 0 &&
@@ -2332,6 +2339,7 @@ function createPBN() {
         simplified = rounded;
       }
       if (
+        !freezeManual &&
         smoothingAmount(options.smoothing, tolerance) > 0 &&
         tolerance > 0 &&
         right >= 0 &&

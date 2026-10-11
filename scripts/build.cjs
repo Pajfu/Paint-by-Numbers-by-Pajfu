@@ -9,6 +9,7 @@ const picarta = JSON.parse(
   fs.readFileSync(path.join(root, "palettes/picarta.json"), "utf8"),
 );
 let code =
+  require("./contour-bundle.cjs").contourBundle() +
   "const PICARTA = " +
   JSON.stringify(picarta) +
   ";\n" +

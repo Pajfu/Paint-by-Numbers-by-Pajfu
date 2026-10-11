@@ -606,6 +606,9 @@ const hash = (x) => crypto.createHash("sha256").update(x).digest("hex");
         "lib/continuous-guide.cjs",
         "lib/contour-spatial-index.cjs",
         "lib/glyph-ink.cjs",
+        ...require("../scripts/contour-bundle.cjs").names.map(
+          (name) => "../src/engine/contours/" + name + ".cjs",
+        ),
       ].map((f) => [f, hash(fs.readFileSync(path.join(__dirname, f)))]),
     );
     fs.writeFileSync(

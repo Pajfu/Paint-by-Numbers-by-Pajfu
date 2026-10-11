@@ -88,6 +88,17 @@ test("rf preserves saved project numbers and only optimizes initial numbering on
     },
   };
   vm.createContext(context);
+  const adaptiveSource = fs.readFileSync(
+    require.resolve("../src/export/adaptive.js"),
+    "utf8",
+  );
+  vm.runInContext(
+    adaptiveSource.slice(
+      0,
+      adaptiveSource.indexOf('$("adaptive-contour-apply")'),
+    ),
+    context,
+  );
   vm.runInContext(
     source.slice(
       source.indexOf("function rf("),
