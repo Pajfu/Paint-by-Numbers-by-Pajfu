@@ -6,6 +6,20 @@ const fs = require("node:fs"),
   assert = require("node:assert/strict");
 const G = require("./lib/contour-graph.cjs"),
   A = require("./lib/engine-contour-adapter.cjs");
+const C = require("../tests/fixtures/contour-contract.cjs");
+const integerOption = (name, fallback, maximum) => {
+  const prefix = `--${name}=`;
+  const matches = process.argv.filter((arg) => arg.startsWith(prefix));
+  if (matches.length > 1) throw Error(`Duplicate ${name}`);
+  const value = matches.length
+    ? Number(matches[0].slice(prefix.length))
+    : fallback;
+  if (!Number.isInteger(value) || value < 1 || value > maximum)
+    throw Error(`Invalid ${name}: expected integer 1..${maximum}`);
+  return value;
+};
+const requestedCount = integerOption("count", 12, 6934),
+  runs = integerOption("runs", 4, 10);
 const input = process.argv[2];
 if (!input) throw Error("Provide private full browser snapshot");
 const compareIndex = process.argv.includes("--index");
@@ -23,8 +37,20 @@ let t = performance.now();
 const graph = A.adapt(snapshot),
   inputGraphHash = hash(JSON.stringify(graph)),
   adapterMs = performance.now() - t;
-const selected = expected.selectedChains.map((id) => {
-  const edge = graph.edges.find((e) => e.id === id);
+const eligible = graph.edges
+  .filter((e) => !e.manual && !e.outer && (e.from !== e.to || e.seamMovable))
+  .sort(
+    (a, b) =>
+      Number(b.from === b.to) - Number(a.from === a.to) ||
+      C.length(b.raw) - C.length(a.raw) ||
+      a.id - b.id,
+  );
+assert.deepEqual(
+  eligible.slice(0, 12).map((e) => e.id),
+  expected.selectedChains,
+);
+assert.ok(requestedCount <= eligible.length, "Not enough eligible boundaries");
+const selected = eligible.slice(0, requestedCount).map((edge) => {
   assert.ok(
     edge && !edge.manual && !edge.outer,
     "Missing/locked selected edge",
@@ -60,7 +86,10 @@ const reference = G.applyCandidates(graph, candidates, {
   ...variants.previous,
   retryCandidate,
 });
-assert.deepEqual(reference.decisions, expected.decisions);
+assert.deepEqual(
+  reference.decisions.slice(0, Math.min(12, requestedCount)),
+  expected.decisions.slice(0, Math.min(12, requestedCount)),
+);
 assert.deepEqual(
   G.applyCandidates(graph, candidates, { ...variants.local, retryCandidate }),
   reference,
@@ -73,7 +102,7 @@ const keys = Object.keys(variants),
   cpuSamplesMs = rows(),
   stageSamplesMs = rows(),
   counts = rows();
-for (let pass = 0; pass < 4; pass++)
+for (let pass = 0; pass < runs; pass++)
   for (const key of pass % 2 ? [...keys].reverse() : keys) {
     const stats = {},
       timings = {},
@@ -97,16 +126,19 @@ for (let pass = 0; pass < 4; pass++)
       inputGraphHash,
       "Input unchanged",
     );
-    console.log(`${key} ${pass + 1}/4: ${samplesMs[key].at(-1).toFixed(1)} ms`);
+    console.log(
+      `${key} ${pass + 1}/${runs}: ${samplesMs[key].at(-1).toFixed(1)} ms`,
+    );
   }
-for (let i = 0; i < 4; i++)
+for (let i = 0; i < runs; i++)
   assert.equal(
     counts.previous[i].exactPairChecks,
     counts.local[i].exactPairChecks,
   );
 const median = (xs) => {
   const sorted = [...xs].sort((a, b) => a - b);
-  return (sorted[1] + sorted[2]) / 2;
+  const mid = Math.floor(sorted.length / 2);
+  return sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
 };
 const hashes = Object.fromEntries(
   [
@@ -120,8 +152,7 @@ const hashes = Object.fromEntries(
   ].map((f) => [f, hash(fs.readFileSync(path.join(__dirname, f)))]),
 );
 const report = {
-  scope:
-    "Same frozen full 2553-field graph and 12 closed candidates. Four alternating pairs after warm-up; fits/retries outside timing, full baseline/final on every run. Exact previous-vs-local geometry, decisions and retry/rollback equality. No image regeneration; not full generator speed or all-boundary certification.",
+  scope: `Same frozen full ${graph.faces.length}-field graph and ${selected.length} selected boundaries, closed-first then descending raw length. ${runs} alternating pairs after warm-up; fits/retries outside timing, full baseline/final on every run. Exact previous-vs-local geometry, decisions and retry/rollback equality. No image regeneration; not full generator speed or all-boundary certification.`,
   productionReady: false,
   comparison: compareIndex
     ? "Rebuilt flat segment BVH vs private persistent two-level edge/segment index; same local seam validator"
@@ -133,7 +164,27 @@ const report = {
   fields: graph.faces.length,
   boundaries: graph.edges.length,
   selectedChains: selected.map((e) => e.id),
+  requestedCount,
+  measuredPairs: runs,
+  eligible: eligible.length,
   candidates: candidates.length,
+  fitFallbacks: selected.length - candidates.length,
+  closedCandidates: candidates.filter(
+    (c) => graph.edges[c.id].from === graph.edges[c.id].to,
+  ).length,
+  openCandidates: candidates.filter(
+    (c) => graph.edges[c.id].from !== graph.edges[c.id].to,
+  ).length,
+  decisions: reference.decisions,
+  unchangedFacesAndLabels:
+    assert.deepEqual(reference.graph.faces, graph.faces) === undefined,
+  frozenReadableLabels: graph.faces.reduce((n, f) => n + f.labels.length, 0),
+  rejectionReasons: reference.decisions
+    .filter((d) => !d.ok)
+    .reduce((out, d) => {
+      out[d.reason] = (out[d.reason] || 0) + 1;
+      return out;
+    }, {}),
   adapterMs,
   fitMs,
   retryFitMs,
@@ -152,9 +203,7 @@ const report = {
 fs.writeFileSync(
   path.join(
     __dirname,
-    compareIndex
-      ? "contour-transaction-index-results.json"
-      : "contour-seam-results.json",
+    `${compareIndex ? "contour-transaction-index" : "contour-seam"}-results${requestedCount === 12 ? "" : `-${requestedCount}`}.json`,
   ),
   JSON.stringify(report, null, 2) + "\n",
 );
