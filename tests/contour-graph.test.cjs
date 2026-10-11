@@ -13,6 +13,7 @@ for (const name of ["validate", "applyCandidates"])
       pairSearch: "all",
       incremental: false,
       distanceSearch: "linear",
+      candidateCopy: "full",
     };
     assert.deepEqual(result, guard[name](...reference));
     return result;

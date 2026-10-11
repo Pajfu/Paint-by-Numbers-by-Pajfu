@@ -411,6 +411,9 @@ function validate(graph, baseline = graph, options) {
   return validateInternal(graph, baseline, options);
 }
 function applyCandidates(baseline, candidates, options = {}) {
+  const candidateCopy = options.candidateCopy || "local";
+  if (!["local", "full"].includes(candidateCopy))
+    throw Error("Invalid candidate copy mode");
   const timed = (key, run) => {
     if (!options.timings) return run();
     const start = performance.now();
@@ -425,20 +428,41 @@ function applyCandidates(baseline, candidates, options = {}) {
     validate(baseline, baseline, options),
   );
   if (!initial.ok) throw Error("Invalid baseline: " + initial.reason);
-  let graph = structuredClone(baseline);
+  // Detach every input object once. Following trials share only this privately
+  // owned snapshot: validation is read-only and no intermediate graph escapes.
+  let graph = timed("initialCopyMs", () => structuredClone(baseline));
   const decisions = [];
   for (const original of candidates) {
     let candidate = original;
     const attempts = [];
     for (let attempt = 0; attempt < 3; attempt++) {
-      const next = structuredClone(graph),
-        edge = next.edges.find((e) => e.id === candidate.id);
-      if (!edge) throw Error("Unknown candidate edge");
-      edge.segments = structuredClone(candidate.segments);
-      if (candidate.seamPoint) {
-        const node = next.nodes.find((n) => n.id === edge.from);
-        if (node) node.point = [...candidate.seamPoint];
-      }
+      const { next, edge } = timed("candidateCopyMs", () => {
+        // Full copies remain as an executable reference. The local transaction
+        // replaces exactly one edge, and optionally its seam node; rejecting a
+        // trial therefore cannot mutate any earlier accepted graph.
+        const next =
+          candidateCopy === "full"
+            ? structuredClone(graph)
+            : { ...graph, edges: graph.edges.slice() };
+        const index = next.edges.findIndex((e) => e.id === candidate.id);
+        if (index < 0) throw Error("Unknown candidate edge");
+        const edge =
+          candidateCopy === "full"
+            ? next.edges[index]
+            : { ...next.edges[index] };
+        edge.segments = structuredClone(candidate.segments);
+        next.edges[index] = edge;
+        if (candidate.seamPoint) {
+          const index = next.nodes.findIndex((n) => n.id === edge.from);
+          if (index >= 0) {
+            if (candidateCopy !== "full") next.nodes = graph.nodes.slice();
+            if (candidateCopy !== "full")
+              next.nodes[index] = { ...next.nodes[index] };
+            next.nodes[index].point = [...candidate.seamPoint];
+          }
+        }
+        return { next, edge };
+      });
       const movedNode = next.nodes.some(
         (n, i) => !same(n.point, graph.nodes[i].point),
       );
