@@ -1,0 +1,1556 @@
+{
+  "scope": "Same Edge font, SVG central baseline and production indicator. Alpha>0 raster bounds at 128/256 px/mm; conservative ink bounding rectangle plus 0.15 mm and one pixel. Not a proof for all renderers/fonts or exact vector glyph outlines.",
+  "rows": [
+    {
+      "field": null,
+      "text": "1",
+      "angle": 0,
+      "fontPt": 4.5,
+      "qa": {
+        "x": -0.4407501220703125,
+        "y": -0.79375,
+        "width": 0.881500244140625,
+        "height": 1.5875
+      },
+      "bbox": {
+        "x": -0.44140625,
+        "y": -0.8500000238418579,
+        "width": 0.8828125,
+        "height": 1.7000000476837158
+      },
+      "bboxAtScales": [
+        {
+          "scale": 1,
+          "box": {
+            "x": -1.4453125,
+            "y": -1.5,
+            "width": 3,
+            "height": 2
+          }
+        },
+        {
+          "scale": 10,
+          "box": {
+            "x": -0.44140625,
+            "y": -0.8500000238418579,
+            "width": 0.8828125,
+            "height": 1.7000000476837158
+          }
+        },
+        {
+          "scale": 16,
+          "box": {
+            "x": -0.44189453125,
+            "y": -0.875,
+            "width": 0.8837890625,
+            "height": 1.75
+          }
+        },
+        {
+          "scale": 32,
+          "box": {
+            "x": -0.441650390625,
+            "y": -0.890625,
+            "width": 0.88330078125,
+            "height": 1.78125
+          }
+        }
+      ],
+      "qaMarginFits": true,
+      "bboxMarginFits": false,
+      "raster": [
+        {
+          "scale": 128,
+          "ink": {
+            "x": -0.265625,
+            "y": -0.6328125,
+            "width": 0.421875,
+            "height": 1.140625
+          },
+          "pixelMm": 0.0078125,
+          "insideQA": true,
+          "inkFits": true,
+          "inkMarginFits": true
+        },
+        {
+          "scale": 256,
+          "ink": {
+            "x": -0.265625,
+            "y": -0.63671875,
+            "width": 0.41796875,
+            "height": 1.13671875
+          },
+          "pixelMm": 0.00390625,
+          "insideQA": true,
+          "inkFits": true,
+          "inkMarginFits": true
+        }
+      ]
+    },
+    {
+      "field": null,
+      "text": "1",
+      "angle": 45,
+      "fontPt": 4.5,
+      "qa": {
+        "x": -0.4407501220703125,
+        "y": -0.79375,
+        "width": 0.881500244140625,
+        "height": 1.5875
+      },
+      "bbox": {
+        "x": -0.44140625,
+        "y": -0.8500000238418579,
+        "width": 0.8828125,
+        "height": 1.7000000476837158
+      },
+      "bboxAtScales": [
+        {
+          "scale": 1,
+          "box": {
+            "x": -1.4453125,
+            "y": -1.5,
+            "width": 3,
+            "height": 2
+          }
+        },
+        {
+          "scale": 10,
+          "box": {
+            "x": -0.44140625,
+            "y": -0.8500000238418579,
+            "width": 0.8828125,
+            "height": 1.7000000476837158
+          }
+        },
+        {
+          "scale": 16,
+          "box": {
+            "x": -0.44189453125,
+            "y": -0.875,
+            "width": 0.8837890625,
+            "height": 1.75
+          }
+        },
+        {
+          "scale": 32,
+          "box": {
+            "x": -0.441650390625,
+            "y": -0.890625,
+            "width": 0.88330078125,
+            "height": 1.78125
+          }
+        }
+      ],
+      "qaMarginFits": true,
+      "bboxMarginFits": false,
+      "raster": [
+        {
+          "scale": 128,
+          "ink": {
+            "x": -0.265625,
+            "y": -0.6328125,
+            "width": 0.421875,
+            "height": 1.140625
+          },
+          "pixelMm": 0.0078125,
+          "insideQA": true,
+          "inkFits": true,
+          "inkMarginFits": true
+        },
+        {
+          "scale": 256,
+          "ink": {
+            "x": -0.265625,
+            "y": -0.63671875,
+            "width": 0.41796875,
+            "height": 1.13671875
+          },
+          "pixelMm": 0.00390625,
+          "insideQA": true,
+          "inkFits": true,
+          "inkMarginFits": true
+        }
+      ]
+    },
+    {
+      "field": null,
+      "text": "1",
+      "angle": 90,
+      "fontPt": 4.5,
+      "qa": {
+        "x": -0.4407501220703125,
+        "y": -0.79375,
+        "width": 0.881500244140625,
+        "height": 1.5875
+      },
+      "bbox": {
+        "x": -0.44140625,
+        "y": -0.8500000238418579,
+        "width": 0.8828125,
+        "height": 1.7000000476837158
+      },
+      "bboxAtScales": [
+        {
+          "scale": 1,
+          "box": {
+            "x": -1.4453125,
+            "y": -1.5,
+            "width": 3,
+            "height": 2
+          }
+        },
+        {
+          "scale": 10,
+          "box": {
+            "x": -0.44140625,
+            "y": -0.8500000238418579,
+            "width": 0.8828125,
+            "height": 1.7000000476837158
+          }
+        },
+        {
+          "scale": 16,
+          "box": {
+            "x": -0.44189453125,
+            "y": -0.875,
+            "width": 0.8837890625,
+            "height": 1.75
+          }
+        },
+        {
+          "scale": 32,
+          "box": {
+            "x": -0.441650390625,
+            "y": -0.890625,
+            "width": 0.88330078125,
+            "height": 1.78125
+          }
+        }
+      ],
+      "qaMarginFits": true,
+      "bboxMarginFits": false,
+      "raster": [
+        {
+          "scale": 128,
+          "ink": {
+            "x": -0.265625,
+            "y": -0.6328125,
+            "width": 0.421875,
+            "height": 1.140625
+          },
+          "pixelMm": 0.0078125,
+          "insideQA": true,
+          "inkFits": true,
+          "inkMarginFits": true
+        },
+        {
+          "scale": 256,
+          "ink": {
+            "x": -0.265625,
+            "y": -0.63671875,
+            "width": 0.41796875,
+            "height": 1.13671875
+          },
+          "pixelMm": 0.00390625,
+          "insideQA": true,
+          "inkFits": true,
+          "inkMarginFits": true
+        }
+      ]
+    },
+    {
+      "field": null,
+      "text": "4",
+      "angle": 0,
+      "fontPt": 4.5,
+      "qa": {
+        "x": -0.4407501220703125,
+        "y": -0.79375,
+        "width": 0.881500244140625,
+        "height": 1.5875
+      },
+      "bbox": {
+        "x": -0.44140625,
+        "y": -0.8500000238418579,
+        "width": 0.9000000357627869,
+        "height": 1.7000000476837158
+      },
+      "bboxAtScales": [
+        {
+          "scale": 1,
+          "box": {
+            "x": -1.4453125,
+            "y": -1.5,
+            "width": 3,
+            "height": 2
+          }
+        },
+        {
+          "scale": 10,
+          "box": {
+            "x": -0.44140625,
+            "y": -0.8500000238418579,
+            "width": 0.9000000357627869,
+            "height": 1.7000000476837158
+          }
+        },
+        {
+          "scale": 16,
+          "box": {
+            "x": -0.44189453125,
+            "y": -0.875,
+            "width": 0.8837890625,
+            "height": 1.75
+          }
+        },
+        {
+          "scale": 32,
+          "box": {
+            "x": -0.441650390625,
+            "y": -0.890625,
+            "width": 0.88330078125,
+            "height": 1.78125
+          }
+        }
+      ],
+      "qaMarginFits": true,
+      "bboxMarginFits": false,
+      "raster": [
+        {
+          "scale": 128,
+          "ink": {
+            "x": -0.421875,
+            "y": -0.6328125,
+            "width": 0.7890625,
+            "height": 1.140625
+          },
+          "pixelMm": 0.0078125,
+          "insideQA": true,
+          "inkFits": true,
+          "inkMarginFits": true
+        },
+        {
+          "scale": 256,
+          "ink": {
+            "x": -0.41796875,
+            "y": -0.6328125,
+            "width": 0.78515625,
+            "height": 1.1328125
+          },
+          "pixelMm": 0.00390625,
+          "insideQA": true,
+          "inkFits": true,
+          "inkMarginFits": true
+        }
+      ]
+    },
+    {
+      "field": null,
+      "text": "4",
+      "angle": 45,
+      "fontPt": 4.5,
+      "qa": {
+        "x": -0.4407501220703125,
+        "y": -0.79375,
+        "width": 0.881500244140625,
+        "height": 1.5875
+      },
+      "bbox": {
+        "x": -0.44140625,
+        "y": -0.8500000238418579,
+        "width": 0.9000000357627869,
+        "height": 1.7000000476837158
+      },
+      "bboxAtScales": [
+        {
+          "scale": 1,
+          "box": {
+            "x": -1.4453125,
+            "y": -1.5,
+            "width": 3,
+            "height": 2
+          }
+        },
+        {
+          "scale": 10,
+          "box": {
+            "x": -0.44140625,
+            "y": -0.8500000238418579,
+            "width": 0.9000000357627869,
+            "height": 1.7000000476837158
+          }
+        },
+        {
+          "scale": 16,
+          "box": {
+            "x": -0.44189453125,
+            "y": -0.875,
+            "width": 0.8837890625,
+            "height": 1.75
+          }
+        },
+        {
+          "scale": 32,
+          "box": {
+            "x": -0.441650390625,
+            "y": -0.890625,
+            "width": 0.88330078125,
+            "height": 1.78125
+          }
+        }
+      ],
+      "qaMarginFits": true,
+      "bboxMarginFits": false,
+      "raster": [
+        {
+          "scale": 128,
+          "ink": {
+            "x": -0.421875,
+            "y": -0.6328125,
+            "width": 0.7890625,
+            "height": 1.140625
+          },
+          "pixelMm": 0.0078125,
+          "insideQA": true,
+          "inkFits": true,
+          "inkMarginFits": true
+        },
+        {
+          "scale": 256,
+          "ink": {
+            "x": -0.41796875,
+            "y": -0.6328125,
+            "width": 0.78515625,
+            "height": 1.1328125
+          },
+          "pixelMm": 0.00390625,
+          "insideQA": true,
+          "inkFits": true,
+          "inkMarginFits": true
+        }
+      ]
+    },
+    {
+      "field": null,
+      "text": "4",
+      "angle": 90,
+      "fontPt": 4.5,
+      "qa": {
+        "x": -0.4407501220703125,
+        "y": -0.79375,
+        "width": 0.881500244140625,
+        "height": 1.5875
+      },
+      "bbox": {
+        "x": -0.44140625,
+        "y": -0.8500000238418579,
+        "width": 0.9000000357627869,
+        "height": 1.7000000476837158
+      },
+      "bboxAtScales": [
+        {
+          "scale": 1,
+          "box": {
+            "x": -1.4453125,
+            "y": -1.5,
+            "width": 3,
+            "height": 2
+          }
+        },
+        {
+          "scale": 10,
+          "box": {
+            "x": -0.44140625,
+            "y": -0.8500000238418579,
+            "width": 0.9000000357627869,
+            "height": 1.7000000476837158
+          }
+        },
+        {
+          "scale": 16,
+          "box": {
+            "x": -0.44189453125,
+            "y": -0.875,
+            "width": 0.8837890625,
+            "height": 1.75
+          }
+        },
+        {
+          "scale": 32,
+          "box": {
+            "x": -0.441650390625,
+            "y": -0.890625,
+            "width": 0.88330078125,
+            "height": 1.78125
+          }
+        }
+      ],
+      "qaMarginFits": true,
+      "bboxMarginFits": false,
+      "raster": [
+        {
+          "scale": 128,
+          "ink": {
+            "x": -0.421875,
+            "y": -0.6328125,
+            "width": 0.7890625,
+            "height": 1.140625
+          },
+          "pixelMm": 0.0078125,
+          "insideQA": true,
+          "inkFits": true,
+          "inkMarginFits": true
+        },
+        {
+          "scale": 256,
+          "ink": {
+            "x": -0.41796875,
+            "y": -0.6328125,
+            "width": 0.78515625,
+            "height": 1.1328125
+          },
+          "pixelMm": 0.00390625,
+          "insideQA": true,
+          "inkFits": true,
+          "inkMarginFits": true
+        }
+      ]
+    },
+    {
+      "field": null,
+      "text": "6",
+      "angle": 0,
+      "fontPt": 4.5,
+      "qa": {
+        "x": -0.4407501220703125,
+        "y": -0.79375,
+        "width": 0.881500244140625,
+        "height": 1.5875
+      },
+      "bbox": {
+        "x": -0.44140625,
+        "y": -0.8500000238418579,
+        "width": 0.9000000357627869,
+        "height": 1.7000000476837158
+      },
+      "bboxAtScales": [
+        {
+          "scale": 1,
+          "box": {
+            "x": -1.4453125,
+            "y": -1.5,
+            "width": 3,
+            "height": 2
+          }
+        },
+        {
+          "scale": 10,
+          "box": {
+            "x": -0.44140625,
+            "y": -0.8500000238418579,
+            "width": 0.9000000357627869,
+            "height": 1.7000000476837158
+          }
+        },
+        {
+          "scale": 16,
+          "box": {
+            "x": -0.44189453125,
+            "y": -0.875,
+            "width": 0.8837890625,
+            "height": 1.75
+          }
+        },
+        {
+          "scale": 32,
+          "box": {
+            "x": -0.441650390625,
+            "y": -0.890625,
+            "width": 0.88330078125,
+            "height": 1.78125
+          }
+        }
+      ],
+      "qaMarginFits": true,
+      "bboxMarginFits": false,
+      "raster": [
+        {
+          "scale": 128,
+          "ink": {
+            "x": -0.3828125,
+            "y": -0.6328125,
+            "width": 0.7578125,
+            "height": 1.15625
+          },
+          "pixelMm": 0.0078125,
+          "insideQA": true,
+          "inkFits": true,
+          "inkMarginFits": true
+        },
+        {
+          "scale": 256,
+          "ink": {
+            "x": -0.37890625,
+            "y": -0.63671875,
+            "width": 0.75,
+            "height": 1.15625
+          },
+          "pixelMm": 0.00390625,
+          "insideQA": true,
+          "inkFits": true,
+          "inkMarginFits": true
+        }
+      ]
+    },
+    {
+      "field": null,
+      "text": "6",
+      "angle": 45,
+      "fontPt": 4.5,
+      "qa": {
+        "x": -0.4407501220703125,
+        "y": -0.968375,
+        "width": 0.881500244140625,
+        "height": 1.93675
+      },
+      "bbox": {
+        "x": -0.44140625,
+        "y": -0.8500000238418579,
+        "width": 0.9000000357627869,
+        "height": 1.8183749914169312
+      },
+      "bboxAtScales": [
+        {
+          "scale": 1,
+          "box": {
+            "x": -1.4453125,
+            "y": -1.5,
+            "width": 3,
+            "height": 2.4683749675750732
+          }
+        },
+        {
+          "scale": 10,
+          "box": {
+            "x": -0.44140625,
+            "y": -0.8500000238418579,
+            "width": 0.9000000357627869,
+            "height": 1.8183749914169312
+          }
+        },
+        {
+          "scale": 16,
+          "box": {
+            "x": -0.44189453125,
+            "y": -0.875,
+            "width": 0.8837890625,
+            "height": 1.8433749675750732
+          }
+        },
+        {
+          "scale": 32,
+          "box": {
+            "x": -0.441650390625,
+            "y": -0.890625,
+            "width": 0.88330078125,
+            "height": 1.8589999675750732
+          }
+        }
+      ],
+      "qaMarginFits": true,
+      "bboxMarginFits": true,
+      "raster": [
+        {
+          "scale": 128,
+          "ink": {
+            "x": -0.3828125,
+            "y": -0.6328125,
+            "width": 0.7578125,
+            "height": 1.6015625
+          },
+          "pixelMm": 0.0078125,
+          "insideQA": true,
+          "inkFits": true,
+          "inkMarginFits": true
+        },
+        {
+          "scale": 256,
+          "ink": {
+            "x": -0.37890625,
+            "y": -0.63671875,
+            "width": 0.75,
+            "height": 1.60546875
+          },
+          "pixelMm": 0.00390625,
+          "insideQA": true,
+          "inkFits": true,
+          "inkMarginFits": true
+        }
+      ]
+    },
+    {
+      "field": null,
+      "text": "6",
+      "angle": 90,
+      "fontPt": 4.5,
+      "qa": {
+        "x": -0.4407501220703125,
+        "y": -0.968375,
+        "width": 0.881500244140625,
+        "height": 1.93675
+      },
+      "bbox": {
+        "x": -0.44140625,
+        "y": -0.8500000238418579,
+        "width": 0.9000000357627869,
+        "height": 1.8183749914169312
+      },
+      "bboxAtScales": [
+        {
+          "scale": 1,
+          "box": {
+            "x": -1.4453125,
+            "y": -1.5,
+            "width": 3,
+            "height": 2.4683749675750732
+          }
+        },
+        {
+          "scale": 10,
+          "box": {
+            "x": -0.44140625,
+            "y": -0.8500000238418579,
+            "width": 0.9000000357627869,
+            "height": 1.8183749914169312
+          }
+        },
+        {
+          "scale": 16,
+          "box": {
+            "x": -0.44189453125,
+            "y": -0.875,
+            "width": 0.8837890625,
+            "height": 1.8433749675750732
+          }
+        },
+        {
+          "scale": 32,
+          "box": {
+            "x": -0.441650390625,
+            "y": -0.890625,
+            "width": 0.88330078125,
+            "height": 1.8589999675750732
+          }
+        }
+      ],
+      "qaMarginFits": true,
+      "bboxMarginFits": true,
+      "raster": [
+        {
+          "scale": 128,
+          "ink": {
+            "x": -0.3828125,
+            "y": -0.6328125,
+            "width": 0.7578125,
+            "height": 1.6015625
+          },
+          "pixelMm": 0.0078125,
+          "insideQA": true,
+          "inkFits": true,
+          "inkMarginFits": true
+        },
+        {
+          "scale": 256,
+          "ink": {
+            "x": -0.37890625,
+            "y": -0.63671875,
+            "width": 0.75,
+            "height": 1.60546875
+          },
+          "pixelMm": 0.00390625,
+          "insideQA": true,
+          "inkFits": true,
+          "inkMarginFits": true
+        }
+      ]
+    },
+    {
+      "field": null,
+      "text": "9",
+      "angle": 0,
+      "fontPt": 4.5,
+      "qa": {
+        "x": -0.4407501220703125,
+        "y": -0.79375,
+        "width": 0.881500244140625,
+        "height": 1.5875
+      },
+      "bbox": {
+        "x": -0.44140625,
+        "y": -0.8500000238418579,
+        "width": 0.9000000357627869,
+        "height": 1.7000000476837158
+      },
+      "bboxAtScales": [
+        {
+          "scale": 1,
+          "box": {
+            "x": -1.4453125,
+            "y": -1.5,
+            "width": 3,
+            "height": 2
+          }
+        },
+        {
+          "scale": 10,
+          "box": {
+            "x": -0.44140625,
+            "y": -0.8500000238418579,
+            "width": 0.9000000357627869,
+            "height": 1.7000000476837158
+          }
+        },
+        {
+          "scale": 16,
+          "box": {
+            "x": -0.44189453125,
+            "y": -0.875,
+            "width": 0.8837890625,
+            "height": 1.75
+          }
+        },
+        {
+          "scale": 32,
+          "box": {
+            "x": -0.441650390625,
+            "y": -0.890625,
+            "width": 0.88330078125,
+            "height": 1.78125
+          }
+        }
+      ],
+      "qaMarginFits": true,
+      "bboxMarginFits": false,
+      "raster": [
+        {
+          "scale": 128,
+          "ink": {
+            "x": -0.375,
+            "y": -0.6328125,
+            "width": 0.75,
+            "height": 1.15625
+          },
+          "pixelMm": 0.0078125,
+          "insideQA": true,
+          "inkFits": true,
+          "inkMarginFits": true
+        },
+        {
+          "scale": 256,
+          "ink": {
+            "x": -0.375,
+            "y": -0.63671875,
+            "width": 0.75,
+            "height": 1.15625
+          },
+          "pixelMm": 0.00390625,
+          "insideQA": true,
+          "inkFits": true,
+          "inkMarginFits": true
+        }
+      ]
+    },
+    {
+      "field": null,
+      "text": "9",
+      "angle": 45,
+      "fontPt": 4.5,
+      "qa": {
+        "x": -0.4407501220703125,
+        "y": -0.968375,
+        "width": 0.881500244140625,
+        "height": 1.93675
+      },
+      "bbox": {
+        "x": -0.44140625,
+        "y": -0.8500000238418579,
+        "width": 0.9000000357627869,
+        "height": 1.8183749914169312
+      },
+      "bboxAtScales": [
+        {
+          "scale": 1,
+          "box": {
+            "x": -1.4453125,
+            "y": -1.5,
+            "width": 3,
+            "height": 2.4683749675750732
+          }
+        },
+        {
+          "scale": 10,
+          "box": {
+            "x": -0.44140625,
+            "y": -0.8500000238418579,
+            "width": 0.9000000357627869,
+            "height": 1.8183749914169312
+          }
+        },
+        {
+          "scale": 16,
+          "box": {
+            "x": -0.44189453125,
+            "y": -0.875,
+            "width": 0.8837890625,
+            "height": 1.8433749675750732
+          }
+        },
+        {
+          "scale": 32,
+          "box": {
+            "x": -0.441650390625,
+            "y": -0.890625,
+            "width": 0.88330078125,
+            "height": 1.8589999675750732
+          }
+        }
+      ],
+      "qaMarginFits": true,
+      "bboxMarginFits": true,
+      "raster": [
+        {
+          "scale": 128,
+          "ink": {
+            "x": -0.375,
+            "y": -0.6328125,
+            "width": 0.75,
+            "height": 1.6015625
+          },
+          "pixelMm": 0.0078125,
+          "insideQA": true,
+          "inkFits": true,
+          "inkMarginFits": true
+        },
+        {
+          "scale": 256,
+          "ink": {
+            "x": -0.375,
+            "y": -0.63671875,
+            "width": 0.75,
+            "height": 1.60546875
+          },
+          "pixelMm": 0.00390625,
+          "insideQA": true,
+          "inkFits": true,
+          "inkMarginFits": true
+        }
+      ]
+    },
+    {
+      "field": null,
+      "text": "9",
+      "angle": 90,
+      "fontPt": 4.5,
+      "qa": {
+        "x": -0.4407501220703125,
+        "y": -0.968375,
+        "width": 0.881500244140625,
+        "height": 1.93675
+      },
+      "bbox": {
+        "x": -0.44140625,
+        "y": -0.8500000238418579,
+        "width": 0.9000000357627869,
+        "height": 1.8183749914169312
+      },
+      "bboxAtScales": [
+        {
+          "scale": 1,
+          "box": {
+            "x": -1.4453125,
+            "y": -1.5,
+            "width": 3,
+            "height": 2.4683749675750732
+          }
+        },
+        {
+          "scale": 10,
+          "box": {
+            "x": -0.44140625,
+            "y": -0.8500000238418579,
+            "width": 0.9000000357627869,
+            "height": 1.8183749914169312
+          }
+        },
+        {
+          "scale": 16,
+          "box": {
+            "x": -0.44189453125,
+            "y": -0.875,
+            "width": 0.8837890625,
+            "height": 1.8433749675750732
+          }
+        },
+        {
+          "scale": 32,
+          "box": {
+            "x": -0.441650390625,
+            "y": -0.890625,
+            "width": 0.88330078125,
+            "height": 1.8589999675750732
+          }
+        }
+      ],
+      "qaMarginFits": true,
+      "bboxMarginFits": true,
+      "raster": [
+        {
+          "scale": 128,
+          "ink": {
+            "x": -0.375,
+            "y": -0.6328125,
+            "width": 0.75,
+            "height": 1.6015625
+          },
+          "pixelMm": 0.0078125,
+          "insideQA": true,
+          "inkFits": true,
+          "inkMarginFits": true
+        },
+        {
+          "scale": 256,
+          "ink": {
+            "x": -0.375,
+            "y": -0.63671875,
+            "width": 0.75,
+            "height": 1.60546875
+          },
+          "pixelMm": 0.00390625,
+          "insideQA": true,
+          "inkFits": true,
+          "inkMarginFits": true
+        }
+      ]
+    },
+    {
+      "field": null,
+      "text": "12",
+      "angle": 0,
+      "fontPt": 4.5,
+      "qa": {
+        "x": -0.881500244140625,
+        "y": -0.79375,
+        "width": 1.76300048828125,
+        "height": 1.5875
+      },
+      "bbox": {
+        "x": -0.8828125,
+        "y": -0.8500000238418579,
+        "width": 1.782612681388855,
+        "height": 1.7000000476837158
+      },
+      "bboxAtScales": [
+        {
+          "scale": 1,
+          "box": {
+            "x": -1.8828125,
+            "y": -1.5,
+            "width": 3.8787078857421875,
+            "height": 2
+          }
+        },
+        {
+          "scale": 10,
+          "box": {
+            "x": -0.8828125,
+            "y": -0.8500000238418579,
+            "width": 1.782612681388855,
+            "height": 1.7000000476837158
+          }
+        },
+        {
+          "scale": 16,
+          "box": {
+            "x": -0.88330078125,
+            "y": -0.875,
+            "width": 1.7666015625,
+            "height": 1.75
+          }
+        },
+        {
+          "scale": 32,
+          "box": {
+            "x": -0.883056640625,
+            "y": -0.890625,
+            "width": 1.76611328125,
+            "height": 1.78125
+          }
+        }
+      ],
+      "qaMarginFits": true,
+      "bboxMarginFits": false,
+      "raster": [
+        {
+          "scale": 128,
+          "ink": {
+            "x": -0.703125,
+            "y": -0.6328125,
+            "width": 1.5078125,
+            "height": 1.140625
+          },
+          "pixelMm": 0.0078125,
+          "insideQA": true,
+          "inkFits": true,
+          "inkMarginFits": true
+        },
+        {
+          "scale": 256,
+          "ink": {
+            "x": -0.703125,
+            "y": -0.63671875,
+            "width": 1.50390625,
+            "height": 1.13671875
+          },
+          "pixelMm": 0.00390625,
+          "insideQA": true,
+          "inkFits": true,
+          "inkMarginFits": true
+        }
+      ]
+    },
+    {
+      "field": null,
+      "text": "12",
+      "angle": 45,
+      "fontPt": 4.5,
+      "qa": {
+        "x": -0.881500244140625,
+        "y": -0.79375,
+        "width": 1.76300048828125,
+        "height": 1.5875
+      },
+      "bbox": {
+        "x": -0.8828125,
+        "y": -0.8500000238418579,
+        "width": 1.782612681388855,
+        "height": 1.7000000476837158
+      },
+      "bboxAtScales": [
+        {
+          "scale": 1,
+          "box": {
+            "x": -1.8828125,
+            "y": -1.5,
+            "width": 3.8787078857421875,
+            "height": 2
+          }
+        },
+        {
+          "scale": 10,
+          "box": {
+            "x": -0.8828125,
+            "y": -0.8500000238418579,
+            "width": 1.782612681388855,
+            "height": 1.7000000476837158
+          }
+        },
+        {
+          "scale": 16,
+          "box": {
+            "x": -0.88330078125,
+            "y": -0.875,
+            "width": 1.7666015625,
+            "height": 1.75
+          }
+        },
+        {
+          "scale": 32,
+          "box": {
+            "x": -0.883056640625,
+            "y": -0.890625,
+            "width": 1.76611328125,
+            "height": 1.78125
+          }
+        }
+      ],
+      "qaMarginFits": true,
+      "bboxMarginFits": false,
+      "raster": [
+        {
+          "scale": 128,
+          "ink": {
+            "x": -0.703125,
+            "y": -0.6328125,
+            "width": 1.5078125,
+            "height": 1.140625
+          },
+          "pixelMm": 0.0078125,
+          "insideQA": true,
+          "inkFits": true,
+          "inkMarginFits": true
+        },
+        {
+          "scale": 256,
+          "ink": {
+            "x": -0.703125,
+            "y": -0.63671875,
+            "width": 1.50390625,
+            "height": 1.13671875
+          },
+          "pixelMm": 0.00390625,
+          "insideQA": true,
+          "inkFits": true,
+          "inkMarginFits": true
+        }
+      ]
+    },
+    {
+      "field": null,
+      "text": "12",
+      "angle": 90,
+      "fontPt": 4.5,
+      "qa": {
+        "x": -0.881500244140625,
+        "y": -0.79375,
+        "width": 1.76300048828125,
+        "height": 1.5875
+      },
+      "bbox": {
+        "x": -0.8828125,
+        "y": -0.8500000238418579,
+        "width": 1.782612681388855,
+        "height": 1.7000000476837158
+      },
+      "bboxAtScales": [
+        {
+          "scale": 1,
+          "box": {
+            "x": -1.8828125,
+            "y": -1.5,
+            "width": 3.8787078857421875,
+            "height": 2
+          }
+        },
+        {
+          "scale": 10,
+          "box": {
+            "x": -0.8828125,
+            "y": -0.8500000238418579,
+            "width": 1.782612681388855,
+            "height": 1.7000000476837158
+          }
+        },
+        {
+          "scale": 16,
+          "box": {
+            "x": -0.88330078125,
+            "y": -0.875,
+            "width": 1.7666015625,
+            "height": 1.75
+          }
+        },
+        {
+          "scale": 32,
+          "box": {
+            "x": -0.883056640625,
+            "y": -0.890625,
+            "width": 1.76611328125,
+            "height": 1.78125
+          }
+        }
+      ],
+      "qaMarginFits": true,
+      "bboxMarginFits": false,
+      "raster": [
+        {
+          "scale": 128,
+          "ink": {
+            "x": -0.703125,
+            "y": -0.6328125,
+            "width": 1.5078125,
+            "height": 1.140625
+          },
+          "pixelMm": 0.0078125,
+          "insideQA": true,
+          "inkFits": true,
+          "inkMarginFits": true
+        },
+        {
+          "scale": 256,
+          "ink": {
+            "x": -0.703125,
+            "y": -0.63671875,
+            "width": 1.50390625,
+            "height": 1.13671875
+          },
+          "pixelMm": 0.00390625,
+          "insideQA": true,
+          "inkFits": true,
+          "inkMarginFits": true
+        }
+      ]
+    },
+    {
+      "field": null,
+      "text": "22",
+      "angle": 0,
+      "fontPt": 4.5,
+      "qa": {
+        "x": -0.881500244140625,
+        "y": -0.79375,
+        "width": 1.76300048828125,
+        "height": 1.5875
+      },
+      "bbox": {
+        "x": -0.8828125,
+        "y": -0.8500000238418579,
+        "width": 1.782612681388855,
+        "height": 1.7000000476837158
+      },
+      "bboxAtScales": [
+        {
+          "scale": 1,
+          "box": {
+            "x": -1.8828125,
+            "y": -1.5,
+            "width": 3.8787078857421875,
+            "height": 2
+          }
+        },
+        {
+          "scale": 10,
+          "box": {
+            "x": -0.8828125,
+            "y": -0.8500000238418579,
+            "width": 1.782612681388855,
+            "height": 1.7000000476837158
+          }
+        },
+        {
+          "scale": 16,
+          "box": {
+            "x": -0.88330078125,
+            "y": -0.875,
+            "width": 1.7666015625,
+            "height": 1.75
+          }
+        },
+        {
+          "scale": 32,
+          "box": {
+            "x": -0.883056640625,
+            "y": -0.890625,
+            "width": 1.76611328125,
+            "height": 1.78125
+          }
+        }
+      ],
+      "qaMarginFits": true,
+      "bboxMarginFits": false,
+      "raster": [
+        {
+          "scale": 128,
+          "ink": {
+            "x": -0.828125,
+            "y": -0.6328125,
+            "width": 1.6328125,
+            "height": 1.140625
+          },
+          "pixelMm": 0.0078125,
+          "insideQA": true,
+          "inkFits": true,
+          "inkMarginFits": true
+        },
+        {
+          "scale": 256,
+          "ink": {
+            "x": -0.828125,
+            "y": -0.63671875,
+            "width": 1.62890625,
+            "height": 1.13671875
+          },
+          "pixelMm": 0.00390625,
+          "insideQA": true,
+          "inkFits": true,
+          "inkMarginFits": true
+        }
+      ]
+    },
+    {
+      "field": null,
+      "text": "22",
+      "angle": 45,
+      "fontPt": 4.5,
+      "qa": {
+        "x": -0.881500244140625,
+        "y": -0.79375,
+        "width": 1.76300048828125,
+        "height": 1.5875
+      },
+      "bbox": {
+        "x": -0.8828125,
+        "y": -0.8500000238418579,
+        "width": 1.782612681388855,
+        "height": 1.7000000476837158
+      },
+      "bboxAtScales": [
+        {
+          "scale": 1,
+          "box": {
+            "x": -1.8828125,
+            "y": -1.5,
+            "width": 3.8787078857421875,
+            "height": 2
+          }
+        },
+        {
+          "scale": 10,
+          "box": {
+            "x": -0.8828125,
+            "y": -0.8500000238418579,
+            "width": 1.782612681388855,
+            "height": 1.7000000476837158
+          }
+        },
+        {
+          "scale": 16,
+          "box": {
+            "x": -0.88330078125,
+            "y": -0.875,
+            "width": 1.7666015625,
+            "height": 1.75
+          }
+        },
+        {
+          "scale": 32,
+          "box": {
+            "x": -0.883056640625,
+            "y": -0.890625,
+            "width": 1.76611328125,
+            "height": 1.78125
+          }
+        }
+      ],
+      "qaMarginFits": true,
+      "bboxMarginFits": false,
+      "raster": [
+        {
+          "scale": 128,
+          "ink": {
+            "x": -0.828125,
+            "y": -0.6328125,
+            "width": 1.6328125,
+            "height": 1.140625
+          },
+          "pixelMm": 0.0078125,
+          "insideQA": true,
+          "inkFits": true,
+          "inkMarginFits": true
+        },
+        {
+          "scale": 256,
+          "ink": {
+            "x": -0.828125,
+            "y": -0.63671875,
+            "width": 1.62890625,
+            "height": 1.13671875
+          },
+          "pixelMm": 0.00390625,
+          "insideQA": true,
+          "inkFits": true,
+          "inkMarginFits": true
+        }
+      ]
+    },
+    {
+      "field": null,
+      "text": "22",
+      "angle": 90,
+      "fontPt": 4.5,
+      "qa": {
+        "x": -0.881500244140625,
+        "y": -0.79375,
+        "width": 1.76300048828125,
+        "height": 1.5875
+      },
+      "bbox": {
+        "x": -0.8828125,
+        "y": -0.8500000238418579,
+        "width": 1.782612681388855,
+        "height": 1.7000000476837158
+      },
+      "bboxAtScales": [
+        {
+          "scale": 1,
+          "box": {
+            "x": -1.8828125,
+            "y": -1.5,
+            "width": 3.8787078857421875,
+            "height": 2
+          }
+        },
+        {
+          "scale": 10,
+          "box": {
+            "x": -0.8828125,
+            "y": -0.8500000238418579,
+            "width": 1.782612681388855,
+            "height": 1.7000000476837158
+          }
+        },
+        {
+          "scale": 16,
+          "box": {
+            "x": -0.88330078125,
+            "y": -0.875,
+            "width": 1.7666015625,
+            "height": 1.75
+          }
+        },
+        {
+          "scale": 32,
+          "box": {
+            "x": -0.883056640625,
+            "y": -0.890625,
+            "width": 1.76611328125,
+            "height": 1.78125
+          }
+        }
+      ],
+      "qaMarginFits": true,
+      "bboxMarginFits": false,
+      "raster": [
+        {
+          "scale": 128,
+          "ink": {
+            "x": -0.828125,
+            "y": -0.6328125,
+            "width": 1.6328125,
+            "height": 1.140625
+          },
+          "pixelMm": 0.0078125,
+          "insideQA": true,
+          "inkFits": true,
+          "inkMarginFits": true
+        },
+        {
+          "scale": 256,
+          "ink": {
+            "x": -0.828125,
+            "y": -0.63671875,
+            "width": 1.62890625,
+            "height": 1.13671875
+          },
+          "pixelMm": 0.00390625,
+          "insideQA": true,
+          "inkFits": true,
+          "inkMarginFits": true
+        }
+      ]
+    }
+  ],
+  "totalMs": 1727.2000000011176,
+  "inputHash": null,
+  "engineHash": "9245af42f8463c988d34c948828151cddcb71f2370931e4ea2b2faf14e5563da"
+}

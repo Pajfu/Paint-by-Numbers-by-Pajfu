@@ -1,0 +1,96 @@
+{
+  "scope": "Same saved crop, same selected edges and safety checks. Comparison only on boundaries accepted in BOTH variants; excludes rejected candidates. Endpoint deviation is a proxy, not visual acceptance. Single timings, no controlled speed claim.",
+  "paired": [
+    {
+      "id": 160,
+      "before": 27.173335913544236,
+      "after": 18.714711773439216
+    },
+    {
+      "id": 72,
+      "before": 9.40676363186615,
+      "after": 9.40676363186615
+    },
+    {
+      "id": 138,
+      "before": 12.7115378883319,
+      "after": 12.7115378883319
+    },
+    {
+      "id": 182,
+      "before": 12.260330529081251,
+      "after": 12.260330529081251
+    },
+    {
+      "id": 61,
+      "before": 2.7688760501268432,
+      "after": 4.909856646371739
+    },
+    {
+      "id": 78,
+      "before": 3.6115030568884636,
+      "after": 0
+    },
+    {
+      "id": 189,
+      "before": 27.07241275875011,
+      "after": 12.051384730747928
+    },
+    {
+      "id": 105,
+      "before": 12.273671516049095,
+      "after": 11.248257815911298
+    },
+    {
+      "id": 143,
+      "before": 18.266478945436255,
+      "after": 10.355550730238686
+    },
+    {
+      "id": 97,
+      "before": 4.979325056440995,
+      "after": 3.7469116967268468
+    }
+  ],
+  "meanBefore": 13.05242353465153,
+  "meanAfter": 9.540530544271501,
+  "acceptedBefore": 11,
+  "acceptedAfter": 10,
+  "rejectedAfter": [
+    {
+      "id": 109,
+      "ok": false,
+      "reason": "labelOutside"
+    },
+    {
+      "id": 114,
+      "ok": false,
+      "reason": "labelOutside"
+    }
+  ],
+  "timingsBefore": {
+    "snapshotMs": 2306.3797,
+    "adapterMs": 5.083499999999731,
+    "baselineValidationMs": 481.9225999999999,
+    "fitMs": 294.8712999999998,
+    "closedDiagnosticsMs": 0.10449999999991633,
+    "validationMs": 3315.5346000000004
+  },
+  "timingsAfter": {
+    "snapshotMs": 2416.3314,
+    "adapterMs": 11.046499999999924,
+    "baselineValidationMs": 583.1439,
+    "fitMs": 409.33410000000003,
+    "closedDiagnosticsMs": 0.11850000000049477,
+    "validationMs": 4288.6809
+  },
+  "totalBefore": 7242.5941,
+  "totalAfter": 8715.1549,
+  "mapIdentical": true,
+  "newSvgFailures": [],
+  "sourceReports": [
+    "real-contour-results-eye-ranking-baseline-0.6.json",
+    "real-contour-results-eye-endpoints-support-0.6.json"
+  ],
+  "rejectedExperiment": "real-contour-results-eye-endpoints-0.6.json: support limited to span/8 amplified pixel steps; not retained."
+}

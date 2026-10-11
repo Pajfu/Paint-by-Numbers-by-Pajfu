@@ -1,0 +1,454 @@
+{
+  "inputHash": "1abff731963e0e2eab6f4487157463e28181c51f3a83568b6a57e8fea0fd0a71",
+  "crop": {
+    "x": 425,
+    "y": 430,
+    "side": 64
+  },
+  "detailMode": true,
+  "toleranceMm": 0.6,
+  "endpointWeight": 2,
+  "cornerWindowMm": 6,
+  "scope": "Cropped existing color map; boundary fields truncated and labels placed anew in crop. Not evidence that original full-image labels or all semantic features survive. No quantization/repair. Private previews local only.",
+  "timings": {
+    "snapshotMs": 2009.9566,
+    "adapterMs": 1.2033999999998741,
+    "baselineValidationMs": 21.184600000000046,
+    "fitMs": 134.40329999999994,
+    "closedDiagnosticsMs": 30.357700000000023,
+    "validationMs": 301.40200000000004,
+    "retryFitMs": 11.434999999999945
+  },
+  "changedMapPixels": 0,
+  "mapHash": "0128077c2067172a7e8bbea3145c4240ee119bfe10bc089e7399ae036ca2b89f",
+  "fields": 26,
+  "readableLabels": 19,
+  "unresolved": 7,
+  "selection": "Closed loops first, then length; automatic priorities allowed for isolated visual audit, manual locks hard; 12 selected max",
+  "selectedChains": [
+    69,
+    70,
+    40,
+    60,
+    31,
+    36,
+    28,
+    14,
+    38,
+    61,
+    32,
+    55
+  ],
+  "selectedClosedLoops": [
+    69,
+    70
+  ],
+  "closedLoopDiagnostics": [
+    {
+      "id": 69,
+      "reason": "cornerSpansCandidateOnly",
+      "trials": 28
+    },
+    {
+      "id": 70,
+      "reason": "cornerSpansCandidateOnly",
+      "trials": 56
+    }
+  ],
+  "candidateComposition": [
+    {
+      "id": 69,
+      "anchors": 3,
+      "lines": 0,
+      "curves": 25,
+      "rawFallbacks": 0
+    },
+    {
+      "id": 70,
+      "anchors": 5,
+      "lines": 1,
+      "curves": 11,
+      "rawFallbacks": 0
+    },
+    {
+      "id": 40,
+      "anchors": 5,
+      "lines": 0,
+      "curves": 41,
+      "rawFallbacks": 0
+    },
+    {
+      "id": 60,
+      "anchors": 4,
+      "lines": 0,
+      "curves": 27,
+      "rawFallbacks": 0
+    },
+    {
+      "id": 31,
+      "anchors": 4,
+      "lines": 0,
+      "curves": 9,
+      "rawFallbacks": 0
+    },
+    {
+      "id": 36,
+      "anchors": 3,
+      "lines": 0,
+      "curves": 11,
+      "rawFallbacks": 0
+    },
+    {
+      "id": 28,
+      "anchors": 2,
+      "lines": 0,
+      "curves": 16,
+      "rawFallbacks": 0
+    },
+    {
+      "id": 14,
+      "anchors": 4,
+      "lines": 1,
+      "curves": 5,
+      "rawFallbacks": 0
+    },
+    {
+      "id": 38,
+      "anchors": 2,
+      "lines": 0,
+      "curves": 11,
+      "rawFallbacks": 0
+    },
+    {
+      "id": 61,
+      "anchors": 3,
+      "lines": 0,
+      "curves": 7,
+      "rawFallbacks": 0
+    },
+    {
+      "id": 32,
+      "anchors": 3,
+      "lines": 0,
+      "curves": 5,
+      "rawFallbacks": 0
+    },
+    {
+      "id": 55,
+      "anchors": 3,
+      "lines": 0,
+      "curves": 3,
+      "rawFallbacks": 0
+    }
+  ],
+  "retryEnabled": true,
+  "decisions": [
+    {
+      "id": 69,
+      "ok": true,
+      "attempts": [
+        {
+          "ok": true
+        }
+      ],
+      "acceptedAttempt": 0
+    },
+    {
+      "id": 70,
+      "ok": true,
+      "attempts": [
+        {
+          "ok": false,
+          "reason": "labelOutside"
+        },
+        {
+          "ok": true
+        }
+      ],
+      "acceptedAttempt": 1
+    },
+    {
+      "id": 40,
+      "ok": true,
+      "attempts": [
+        {
+          "ok": true
+        }
+      ],
+      "acceptedAttempt": 0
+    },
+    {
+      "id": 60,
+      "ok": true,
+      "attempts": [
+        {
+          "ok": true
+        }
+      ],
+      "acceptedAttempt": 0
+    },
+    {
+      "id": 31,
+      "ok": true,
+      "attempts": [
+        {
+          "ok": true
+        }
+      ],
+      "acceptedAttempt": 0
+    },
+    {
+      "id": 36,
+      "ok": true,
+      "attempts": [
+        {
+          "ok": true
+        }
+      ],
+      "acceptedAttempt": 0
+    },
+    {
+      "id": 28,
+      "ok": true,
+      "attempts": [
+        {
+          "ok": true
+        }
+      ],
+      "acceptedAttempt": 0
+    },
+    {
+      "id": 14,
+      "ok": true,
+      "attempts": [
+        {
+          "ok": true
+        }
+      ],
+      "acceptedAttempt": 0
+    },
+    {
+      "id": 38,
+      "ok": true,
+      "attempts": [
+        {
+          "ok": true
+        }
+      ],
+      "acceptedAttempt": 0
+    },
+    {
+      "id": 61,
+      "ok": true,
+      "attempts": [
+        {
+          "ok": true
+        }
+      ],
+      "acceptedAttempt": 0
+    },
+    {
+      "id": 32,
+      "ok": true,
+      "attempts": [
+        {
+          "ok": true
+        }
+      ],
+      "acceptedAttempt": 0
+    },
+    {
+      "id": 55,
+      "ok": true,
+      "attempts": [
+        {
+          "ok": true
+        }
+      ],
+      "acceptedAttempt": 0
+    }
+  ],
+  "candidates": 12,
+  "maxCertifiedErrorMm": 0.5999232120922896,
+  "changedChains": [
+    14,
+    28,
+    31,
+    32,
+    36,
+    38,
+    40,
+    55,
+    60,
+    61,
+    69,
+    70
+  ],
+  "newUnresolved": 0,
+  "acceptedMetrics": [
+    {
+      "id": 69,
+      "closed": true,
+      "beforeSegments": 74,
+      "afterSegments": 25,
+      "turningBefore": 1963.8831452157137,
+      "turningAfter": 695.6684488516275,
+      "endpointTurnBefore": null,
+      "endpointTurnAfter": null,
+      "errorUpperMm": 0.5652026561168335
+    },
+    {
+      "id": 70,
+      "closed": true,
+      "beforeSegments": 44,
+      "afterSegments": 20,
+      "turningBefore": 1330.7406252672904,
+      "turningAfter": 719.1787785733114,
+      "endpointTurnBefore": null,
+      "endpointTurnAfter": null,
+      "errorUpperMm": 0.3971791606641454
+    },
+    {
+      "id": 40,
+      "closed": false,
+      "beforeSegments": 92,
+      "afterSegments": 41,
+      "turningBefore": 3204.380664422998,
+      "turningAfter": 1524.0395205004186,
+      "endpointTurnBefore": 15.577723194015569,
+      "endpointTurnAfter": 9.327103085488915,
+      "errorUpperMm": 0.5946887067449601
+    },
+    {
+      "id": 60,
+      "closed": false,
+      "beforeSegments": 81,
+      "afterSegments": 27,
+      "turningBefore": 2026.5515238378694,
+      "turningAfter": 1089.7108036686127,
+      "endpointTurnBefore": 25.86705496521521,
+      "endpointTurnAfter": 10.968005081919873,
+      "errorUpperMm": 0.5958518032914132
+    },
+    {
+      "id": 31,
+      "closed": false,
+      "beforeSegments": 44,
+      "afterSegments": 9,
+      "turningBefore": 1261.805312938908,
+      "turningAfter": 514.1372488109081,
+      "endpointTurnBefore": 25.867054965215203,
+      "endpointTurnAfter": 7.263864720479914,
+      "errorUpperMm": 0.5859002560299712
+    },
+    {
+      "id": 36,
+      "closed": false,
+      "beforeSegments": 27,
+      "afterSegments": 11,
+      "turningBefore": 1191.7972657430762,
+      "turningAfter": 447.2394189819751,
+      "endpointTurnBefore": 25.867054965215203,
+      "endpointTurnAfter": 22.485573667445767,
+      "errorUpperMm": 0.5576140813837382
+    },
+    {
+      "id": 28,
+      "closed": false,
+      "beforeSegments": 25,
+      "afterSegments": 16,
+      "turningBefore": 679.9979882010421,
+      "turningAfter": 645.8401619082077,
+      "endpointTurnBefore": 25.867054965215203,
+      "endpointTurnAfter": 24.025919161267495,
+      "errorUpperMm": 0.47899486273936764
+    },
+    {
+      "id": 14,
+      "closed": false,
+      "beforeSegments": 18,
+      "afterSegments": 6,
+      "turningBefore": 628.6627929904851,
+      "turningAfter": 278.9835475971644,
+      "endpointTurnBefore": 17.469899562769207,
+      "endpointTurnAfter": 5.079391889368603,
+      "errorUpperMm": 0.5531569251167954
+    },
+    {
+      "id": 38,
+      "closed": false,
+      "beforeSegments": 17,
+      "afterSegments": 11,
+      "turningBefore": 608.3882618536286,
+      "turningAfter": 152.11792134506496,
+      "endpointTurnBefore": 1.8921763687536828,
+      "endpointTurnAfter": 9.147684532468457,
+      "errorUpperMm": 0.5080791843865233
+    },
+    {
+      "id": 61,
+      "closed": false,
+      "beforeSegments": 17,
+      "afterSegments": 7,
+      "turningBefore": 693.434948822922,
+      "turningAfter": 295.70282317874273,
+      "endpointTurnBefore": 63.43494882292199,
+      "endpointTurnAfter": 2.878132955187891,
+      "errorUpperMm": 0.5588333845397204
+    },
+    {
+      "id": 32,
+      "closed": false,
+      "beforeSegments": 15,
+      "afterSegments": 5,
+      "turningBefore": 441.56623047681717,
+      "turningAfter": 179.40436819004913,
+      "endpointTurnBefore": 25.867054965215203,
+      "endpointTurnAfter": 17.18085294073621,
+      "errorUpperMm": 0.5070074438444144
+    },
+    {
+      "id": 55,
+      "closed": false,
+      "beforeSegments": 14,
+      "afterSegments": 3,
+      "turningBefore": 405.25378910103683,
+      "turningAfter": 217.9517533794373,
+      "endpointTurnBefore": 31.155446388031137,
+      "endpointTurnAfter": 16.511059255807154,
+      "errorUpperMm": 0.5999232120922896
+    }
+  ],
+  "renderedGlyphQA": [
+    {
+      "ok": false,
+      "reason": "labelOutside"
+    },
+    {
+      "ok": false,
+      "reason": "labelOutside"
+    }
+  ],
+  "svgEnvelopeFailures": [
+    [
+      7,
+      11
+    ],
+    [
+      7,
+      11
+    ]
+  ],
+  "newSvgEnvelopeFailures": [],
+  "productionReady": false,
+  "preview": "local ignored output",
+  "totalMs": 2813.3743,
+  "hashes": {
+    "lib/engine-contour-adapter.cjs": "fd8a83e3164399107cfbcb058f537b161d65f69a1fd54dc68da3afac29d7f5ed",
+    "lib/contour-graph.cjs": "466650f9add8bc3eabb1fa27a844abd0d8bcfc6a3d091651e9c974023cb582f0",
+    "lib/adaptive-contour.cjs": "8b0d412e2cd137c03c4ec647c651f2ea777180cf6c9b04298765e5457a354659",
+    "lib/closed-contour.cjs": "88a2d5913c43f1db0632bbd1ec445288d742e516810680b51b709e63a1cf3bc9",
+    "lib/continuous-guide.cjs": "e9ba21827a29f4e75c077308200396e18ff8b71f2daddf6fc8f08e186d8b6432",
+    "lib/contour-spatial-index.cjs": "e3fefbd2764c2dd69062288550ef01f49181ee78d5e23686a35abd719abad884"
+  }
+}

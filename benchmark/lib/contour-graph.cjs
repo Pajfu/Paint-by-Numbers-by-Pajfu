@@ -1,0 +1,476 @@
+// Isolated conservative graph guard, coordinates in mm. Not used by the app.
+// Collision certificates use Bezier control hulls, not sampled intersections.
+const F = require("./adaptive-contour.cjs");
+const spatial = require("./contour-spatial-index.cjs");
+const EPS = 1e-9;
+const same = (a, b) => a[0] === b[0] && a[1] === b[1];
+const sub = (a, b) => [a[0] - b[0], a[1] - b[1]];
+const dot = (a, b) => a[0] * b[0] + a[1] * b[1];
+const norm = (a) => Math.hypot(...a);
+const midpoint = (a, b) => a.map((v, k) => (v + b[k]) / 2);
+function split(s) {
+  const p = s.points;
+  if (s.type === "L") {
+    const m = midpoint(...p);
+    return [
+      { type: "L", points: [p[0], m] },
+      { type: "L", points: [m, p[1]] },
+    ];
+  }
+  const a = midpoint(p[0], p[1]),
+    b = midpoint(p[1], p[2]),
+    c = midpoint(p[2], p[3]);
+  const d = midpoint(a, b),
+    e = midpoint(b, c),
+    m = midpoint(d, e);
+  return [
+    { type: "C", points: [p[0], a, d, m] },
+    { type: "C", points: [m, e, c, p[3]] },
+  ];
+}
+function separated(a, b, allowed) {
+  // Every pair of control points supplies an axis; includes every hull edge.
+  const axes = [
+    [1, 0],
+    [0, 1],
+  ];
+  if (allowed) {
+    const rays = (s) =>
+      s.points
+        .map((p) => sub(p, allowed))
+        .filter((v) => norm(v) > EPS)
+        .map((v) => v.map((x) => x / norm(v)));
+    for (const u of rays(a))
+      for (const v of rays(b)) {
+        const axis = sub(u, v),
+          n = norm(axis);
+        if (n > EPS) axes.push(axis.map((x) => x / n));
+      }
+  }
+  for (const ps of [a.points, b.points])
+    for (let i = 0; i < ps.length; i++)
+      for (let j = i + 1; j < ps.length; j++) {
+        const v = sub(ps[j], ps[i]),
+          n = norm(v);
+        if (n > EPS) axes.push([-v[1] / n, v[0] / n]);
+      }
+  for (const axis of axes) {
+    const aa = a.points.map((p) => dot(p, axis)),
+      bb = b.points.map((p) => dot(p, axis));
+    const loA = Math.min(...aa),
+      hiA = Math.max(...aa),
+      loB = Math.min(...bb),
+      hiB = Math.max(...bb);
+    if (hiA < loB - EPS || hiB < loA - EPS) return true;
+    if (!allowed) continue;
+    const v = dot(allowed, axis);
+    if (!(
+      (hiA <= v + EPS && loB >= v - EPS) ||
+      (hiB <= v + EPS && loA >= v - EPS)
+    ))
+      continue;
+    // A shared endpoint is the only permitted contact. Both support faces
+    // must collapse to that endpoint, never an overlapping segment.
+    if (
+      [a.points, b.points].every((ps) =>
+        ps
+          .filter((p) => Math.abs(dot(p, axis) - v) <= EPS)
+          .every((p) => same(p, allowed)),
+      )
+    )
+      return true;
+  }
+  return false;
+}
+function disjoint(a, b, allowed = null, depth = 0) {
+  if (separated(a, b, allowed)) return true;
+  if (depth >= 16) return false; // uncertain => reject, never claim safe
+  const extent = (s) =>
+    s.points.slice(1).reduce((n, p, i) => n + norm(sub(p, s.points[i])), 0);
+  if (extent(a) >= extent(b))
+    return split(a).every((s) => disjoint(s, b, allowed, depth + 1));
+  return split(b).every((s) => disjoint(a, s, allowed, depth + 1));
+}
+function simple(s, depth = 0) {
+  if (same(s.points[0], s.points.at(-1))) return false;
+  if (s.type === "L") return true;
+  if (
+    [0, 1].some((k) => {
+      const sign = Math.sign(s.points.at(-1)[k] - s.points[0][k]);
+      return (
+        sign &&
+        s.points.every((p, i) => !i || sign * (p[k] - s.points[i - 1][k]) >= 0)
+      );
+    })
+  )
+    return true;
+  if (depth >= 12) return false;
+  const [a, b] = split(s);
+  return (
+    simple(a, depth + 1) &&
+    simple(b, depth + 1) &&
+    disjoint(a, b, a.points.at(-1))
+  );
+}
+function inside(p, ring) {
+  let yes = false;
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    const a = ring[i],
+      b = ring[j];
+    if (
+      a[1] > p[1] !== b[1] > p[1] &&
+      p[0] < ((b[0] - a[0]) * (p[1] - a[1])) / (b[1] - a[1]) + a[0]
+    )
+      yes = !yes;
+  }
+  return yes;
+}
+function stableInside(p, ring, epsilon, distanceSearch) {
+  const limit = epsilon + EPS;
+  for (let i = 1; i < ring.length; i++) {
+    const a = ring[i - 1],
+      b = ring[i];
+    // A segment cannot be within limit of p outside its expanded coordinate
+    // box. Keep the original distance calculation for every possible contact,
+    // including equality at the box boundary; this is only a broad phase.
+    if (
+      distanceSearch !== "linear" &&
+      (p[0] < Math.min(a[0], b[0]) - limit ||
+        p[0] > Math.max(a[0], b[0]) + limit ||
+        p[1] < Math.min(a[1], b[1]) - limit ||
+        p[1] > Math.max(a[1], b[1]) + limit)
+    )
+      continue;
+    const v = sub(b, a),
+      d = dot(v, v);
+    const t = Math.max(0, Math.min(1, dot(sub(p, a), v) / (d || 1)));
+    if (
+      norm(
+        sub(
+          p,
+          a.map((x, k) => x + t * v[k]),
+        ),
+      ) <=
+      epsilon + EPS
+    )
+      return null;
+  }
+  return inside(p, ring);
+}
+function exactArea(graph, refs) {
+  let sum = 0;
+  for (const ref of refs)
+    for (const s of graph.edges.find((e) => e.id === ref.id).segments) {
+      const coefficients = [0, 1].map((k) => {
+        const p = s.points.map((p) => p[k]);
+        return s.type === "L"
+          ? [p[0], p[1] - p[0]]
+          : [
+              p[0],
+              3 * (p[1] - p[0]),
+              3 * (p[2] - 2 * p[1] + p[0]),
+              p[3] - 3 * p[2] + 3 * p[1] - p[0],
+            ];
+      });
+      const [x, y] = coefficients;
+      for (let i = 0; i < x.length; i++)
+        for (let j = 1; j < x.length; j++)
+          sum +=
+            ((ref.reverse ? -1 : 1) * j * (x[i] * y[j] - y[i] * x[j])) /
+            (i + j) /
+            2;
+    }
+  return sum;
+}
+function rings(graph, face, flatMm) {
+  return face.rings.map((refs) => {
+    const points = [];
+    for (const ref of refs) {
+      const edge = graph.edges.find((e) => e.id === ref.id);
+      if (!edge) throw Error("Unknown face edge");
+      let ps = F.flattenChain(edge, flatMm);
+      if (ref.reverse) ps = ps.reverse();
+      if (points.length && !same(points.at(-1), ps[0]))
+        throw Error("Open face ring");
+      points.push(...(points.length ? ps.slice(1) : ps));
+    }
+    if (!points.length || !same(points[0], points.at(-1)))
+      throw Error("Open face ring");
+    return points;
+  });
+}
+function validateInternal(
+  graph,
+  baseline = graph,
+  {
+    flatMm = 0.002,
+    pairSearch = "indexed",
+    focusPairs = true,
+    distanceSearch = "boxed",
+    stats = {},
+  } = {},
+  changed = null,
+) {
+  if (!["indexed", "all"].includes(pairSearch))
+    throw Error("Invalid pair search");
+  if (!["boxed", "linear"].includes(distanceSearch))
+    throw Error("Invalid distance search");
+  if (!(Number.isFinite(flatMm) && flatMm > 0))
+    throw Error("Invalid flatten tolerance");
+  const fail = (reason) => ({ ok: false, reason });
+  const stable = (p, ring) => stableInside(p, ring, flatMm, distanceSearch);
+  for (const collection of [graph.nodes, graph.edges, graph.faces])
+    if (new Set(collection.map((x) => x.id)).size !== collection.length)
+      return fail("duplicateId");
+  const nodes = new Map(graph.nodes.map((n) => [n.id, n.point]));
+  const movableSeam = (id) => {
+    const incident = baseline.edges.filter((e) => e.from === id || e.to === id);
+    return (
+      incident.length === 1 &&
+      incident[0].from === incident[0].to &&
+      incident[0].seamMovable &&
+      !incident[0].manual
+    );
+  };
+  const pieces = [];
+  for (const edge of graph.edges) {
+    const old = baseline.edges.find((e) => e.id === edge.id);
+    if (!old || edge.from !== old.from || edge.to !== old.to)
+      return fail("incidence");
+    if (
+      old.manual &&
+      JSON.stringify(edge.segments) !== JSON.stringify(old.segments)
+    )
+      return fail("manual");
+    if (!edge.segments.length) return fail("empty");
+    for (let i = 0; i < edge.segments.length; i++) {
+      const s = edge.segments[i];
+      if (
+        !["L", "C"].includes(s.type) ||
+        s.points.length !== (s.type === "L" ? 2 : 4) ||
+        s.points.some(
+          (p) => p.length !== 2 || p.some((v) => !Number.isFinite(v)),
+        )
+      )
+        return fail("invalidSegment");
+      if ((!changed || changed.edge === edge.id) && !simple(s))
+        return fail("selfIntersectionOrUncertain");
+      if (i && !same(edge.segments[i - 1].points.at(-1), s.points[0]))
+        return fail("openChain");
+      pieces.push({ s, edge, index: i });
+    }
+    if (
+      !nodes.has(edge.from) ||
+      !nodes.has(edge.to) ||
+      !same(edge.segments[0].points[0], nodes.get(edge.from)) ||
+      !same(edge.segments.at(-1).points.at(-1), nodes.get(edge.to))
+    )
+      return fail("junction");
+  }
+  if (
+    graph.edges.length !== baseline.edges.length ||
+    graph.nodes.length !== baseline.nodes.length ||
+    graph.nodes.some(
+      (n) =>
+        !baseline.nodes.some(
+          (b) => b.id === n.id && (same(b.point, n.point) || movableSeam(n.id)),
+        ),
+    )
+  )
+    return fail("graphChanged");
+  stats.possiblePairs =
+    (stats.possiblePairs || 0) + (pieces.length * (pieces.length - 1)) / 2;
+  function* allPairs() {
+    for (let i = 0; i < pieces.length; i++)
+      for (let j = i + 1; j < pieces.length; j++) yield [i, j];
+  }
+  for (const [i, j] of pairSearch === "all"
+    ? allPairs()
+    : spatial.pairs(
+        pieces,
+        stats,
+        changed && focusPairs
+          ? new Set(
+              pieces.flatMap((p, i) => (p.edge.id === changed.edge ? [i] : [])),
+            )
+          : null,
+      )) {
+    if (
+      changed &&
+      pieces[i].edge.id !== changed.edge &&
+      pieces[j].edge.id !== changed.edge
+    )
+      continue;
+    stats.exactPairChecks = (stats.exactPairChecks || 0) + 1;
+    const a = pieces[i],
+      b = pieces[j];
+    let allowed = null;
+    if (a.edge.id === b.edge.id && b.index === a.index + 1)
+      allowed = a.s.points.at(-1);
+    else {
+      const ends = (p) => [
+        ...(p.index === 0 ? [[p.edge.from, p.s.points[0]]] : []),
+        ...(p.index === p.edge.segments.length - 1
+          ? [[p.edge.to, p.s.points.at(-1)]]
+          : []),
+      ];
+      for (const [id, p] of ends(a))
+        if (ends(b).some(([bid, q]) => id === bid && same(p, q))) allowed = p;
+    }
+    if (!disjoint(a.s, b.s, allowed)) return fail("intersectionOrUncertain");
+  }
+  for (const face of graph.faces) {
+    // A moved artificial seam is a node used by containment checks of every
+    // other face. Conservatively retain all face checks in that case.
+    if (
+      changed &&
+      !changed.movedNode &&
+      !face.rings.some((refs) => refs.some((ref) => ref.id === changed.edge))
+    )
+      continue;
+    stats.faceChecks = (stats.faceChecks || 0) + 1;
+    const before = baseline.faces.find((f) => f.id === face.id);
+    if (!before || JSON.stringify(face.rings) !== JSON.stringify(before.rings))
+      return fail("faceChanged");
+    let rr, old;
+    try {
+      rr = rings(graph, face, flatMm);
+      old = rings(baseline, before, flatMm);
+    } catch {
+      return fail("openFace");
+    }
+    if (
+      face.rings.some(
+        (refs) => exactArea(graph, refs) * exactArea(baseline, refs) <= EPS,
+      )
+    )
+      return fail("orientation");
+    if (rr.slice(1).some((h) => stable(h[0], rr[0]) !== true))
+      return fail("holeOutside");
+    const boundaryNodes = new Set(
+      face.rings.flatMap((refs) =>
+        refs.flatMap((ref) => {
+          const edge = graph.edges.find((e) => e.id === ref.id);
+          return [edge.from, edge.to];
+        }),
+      ),
+    );
+    const member = (p, rs) => {
+      const values = rs.map((r) => stable(p, r));
+      return values.includes(null)
+        ? null
+        : values[0] && !values.slice(1).some(Boolean);
+    };
+    for (const node of graph.nodes)
+      if (!boundaryNodes.has(node.id)) {
+        const a = member(node.point, rr),
+          b = member(node.point, old);
+        if (a === null || b === null || a !== b) return fail("nodeEmbedding");
+      }
+    for (let i = 1; i < rr.length; i++)
+      for (let j = i + 1; j < rr.length; j++)
+        if (
+          stable(rr[i][0], rr[j]) !== false ||
+          stable(rr[j][0], rr[i]) !== false
+        )
+          return fail("nestedHoles");
+    // Frozen conservative glyph envelopes supplied by caller, already including
+    // font margin. This module does not invent font metrics or place numbers.
+    for (const label of before.labels || []) {
+      const p = label.polygon;
+      if (
+        p.length < 3 ||
+        p.some(
+          (v) =>
+            stable(v, rr[0]) !== true ||
+            rr.slice(1).some((h) => stable(v, h) !== false),
+        )
+      )
+        return fail("labelOutside");
+      for (const refs of face.rings)
+        for (const ref of refs) {
+          const e = graph.edges.find((e) => e.id === ref.id);
+          for (const s of e.segments) {
+            if (inside(s.points[0], p)) return fail("labelContainsBoundary");
+            for (let k = 0; k < p.length; k++)
+              if (
+                !disjoint(s, {
+                  type: "L",
+                  points: [p[k], p[(k + 1) % p.length]],
+                })
+              )
+                return fail("labelBoundary");
+          }
+        }
+    }
+  }
+  if (graph.faces.length !== baseline.faces.length) return fail("faceChanged");
+  return { ok: true };
+}
+function validate(graph, baseline = graph, options) {
+  return validateInternal(graph, baseline, options);
+}
+function applyCandidates(baseline, candidates, options = {}) {
+  const timed = (key, run) => {
+    if (!options.timings) return run();
+    const start = performance.now();
+    try {
+      return run();
+    } finally {
+      options.timings[key] =
+        (options.timings[key] || 0) + performance.now() - start;
+    }
+  };
+  const initial = timed("baselineMs", () =>
+    validate(baseline, baseline, options),
+  );
+  if (!initial.ok) throw Error("Invalid baseline: " + initial.reason);
+  let graph = structuredClone(baseline);
+  const decisions = [];
+  for (const original of candidates) {
+    let candidate = original;
+    const attempts = [];
+    for (let attempt = 0; attempt < 3; attempt++) {
+      const next = structuredClone(graph),
+        edge = next.edges.find((e) => e.id === candidate.id);
+      if (!edge) throw Error("Unknown candidate edge");
+      edge.segments = structuredClone(candidate.segments);
+      if (candidate.seamPoint) {
+        const node = next.nodes.find((n) => n.id === edge.from);
+        if (node) node.point = [...candidate.seamPoint];
+      }
+      const movedNode = next.nodes.some(
+        (n, i) => !same(n.point, graph.nodes[i].point),
+      );
+      // Only this function may use partial validation: graph was fully validated
+      // initially and each candidate mutates exactly one edge (and its seam).
+      const result = timed("candidateValidationMs", () =>
+        validateInternal(
+          next,
+          baseline,
+          options,
+          options.incremental === false ? null : { edge: edge.id, movedNode },
+        ),
+      );
+      attempts.push(result);
+      if (result.ok) graph = next;
+      if (result.ok || !options.retryCandidate || attempt === 2) break;
+      candidate = options.retryCandidate(original, attempt + 1, result);
+      if (!candidate) break;
+      if (candidate.id !== original.id)
+        throw Error("Retry must target the same edge");
+    }
+    const result = attempts.at(-1);
+    decisions.push({
+      id: original.id,
+      ...result,
+      ...(options.retryCandidate
+        ? { attempts, acceptedAttempt: result.ok ? attempts.length - 1 : null }
+        : {}),
+    });
+  }
+  const final = timed("finalMs", () => validate(graph, baseline, options));
+  if (!final.ok) throw Error("Final graph validation failed: " + final.reason);
+  return { graph, decisions };
+}
+module.exports = { validate, applyCandidates, rings, disjoint };
