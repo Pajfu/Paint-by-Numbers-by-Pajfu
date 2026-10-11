@@ -249,6 +249,12 @@ function validateInternal(
   };
   const stable = (p, ring) =>
     stableInside(p, ring, ringError.get(ring) ?? flatMm, distanceSearch);
+  const member = (p, rs) => {
+    const values = rs.map((r) => stable(p, r));
+    return values.includes(null)
+      ? null
+      : values[0] && !values.slice(1).some(Boolean);
+  };
   for (const collection of [graph.nodes, graph.edges, graph.faces])
     if (new Set(collection.map((x) => x.id)).size !== collection.length)
       return fail("duplicateId");
@@ -387,14 +393,52 @@ function validateInternal(
     if (!disjoint(a.s, b.s, allowed)) return fail("intersectionOrUncertain");
   }
   for (const face of graph.faces) {
-    // A moved artificial seam is a node used by containment checks of every
-    // other face. Conservatively retain all face checks in that case.
-    if (
+    const incident =
       changed &&
-      !changed.movedNode &&
-      !face.rings.some((refs) => refs.some((ref) => ref.id === changed.edge))
-    )
-      continue;
+      face.rings.some((refs) => refs.some((ref) => ref.id === changed.edge));
+    if (changed && !incident) {
+      if (!changed.movedNode) continue;
+      if (changed.seamCache) {
+        // Only applyCandidates can supply this private cache: the previous
+        // graph passed validation and this transaction changes one edge/seam.
+        // An unrelated face retains its curves, holes, area and labels. Only
+        // membership of the newly moved node can change. Previously accepted
+        // seam positions remain valid; compare this one to ORIGINAL baseline.
+        stats.seamFaceChecks = (stats.seamFaceChecks || 0) + 1;
+        if (diagnostics) context = { stage: "face", face: face.id };
+        const edges = face.rings.flatMap((refs) =>
+          refs.map((ref) => edgesById.get(ref.id)),
+        );
+        let cached = changed.seamCache.get(face.id);
+        if (!cached || edges.some((edge, i) => edge !== cached.edges[i])) {
+          // Edge identity changes even for an accepted line-only deformation.
+          // Rejected trial geometry is never cached for its incident faces.
+          const before = baseline.faces.find((f) => f.id === face.id);
+          try {
+            cached = {
+              edges,
+              current: rings(graph, face, flatMm),
+              original: rings(baseline, before, flatMm),
+              boundaryNodes: new Set(edges.flatMap((e) => [e.from, e.to])),
+            };
+          } catch {
+            return fail("openFace");
+          }
+          changed.seamCache.set(face.id, cached);
+          stats.seamGeometryBuilds = (stats.seamGeometryBuilds || 0) + 1;
+        } else stats.seamGeometryHits = (stats.seamGeometryHits || 0) + 1;
+        for (const node of changed.movedNodes)
+          if (!cached.boundaryNodes.has(node.id)) {
+            stats.seamNodeChecks = (stats.seamNodeChecks || 0) + 1;
+            const a = member(node.point, cached.current),
+              b = member(baselineNodes.get(node.id), cached.original);
+            if (a === null || b === null || a !== b)
+              return fail("nodeEmbedding", { node: node.id });
+          }
+        continue;
+      }
+      // Reference path deliberately repeats ALL checks when a seam moves.
+    }
     stats.faceChecks = (stats.faceChecks || 0) + 1;
     if (diagnostics) context = { stage: "face", face: face.id };
     const before = baseline.faces.find((f) => f.id === face.id);
@@ -432,12 +476,6 @@ function validateInternal(
         }),
       ),
     );
-    const member = (p, rs) => {
-      const values = rs.map((r) => stable(p, r));
-      return values.includes(null)
-        ? null
-        : values[0] && !values.slice(1).some(Boolean);
-    };
     for (const node of graph.nodes)
       if (!boundaryNodes.has(node.id)) {
         const a = member(node.point, rr),
@@ -509,6 +547,9 @@ function applyCandidates(baseline, candidates, options = {}) {
   // Detach every input object once. Following trials share only this privately
   // owned snapshot: validation is read-only and no intermediate graph escapes.
   let graph = timed("initialCopyMs", () => structuredClone(baseline));
+  // Scoped to one application, never exposed to public validate() or callers.
+  // localSeams:false retains the pre-optimization executable reference.
+  const seamCache = options.localSeams === false ? null : new Map();
   const decisions = [];
   for (const original of candidates) {
     let candidate = original;
@@ -541,9 +582,10 @@ function applyCandidates(baseline, candidates, options = {}) {
         }
         return { next, edge };
       });
-      const movedNode = next.nodes.some(
+      const movedNodes = next.nodes.filter(
         (n, i) => !same(n.point, graph.nodes[i].point),
       );
+      const movedNode = movedNodes.length > 0;
       // Only this function may use partial validation: graph was fully validated
       // initially and each candidate mutates exactly one edge (and its seam).
       const result = timed("candidateValidationMs", () =>
@@ -551,7 +593,9 @@ function applyCandidates(baseline, candidates, options = {}) {
           next,
           baseline,
           options,
-          options.incremental === false ? null : { edge: edge.id, movedNode },
+          options.incremental === false
+            ? null
+            : { edge: edge.id, movedNode, movedNodes, seamCache },
         ),
       );
       attempts.push(result);

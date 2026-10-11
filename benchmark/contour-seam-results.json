@@ -1,0 +1,218 @@
+{
+  "scope": "Same frozen full 2553-field graph and 12 closed candidates. Four alternating pairs after warm-up; fits/retries outside timing, full baseline/final on every run. Exact previous-vs-local geometry, decisions and retry/rollback equality. No image regeneration; not full generator speed or all-boundary certification.",
+  "productionReady": false,
+  "capturedHash": "811d461a05d1e4b837ed7b9f937169f8bce0b6a59648a5c9f2d2cee1a769ad1f",
+  "inputGraphHash": "2225793a0710d1b0a99182dfc4a1b027922a258b682b32819f5eafdc5471a6a2",
+  "hashes": {
+    "contour-seam-probe.cjs": "227be8ae6901aaf13a90091df1d72f7acede965d77ca6d06f5dba28374bb58a5",
+    "lib/contour-graph.cjs": "5c5f4eba93cdd4ee8ca12f6181ae9e78802b314c091ab5190752919fb19537af",
+    "lib/contour-spatial-index.cjs": "be40cd4987714cc59f9658e7755ceb6b975adccca0695a0e8cac7ee2b25cf15f",
+    "lib/engine-contour-adapter.cjs": "fd8a83e3164399107cfbcb058f537b161d65f69a1fd54dc68da3afac29d7f5ed",
+    "lib/adaptive-contour.cjs": "8b0d412e2cd137c03c4ec647c651f2ea777180cf6c9b04298765e5457a354659",
+    "lib/closed-contour.cjs": "88a2d5913c43f1db0632bbd1ec445288d742e516810680b51b709e63a1cf3bc9"
+  },
+  "sourceReport": "real-contour-results-full-final-0.6.json",
+  "fields": 2553,
+  "boundaries": 7126,
+  "selectedChains": [
+    7047,
+    7017,
+    7123,
+    7010,
+    7008,
+    7056,
+    7093,
+    7025,
+    7049,
+    7029,
+    7031,
+    6993
+  ],
+  "candidates": 12,
+  "adapterMs": 512.6934,
+  "fitMs": 644.6513000000001,
+  "retryFitMs": 0,
+  "retryFits": 0,
+  "variants": {
+    "previous": {
+      "localSeams": false
+    },
+    "local": {}
+  },
+  "samplesMs": {
+    "previous": [
+      40567.340599999996,
+      39868.000000000015,
+      40077.331999999995,
+      40815.183099999995
+    ],
+    "local": [
+      13851.678100000005,
+      13876.6008,
+      13812.923999999999,
+      13763.691500000015
+    ]
+  },
+  "cpuSamplesMs": {
+    "previous": [
+      43219,
+      41328,
+      41656,
+      42187
+    ],
+    "local": [
+      14969,
+      15079,
+      15297,
+      14688
+    ]
+  },
+  "stageSamplesMs": {
+    "previous": [
+      {
+        "baselineMs": 3262.5754000000015,
+        "initialCopyMs": 301.18449999999575,
+        "candidateCopyMs": 3.2397999999811873,
+        "candidateValidationMs": 33879.77950000002,
+        "finalMs": 3119.1021000000037
+      },
+      {
+        "baselineMs": 3156.270599999989,
+        "initialCopyMs": 273.7274000000034,
+        "candidateCopyMs": 3.032300000078976,
+        "candidateValidationMs": 33324.950500000006,
+        "finalMs": 3108.829700000002
+      },
+      {
+        "baselineMs": 3153.1487999999954,
+        "initialCopyMs": 272.7737999999954,
+        "candidateCopyMs": 3.0247000000963453,
+        "candidateValidationMs": 33481.705600000016,
+        "finalMs": 3165.53290000002
+      },
+      {
+        "baselineMs": 3187.8905000000086,
+        "initialCopyMs": 300.2988000000187,
+        "candidateCopyMs": 3.0002999999560416,
+        "candidateValidationMs": 33899.58400000003,
+        "finalMs": 3423.2673999999533
+      }
+    ],
+    "local": [
+      {
+        "baselineMs": 3126.847200000004,
+        "initialCopyMs": 275.6353999999992,
+        "candidateCopyMs": 2.9605000000155997,
+        "candidateValidationMs": 7173.305999999982,
+        "finalMs": 3271.7311000000045
+      },
+      {
+        "baselineMs": 3134.6686999999947,
+        "initialCopyMs": 274.5865000000049,
+        "candidateCopyMs": 2.8519999999989523,
+        "candidateValidationMs": 7146.279999999984,
+        "finalMs": 3317.084999999992
+      },
+      {
+        "baselineMs": 3234.103600000002,
+        "initialCopyMs": 280.5936999999976,
+        "candidateCopyMs": 3.0083999999333173,
+        "candidateValidationMs": 7005.372600000002,
+        "finalMs": 3288.7127999999793
+      },
+      {
+        "baselineMs": 3164.3055000000168,
+        "initialCopyMs": 293.226800000004,
+        "candidateCopyMs": 3.070800000015879,
+        "candidateValidationMs": 6952.555000000022,
+        "finalMs": 3349.373899999977
+      }
+    ]
+  },
+  "counts": {
+    "previous": [
+      {
+        "possiblePairs": 139411133254,
+        "indexedQueries": 283136,
+        "boxNodesVisited": 12863360,
+        "exactPairChecks": 297962,
+        "faceChecks": 35742
+      },
+      {
+        "possiblePairs": 139411133254,
+        "indexedQueries": 283136,
+        "boxNodesVisited": 12863360,
+        "exactPairChecks": 297962,
+        "faceChecks": 35742
+      },
+      {
+        "possiblePairs": 139411133254,
+        "indexedQueries": 283136,
+        "boxNodesVisited": 12863360,
+        "exactPairChecks": 297962,
+        "faceChecks": 35742
+      },
+      {
+        "possiblePairs": 139411133254,
+        "indexedQueries": 283136,
+        "boxNodesVisited": 12863360,
+        "exactPairChecks": 297962,
+        "faceChecks": 35742
+      }
+    ],
+    "local": [
+      {
+        "possiblePairs": 139411133254,
+        "indexedQueries": 283136,
+        "boxNodesVisited": 12863360,
+        "exactPairChecks": 297962,
+        "faceChecks": 5130,
+        "seamFaceChecks": 30612,
+        "seamGeometryBuilds": 2573,
+        "seamNodeChecks": 30612,
+        "seamGeometryHits": 28039
+      },
+      {
+        "possiblePairs": 139411133254,
+        "indexedQueries": 283136,
+        "boxNodesVisited": 12863360,
+        "exactPairChecks": 297962,
+        "faceChecks": 5130,
+        "seamFaceChecks": 30612,
+        "seamGeometryBuilds": 2573,
+        "seamNodeChecks": 30612,
+        "seamGeometryHits": 28039
+      },
+      {
+        "possiblePairs": 139411133254,
+        "indexedQueries": 283136,
+        "boxNodesVisited": 12863360,
+        "exactPairChecks": 297962,
+        "faceChecks": 5130,
+        "seamFaceChecks": 30612,
+        "seamGeometryBuilds": 2573,
+        "seamNodeChecks": 30612,
+        "seamGeometryHits": 28039
+      },
+      {
+        "possiblePairs": 139411133254,
+        "indexedQueries": 283136,
+        "boxNodesVisited": 12863360,
+        "exactPairChecks": 297962,
+        "faceChecks": 5130,
+        "seamFaceChecks": 30612,
+        "seamGeometryBuilds": 2573,
+        "seamNodeChecks": 30612,
+        "seamGeometryHits": 28039
+      }
+    ]
+  },
+  "medianMs": {
+    "previous": 40322.336299999995,
+    "local": 13832.301050000002
+  },
+  "accepted": 12,
+  "rejected": 0,
+  "identicalGeometryAndDecisions": true,
+  "totalMs": 274584.4816
+}
