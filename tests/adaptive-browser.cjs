@@ -19,136 +19,144 @@ const { chromium } = require("playwright"),
           .replace(/\\/g, "/"),
     );
     assert.equal(await page.locator("#smoothing").inputValue(), "strong");
-    for (const px of [20, 40]) {
-      const result = await page.evaluate(async (px) => {
-        const W = 6 * px,
-          H = W,
-          cm = Uint8Array.from({ length: W * H }, (_, i) => {
-            const x = i % W,
-              y = Math.floor(i / W);
-            if ((x - 1.7 * px) ** 2 + (y - 1.6 * px) ** 2 < (px * 0.4) ** 2)
-              return 2;
-            return x < px * (3 + 0.65 * Math.sin(y / px)) ? 0 : 1;
-          });
-        const r = {
-          W,
-          H,
-          px,
-          cm,
-          size: "45x45",
-          land: false,
-          smoothing: "adaptive",
-          toleranceMm: 0.4,
-          minFontPt: 4.5,
-          brushMm: 1,
-          pal: [80, 180, 230].map((v, i) => ({
-            id: "paint" + i,
-            c: [v, v, v],
-          })),
-          numberById: { paint0: 6, paint1: 9, paint2: 3 },
-        };
-        rf(r);
-        const before = JSON.stringify({
-            cm: Array.from(r.cm),
-            num: r.numberById,
-            labels: r.labels,
-            extra: r.extraLabels,
-          }),
-          baseline = JSON.stringify(r.geometry.paths);
-        await prepareAdaptiveContours(r);
-        const curve = JSON.stringify(r.geometry),
-          state = r.adaptiveState;
-        rf(r);
-        const cacheReused =
-          r.adaptiveState === state && JSON.stringify(r.geometry) === curve;
-        const output = svgDocument(r),
-          doc = new DOMParser().parseFromString(output, "image/svg+xml"),
-          fills = [...doc.querySelectorAll("#kolory path")].map((p) =>
-            p.getAttribute("d"),
-          ),
-          strokes = [...doc.querySelectorAll("#kontury path")].map((p) =>
-            p.getAttribute("d"),
-          );
-        const used = [],
-          Original = globalThis.Path2D;
-        globalThis.Path2D = class extends Original {
-          constructor(d) {
-            super(d);
-            used.push(d);
-          }
-        };
-        try {
-          paint(r, 1, "painted");
-        } finally {
-          globalThis.Path2D = Original;
-        }
-        const exactRenderPaths =
-          fills.every(
-            (d, i) => d === r.geometry.faceData[i] && used.includes(d),
-          ) &&
-          JSON.stringify(strokes) === JSON.stringify(r.geometry.chainData) &&
-          used.includes(strokes.join(""));
-        const saved = resultData(r),
-          malicious = structuredClone(saved);
-        malicious.adaptiveState = structuredClone(state);
-        malicious.adaptiveState.geometry.faceData[0] = "M0 0L1 0L1 1Z";
-        malicious._adaptiveBaselineKey = state.key;
-        const restored = decodeResult(malicious),
-          discardedExternalCache =
-            !restored.adaptiveState && !restored._adaptiveBaselineKey;
-        rf(restored);
-        await prepareAdaptiveContours(restored);
-        const roundtrip = JSON.stringify(restored.geometry) === curve;
-        r.protect = new Uint8Array(W * H);
-        r.protect[0] = 1;
-        rf(r);
-        const invalidated = !r.adaptiveState && !r.geometry.adaptive;
-        const protectedRaw = r.geometry.chains
-          .filter((c) => c.left === r.a.id[0] || c.right === r.a.id[0])
-          .every((c) => JSON.stringify(c.points) === JSON.stringify(c.raw));
-        const protectedPaths = r.geometry.chains.map((c) => c.points);
-        await prepareAdaptiveContours(r);
-        const protectedSnapshot = adaptiveSnapshot({
-          ...r,
-          geometry: r.geometry,
-        });
-        const fallbackReport = r.adaptiveState?.report;
-        const data = {
-          px,
-          changed: baseline !== JSON.stringify(state.geometry.paths),
-          curves: state.geometry.chainData.filter((d) => d.includes("C"))
-            .length,
-          status: state ? "adaptive" : r.smoothingStatus,
-          cacheReused,
-          exactRenderPaths,
-          unchangedMapAndNumbers:
-            before ===
-            JSON.stringify({
+    for (const [px, toleranceMm] of [
+      [20, 0.4],
+      [40, 0.4],
+      [40, 1.2],
+    ]) {
+      const result = await page.evaluate(
+        async ({ px, toleranceMm }) => {
+          const W = 6 * px,
+            H = W,
+            cm = Uint8Array.from({ length: W * H }, (_, i) => {
+              const x = i % W,
+                y = Math.floor(i / W);
+              if ((x - 1.7 * px) ** 2 + (y - 1.6 * px) ** 2 < (px * 0.4) ** 2)
+                return 2;
+              return x < px * (3 + 0.65 * Math.sin(y / px)) ? 0 : 1;
+            });
+          const r = {
+            W,
+            H,
+            px,
+            cm,
+            size: "45x45",
+            land: false,
+            smoothing: "adaptive",
+            toleranceMm,
+            minFontPt: 4.5,
+            brushMm: 1,
+            pal: [80, 180, 230].map((v, i) => ({
+              id: "paint" + i,
+              c: [v, v, v],
+            })),
+            numberById: { paint0: 6, paint1: 9, paint2: 3 },
+          };
+          rf(r);
+          const before = JSON.stringify({
               cm: Array.from(r.cm),
               num: r.numberById,
               labels: r.labels,
               extra: r.extraLabels,
             }),
-          roundtrip,
-          discardedExternalCache,
-          cacheExcludedFromSave: !Object.hasOwn(saved, "adaptiveState"),
-          invalidated,
-          protectedRaw,
-          protectedUnchanged: r.geometry.chains.every(
-            (c, i) =>
-              !(c.left === r.a.id[0] || c.right === r.a.id[0]) ||
-              JSON.stringify(c.points) === JSON.stringify(protectedPaths[i]),
-          ),
-          protectedFields: protectedSnapshot.lockedFields.length,
-          protectedFallbacks: fallbackReport?.manualEdges,
-          unresolved: r.labels.filter((l) => l.unresolved).length,
-          report: state.report,
-          liveBuffers: r.cm.byteLength === W * H,
-          workerCleared: engineWorker === null && pendingEngine === null,
-        };
-        R = r;
-        return data;
-      }, px);
+            baseline = JSON.stringify(r.geometry.paths);
+          await prepareAdaptiveContours(r);
+          const curve = JSON.stringify(r.geometry),
+            state = r.adaptiveState;
+          rf(r);
+          const cacheReused =
+            r.adaptiveState === state && JSON.stringify(r.geometry) === curve;
+          const output = svgDocument(r),
+            doc = new DOMParser().parseFromString(output, "image/svg+xml"),
+            fills = [...doc.querySelectorAll("#kolory path")].map((p) =>
+              p.getAttribute("d"),
+            ),
+            strokes = [...doc.querySelectorAll("#kontury path")].map((p) =>
+              p.getAttribute("d"),
+            );
+          const used = [],
+            Original = globalThis.Path2D;
+          globalThis.Path2D = class extends Original {
+            constructor(d) {
+              super(d);
+              used.push(d);
+            }
+          };
+          try {
+            paint(r, 1, "painted");
+          } finally {
+            globalThis.Path2D = Original;
+          }
+          const exactRenderPaths =
+            fills.every(
+              (d, i) => d === r.geometry.faceData[i] && used.includes(d),
+            ) &&
+            JSON.stringify(strokes) === JSON.stringify(r.geometry.chainData) &&
+            used.includes(strokes.join(""));
+          const saved = resultData(r),
+            malicious = structuredClone(saved);
+          malicious.adaptiveState = structuredClone(state);
+          malicious.adaptiveState.geometry.faceData[0] = "M0 0L1 0L1 1Z";
+          malicious._adaptiveBaselineKey = state.key;
+          const restored = decodeResult(malicious),
+            discardedExternalCache =
+              !restored.adaptiveState && !restored._adaptiveBaselineKey;
+          rf(restored);
+          await prepareAdaptiveContours(restored);
+          const roundtrip = JSON.stringify(restored.geometry) === curve;
+          r.protect = new Uint8Array(W * H);
+          r.protect[0] = 1;
+          rf(r);
+          const invalidated = !r.adaptiveState && !r.geometry.adaptive;
+          const protectedRaw = r.geometry.chains
+            .filter((c) => c.left === r.a.id[0] || c.right === r.a.id[0])
+            .every((c) => JSON.stringify(c.points) === JSON.stringify(c.raw));
+          const protectedPaths = r.geometry.chains.map((c) => c.points);
+          await prepareAdaptiveContours(r);
+          const protectedSnapshot = adaptiveSnapshot({
+            ...r,
+            geometry: r.geometry,
+          });
+          const fallbackReport = r.adaptiveState?.report;
+          const data = {
+            px,
+            toleranceMm,
+            changed: baseline !== JSON.stringify(state.geometry.paths),
+            curves: state.geometry.chainData.filter((d) => d.includes("C"))
+              .length,
+            status: state ? "adaptive" : r.smoothingStatus,
+            cacheReused,
+            exactRenderPaths,
+            unchangedMapAndNumbers:
+              before ===
+              JSON.stringify({
+                cm: Array.from(r.cm),
+                num: r.numberById,
+                labels: r.labels,
+                extra: r.extraLabels,
+              }),
+            roundtrip,
+            discardedExternalCache,
+            cacheExcludedFromSave: !Object.hasOwn(saved, "adaptiveState"),
+            invalidated,
+            protectedRaw,
+            protectedUnchanged: r.geometry.chains.every(
+              (c, i) =>
+                !(c.left === r.a.id[0] || c.right === r.a.id[0]) ||
+                JSON.stringify(c.points) === JSON.stringify(protectedPaths[i]),
+            ),
+            protectedFields: protectedSnapshot.lockedFields.length,
+            protectedFallbacks: fallbackReport?.manualEdges,
+            unresolved: r.labels.filter((l) => l.unresolved).length,
+            report: state.report,
+            liveBuffers: r.cm.byteLength === W * H,
+            workerCleared: engineWorker === null && pendingEngine === null,
+          };
+          R = r;
+          return data;
+        },
+        { px, toleranceMm },
+      );
       for (const key of [
         "changed",
         "cacheReused",

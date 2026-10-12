@@ -631,13 +631,15 @@
             id="tolerance-mm"
             type="number"
             min="0"
-            max="0.6"
+            max="1.2"
             step="0.05"
             value="0.4"
         /></label>
         <small
-          >Adaptacyjne krzywe używają fizycznej tolerancji w mm. W pozostałych
-          trybach przesunięcie nadal ogranicza rozdzielczość mapy.</small
+          >Adaptacyjne krzywe używają fizycznej tolerancji w mm. Wartości
+          powyżej 0,6 mm są eksperymentalne — sprawdź ważne detale. W
+          pozostałych trybach przesunięcie nadal ogranicza rozdzielczość
+          mapy.</small
         >
         <button id="adaptive-contour-apply">
           Testuj nowe kontury na bieżącym obrazie

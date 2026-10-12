@@ -1,0 +1,30 @@
+{
+  "scope": "Local diagnosis only, production detector unchanged. Same 45x65 cm landscape crop, 1024 long side. Actual MediaPipe model successfully loads and returns zero faces globally. Overlapping crops mapped back to full image, duplicate boxes suppressed in pixel coordinates; detected seven foreground people at the finer scale. Does not prove quality on other images or confirm all eye/pupil masks.",
+  "inputHash": "44b1b3f310cee3b83b75defac0de1f95fd01b2d556bbc8b82308124960782b7c",
+  "frame": [
+    1024,
+    709
+  ],
+  "confidence": 0.3,
+  "productionMaxFaces": 5,
+  "modelMaxFacesInDiagnostic": 12,
+  "fullFrameFaces": 0,
+  "fullFrameRaisedLimit": 0,
+  "fullFrameLoweredConfidence": 0.2,
+  "fullFrameLoweredConfidenceFaces": 0,
+  "overlapping4": {
+    "uniqueFaces": 4,
+    "ms": 193.40000002086163
+  },
+  "overlapping9": {
+    "uniqueFaces": 6,
+    "ms": 257.59999994933605
+  },
+  "overlapping16": {
+    "uniqueFaces": 7,
+    "ms": 387.8999999910593
+  },
+  "conclusion": "Face scale in the global short-range detector is the observed failure; lowering confidence or raising the count alone does not repair it. A bounded fallback on overlapping magnified crops, with normalized landmark remapping and pixel-space deduplication, merits implementation and false-positive/caching/cancellation regressions.",
+  "officialModelDocumentation": "https://developers.google.com/edge/mediapipe/solutions/vision/face_landmarker",
+  "sourceHash": "12c7d2da5a3658afeb05e27f9397065a216fe4c5d959d55542a7713ef899cc55"
+}

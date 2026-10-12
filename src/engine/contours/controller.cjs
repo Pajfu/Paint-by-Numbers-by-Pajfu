@@ -53,8 +53,8 @@ function renderGeometry(snapshot, baseline, graph) {
 }
 function run(snapshot, options = {}, progress = () => {}) {
   const toleranceMm = options.toleranceMm;
-  if (!(Number.isFinite(toleranceMm) && toleranceMm > 0 && toleranceMm <= 0.6))
-    throw Error("Adaptive tolerance must be in (0, 0.6] mm");
+  if (!(Number.isFinite(toleranceMm) && toleranceMm > 0 && toleranceMm <= 1.2))
+    throw Error("Adaptive tolerance must be in (0, 1.2] mm");
   const timings = {},
     began = performance.now();
   let t = performance.now();

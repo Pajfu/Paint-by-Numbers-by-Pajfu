@@ -57,8 +57,28 @@ test("Manual field protection retains exact baseline pixel boundaries and makes 
   assert(result.geometry.chainData.every((d) => !d.includes("C")));
 });
 test("Invalid physical tolerances fail explicitly instead of weakening the guard", () => {
-  for (const toleranceMm of [0, -1, 0.61, Infinity, NaN, undefined])
+  for (const toleranceMm of [0, -1, 1.21, Infinity, NaN, undefined])
     assert.throws(() => C.run(snapshot(), { toleranceMm }), /tolerance/);
+});
+test("Experimental 0.8/1.0/1.2 mm budgets retain exact shared geometry, final QA and hard manual locks", () => {
+  for (const toleranceMm of [0.8, 1, 1.2]) {
+    const input = snapshot(),
+      before = structuredClone(input);
+    const result = C.run(input, { toleranceMm });
+    assert.deepEqual(input, before);
+    assert(
+      result.report.guardTimings.baselineMs >= 0 &&
+        result.report.guardTimings.finalMs >= 0,
+    );
+    assert.equal(result.geometry.faceData.length, input.geometry.paths.length);
+    input.lockedFields = [0];
+    const locked = C.run(input, { toleranceMm });
+    assert.equal(locked.report.selected, 0);
+    assert.deepEqual(
+      locked.geometry.chains.map((c) => c.points),
+      input.geometry.chains.map((c) => c.points),
+    );
+  }
 });
 test("Adaptive raster manual lock precedes RDP, rounding and averaging, while automatic locks stay soft", () => {
   const W = 80,
