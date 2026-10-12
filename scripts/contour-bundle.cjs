@@ -9,6 +9,7 @@ const names = [
   "closed-contour",
   "contour-spatial-index",
   "contour-transaction-index",
+  "contour-ring-index",
   "contour-graph",
   "engine-contour-adapter",
   "controller",

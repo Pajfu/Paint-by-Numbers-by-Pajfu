@@ -24,7 +24,9 @@ const input = process.argv[2];
 if (!input) throw Error("Provide private full browser snapshot");
 const compareIndex = process.argv.includes("--index");
 const compareStructure = process.argv.includes("--structure");
-if (compareIndex && compareStructure) throw Error("Choose one comparison mode");
+const compareRing = process.argv.includes("--ring");
+if ([compareIndex, compareStructure, compareRing].filter(Boolean).length > 1)
+  throw Error("Choose one comparison mode");
 const hash = (x) => crypto.createHash("sha256").update(x).digest("hex");
 const captured = fs.readFileSync(input, "utf8"),
   snapshot = JSON.parse(captured),
@@ -75,17 +77,22 @@ const retryCandidate = (original, attempt, failure) => {
   }
   return cache.get(key);
 };
-const variants = compareStructure
-  ? { previous: { localStructure: false }, local: { localStructure: true } }
-  : compareIndex
-    ? {
-        previous: { transactionIndex: false },
-        local: { transactionIndex: true },
-      }
-    : {
-        previous: { localSeams: false, transactionIndex: false },
-        local: { transactionIndex: false },
-      };
+const variants = compareRing
+  ? {
+      previous: { distanceSearch: "boxed" },
+      local: { distanceSearch: "indexed" },
+    }
+  : compareStructure
+    ? { previous: { localStructure: false }, local: { localStructure: true } }
+    : compareIndex
+      ? {
+          previous: { transactionIndex: false },
+          local: { transactionIndex: true },
+        }
+      : {
+          previous: { localSeams: false, transactionIndex: false },
+          local: { transactionIndex: false },
+        };
 console.log(
   `Warm-up: ${graph.faces.length} fields, ${candidates.length} candidates`,
 );
@@ -99,7 +106,9 @@ assert.deepEqual(
 );
 const priorDecisionReport = [128, 512].includes(requestedCount)
   ? `contour-transaction-index-results-${requestedCount}.json`
-  : null;
+  : compareRing && requestedCount === 6934
+    ? "real-contour-results-full-queue-0.6.json"
+    : null;
 if (priorDecisionReport)
   assert.deepEqual(
     reference.decisions,
@@ -166,16 +175,21 @@ const hashes = Object.fromEntries(
     "lib/closed-contour.cjs",
     "lib/continuous-guide.cjs",
     "../tests/fixtures/contour-contract.cjs",
+    ...require("../scripts/contour-bundle.cjs").names.map(
+      (n) => `../src/engine/contours/${n}.cjs`,
+    ),
   ].map((f) => [f, hash(fs.readFileSync(path.join(__dirname, f)))]),
 );
 const report = {
   scope: `Same frozen full ${graph.faces.length}-field graph and ${selected.length} selected boundaries, closed-first then descending raw length. ${runs} alternating pairs after warm-up; fits/retries outside timing, full baseline/final on every run. Exact previous-vs-local geometry, decisions and retry/rollback equality. No image regeneration; not full generator speed or all-boundary certification.`,
   productionReady: false,
-  comparison: compareStructure
-    ? "Repeated full structure scans vs private owned one-edge structure checks; both use the transactional collision index and local seam cache"
-    : compareIndex
-      ? "Rebuilt flat segment BVH vs private persistent two-level edge/segment index; same local seam validator"
-      : "Full moved-seam face checks vs private face geometry cache; both rebuild flat segment BVH",
+  comparison: compareRing
+    ? "Boxed linear ring scans vs lazy immutable ring y-interval index; same exact distance and ray predicates, all topology/label checks retained"
+    : compareStructure
+      ? "Repeated full structure scans vs private owned one-edge structure checks; both use the transactional collision index and local seam cache"
+      : compareIndex
+        ? "Rebuilt flat segment BVH vs private persistent two-level edge/segment index; same local seam validator"
+        : "Full moved-seam face checks vs private face geometry cache; both rebuild flat segment BVH",
   capturedHash: hash(captured),
   inputGraphHash,
   hashes,
@@ -224,7 +238,7 @@ const report = {
 fs.writeFileSync(
   path.join(
     __dirname,
-    `${compareStructure ? "contour-structure" : compareIndex ? "contour-transaction-index" : "contour-seam"}-results${requestedCount === 12 ? "" : `-${requestedCount}`}.json`,
+    `${compareRing ? "contour-ring" : compareStructure ? "contour-structure" : compareIndex ? "contour-transaction-index" : "contour-seam"}-results${requestedCount === 12 ? "" : `-${requestedCount}`}.json`,
   ),
   JSON.stringify(report, null, 2) + "\n",
 );
