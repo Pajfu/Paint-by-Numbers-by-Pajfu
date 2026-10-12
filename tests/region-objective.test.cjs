@@ -113,10 +113,12 @@ test("Project source RGB round-trips losslessly and legacy projects remain reada
     btoa,
     atob,
     Uint8Array,
+    performance,
     SZ: { test: true },
     validatePalette: (p) => p,
   };
   vm.createContext(context);
+  vm.runInContext(fs.readFileSync(require.resolve("../src/detection/evidence.js"), "utf8"), context);
   for (const [start, end] of [
     ["function resultData(", "function projectData("],
     ["function decodeResult(", "async function openProject("],

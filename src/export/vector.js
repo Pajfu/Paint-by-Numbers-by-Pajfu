@@ -205,6 +205,7 @@ function productionProblems(r) {
     .map((f) => f.id);
 }
 function productionReady(r, silent = false) {
+  refreshSemanticWarnings(r);
   if (!r) return false;
   if (!r.geometry) rf(r);
   if (r.fieldBudget && r.a.n > r.fieldBudget.limit) {
@@ -255,6 +256,7 @@ async function prepareProduction(r) {
       rf(r);
       r.finalMicrofields = Paintability.microfieldMetrics(r);
       await prepareAdaptiveContours(r, token);
+      refreshSemanticWarnings(r);
       // Keep a generated preview even when manual geometry prevents cleanup.
       // productionReady still rejects unresolved microfields for template export.
       return result;
@@ -485,6 +487,7 @@ function paint(r, S, mode, fr) {
   return cv;
 }
 function svgDocument(r, fill = true, showLabels = true) {
+  refreshSemanticWarnings(r);
   if (!r.geometry) rf(r);
   if (!productionReady(r, true))
     throw Error(
@@ -605,6 +608,7 @@ async function exportPNG(mode, name) {
 
 function updateQuality() {
   if (!R) return;
+  refreshSemanticWarnings(R);
   const q = R.quality;
   const vector = R.geometry.adaptive
     ? R.adaptiveState?.report.brushOpening?.opening
