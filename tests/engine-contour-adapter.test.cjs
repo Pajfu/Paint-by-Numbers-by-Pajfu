@@ -94,3 +94,37 @@ test("Locked engine fields freeze their existing contour snapshot, including sha
   );
   assert.ok(A.fitCandidates(g).every((c) => !g.edges[c.id].manual));
 });
+
+test("Brush-core policy uses the actual padded label rectangle at physical scale and any angle", () => {
+  for (const px of [10, 16, 20, 40]) {
+    const metrics = (w, h) => ({ width: (w * px) / 10, height: (h * px) / 10 });
+    const labels = [
+      { r: 0, angle: 0, metrics: metrics(0.8, 1.6) },
+      { r: 1, angle: 90, metrics: metrics(0.8, 1.6) },
+      { r: 2, angle: 47, metrics: metrics(0.8, 1.6) },
+      { r: 3, metrics: metrics(0.7, 1.6) }, // no flattening allowance
+      { r: 4, unresolved: true, metrics: metrics(5, 5) },
+      { r: 5, metrics: metrics(0.8, 0.65) },
+      { r: 6, metrics: { width: Infinity, height: 10 } },
+      { r: 7 },
+      { r: 0, metrics: metrics(2, 2) },
+    ];
+    assert.deepEqual(A.brushCoreFields(labels, px, 1, 0.002), [0, 1, 2]);
+    assert.deepEqual(A.brushCoreFields(labels, px, 3, 0.002), []);
+  }
+  for (const args of [
+    [[], 0, 1, 0.002],
+    [[], 20, NaN, 0.002],
+    [[], 20, 1, 0],
+  ])
+    assert.throws(() => A.brushCoreFields(...args), /measurement/);
+});
+
+test("Unfit raw spans cannot overwrite the already accepted rounded engine baseline", () => {
+  const input = snapshot(),
+    before = structuredClone(input),
+    graph = A.adapt(input);
+  assert.equal(A.fitCandidates(graph, { toleranceMm: 0.0001 }).length, 0);
+  assert.deepEqual(input, before);
+  assert.deepEqual(A.adapt(input), graph);
+});

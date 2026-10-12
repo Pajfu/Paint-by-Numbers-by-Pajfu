@@ -11,27 +11,34 @@ function adaptiveSnapshot(r) {
         ),
       };
     },
+    labels = [...r.labels, ...(r.extraLabels || [])].map((l) => ({
+      ...l,
+      metrics: l.unresolved
+        ? null
+        : PBN.labelMetrics(l.text, l.font, measure, l.angle),
+    })),
+    labelCores = new Set(
+      createAdaptiveContours().brushCoreFields(labels, r.px, r.brushMm || 1),
+    ),
     lockedFields = new Set();
   for (let i = 0; i < (r.protect?.length || 0); i++)
     if (r.protect[i]) lockedFields.add(r.a.id[i]);
-  // Until brush QA uses vector curves, freeze a field whose largest raster
-  // core has too little clearance for the brush plus possible displacement.
+  // A checked frozen label box preserves a brush disk at the number, even when
+  // the raster core cannot absorb the whole tolerance. This does NOT certify
+  // tails, necks or full brush accessibility. Keep the old conservative lock
+  // when no sufficiently large label box exists; manual protection stays hard.
   for (const f of r.a.fields)
     if (
       (2 * r.a.best[f.id] * 10) / r.px <=
-      (r.brushMm || 1) + 2 * (r.toleranceMm || 0)
+        (r.brushMm || 1) + 2 * (r.toleranceMm || 0) &&
+      !labelCores.has(f.id)
     )
       lockedFields.add(f.id);
   return {
     geometry: r.geometry,
     px: r.px,
     lockedFields: [...lockedFields],
-    labels: [...r.labels, ...(r.extraLabels || [])].map((l) => ({
-      ...l,
-      metrics: l.unresolved
-        ? null
-        : PBN.labelMetrics(l.text, l.font, measure, l.angle),
-    })),
+    labels,
   };
 }
 function adaptiveKey(r) {

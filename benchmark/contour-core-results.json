@@ -1,0 +1,165 @@
+{
+  "scope": "One newly generated local portrait, 45x55 cm landscape, default 30 colors/standard1024/seed42 and repeated labels. The exact same frozen region map, palette numbering and measured label boxes for both contour policies; before uses checkpoint88cdfb4 blanket core locks. No manual protection in this fresh reference. No claim to reproduce user crop or unspecified color choices. Full final validation and exact offline Worker equality; brush disk at checked number box only, not full vector accessibility. Single timings under varying load, not controlled speed comparison.",
+  "inputHash": "bdb7105e8eea134b9c9d802ad3290557de34902c01c3876b33a0c765ba674a00",
+  "snapshotHash": "d0f79d861c3da2ee1e84af30967bdf50977446a59e56fe82ffb13020f2979f53",
+  "settings": {
+    "size": "45x55",
+    "landscape": true,
+    "profile": "1024",
+    "colors": 30,
+    "detail": 3,
+    "seed": 42,
+    "repeatLobeNumbers": true,
+    "toleranceMm": 0.6,
+    "brushMm": 1,
+    "minFontPt": 4.5
+  },
+  "fields": 1308,
+  "readablePrimaryLabels": 1308,
+  "extraLabels": 152,
+  "unresolved": 0,
+  "unchangedFaceReferencesAndLabels": true,
+  "independentFinalValidation": true,
+  "rawFallbacksRemoved": true,
+  "oldCoreLockedFields": 380,
+  "newCoreLockedFields": 0,
+  "generationTimings": {
+    "buildMs": 53316.89999999106,
+    "prepareMs": 11432.29999999702,
+    "totalMs": 66574.19999998808
+  },
+  "before": {
+    "selected": 2264,
+    "accepted": 2188,
+    "fallback": 76,
+    "lockedEdges": 1064,
+    "frozenLabels": 1460,
+    "rawFallbackSegments": 28,
+    "timings": {
+      "adapterMs": 149.82530000000003,
+      "fitMs": 36104.168600000005,
+      "guardMs": 73592.65569999994,
+      "retryFitMs": 4491.315600000053,
+      "renderGeometryMs": 1057.2119000000093,
+      "totalMs": 115438.962
+    },
+    "guardTimings": {
+      "initialCopyMs": 198.3495000000039,
+      "baselineMs": 2216.5786000000007,
+      "initialIndexMs": 77.85050000000047,
+      "initialStructureMs": 2.513999999995576,
+      "candidateCopyMs": 271.2964000000502,
+      "candidateValidationMs": 68048.47569999954,
+      "finalMs": 2652.6929999999993
+    },
+    "rejectionReasons": {
+      "labelOutside": 56,
+      "intersectionOrUncertain": 1
+    }
+  },
+  "after": {
+    "selected": 3295,
+    "accepted": 3010,
+    "fallback": 285,
+    "lockedEdges": 0,
+    "frozenLabels": 1460,
+    "rawFallbackSegments": 0,
+    "timings": {
+      "adapterMs": 129.4755,
+      "fitMs": 39488.566999999995,
+      "guardMs": 108933.74410000001,
+      "retryFitMs": 9138.674099999975,
+      "renderGeometryMs": 1394.4140000000189,
+      "totalMs": 159132.02360000001
+    },
+    "guardTimings": {
+      "initialCopyMs": 194.9366000000009,
+      "baselineMs": 2182.8153999999995,
+      "initialIndexMs": 73.81869999999617,
+      "initialStructureMs": 8.980100000000675,
+      "candidateCopyMs": 404.5042999998259,
+      "candidateValidationMs": 103462.81650000025,
+      "finalMs": 2422.4800000000105
+    },
+    "rejectionReasons": {
+      "labelOutside": 249,
+      "labelBoundary": 9,
+      "intersectionOrUncertain": 4
+    }
+  },
+  "application": {
+    "exactGeometryParity": true,
+    "browserWallMs": 134264,
+    "inputUnchanged": true,
+    "workerCleared": true,
+    "report": {
+      "selected": 3295,
+      "candidates": 3272,
+      "accepted": 3010,
+      "fallback": 285,
+      "manualEdges": 0,
+      "frozenLabels": 1460,
+      "timings": {
+        "adapterMs": 179.40000000596046,
+        "fitMs": 40017.29999999702,
+        "guardMs": 83619.90000022948,
+        "retryFitMs": 8500.999999776483,
+        "renderGeometryMs": 1073.5999999940395,
+        "totalMs": 133445.70000000298
+      },
+      "guardTimings": {
+        "initialCopyMs": 215.79999999701977,
+        "baselineMs": 2011,
+        "initialIndexMs": 250.09999999403954,
+        "initialStructureMs": 2.7999999970197678,
+        "candidateCopyMs": 285.5,
+        "candidateValidationMs": 78336.60000020266,
+        "finalMs": 2369.5
+      },
+      "counts": {
+        "structuralEdgesChecked": 10640,
+        "structuralSegmentsChecked": 198136,
+        "structuralNodesChecked": 4832,
+        "possiblePairs": 6998200523740,
+        "indexedQueries": 198136,
+        "boxNodesVisited": 6941567,
+        "exactPairChecks": 224273,
+        "faceChecks": 9772,
+        "baselineGeometryBuilds": 3924,
+        "ringIndexBuilds": 11860,
+        "ringIndexQueries": 737528,
+        "ringSegmentsVisited": 9370452,
+        "transactionIndexBuilds": 1,
+        "structureBuilds": 1,
+        "structureTrials": 3638,
+        "transactionRefits": 3638,
+        "transactionQueries": 43713,
+        "transactionSegmentTreeBuilds": 6675,
+        "seamFaceChecks": 137751,
+        "seamGeometryBuilds": 1493,
+        "seamNodeChecks": 137751,
+        "baselineGeometryHits": 7341,
+        "seamGeometryHits": 136258
+      }
+    }
+  },
+  "geometryHash": "2e26bbe85c8e85f7c29362b520ca6446093fcbdfba20db0005541897d718f670",
+  "graphHash": "70ca6d9527e73cb4751246431cc452c0d5b98c4a9a8167c99751fd65ceb604c8",
+  "hashes": {
+    "benchmark/contour-core-probe.cjs": "d12cdf5b429df7faec8682d3a2bee31d1136587c0f0e46447713c659c41f3a52",
+    "src/export/adaptive.js": "e3a169ffbd7563e04b8dff3ec5ff6cf6a6ba264a78cea90e9e68d6db5a2c96fd",
+    "tests/adaptive-browser.cjs": "1d716a2eaa05ee619d111a235bdb698327840e3d8a4d49cc00db85ab55684c99",
+    "tests/engine-contour-adapter.test.cjs": "8a1bab1b0189b7fdd9a73fa1ffee6ac50f1ca61ab436669b232fdc07c08e8c1f",
+    "malowanie-po-numerach.html": "231a75d819124c9c86b5540bfd2cf2142de9ca7a3c22f88a4eede3b8bf3f8372",
+    "src/engine/contours/geometry-measure.cjs": "e055c2778fd681a0a9b5fef4caa9a1fcfd4a3b3b83172a08868a982ad42d1820",
+    "src/engine/contours/continuous-guide.cjs": "e9ba21827a29f4e75c077308200396e18ff8b71f2daddf6fc8f08e186d8b6432",
+    "src/engine/contours/adaptive-contour.cjs": "4456507f2e602343866e6ec9f57360af83daad2ecc223499784a3c147ddc1913",
+    "src/engine/contours/closed-contour.cjs": "b71fdcff029cd51ceabd0f5b7bd62b01f2457c8133fbe04351b0ffe09a4455ce",
+    "src/engine/contours/contour-spatial-index.cjs": "e00b41349fc9f450b992ec9a41ed0d0a49b2b1b1ae7544f46b5e40c0adfb2c70",
+    "src/engine/contours/contour-transaction-index.cjs": "b975234eb53b70a50a5703daff948239bcf0bb125d4a0dc7183e87530f9531af",
+    "src/engine/contours/contour-ring-index.cjs": "c4ee39fb30f12993dbc3bd6877c7b6679687a831376aac0c9baa28b183e0160b",
+    "src/engine/contours/contour-graph.cjs": "3c49db5058799b0c694ff0fc919779c52a3719284bfdfc451bd111212383066b",
+    "src/engine/contours/engine-contour-adapter.cjs": "3bcc6edea8e17d3fdc5e8983b0af875e47b2fb268083fc9630458fde348b2004",
+    "src/engine/contours/controller.cjs": "d2489678d6c89a6cf18d31024cd5e05837a497bd9590b8ba1ec93f2067fc19c1"
+  }
+}

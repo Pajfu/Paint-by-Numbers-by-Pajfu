@@ -1930,6 +1930,7 @@ module.exports = { create };
 
 },
 "contour-graph.cjs":function(module,exports,require){
+const DEFAULT_FLAT_MM = 0.002;
 // Conservative graph guard, coordinates in millimetres.
 // Collision certificates use Bezier control hulls, not sampled intersections.
 const F = require("./adaptive-contour.cjs");
@@ -2221,7 +2222,7 @@ function validateInternal(
   graph,
   baseline = graph,
   {
-    flatMm = 0.002,
+    flatMm = DEFAULT_FLAT_MM,
     pairSearch = "indexed",
     focusPairs = true,
     distanceSearch = "indexed",
@@ -2743,7 +2744,13 @@ function applyCandidates(baseline, candidates, options = {}) {
   if (!final.ok) throw Error("Final graph validation failed: " + final.reason);
   return { graph, decisions };
 }
-module.exports = { validate, applyCandidates, rings, disjoint };
+module.exports = {
+  validate,
+  applyCandidates,
+  rings,
+  disjoint,
+  DEFAULT_FLAT_MM,
+};
 
 },
 "engine-contour-adapter.cjs":function(module,exports,require){
@@ -2756,6 +2763,40 @@ const signed = (ps) =>
     const q = ps[(i + 1) % ps.length];
     return sum + p[0] * q[1] - p[1] * q[0];
   }, 0) / 2;
+// The same padded rectangle is used both by label QA and brush-core policy.
+// A disk fits a rotated rectangle iff its diameter fits both local dimensions.
+const LABEL_MARGIN_MM = 0.15;
+function labelHalfBox(label, mm) {
+  return [
+    (label.metrics.width * mm) / 2 + LABEL_MARGIN_MM,
+    (label.metrics.height * mm) / 2 + LABEL_MARGIN_MM,
+  ];
+}
+function brushCoreFields(labels, px, brushMm, flatMm) {
+  if (![px, brushMm, flatMm].every((v) => Number.isFinite(v) && v > 0))
+    throw Error("Invalid brush-core measurement");
+  return [
+    ...new Set(
+      labels
+        .filter((l) => {
+          if (
+            l.unresolved ||
+            !l.metrics ||
+            ![l.metrics.width, l.metrics.height].every(
+              (v) => Number.isFinite(v) && v > 0,
+            )
+          )
+            return false;
+          // Keep a flattening allowance on both sides. This is a candidate policy:
+          // mandatory full entry/trial/final QA must still contain the entire box.
+          return labelHalfBox(l, 10 / px).every(
+            (half) => half >= brushMm / 2 + flatMm,
+          );
+        })
+        .map((l) => l.r),
+    ),
+  ];
+}
 function adapt(snapshot) {
   const { geometry: g, px, labels, lockedFields = [] } = snapshot;
   if (!(Number.isFinite(px) && px > 0)) throw Error("Invalid physical scale");
@@ -2829,8 +2870,7 @@ function adapt(snapshot) {
         .map((l) => {
           if (!l.metrics || !(l.metrics.width > 0 && l.metrics.height > 0))
             throw Error("Real measured metrics required");
-          const w = (l.metrics.width * mm) / 2 + 0.15,
-            h = (l.metrics.height * mm) / 2 + 0.15;
+          const [w, h] = labelHalfBox(l, mm);
           const angle = ((l.angle || 0) * Math.PI) / 180,
             c = Math.cos(angle),
             s = Math.sin(angle);
@@ -2838,7 +2878,7 @@ function adapt(snapshot) {
             text: l.text,
             fontPt: (l.font * mm * 72) / 25.4,
             angle: l.angle || 0,
-            marginMm: 0.15,
+            marginMm: LABEL_MARGIN_MM,
             polygon: [
               [-w, -h],
               [w, -h],
@@ -2874,6 +2914,9 @@ function fitCandidates(graph, options = {}) {
         )
       )
         return [];
+      // Failed anchor spans must retain the accepted engine contour. Publishing
+      // rawFallback segments would put raster stairs back into a rounded baseline.
+      if (fit.segments.some((s) => s.rawFallback)) return [];
       return [
         {
           id: e.id,
@@ -2925,7 +2968,13 @@ function retryFactory(graph, options = {}) {
     );
   };
 }
-module.exports = { adapt, fitCandidates, facePath, retryFactory };
+module.exports = {
+  adapt,
+  fitCandidates,
+  facePath,
+  retryFactory,
+  brushCoreFields,
+};
 
 },
 "controller.cjs":function(module,exports,require){
@@ -3030,7 +3079,10 @@ function run(snapshot, options = {}, progress = () => {}) {
     },
   };
 }
-module.exports = { run, renderGeometry };
+function brushCoreFields(labels, px, brushMm) {
+  return A.brushCoreFields(labels, px, brushMm, G.DEFAULT_FLAT_MM);
+}
+module.exports = { run, renderGeometry, brushCoreFields };
 
 }},cache={};
     function load(id){id=id.replace(/^\.\//,'');if(cache[id])return cache[id].exports;
@@ -12939,27 +12991,34 @@ function adaptiveSnapshot(r) {
         ),
       };
     },
+    labels = [...r.labels, ...(r.extraLabels || [])].map((l) => ({
+      ...l,
+      metrics: l.unresolved
+        ? null
+        : PBN.labelMetrics(l.text, l.font, measure, l.angle),
+    })),
+    labelCores = new Set(
+      createAdaptiveContours().brushCoreFields(labels, r.px, r.brushMm || 1),
+    ),
     lockedFields = new Set();
   for (let i = 0; i < (r.protect?.length || 0); i++)
     if (r.protect[i]) lockedFields.add(r.a.id[i]);
-  // Until brush QA uses vector curves, freeze a field whose largest raster
-  // core has too little clearance for the brush plus possible displacement.
+  // A checked frozen label box preserves a brush disk at the number, even when
+  // the raster core cannot absorb the whole tolerance. This does NOT certify
+  // tails, necks or full brush accessibility. Keep the old conservative lock
+  // when no sufficiently large label box exists; manual protection stays hard.
   for (const f of r.a.fields)
     if (
       (2 * r.a.best[f.id] * 10) / r.px <=
-      (r.brushMm || 1) + 2 * (r.toleranceMm || 0)
+        (r.brushMm || 1) + 2 * (r.toleranceMm || 0) &&
+      !labelCores.has(f.id)
     )
       lockedFields.add(f.id);
   return {
     geometry: r.geometry,
     px: r.px,
     lockedFields: [...lockedFields],
-    labels: [...r.labels, ...(r.extraLabels || [])].map((l) => ({
-      ...l,
-      metrics: l.unresolved
-        ? null
-        : PBN.labelMetrics(l.text, l.font, measure, l.angle),
-    })),
+    labels,
   };
 }
 function adaptiveKey(r) {

@@ -3,23 +3,23 @@
   "hashes": {
     "scripts/contour-bundle.cjs": "19870d29af9976df2da225b26a1d87425ca0da6c9728883e99b4ce1bd5ceae40",
     "scripts/build.cjs": "2dd5b87bbdfac8b49308f2faa637b64cb42cf5101e39f31adb81aa4a650b6207",
-    "src/export/adaptive.js": "9e28c608cbf209593fffed33d4e6563856b66547fb27539c952bed7c7e8774d3",
+    "src/export/adaptive.js": "e3a169ffbd7563e04b8dff3ec5ff6cf6a6ba264a78cea90e9e68d6db5a2c96fd",
     "src/export/vector.js": "717ff0b216863edd1cbc64e91d7a5ee026b6303904b71a25ad77598999d486bc",
     "src/engine/core.js": "378b407a443ac189e275a25796692d6303d1d0d01e57ee3deec194532a707449",
     "src/modules.json": "35224d18e0f973c7a8e6bc20b169ba1b2c4b78a95ffdb541c7982e9de4465455",
-    "malowanie-po-numerach.html": "e3449f85657b862fe2340e6af45c9a1e2505bd4db2200e49187d935207703d0a",
+    "malowanie-po-numerach.html": "231a75d819124c9c86b5540bfd2cf2142de9ca7a3c22f88a4eede3b8bf3f8372",
     "src/app/project.js": "fa974bd0c3ccdce9a190853e79b6f6d8b9f11cabd1cf9c0e637d2abe5a9147cf",
     "src/template.html": "6be374037e9dbffee5e7251fc2b242ffa13ac52e494351be342641c49274e1ad",
-    "tests/adaptive-browser.cjs": "d48f70ab3635a8ecdfd3cd2ec1f49f47875ab138e0b23c1ff3877d673d8912cb",
+    "tests/adaptive-browser.cjs": "1d716a2eaa05ee619d111a235bdb698327840e3d8a4d49cc00db85ab55684c99",
     "src/engine/contours/adaptive-contour.cjs": "4456507f2e602343866e6ec9f57360af83daad2ecc223499784a3c147ddc1913",
     "src/engine/contours/closed-contour.cjs": "b71fdcff029cd51ceabd0f5b7bd62b01f2457c8133fbe04351b0ffe09a4455ce",
     "src/engine/contours/continuous-guide.cjs": "e9ba21827a29f4e75c077308200396e18ff8b71f2daddf6fc8f08e186d8b6432",
-    "src/engine/contours/contour-graph.cjs": "0fc80f7f013713473b49bca215324299ebd2a76477e8644377868d5301ff7771",
+    "src/engine/contours/contour-graph.cjs": "3c49db5058799b0c694ff0fc919779c52a3719284bfdfc451bd111212383066b",
     "src/engine/contours/contour-ring-index.cjs": "c4ee39fb30f12993dbc3bd6877c7b6679687a831376aac0c9baa28b183e0160b",
     "src/engine/contours/contour-spatial-index.cjs": "e00b41349fc9f450b992ec9a41ed0d0a49b2b1b1ae7544f46b5e40c0adfb2c70",
     "src/engine/contours/contour-transaction-index.cjs": "b975234eb53b70a50a5703daff948239bcf0bb125d4a0dc7183e87530f9531af",
-    "src/engine/contours/controller.cjs": "27648f0b5212eaf6f503bc70fba824b2f80a7f96b267d4a837ae4205baacddc2",
-    "src/engine/contours/engine-contour-adapter.cjs": "cadda1ad04cf3f13baf3b10642f48502229bb55589808571bc078abef217cae5",
+    "src/engine/contours/controller.cjs": "d2489678d6c89a6cf18d31024cd5e05837a497bd9590b8ba1ec93f2067fc19c1",
+    "src/engine/contours/engine-contour-adapter.cjs": "3bcc6edea8e17d3fdc5e8983b0af875e47b2fb268083fc9630458fde348b2004",
     "src/engine/contours/geometry-measure.cjs": "e055c2778fd681a0a9b5fef4caa9a1fcfd4a3b3b83172a08868a982ad42d1820"
   },
   "rows": [
@@ -49,21 +49,21 @@
         "frozenLabels": 3,
         "timings": {
           "adapterMs": 1.0999999940395355,
-          "fitMs": 159.40000000596046,
-          "guardMs": 17.5,
+          "fitMs": 183.90000000596046,
+          "guardMs": 17.799999997019768,
           "retryFitMs": 0,
-          "renderGeometryMs": 3.199999988079071,
-          "totalMs": 181.3999999910593,
-          "applicationMs": 208.40000000596046
+          "renderGeometryMs": 2.300000011920929,
+          "totalMs": 205.20000000298023,
+          "applicationMs": 233.79999999701977
         },
         "guardTimings": {
-          "initialCopyMs": 0.5,
-          "baselineMs": 7.5999999940395355,
-          "initialIndexMs": 0.800000011920929,
-          "initialStructureMs": 0.09999999403953552,
-          "candidateCopyMs": 0.29999999701976776,
-          "candidateValidationMs": 4.900000020861626,
-          "finalMs": 2.7000000029802322
+          "initialCopyMs": 0.3999999910593033,
+          "baselineMs": 6.700000002980232,
+          "initialIndexMs": 0.7999999970197678,
+          "initialStructureMs": 0.10000000894069672,
+          "candidateCopyMs": 0.4000000059604645,
+          "candidateValidationMs": 5.799999997019768,
+          "finalMs": 3.2999999970197678
         },
         "counts": {
           "structuralEdgesChecked": 10,
@@ -118,22 +118,22 @@
         "manualEdges": 0,
         "frozenLabels": 3,
         "timings": {
-          "adapterMs": 0.699999988079071,
-          "fitMs": 206.09999999403954,
-          "guardMs": 17.599999994039536,
+          "adapterMs": 0.7999999970197678,
+          "fitMs": 208.20000000298023,
+          "guardMs": 17.600000008940697,
           "retryFitMs": 0,
-          "renderGeometryMs": 1.9000000059604645,
-          "totalMs": 226.5,
-          "applicationMs": 235
+          "renderGeometryMs": 1.8999999910593033,
+          "totalMs": 228.59999999403954,
+          "applicationMs": 239
         },
         "guardTimings": {
-          "initialCopyMs": 0.6000000089406967,
-          "baselineMs": 9.200000002980232,
+          "initialCopyMs": 0.5,
+          "baselineMs": 9.099999994039536,
           "initialIndexMs": 0.5,
-          "initialStructureMs": 0.09999999403953552,
-          "candidateCopyMs": 0.5,
-          "candidateValidationMs": 4.200000002980232,
-          "finalMs": 2.0999999940395355
+          "initialStructureMs": 0.20000000298023224,
+          "candidateCopyMs": 0.4000000059604645,
+          "candidateValidationMs": 4.4000000059604645,
+          "finalMs": 2.2000000029802322
         },
         "counts": {
           "structuralEdgesChecked": 10,
@@ -192,5 +192,20 @@
     ],
     "svgCurves": true
   },
-  "totalMs": 2575.8175
+  "narrowCorePolicy": {
+    "oldWouldLock": true,
+    "unlocked": true,
+    "preserved": true,
+    "missingLocked": true,
+    "largerBrushLocked": true,
+    "manualLocked": true,
+    "status": "adaptive",
+    "unresolved": 0,
+    "attempts": 2,
+    "baseline": 7.200000002980232,
+    "final": 3.7999999970197678,
+    "accepted": 0,
+    "fallback": 1
+  },
+  "totalMs": 3879.0227
 }

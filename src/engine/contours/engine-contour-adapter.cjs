@@ -7,6 +7,40 @@ const signed = (ps) =>
     const q = ps[(i + 1) % ps.length];
     return sum + p[0] * q[1] - p[1] * q[0];
   }, 0) / 2;
+// The same padded rectangle is used both by label QA and brush-core policy.
+// A disk fits a rotated rectangle iff its diameter fits both local dimensions.
+const LABEL_MARGIN_MM = 0.15;
+function labelHalfBox(label, mm) {
+  return [
+    (label.metrics.width * mm) / 2 + LABEL_MARGIN_MM,
+    (label.metrics.height * mm) / 2 + LABEL_MARGIN_MM,
+  ];
+}
+function brushCoreFields(labels, px, brushMm, flatMm) {
+  if (![px, brushMm, flatMm].every((v) => Number.isFinite(v) && v > 0))
+    throw Error("Invalid brush-core measurement");
+  return [
+    ...new Set(
+      labels
+        .filter((l) => {
+          if (
+            l.unresolved ||
+            !l.metrics ||
+            ![l.metrics.width, l.metrics.height].every(
+              (v) => Number.isFinite(v) && v > 0,
+            )
+          )
+            return false;
+          // Keep a flattening allowance on both sides. This is a candidate policy:
+          // mandatory full entry/trial/final QA must still contain the entire box.
+          return labelHalfBox(l, 10 / px).every(
+            (half) => half >= brushMm / 2 + flatMm,
+          );
+        })
+        .map((l) => l.r),
+    ),
+  ];
+}
 function adapt(snapshot) {
   const { geometry: g, px, labels, lockedFields = [] } = snapshot;
   if (!(Number.isFinite(px) && px > 0)) throw Error("Invalid physical scale");
@@ -80,8 +114,7 @@ function adapt(snapshot) {
         .map((l) => {
           if (!l.metrics || !(l.metrics.width > 0 && l.metrics.height > 0))
             throw Error("Real measured metrics required");
-          const w = (l.metrics.width * mm) / 2 + 0.15,
-            h = (l.metrics.height * mm) / 2 + 0.15;
+          const [w, h] = labelHalfBox(l, mm);
           const angle = ((l.angle || 0) * Math.PI) / 180,
             c = Math.cos(angle),
             s = Math.sin(angle);
@@ -89,7 +122,7 @@ function adapt(snapshot) {
             text: l.text,
             fontPt: (l.font * mm * 72) / 25.4,
             angle: l.angle || 0,
-            marginMm: 0.15,
+            marginMm: LABEL_MARGIN_MM,
             polygon: [
               [-w, -h],
               [w, -h],
@@ -125,6 +158,9 @@ function fitCandidates(graph, options = {}) {
         )
       )
         return [];
+      // Failed anchor spans must retain the accepted engine contour. Publishing
+      // rawFallback segments would put raster stairs back into a rounded baseline.
+      if (fit.segments.some((s) => s.rawFallback)) return [];
       return [
         {
           id: e.id,
@@ -176,4 +212,10 @@ function retryFactory(graph, options = {}) {
     );
   };
 }
-module.exports = { adapt, fitCandidates, facePath, retryFactory };
+module.exports = {
+  adapt,
+  fitCandidates,
+  facePath,
+  retryFactory,
+  brushCoreFields,
+};
