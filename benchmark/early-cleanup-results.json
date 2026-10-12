@@ -1,0 +1,91 @@
+{
+  "scope": "Benchmark-only prototype: ordinary impossible-width strands use color delta<=12, positive original-source loss<=3 and removed source-boundary mean<=8 (existing budget constants); same 0.5% changed-pixel cap, semantic/manual locks, no brush/font/color changes. Exact current factory copy, two local constants substituted. Actual Canvas label QA after core, no final repair or contours. Not adopted.",
+  "adopted": false,
+  "rows": [
+    {
+      "id": "group-standard",
+      "inputHash": "91b21ff11939f5a6eac5bbb2f27aabd9c3835bac1ccc37623f99477112482c1a",
+      "samples": [
+        {
+          "experimental": false,
+          "earlyThinMerges": 0,
+          "coreMs": 1639.3999999985099,
+          "fields": 2450,
+          "unresolved": 313,
+          "hard": 0,
+          "meanDeltaE": 9.4617466122389,
+          "semanticWarnings": [],
+          "brushFraction": 0.05990914800775741
+        },
+        {
+          "experimental": true,
+          "earlyThinMerges": 28,
+          "coreMs": 1664,
+          "fields": 2449,
+          "unresolved": 313,
+          "hard": 0,
+          "meanDeltaE": 9.462394455132104,
+          "semanticWarnings": [],
+          "brushFraction": 0.05964159192083921
+        }
+      ]
+    },
+    {
+      "id": "animal-portrait",
+      "inputHash": "44f485eea3c7dcde30050f785542f8f007b0a630fde5635b2dd83f1aebe5453d",
+      "samples": [
+        {
+          "experimental": false,
+          "earlyThinMerges": 0,
+          "coreMs": 2663.4000000059605,
+          "fields": 1071,
+          "unresolved": 25,
+          "hard": 0,
+          "meanDeltaE": 6.985847928226385,
+          "semanticWarnings": [],
+          "brushFraction": 0.018765789242992964
+        },
+        {
+          "experimental": true,
+          "earlyThinMerges": 3,
+          "coreMs": 2646.39999999851,
+          "fields": 1069,
+          "unresolved": 23,
+          "hard": 0,
+          "meanDeltaE": 6.986069226163644,
+          "semanticWarnings": [],
+          "brushFraction": 0.018662187900957118
+        }
+      ]
+    },
+    {
+      "id": "animal-scene",
+      "inputHash": "fbe6de489f23189275eb608aa7b93a5372611b9440e24df90a57a6e96018d99a",
+      "samples": [
+        {
+          "experimental": false,
+          "earlyThinMerges": 0,
+          "coreMs": 7163.5999999940395,
+          "fields": 2350,
+          "unresolved": 512,
+          "hard": 0,
+          "meanDeltaE": 12.052126125066277,
+          "semanticWarnings": [],
+          "brushFraction": 0.06832976132757405
+        },
+        {
+          "experimental": true,
+          "earlyThinMerges": 28,
+          "coreMs": 7721.20000000298,
+          "fields": 2350,
+          "unresolved": 512,
+          "hard": 0,
+          "meanDeltaE": 12.05192262402935,
+          "semanticWarnings": [],
+          "brushFraction": 0.06836626190056418
+        }
+      ]
+    }
+  ],
+  "htmlHash": "f03c06e10138d5c40195a768673bd50a0b81a797c0ee0f09e0b27f233f7ae23b"
+}

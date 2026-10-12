@@ -425,3 +425,34 @@ test("Optional stage tracing preserves the result and reports unknown sampling h
   });
   assert.ok(unknown.stats.topologyTrace.every((s) => s.narrowNecks === null));
 });
+test("Local neck search retains exact full-map path for translated, rotated and multi-core fields", () => {
+  for (const scale of [1, 2, 3])
+    for (const rotate of [false, true]) {
+      const input = shape(scale),
+        W = 400 * scale,
+        H = 400 * scale,
+        cm = new Uint8Array(W * H);
+      for (let y = 0; y < input.H; y++)
+        for (let x = 0; x < input.W; x++)
+          cm[
+            (rotate ? x + 40 * scale : y + 40 * scale) * W +
+              (rotate ? y + 30 * scale : x + 30 * scale)
+          ] = input.cm[y * input.W + x];
+      const r = { ...input, W, H, cm };
+      r.a = P.facets(cm, W, H);
+      const id = r.a.fields.find((f) => f.color === 1).id,
+        before = cm.slice();
+      assert.deepEqual(
+        Q.neckPath(r, id),
+        Q.neckPath(r, id, { fullGrid: true }),
+      );
+      assert(Q.neckPath(r, id)?.length > 0);
+      assert.deepEqual(cm, before);
+      for (const f of r.a.fields) {
+        const fast = Q.terminalTails(r, f.id),
+          full = Q.terminalTails(r, f.id, { fullScan: true });
+        assert.deepEqual([...fast], [...full]);
+        assert.deepEqual(fast.seeds, full.seeds);
+      }
+    }
+});

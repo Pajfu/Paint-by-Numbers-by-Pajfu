@@ -1,0 +1,85 @@
+{
+  "scope": "Experimental continuous physical width proxy used only to prioritize budget candidates. Same prepared raster/palette/pri; actual strong Canvas label QA immediately after core, before consolidation/repair. Not final photo/paintability validation. No color/font/brush/budget-cap changes.",
+  "adopted": false,
+  "rows": [
+    {
+      "id": "group-standard",
+      "inputHash": "91b21ff11939f5a6eac5bbb2f27aabd9c3835bac1ccc37623f99477112482c1a",
+      "samples": [
+        {
+          "labelAwareBudget": false,
+          "coreMs": 1682.1000000014901,
+          "fields": 2450,
+          "unresolved": 313,
+          "hard": 0,
+          "meanDeltaE": 9.4617466122389,
+          "semanticWarnings": [],
+          "brushFraction": 0.05990914800775741
+        },
+        {
+          "labelAwareBudget": true,
+          "coreMs": 2106.2000000029802,
+          "fields": 2450,
+          "unresolved": 312,
+          "hard": 0,
+          "meanDeltaE": 9.457132436202299,
+          "semanticWarnings": [],
+          "brushFraction": 0.05955034048836389
+        }
+      ]
+    },
+    {
+      "id": "animal-portrait",
+      "inputHash": "44f485eea3c7dcde30050f785542f8f007b0a630fde5635b2dd83f1aebe5453d",
+      "samples": [
+        {
+          "labelAwareBudget": false,
+          "coreMs": 2397.39999999851,
+          "fields": 1071,
+          "unresolved": 25,
+          "hard": 0,
+          "meanDeltaE": 6.985847928226385,
+          "semanticWarnings": [],
+          "brushFraction": 0.018765789242992964
+        },
+        {
+          "labelAwareBudget": true,
+          "coreMs": 2869.5,
+          "fields": 1071,
+          "unresolved": 25,
+          "hard": 0,
+          "meanDeltaE": 6.985847928226385,
+          "semanticWarnings": [],
+          "brushFraction": 0.018765789242992964
+        }
+      ]
+    },
+    {
+      "id": "animal-scene",
+      "inputHash": "fbe6de489f23189275eb608aa7b93a5372611b9440e24df90a57a6e96018d99a",
+      "samples": [
+        {
+          "labelAwareBudget": false,
+          "coreMs": 7286.10000000149,
+          "fields": 2350,
+          "unresolved": 512,
+          "hard": 0,
+          "meanDeltaE": 12.052126125066277,
+          "semanticWarnings": [],
+          "brushFraction": 0.06832976132757405
+        },
+        {
+          "labelAwareBudget": true,
+          "coreMs": 7288.70000000298,
+          "fields": 2350,
+          "unresolved": 511,
+          "hard": 0,
+          "meanDeltaE": 12.054996280735114,
+          "semanticWarnings": [],
+          "brushFraction": 0.06771062896685473
+        }
+      ]
+    }
+  ],
+  "htmlHash": "f03c06e10138d5c40195a768673bd50a0b81a797c0ee0f09e0b27f233f7ae23b"
+}

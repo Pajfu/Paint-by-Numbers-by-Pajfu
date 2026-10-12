@@ -55,15 +55,10 @@ function rf(r) {
     .map((_, i) => i)
     .filter((i) => r.cnt[i])
     .sort((a, b) => r.num[a] - r.num[b]);
-  r.geometry = PBN.geometry(
-    r.a,
-    r.W,
-    r.H,
-    ((r.toleranceMm || 0) * r.px) / 10,
-    r.smoothing === "adaptive"
-      ? { protect: r.protect, freezeManualRaw: true }
-      : {},
-  );
+  r.geometry = PBN.geometry(r.a, r.W, r.H, ((r.toleranceMm || 0) * r.px) / 10, {
+    protect: r.protect,
+    freezeManualRaw: true,
+  });
   const context = document.createElement("canvas").getContext("2d");
   const measure = (text, font) => {
     context.font = font + "px sans-serif";
@@ -140,7 +135,7 @@ function rf(r) {
           smoothing,
           protect: r.protect,
           lockedFields,
-          freezeManualRaw: r.smoothing === "adaptive",
+          freezeManualRaw: true,
         },
       );
       const labels = PBN.labels(

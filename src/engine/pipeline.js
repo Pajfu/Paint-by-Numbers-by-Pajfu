@@ -1,3 +1,40 @@
+function captureGlyphFootprint(colors, minFontPt, px) {
+  if (
+    !Number.isInteger(colors) ||
+    colors < 1 ||
+    colors > 250 ||
+    !Number.isFinite(minFontPt) ||
+    !Number.isFinite(px) ||
+    px <= 0
+  )
+    throw Error("Nieprawidłowe parametry numerów.");
+  const font = (Math.min(12, Math.max(4, minFontPt)) / 72) * 2.54 * px,
+    ctx = document.createElement("canvas").getContext("2d");
+  ctx.font = font + "px sans-serif";
+  const measure = (text) => {
+    const m = ctx.measureText(text);
+    return {
+      width: m.width,
+      height: Math.max(
+        font,
+        m.actualBoundingBoxAscent + m.actualBoundingBoxDescent,
+      ),
+    };
+  };
+  let width = 0,
+    height = font;
+  for (let n = 1; n <= colors; n++) {
+    // Include the indicator needed by rotated 6/9 in the universal box.
+    const m = PBN.labelMetrics(String(n), font, measure, 90);
+    width = Math.max(width, m.width);
+    height = Math.max(height, m.height);
+  }
+  const pad = (0.3 * px) / 10;
+  return {
+    width: Math.ceil(width + pad + 1e-7),
+    height: Math.ceil(height + pad + 1e-7),
+  };
+}
 async function build(seed, px, ov) {
   const snapshot = captureInput(),
     $ = (id) => snapshot.controls[id],
@@ -196,6 +233,11 @@ async function build(seed, px, ov) {
     excluded: [...excl],
     brushMm: +$("brush-mm").value,
     minFontPt: +$("min-font-pt").value || 4.5,
+    glyphFootprint: captureGlyphFootprint(
+      nc0,
+      +$("min-font-pt").value || 4.5,
+      px,
+    ),
     maxFacets: 100000,
     fieldBudgetMode: $("field-budget-mode").value,
     fieldBudgetLimit: +$("max-facets").value,
