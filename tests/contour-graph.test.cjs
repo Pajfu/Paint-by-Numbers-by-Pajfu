@@ -322,7 +322,11 @@ test("A glyph too close for the flattening accuracy is uncertain, not certified"
       ],
     },
   ];
-  assert.equal(G.validate(base).reason, "labelOutside");
+  assert.equal(
+    G.validate(base, base, { refineMembership: false }).reason,
+    "labelOutside",
+  );
+  assert.equal(G.validate(base).ok, true);
   assert.equal(G.validate(base, base, { flatMm: 0.0001 }).ok, true);
 });
 
@@ -396,4 +400,94 @@ test("Indexed long-ring membership preserves exact reference QA, retries and rol
     guard.validate(mutated, mutated, { distanceSearch: "linear" }),
   );
   assert.equal(guard.validate(mutated).reason, "labelOutside");
+});
+
+test("Curve uncertainty belongs only to curved chords, never to an exact distant straight boundary", () => {
+  const base = {
+    nodes: [{ id: 0, point: [0, 0] }],
+    edges: [
+      {
+        id: 0,
+        from: 0,
+        to: 0,
+        segments: [
+          {
+            type: "C",
+            points: [
+              [0, 0],
+              [3, -0.2],
+              [7, -0.2],
+              [10, 0],
+            ],
+          },
+          {
+            type: "L",
+            points: [
+              [10, 0],
+              [10, 10],
+            ],
+          },
+          {
+            type: "L",
+            points: [
+              [10, 10],
+              [0, 10],
+            ],
+          },
+          {
+            type: "L",
+            points: [
+              [0, 10],
+              [0, 0],
+            ],
+          },
+        ],
+      },
+    ],
+    faces: [
+      {
+        id: 0,
+        rings: [[{ id: 0 }]],
+        labels: [
+          {
+            polygon: [
+              [0.001, 4],
+              [2, 4],
+              [2, 6],
+              [0.001, 6],
+            ],
+          },
+        ],
+      },
+    ],
+  };
+  for (const reverse of [false, true]) {
+    base.faces[0].rings[0][0].reverse = reverse;
+    assert.equal(guard.validate(base).ok, true);
+    assert.equal(
+      guard.validate(base, base, {
+        segmentUncertainty: false,
+        refineMembership: false,
+      }).reason,
+      "labelOutside",
+    );
+    assert.deepEqual(
+      guard.validate(base),
+      guard.validate(base, base, {
+        distanceSearch: "linear",
+        pairSearch: "all",
+      }),
+    );
+  }
+  base.faces[0].labels = [
+    {
+      polygon: [
+        [5, -0.15],
+        [5.1, -0.15],
+        [5.1, 1],
+        [5, 1],
+      ],
+    },
+  ];
+  assert.equal(guard.validate(base).reason, "labelOutside");
 });

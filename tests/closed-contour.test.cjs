@@ -285,3 +285,31 @@ test("Unsafe closed-loop change rolls back its seam together with the curve", ()
   assert.equal(result.decisions[0].ok, false);
   assert.deepEqual(result.graph, base);
 });
+
+test("A loop attached to another contour is smoothed with its actual junction fixed", () => {
+  const raw = circle(),
+    base = graph(raw);
+  base.edges[0].seamMovable = false;
+  base.edges[0].raw = raw;
+  base.nodes.push({ id: 1, point: [15, 0] });
+  base.edges.push({
+    id: 1,
+    from: 0,
+    to: 1,
+    raw: [raw[0], [15, 0]],
+    outer: true,
+    segments: [{ type: "L", points: [raw[0], [15, 0]] }],
+  });
+  const A = require("../benchmark/lib/engine-contour-adapter.cjs"),
+    candidates = A.fitCandidates(base, { toleranceMm: 0.6 }),
+    out = G.applyCandidates(base, candidates);
+  assert.equal(candidates.length, 1);
+  assert.deepEqual(candidates[0].segments[0].points[0], raw[0]);
+  assert.deepEqual(candidates[0].segments.at(-1).points.at(-1), raw[0]);
+  assert(candidates[0].segments.some((s) => s.type === "C"));
+  assert.equal(out.decisions[0].ok, true);
+  assert.deepEqual(out.graph.nodes, base.nodes);
+  assert.deepEqual(out.graph.edges[1], base.edges[1]);
+  base.edges[0].manual = true;
+  assert.equal(A.fitCandidates(base, { toleranceMm: 0.6 }).length, 0);
+});

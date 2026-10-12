@@ -4,7 +4,12 @@ const A = require("./engine-contour-adapter.cjs"),
   F = require("./adaptive-contour.cjs"),
   M = require("./geometry-measure.cjs");
 function renderGeometry(snapshot, baseline, graph) {
-  const scale = snapshot.px / 10;
+  const scale = snapshot.px / 10,
+    originalNodes = new Map(baseline.nodes.map((n) => [n.id, n.point])),
+    finalNodes = new Map(graph.nodes.map((n) => [n.id, n.point]));
+  const unchangedNode = (id) =>
+    JSON.stringify(originalNodes.get(id)) ===
+    JSON.stringify(finalNodes.get(id));
   // Keep untouched/manual pixel coordinates exact, including local fallbacks.
   const pixel = {
     ...graph,
@@ -17,9 +22,17 @@ function renderGeometry(snapshot, baseline, graph) {
               type: "L",
               points: [snapshot.geometry.chains[i].points[j], p],
             }))
-          : e.segments.map((s) => ({
+          : e.segments.map((s, j) => ({
               ...s,
-              points: s.points.map((p) => p.map((v) => v * scale)),
+              points: s.points.map((p, k) =>
+                j === 0 && k === 0 && unchangedNode(e.from)
+                  ? snapshot.geometry.chains[i].points[0].slice()
+                  : j === e.segments.length - 1 &&
+                      k === s.points.length - 1 &&
+                      unchangedNode(e.to)
+                    ? snapshot.geometry.chains[i].points.at(-1).slice()
+                    : p.map((v) => v * scale),
+              ),
             })),
     })),
   };
@@ -49,7 +62,7 @@ function run(snapshot, options = {}, progress = () => {}) {
   timings.adapterMs = performance.now() - t;
   progress("Dopasowanie wspólnych krzywych");
   const selected = graph.edges
-    .filter((e) => !e.manual && !e.outer && (e.from !== e.to || e.seamMovable))
+    .filter((e) => !e.manual && !e.outer)
     .sort(
       (a, b) =>
         Number(b.from === b.to) - Number(a.from === a.to) ||
@@ -68,6 +81,9 @@ function run(snapshot, options = {}, progress = () => {}) {
   t = performance.now();
   const result = G.applyCandidates(graph, candidates, {
     timings: guardTimings,
+    onProgress: (done, total) =>
+      progress(`Kontrola konturów i numerów: ${done} / ${total} granic`),
+    onPhase: () => progress("Końcowa kontrola konturów i numerów"),
     stats,
     retryCandidate: (original, attempt, failure) => {
       const start = performance.now();

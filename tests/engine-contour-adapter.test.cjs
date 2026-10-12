@@ -17,7 +17,7 @@ function snapshot(px = 20) {
     labels: [],
   };
 }
-test("Retry fitter lowers budgets, respects manual locks and only retries label failures", () => {
+test("Retry fitter lowers budgets for labels/collisions and never bypasses manual or structural failures", () => {
   const raw = Array.from({ length: 41 }, (_, i) => [i / 4, Math.sin(i / 20)]);
   const graph = { edges: [{ id: 1, from: 0, to: 1, raw }] };
   const retry = A.retryFactory(graph, { toleranceMm: 0.6 });
@@ -32,6 +32,12 @@ test("Retry fitter lowers budgets, respects manual locks and only retries label 
   }
   assert.equal(retry({ id: 1 }, 3, { reason: "labelOutside" }), null);
   assert.equal(retry({ id: 1 }, 1, { reason: "intersection" }), null);
+  assert.equal(
+    retry({ id: 1 }, 1, { reason: "intersectionOrUncertain" }).id,
+    1,
+  );
+  assert.equal(retry({ id: 1 }, 1, { reason: "manual" }), null);
+  assert.equal(retry({ id: 1 }, 1, { reason: "junction" }), null);
   graph.edges[0].manual = true;
   assert.equal(retry({ id: 1 }, 1, { reason: "labelOutside" }), null);
 });
@@ -127,4 +133,55 @@ test("Unfit raw spans cannot overwrite the already accepted rounded engine basel
   assert.equal(A.fitCandidates(graph, { toleranceMm: 0.0001 }).length, 0);
   assert.deepEqual(input, before);
   assert.deepEqual(A.adapt(input), graph);
+});
+
+test("Label-aware fitting chooses a safe alternative instead of retaining a whole stepped boundary", () => {
+  const W = 100,
+    H = 100,
+    cm = Uint8Array.from({ length: W * H }, (_, i) =>
+      i % W < 50 + 15 * Math.sin(Math.floor(i / W) / 22) ? 0 : 1,
+    ),
+    graph = A.adapt({
+      px: 20,
+      geometry: P.geometry(P.facets(cm, W, H), W, H, 0.4),
+      labels: [],
+    }),
+    edge = graph.edges.find((e) => !e.outer && e.from !== e.to),
+    x = 25 + 7.5 * Math.sin(30 / 22) - 0.7,
+    y = 15;
+  graph.faces[0].labels = [
+    {
+      polygon: [
+        [-0.6, -0.95],
+        [0.6, -0.95],
+        [0.6, 0.95],
+        [-0.6, 0.95],
+      ].map((p) => [p[0] + x, p[1] + y]),
+    },
+  ];
+  const before = structuredClone(graph),
+    options = { toleranceMm: 0.6, endpointWeight: 2, cornerWindowMm: 6 };
+  assert.equal(G.validate(graph).ok, true);
+  const old = A.fitCandidates(
+    { ...graph, edges: [edge] },
+    { ...options, respectLabels: false, baselineFit: false },
+  );
+  assert.equal(
+    G.applyCandidates(graph, old).decisions[0].reason,
+    "labelOutside",
+  );
+  const candidate = A.fitCandidates({ ...graph, edges: [edge] }, options),
+    out = G.applyCandidates(graph, candidate);
+  assert.equal(out.decisions[0].ok, true);
+  assert(candidate[0].segments.some((s) => s.type === "C"));
+  assert(
+    candidate[0].segments.every((s) => s.errorUpperMm <= 0.6 && !s.rawFallback),
+  );
+  assert.deepEqual(out.graph.faces, graph.faces);
+  assert.deepEqual(graph, before);
+  assert.equal(G.validate(out.graph, graph).ok, true);
+  assert.deepEqual(
+    A.fitCandidates({ ...graph, edges: [edge] }, options),
+    candidate,
+  );
 });

@@ -993,7 +993,11 @@ module.exports = { length, turning, boundaryDistance, toLine, validateLine };
 // Experimental physical-scale guide. No dependency on production code.
 // Each anchor-to-anchor span is fitted as a unit: internal knots may move,
 // but adjacent cubics use the same derivative. No graph-wide safety claim.
-function candidates(raw, closed = false) {
+function candidates(
+  raw,
+  closed = false,
+  { fixedStart = false, cornerAtStart = false } = {},
+) {
   const distance = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
   const arc = [0];
   for (let i = 1; i < raw.length; i++)
@@ -1016,7 +1020,7 @@ function candidates(raw, closed = false) {
       const knots = Array.from(
         { length: closed ? count : count + 1 },
         (_, i) => {
-          if (!closed && !i) return raw[0].slice();
+          if ((!closed || fixedStart) && !i) return raw[0].slice();
           if (!closed && i === count) return raw.at(-1).slice();
           const t = i * h,
             radius = closed
@@ -1057,6 +1061,10 @@ function candidates(raw, closed = false) {
           );
         }),
       );
+      if (closed && cornerAtStart) {
+        derivatives[0] = slopes[0].slice();
+        derivatives[count] = slopes.at(-1).slice();
+      }
       // With each control offset <= half a chord per coordinate, controls stay ordered.
       const segments = slopes.map((s, i) => ({
         type: "C",
@@ -1274,6 +1282,7 @@ function fitSharedChain(input, options = {}) {
     continuous = true,
     endpointWeight = 2,
     cornerWindowMm = 6,
+    candidateAllowed = null,
   } = options;
   if (
     input.length < 2 ||
@@ -1296,6 +1305,8 @@ function fitSharedChain(input, options = {}) {
     )
   )
     throw Error("Invalid anchor");
+  if (candidateAllowed !== null && typeof candidateAllowed !== "function")
+    throw Error("Invalid candidate constraint");
   const raw = input.map((p) => p.slice()),
     segments = [];
   const anchors = [
@@ -1328,6 +1339,8 @@ function fitSharedChain(input, options = {}) {
     };
   function accepted(ps, segment) {
     trials++;
+    if (candidateAllowed && !candidateAllowed({ segments: [segment] }))
+      return false;
     const flat = flatten(segment, flattenMm),
       d = boundaryDistance(ps, flat, sampleMm);
     const upper = d.upperBoundMm + (segment.type === "C" ? flattenMm : 0);
@@ -1388,6 +1401,7 @@ function fitSharedChain(input, options = {}) {
       ...guide.candidates(span),
     ]) {
       trials++;
+      if (candidateAllowed && !candidateAllowed(candidate)) continue;
       const flat = flattenChain(candidate, flattenMm);
       const bound =
         boundaryDistance(span, flat, sampleMm).upperBoundMm +
@@ -1494,6 +1508,8 @@ function fitClosed(
     manual = false,
     anchorIndices = [],
     autoCorners = true,
+    candidateAllowed = null,
+    fixedSeam = false,
   } = {},
 ) {
   if (
@@ -1504,6 +1520,8 @@ function fitClosed(
     input.some((p) => p.length !== 2 || p.some((v) => !Number.isFinite(v)))
   )
     throw Error("Invalid closed fitting input");
+  if (candidateAllowed !== null && typeof candidateAllowed !== "function")
+    throw Error("Invalid candidate constraint");
   const same = (a, b) => a[0] === b[0] && a[1] === b[1];
   if (!same(input[0], input.at(-1))) throw Error("Expected closed chain");
   if (
@@ -1529,7 +1547,10 @@ function fitClosed(
         : best,
     0,
   );
-  const raw = [...ring.slice(start), ...ring.slice(0, start)].map((p) =>
+  const first = fixedSeam ? 0 : start;
+  let cornerAtStart = false,
+    pinStart = fixedSeam;
+  const raw = [...ring.slice(first), ...ring.slice(0, first)].map((p) =>
     p.slice(),
   );
   if (autoCorners) {
@@ -1539,14 +1560,22 @@ function fitClosed(
     // 1/8 perimeter gives a circle 45 degrees of distributed turning while
     // a square vertex still retains its 90-degree discontinuity.
     const windowMm = Math.min(3, C.length([...raw, raw[0]]) / 8);
-    const corners = F.corners(periodic, windowMm)
+    let corners = F.corners(periodic, windowMm)
       .filter((i) => i >= n && i < 2 * n)
       .map((i) => i - n);
+    if (fixedSeam && corners.length)
+      corners = [...new Set([0, ...corners])].sort((a, b) => a - b);
+    if (corners.length === 1) {
+      // One genuine corner uses a pinned periodic knot with separate incoming
+      // and outgoing derivatives, never an invented second corner.
+      const i = corners[0];
+      const head = raw.splice(0, i);
+      for (const p of head) raw.push(p);
+      pinStart = true;
+      cornerAtStart = true;
+      corners = [];
+    }
     if (corners.length) {
-      // One anchor cannot define an open span without inventing a second
-      // fixed seam on a smooth arc. Retain that case until cyclic constrained
-      // fitting is supported, rather than introduce a hidden cusp.
-      if (corners.length < 2) return fallback("singleCornerLoop");
       const segments = [],
         anchors = [0];
       let trials = 0,
@@ -1564,6 +1593,7 @@ function fitClosed(
           flattenMm,
           sampleMm,
           autoCorners: false,
+          candidateAllowed,
         });
         // Each corner separates spans intentionally. Never claim continuity
         // across them or let span-local identifiers alias across the ring.
@@ -1588,8 +1618,12 @@ function fitClosed(
   raw.push(raw[0]);
   let best = null,
     trials = 0;
-  for (const candidate of guide.candidates(raw, true)) {
+  for (const candidate of guide.candidates(raw, true, {
+    fixedStart: pinStart,
+    cornerAtStart,
+  })) {
     trials++;
+    if (candidateAllowed && !candidateAllowed(candidate)) continue;
     const flat = F.flattenChain(candidate, flattenMm),
       upper = C.boundaryDistance(raw, flat, sampleMm).upperBoundMm + flattenMm;
     if (upper > toleranceMm) continue;
@@ -1941,6 +1975,8 @@ const EPS = 1e-9;
 // Only approximated curves need a flattening-error buffer. Linear production
 // snapshots are exact; an invented flatMm error would reject valid margins.
 const ringError = new WeakMap();
+const ringSegmentErrors = new WeakMap();
+const ringRefinements = new WeakMap();
 const ringBounds = new WeakMap();
 // Only rings built here are indexed; their points stay private and immutable.
 const ringQueries = new WeakMap();
@@ -2023,16 +2059,41 @@ function separated(a, b, allowed) {
   }
   return false;
 }
-function disjoint(a, b, allowed = null, depth = 0) {
+// Identical strict X/Y separating axes as separated(), before allocating the
+// other axes. Control hull containment makes this exact for lines and cubics.
+function strictBoxApart(a, b) {
+  for (let k = 0; k < 2; k++) {
+    let loA = Infinity,
+      hiA = -Infinity,
+      loB = Infinity,
+      hiB = -Infinity;
+    for (const p of a.points) {
+      loA = Math.min(loA, p[k]);
+      hiA = Math.max(hiA, p[k]);
+    }
+    for (const p of b.points) {
+      loB = Math.min(loB, p[k]);
+      hiB = Math.max(hiB, p[k]);
+    }
+    if (hiA < loB - EPS || hiB < loA - EPS) return true;
+  }
+  return false;
+}
+function disjoint(a, b, allowed = null, depth = 0, collisionBounds = true) {
+  if (collisionBounds && strictBoxApart(a, b)) return true;
   if (separated(a, b, allowed)) return true;
   if (depth >= 16) return false; // uncertain => reject, never claim safe
   const extent = (s) =>
     s.points.slice(1).reduce((n, p, i) => n + norm(sub(p, s.points[i])), 0);
   if (extent(a) >= extent(b))
-    return split(a).every((s) => disjoint(s, b, allowed, depth + 1));
-  return split(b).every((s) => disjoint(a, s, allowed, depth + 1));
+    return split(a).every((s) =>
+      disjoint(s, b, allowed, depth + 1, collisionBounds),
+    );
+  return split(b).every((s) =>
+    disjoint(a, s, allowed, depth + 1, collisionBounds),
+  );
 }
-function simple(s, depth = 0) {
+function simple(s, depth = 0, collisionBounds = true) {
   if (same(s.points[0], s.points.at(-1))) return false;
   if (s.type === "L") return true;
   if (
@@ -2048,9 +2109,9 @@ function simple(s, depth = 0) {
   if (depth >= 12) return false;
   const [a, b] = split(s);
   return (
-    simple(a, depth + 1) &&
-    simple(b, depth + 1) &&
-    disjoint(a, b, a.points.at(-1))
+    simple(a, depth + 1, collisionBounds) &&
+    simple(b, depth + 1, collisionBounds) &&
+    disjoint(a, b, a.points.at(-1), 0, collisionBounds)
   );
 }
 function inside(p, ring, ids = null) {
@@ -2067,7 +2128,15 @@ function inside(p, ring, ids = null) {
   }
   return yes;
 }
-function stableInside(p, ring, epsilon, distanceSearch, stats) {
+function stableInside(
+  p,
+  ring,
+  epsilon,
+  distanceSearch,
+  stats,
+  segmentUncertainty = true,
+) {
+  const errors = segmentUncertainty ? ringSegmentErrors.get(ring) : null;
   const limit = epsilon + EPS;
   const box = ringBounds.get(ring);
   if (
@@ -2117,7 +2186,7 @@ function stableInside(p, ring, epsilon, distanceSearch, stats) {
           a.map((x, k) => x + t * v[k]),
         ),
       ) <=
-      epsilon + EPS
+      (errors ? errors[i - 1] : epsilon) + EPS
     )
       return null;
   }
@@ -2153,16 +2222,30 @@ function exactArea(graph, refs, lookup = null) {
 }
 function rings(graph, face, flatMm, lookup = null) {
   return face.rings.map((refs) => {
-    const points = [];
+    const points = [],
+      errors = [],
+      sources = [];
     let curved = false;
     for (const ref of refs) {
       const edge = lookup
         ? lookup.get(ref.id)
         : graph.edges.find((e) => e.id === ref.id);
       if (!edge) throw Error("Unknown face edge");
+      sources.push(edge);
       curved ||= edge.segments.some((s) => s.type === "C");
-      let ps = F.flattenChain(edge, flatMm);
-      if (ref.reverse) ps = ps.reverse();
+      let ps = [],
+        localErrors = [];
+      for (const segment of edge.segments) {
+        const flat = F.flatten(segment, flatMm);
+        ps.push(...(ps.length ? flat.slice(1) : flat));
+        for (let i = 1; i < flat.length; i++)
+          localErrors.push(segment.type === "C" ? flatMm : 0);
+      }
+      if (ref.reverse) {
+        ps = ps.reverse();
+        localErrors.reverse();
+      }
+      errors.push(...localErrors);
       if (points.length && !same(points.at(-1), ps[0]))
         throw Error("Open face ring");
       points.push(...(points.length ? ps.slice(1) : ps));
@@ -2170,6 +2253,14 @@ function rings(graph, face, flatMm, lookup = null) {
     if (!points.length || !same(points[0], points.at(-1)))
       throw Error("Open face ring");
     ringError.set(points, curved ? flatMm : 0);
+    ringSegmentErrors.set(points, errors);
+    if (curved)
+      ringRefinements.set(points, {
+        graph: { edges: sources },
+        refs,
+        flatMm,
+        finer: [],
+      });
     const box = { lo: [Infinity, Infinity], hi: [-Infinity, -Infinity] };
     for (const p of points)
       for (let k = 0; k < 2; k++) {
@@ -2231,6 +2322,10 @@ function validateInternal(
     localStructure = true,
     geometryLookup = true,
     baselineGeometry = true,
+    collisionBounds = true,
+    nodeBounds = true,
+    segmentUncertainty = true,
+    refineMembership = true,
   } = {},
   changed = null,
 ) {
@@ -2251,8 +2346,36 @@ function validateInternal(
       );
     return { ok: false, reason };
   };
-  const stable = (p, ring) =>
-    stableInside(p, ring, ringError.get(ring) ?? flatMm, distanceSearch, stats);
+  const stable = (p, ring) => {
+    const evaluate = (r) =>
+      stableInside(
+        p,
+        r,
+        ringError.get(r) ?? flatMm,
+        distanceSearch,
+        stats,
+        segmentUncertainty,
+      );
+    let result = evaluate(ring);
+    const source =
+      refineMembership && result === null ? ringRefinements.get(ring) : null;
+    // Resolve uncertainty by a tighter certified curve flattening, never by
+    // relaxing EPS/margin or treating an unknown membership as safe.
+    if (source)
+      for (let level = 0; level < 3; level++) {
+        if (!source.finer[level]) {
+          source.finer[level] = rings(
+            source.graph,
+            { rings: [source.refs] },
+            source.flatMm / 4 ** (level + 1),
+          )[0];
+          stats.membershipRefinements = (stats.membershipRefinements || 0) + 1;
+        }
+        result = evaluate(source.finer[level]);
+        if (result !== null) break;
+      }
+    return result;
+  };
   const member = (p, rs) => {
     const values = rs.map((r) => stable(p, r));
     return values.includes(null)
@@ -2385,7 +2508,10 @@ function validateInternal(
         )
       )
         return fail("invalidSegment");
-      if ((!changed || changed.edge === edge.id) && !simple(s))
+      if (
+        (!changed || changed.edge === edge.id) &&
+        !simple(s, 0, collisionBounds)
+      )
         return fail("selfIntersectionOrUncertain");
       if (i && !same(edge.segments[i - 1].points.at(-1), s.points[0]))
         return fail("openChain");
@@ -2469,7 +2595,8 @@ function validateInternal(
       for (const [id, p] of ends(a))
         if (ends(b).some(([bid, q]) => id === bid && same(p, q))) allowed = p;
     }
-    if (!disjoint(a.s, b.s, allowed)) return fail("intersectionOrUncertain");
+    if (!disjoint(a.s, b.s, allowed, 0, collisionBounds))
+      return fail("intersectionOrUncertain");
   }
   for (const face of graph.faces) {
     const incident =
@@ -2568,8 +2695,36 @@ function validateInternal(
         }),
       ),
     );
+    // A point outside EVERY expanded current/original ring box is certainly
+    // outside both faces, including the uncertainty buffer and holes. Test
+    // both node positions: isolated seams accepted earlier may have moved.
+    const embeddingBox = nodeBounds
+      ? { lo: [Infinity, Infinity], hi: [-Infinity, -Infinity] }
+      : null;
+    if (embeddingBox)
+      for (const ring of [...rr, ...old]) {
+        const box = ringBounds.get(ring),
+          margin = (ringError.get(ring) ?? flatMm) + EPS;
+        for (let k = 0; k < 2; k++) {
+          embeddingBox.lo[k] = Math.min(embeddingBox.lo[k], box.lo[k] - margin);
+          embeddingBox.hi[k] = Math.max(embeddingBox.hi[k], box.hi[k] + margin);
+        }
+      }
+    const outsideBox = (p) =>
+      p[0] < embeddingBox.lo[0] ||
+      p[0] > embeddingBox.hi[0] ||
+      p[1] < embeddingBox.lo[1] ||
+      p[1] > embeddingBox.hi[1];
     for (const node of graph.nodes)
       if (!boundaryNodes.has(node.id)) {
+        if (
+          embeddingBox &&
+          outsideBox(node.point) &&
+          outsideBox(baselineNodes.get(node.id))
+        ) {
+          stats.embeddingNodesSkipped = (stats.embeddingNodesSkipped || 0) + 1;
+          continue;
+        }
         const a = member(node.point, rr),
           b = member(baselineNodes.get(node.id), old);
         if (a === null || b === null || a !== b)
@@ -2604,10 +2759,16 @@ function validateInternal(
             if (inside(s.points[0], p)) return fail("labelContainsBoundary");
             for (let k = 0; k < p.length; k++)
               if (
-                !disjoint(s, {
-                  type: "L",
-                  points: [p[k], p[(k + 1) % p.length]],
-                })
+                !disjoint(
+                  s,
+                  {
+                    type: "L",
+                    points: [p[k], p[(k + 1) % p.length]],
+                  },
+                  null,
+                  0,
+                  collisionBounds,
+                )
               )
                 return fail("labelBoundary");
           }
@@ -2739,7 +2900,13 @@ function applyCandidates(baseline, candidates, options = {}) {
         ? { attempts, acceptedAttempt: result.ok ? attempts.length - 1 : null }
         : {}),
     });
+    if (
+      options.onProgress &&
+      (decisions.length % 100 === 0 || decisions.length === candidates.length)
+    )
+      options.onProgress(decisions.length, candidates.length ?? null);
   }
+  options.onPhase?.("final");
   const final = timed("finalMs", () => validate(graph, baseline, options));
   if (!final.ok) throw Error("Final graph validation failed: " + final.reason);
   return { graph, decisions };
@@ -2755,7 +2922,9 @@ module.exports = {
 },
 "engine-contour-adapter.cjs":function(module,exports,require){
 // Adapter for an actual geometry/label snapshot from rf().
-const F = require("./adaptive-contour.cjs");
+const F = require("./adaptive-contour.cjs"),
+  G = require("./contour-graph.cjs"),
+  M = require("./geometry-measure.cjs");
 const { fitClosed } = require("./closed-contour.cjs");
 const same = (a, b) => a[0] === b[0] && a[1] === b[1];
 const signed = (ps) =>
@@ -2898,20 +3067,260 @@ function adapt(snapshot) {
     faces,
   };
 }
+// Prefer feasible curves DURING fitting instead of discovering a glyph conflict
+// only after expensive full local topology QA. This is only a rejection filter;
+// every published candidate still needs the mandatory graph guard.
+function labelConstraints(graph) {
+  const map = new Map(),
+    selected = new Set(graph.edges.map((e) => e.id));
+  for (const face of graph.faces || []) {
+    const ids = new Set(
+      face.rings
+        .flat()
+        .map((r) => r.id)
+        .filter((id) => selected.has(id)),
+    );
+    if (!ids.size) continue;
+    const boxes = (face.labels || []).map((l) => ({
+      polygon: l.polygon,
+      sides: l.polygon.map((p, i) => ({
+        type: "L",
+        points: [p, l.polygon[(i + 1) % l.polygon.length]],
+      })),
+    }));
+    if (!boxes.length) continue;
+    for (const id of ids) {
+      if (!map.has(id)) map.set(id, []);
+      map.get(id).push(...boxes);
+    }
+  }
+  return map;
+}
+function contains(p, ring) {
+  let yes = false;
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    const a = ring[i],
+      b = ring[j];
+    if (
+      a[1] > p[1] !== b[1] > p[1] &&
+      p[0] < ((b[0] - a[0]) * (p[1] - a[1])) / (b[1] - a[1]) + a[0]
+    )
+      yes = !yes;
+  }
+  return yes;
+}
+function avoidLabels(boxes) {
+  if (!boxes?.length) return null;
+  return (candidate) =>
+    candidate.segments.every((s) =>
+      boxes.every(
+        (box) =>
+          !contains(s.points[0], box.polygon) &&
+          !contains(s.points.at(-1), box.polygon) &&
+          box.sides.every((side) => G.disjoint(s, side)),
+      ),
+    );
+}
+// Keep only the short neighbourhood of a frozen label exact; fit the rest of
+// a previously accepted boundary rather than falling back its whole chain.
+function fitLabelAnchored(points, boxes, options, closed) {
+  if (!boxes?.length) return null;
+  const source = closed ? points.slice(0, -1) : points,
+    radius = (options.toleranceMm ?? 0.4) + 0.005,
+    anchors = source.flatMap((p, i) =>
+      boxes.some((b) => M.toLine(p, [...b.polygon, b.polygon[0]]) <= radius)
+        ? [i]
+        : [],
+    );
+  if (closed && options.fixedSeam) anchors.push(0);
+  if (!anchors.length) return null;
+  if (closed && anchors.length < 2)
+    anchors.push((anchors[0] + 1) % source.length);
+  if (!closed) anchors.push(0, source.length - 1);
+  const indices = [...new Set(anchors)].sort((a, b) => a - b),
+    segments = [];
+  for (let i = 0; i < (closed ? indices.length : indices.length - 1); i++) {
+    const a = indices[i],
+      b = indices[(i + 1) % indices.length],
+      span =
+        b > a
+          ? source.slice(a, b + 1)
+          : [...source.slice(a), ...source.slice(0, b + 1)],
+      fit = F.fitSharedChain(span, { ...options, anchorIndices: [] });
+    if (fit.segments.some((s) => s.rawFallback)) return null;
+    segments.push(
+      ...fit.segments.map((s) => ({ ...s, continuousSpan: i + 1 })),
+    );
+  }
+  return {
+    segments,
+    anchors: indices,
+    reason: closed ? "labelSpansCandidateOnly" : "candidateOnly",
+  };
+}
+// Last local fallback: turn already accepted bevels into tangent curves while
+// keeping glyph-adjacent corners exact. Junctions never move. Whole raw-error
+// certification and the graph guard are still required, as for broad guides.
+function roundedBaseline(points, allowed, radius, closed) {
+  const segments = [],
+    line = (a, b) => {
+      if (!same(a, b)) segments.push({ type: "L", points: [a, b] });
+    };
+  let previous = points[0];
+  for (let i = 1; i < points.length - 1; i++) {
+    const a = points[i - 1],
+      v = points[i],
+      b = points[i + 1],
+      la = Math.hypot(v[0] - a[0], v[1] - a[1]),
+      lb = Math.hypot(b[0] - v[0], b[1] - v[1]),
+      cut = Math.min(radius, 0.4 * la, 0.4 * lb);
+    if (
+      (v[0] - a[0]) * (b[1] - v[1]) === (v[1] - a[1]) * (b[0] - v[0]) &&
+      (v[0] - a[0]) * (b[0] - v[0]) + (v[1] - a[1]) * (b[1] - v[1]) > 0
+    )
+      continue;
+    if (cut < 1e-10) {
+      line(previous, v);
+      previous = v;
+      continue;
+    }
+    const before = v.map((x, k) => x + ((a[k] - x) * cut) / la),
+      after = v.map((x, k) => x + ((b[k] - x) * cut) / lb),
+      corner = {
+        type: "C",
+        points: [
+          before,
+          before.map((x, k) => x + (2 * (v[k] - x)) / 3),
+          after.map((x, k) => x + (2 * (v[k] - x)) / 3),
+          after,
+        ],
+      };
+    if (allowed && !allowed({ segments: [corner] })) {
+      line(previous, v);
+      previous = v;
+      continue;
+    }
+    line(previous, before);
+    segments.push(corner);
+    previous = after;
+  }
+  line(previous, points.at(-1));
+  return {
+    segments,
+    anchors: [0, points.length - 1],
+    reason: closed ? "labelSpansCandidateOnly" : "candidateOnly",
+    fitSource: "localBaselineRounding",
+  };
+}
 function fitCandidates(graph, options = {}) {
+  const constraints =
+    options.respectLabels === false ? new Map() : labelConstraints(graph);
   return graph.edges
-    .filter((e) => !e.manual && !e.outer && (e.from !== e.to || e.seamMovable))
+    .filter((e) => !e.manual && !e.outer)
     .flatMap((e) => {
-      const fit =
+      const fitOptions = {
+        ...options,
+        fixedSeam: e.from === e.to && !e.seamMovable,
+        candidateAllowed: avoidLabels(constraints.get(e.id)),
+      };
+      const fitSource = (source) =>
         e.from === e.to
-          ? fitClosed(e.raw, options)
-          : F.fitSharedChain(e.raw, options);
+          ? fitClosed(source, fitOptions)
+          : F.fitSharedChain(source, fitOptions);
+      let fit = fitSource(e.raw);
+      const usable = (fit) =>
+        !fit.segments.some((s) => s.rawFallback) &&
+        (e.from !== e.to ||
+          [
+            "periodicCandidateOnly",
+            "cornerSpansCandidateOnly",
+            "labelSpansCandidateOnly",
+          ].includes(fit.reason));
+      if (
+        !usable(fit) &&
+        options.baselineFit !== false &&
+        !options.anchorIndices?.length
+      ) {
+        // Glyphs were placed in the accepted rounded engine geometry, which can
+        // have more clearance than raw grid steps. Use it only as another guide:
+        // independently certify the complete candidate against ORIGINAL raw.
+        const flattenMm = options.flattenMm || 0.005,
+          sampleMm = options.sampleMm || 0.05;
+        const basePoints = F.flattenChain(e, flattenMm),
+          budget = options.toleranceMm ?? 0.4;
+        const certify = (guided) => {
+          if (!guided || !usable(guided)) return false;
+          const flat = F.flattenChain(guided, flattenMm),
+            bound =
+              M.boundaryDistance(e.raw, flat, sampleMm).upperBoundMm +
+              (guided.segments.some((s) => s.type === "C") ? flattenMm : 0);
+          if (bound > budget) return false;
+          fit = {
+            ...guided,
+            fitSource: guided.fitSource || "acceptedBaseline",
+          };
+          for (const s of fit.segments) s.errorUpperMm = bound;
+          return true;
+        };
+        if (
+          !certify(fitSource(basePoints)) &&
+          !certify(
+            fitLabelAnchored(
+              basePoints,
+              constraints.get(e.id),
+              fitOptions,
+              e.from === e.to,
+            ),
+          )
+        ) {
+          const allowance =
+            budget -
+            M.boundaryDistance(e.raw, basePoints, sampleMm).upperBoundMm -
+            flattenMm;
+          const smaller =
+            allowance > sampleMm / 2 + flattenMm
+              ? { ...fitOptions, toleranceMm: allowance }
+              : null;
+          if (
+            !smaller ||
+            (!certify(
+              e.from === e.to
+                ? fitClosed(basePoints, smaller)
+                : F.fitSharedChain(basePoints, smaller),
+            ) &&
+              !certify(
+                fitLabelAnchored(
+                  basePoints,
+                  constraints.get(e.id),
+                  smaller,
+                  e.from === e.to,
+                ),
+              ))
+          ) {
+            for (const fraction of [1 / 3, 1 / 6, 1 / 12])
+              if (
+                certify(
+                  roundedBaseline(
+                    basePoints,
+                    fitOptions.candidateAllowed,
+                    budget * fraction,
+                    e.from === e.to,
+                  ),
+                )
+              )
+                break;
+          }
+        }
+      }
+
       // Keep the accepted engine snapshot, not raw stairs, on a closed fallback.
       if (
         e.from === e.to &&
-        !["periodicCandidateOnly", "cornerSpansCandidateOnly"].includes(
-          fit.reason,
-        )
+        ![
+          "periodicCandidateOnly",
+          "cornerSpansCandidateOnly",
+          "labelSpansCandidateOnly",
+        ].includes(fit.reason)
       )
         return [];
       // Failed anchor spans must retain the accepted engine contour. Publishing
@@ -2949,9 +3358,13 @@ function retryFactory(graph, options = {}) {
   const tolerance = options.toleranceMm ?? 0.4;
   return (original, attempt, failure) => {
     if (
-      !["labelOutside", "labelBoundary", "labelContainsBoundary"].includes(
-        failure.reason,
-      )
+      ![
+        "labelOutside",
+        "labelBoundary",
+        "labelContainsBoundary",
+        "intersectionOrUncertain",
+        "selfIntersectionOrUncertain",
+      ].includes(failure.reason)
     )
       return null;
     if (attempt !== 1 && attempt !== 2) return null;
@@ -2984,7 +3397,12 @@ const A = require("./engine-contour-adapter.cjs"),
   F = require("./adaptive-contour.cjs"),
   M = require("./geometry-measure.cjs");
 function renderGeometry(snapshot, baseline, graph) {
-  const scale = snapshot.px / 10;
+  const scale = snapshot.px / 10,
+    originalNodes = new Map(baseline.nodes.map((n) => [n.id, n.point])),
+    finalNodes = new Map(graph.nodes.map((n) => [n.id, n.point]));
+  const unchangedNode = (id) =>
+    JSON.stringify(originalNodes.get(id)) ===
+    JSON.stringify(finalNodes.get(id));
   // Keep untouched/manual pixel coordinates exact, including local fallbacks.
   const pixel = {
     ...graph,
@@ -2997,9 +3415,17 @@ function renderGeometry(snapshot, baseline, graph) {
               type: "L",
               points: [snapshot.geometry.chains[i].points[j], p],
             }))
-          : e.segments.map((s) => ({
+          : e.segments.map((s, j) => ({
               ...s,
-              points: s.points.map((p) => p.map((v) => v * scale)),
+              points: s.points.map((p, k) =>
+                j === 0 && k === 0 && unchangedNode(e.from)
+                  ? snapshot.geometry.chains[i].points[0].slice()
+                  : j === e.segments.length - 1 &&
+                      k === s.points.length - 1 &&
+                      unchangedNode(e.to)
+                    ? snapshot.geometry.chains[i].points.at(-1).slice()
+                    : p.map((v) => v * scale),
+              ),
             })),
     })),
   };
@@ -3029,7 +3455,7 @@ function run(snapshot, options = {}, progress = () => {}) {
   timings.adapterMs = performance.now() - t;
   progress("Dopasowanie wspólnych krzywych");
   const selected = graph.edges
-    .filter((e) => !e.manual && !e.outer && (e.from !== e.to || e.seamMovable))
+    .filter((e) => !e.manual && !e.outer)
     .sort(
       (a, b) =>
         Number(b.from === b.to) - Number(a.from === a.to) ||
@@ -3048,6 +3474,9 @@ function run(snapshot, options = {}, progress = () => {}) {
   t = performance.now();
   const result = G.applyCandidates(graph, candidates, {
     timings: guardTimings,
+    onProgress: (done, total) =>
+      progress(`Kontrola konturów i numerów: ${done} / ${total} granic`),
+    onPhase: () => progress("Końcowa kontrola konturów i numerów"),
     stats,
     retryCandidate: (original, attempt, failure) => {
       const start = performance.now();

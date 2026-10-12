@@ -9,6 +9,8 @@ const EPS = 1e-9;
 // Only approximated curves need a flattening-error buffer. Linear production
 // snapshots are exact; an invented flatMm error would reject valid margins.
 const ringError = new WeakMap();
+const ringSegmentErrors = new WeakMap();
+const ringRefinements = new WeakMap();
 const ringBounds = new WeakMap();
 // Only rings built here are indexed; their points stay private and immutable.
 const ringQueries = new WeakMap();
@@ -91,16 +93,41 @@ function separated(a, b, allowed) {
   }
   return false;
 }
-function disjoint(a, b, allowed = null, depth = 0) {
+// Identical strict X/Y separating axes as separated(), before allocating the
+// other axes. Control hull containment makes this exact for lines and cubics.
+function strictBoxApart(a, b) {
+  for (let k = 0; k < 2; k++) {
+    let loA = Infinity,
+      hiA = -Infinity,
+      loB = Infinity,
+      hiB = -Infinity;
+    for (const p of a.points) {
+      loA = Math.min(loA, p[k]);
+      hiA = Math.max(hiA, p[k]);
+    }
+    for (const p of b.points) {
+      loB = Math.min(loB, p[k]);
+      hiB = Math.max(hiB, p[k]);
+    }
+    if (hiA < loB - EPS || hiB < loA - EPS) return true;
+  }
+  return false;
+}
+function disjoint(a, b, allowed = null, depth = 0, collisionBounds = true) {
+  if (collisionBounds && strictBoxApart(a, b)) return true;
   if (separated(a, b, allowed)) return true;
   if (depth >= 16) return false; // uncertain => reject, never claim safe
   const extent = (s) =>
     s.points.slice(1).reduce((n, p, i) => n + norm(sub(p, s.points[i])), 0);
   if (extent(a) >= extent(b))
-    return split(a).every((s) => disjoint(s, b, allowed, depth + 1));
-  return split(b).every((s) => disjoint(a, s, allowed, depth + 1));
+    return split(a).every((s) =>
+      disjoint(s, b, allowed, depth + 1, collisionBounds),
+    );
+  return split(b).every((s) =>
+    disjoint(a, s, allowed, depth + 1, collisionBounds),
+  );
 }
-function simple(s, depth = 0) {
+function simple(s, depth = 0, collisionBounds = true) {
   if (same(s.points[0], s.points.at(-1))) return false;
   if (s.type === "L") return true;
   if (
@@ -116,9 +143,9 @@ function simple(s, depth = 0) {
   if (depth >= 12) return false;
   const [a, b] = split(s);
   return (
-    simple(a, depth + 1) &&
-    simple(b, depth + 1) &&
-    disjoint(a, b, a.points.at(-1))
+    simple(a, depth + 1, collisionBounds) &&
+    simple(b, depth + 1, collisionBounds) &&
+    disjoint(a, b, a.points.at(-1), 0, collisionBounds)
   );
 }
 function inside(p, ring, ids = null) {
@@ -135,7 +162,15 @@ function inside(p, ring, ids = null) {
   }
   return yes;
 }
-function stableInside(p, ring, epsilon, distanceSearch, stats) {
+function stableInside(
+  p,
+  ring,
+  epsilon,
+  distanceSearch,
+  stats,
+  segmentUncertainty = true,
+) {
+  const errors = segmentUncertainty ? ringSegmentErrors.get(ring) : null;
   const limit = epsilon + EPS;
   const box = ringBounds.get(ring);
   if (
@@ -185,7 +220,7 @@ function stableInside(p, ring, epsilon, distanceSearch, stats) {
           a.map((x, k) => x + t * v[k]),
         ),
       ) <=
-      epsilon + EPS
+      (errors ? errors[i - 1] : epsilon) + EPS
     )
       return null;
   }
@@ -221,16 +256,30 @@ function exactArea(graph, refs, lookup = null) {
 }
 function rings(graph, face, flatMm, lookup = null) {
   return face.rings.map((refs) => {
-    const points = [];
+    const points = [],
+      errors = [],
+      sources = [];
     let curved = false;
     for (const ref of refs) {
       const edge = lookup
         ? lookup.get(ref.id)
         : graph.edges.find((e) => e.id === ref.id);
       if (!edge) throw Error("Unknown face edge");
+      sources.push(edge);
       curved ||= edge.segments.some((s) => s.type === "C");
-      let ps = F.flattenChain(edge, flatMm);
-      if (ref.reverse) ps = ps.reverse();
+      let ps = [],
+        localErrors = [];
+      for (const segment of edge.segments) {
+        const flat = F.flatten(segment, flatMm);
+        ps.push(...(ps.length ? flat.slice(1) : flat));
+        for (let i = 1; i < flat.length; i++)
+          localErrors.push(segment.type === "C" ? flatMm : 0);
+      }
+      if (ref.reverse) {
+        ps = ps.reverse();
+        localErrors.reverse();
+      }
+      errors.push(...localErrors);
       if (points.length && !same(points.at(-1), ps[0]))
         throw Error("Open face ring");
       points.push(...(points.length ? ps.slice(1) : ps));
@@ -238,6 +287,14 @@ function rings(graph, face, flatMm, lookup = null) {
     if (!points.length || !same(points[0], points.at(-1)))
       throw Error("Open face ring");
     ringError.set(points, curved ? flatMm : 0);
+    ringSegmentErrors.set(points, errors);
+    if (curved)
+      ringRefinements.set(points, {
+        graph: { edges: sources },
+        refs,
+        flatMm,
+        finer: [],
+      });
     const box = { lo: [Infinity, Infinity], hi: [-Infinity, -Infinity] };
     for (const p of points)
       for (let k = 0; k < 2; k++) {
@@ -299,6 +356,10 @@ function validateInternal(
     localStructure = true,
     geometryLookup = true,
     baselineGeometry = true,
+    collisionBounds = true,
+    nodeBounds = true,
+    segmentUncertainty = true,
+    refineMembership = true,
   } = {},
   changed = null,
 ) {
@@ -319,8 +380,36 @@ function validateInternal(
       );
     return { ok: false, reason };
   };
-  const stable = (p, ring) =>
-    stableInside(p, ring, ringError.get(ring) ?? flatMm, distanceSearch, stats);
+  const stable = (p, ring) => {
+    const evaluate = (r) =>
+      stableInside(
+        p,
+        r,
+        ringError.get(r) ?? flatMm,
+        distanceSearch,
+        stats,
+        segmentUncertainty,
+      );
+    let result = evaluate(ring);
+    const source =
+      refineMembership && result === null ? ringRefinements.get(ring) : null;
+    // Resolve uncertainty by a tighter certified curve flattening, never by
+    // relaxing EPS/margin or treating an unknown membership as safe.
+    if (source)
+      for (let level = 0; level < 3; level++) {
+        if (!source.finer[level]) {
+          source.finer[level] = rings(
+            source.graph,
+            { rings: [source.refs] },
+            source.flatMm / 4 ** (level + 1),
+          )[0];
+          stats.membershipRefinements = (stats.membershipRefinements || 0) + 1;
+        }
+        result = evaluate(source.finer[level]);
+        if (result !== null) break;
+      }
+    return result;
+  };
   const member = (p, rs) => {
     const values = rs.map((r) => stable(p, r));
     return values.includes(null)
@@ -453,7 +542,10 @@ function validateInternal(
         )
       )
         return fail("invalidSegment");
-      if ((!changed || changed.edge === edge.id) && !simple(s))
+      if (
+        (!changed || changed.edge === edge.id) &&
+        !simple(s, 0, collisionBounds)
+      )
         return fail("selfIntersectionOrUncertain");
       if (i && !same(edge.segments[i - 1].points.at(-1), s.points[0]))
         return fail("openChain");
@@ -537,7 +629,8 @@ function validateInternal(
       for (const [id, p] of ends(a))
         if (ends(b).some(([bid, q]) => id === bid && same(p, q))) allowed = p;
     }
-    if (!disjoint(a.s, b.s, allowed)) return fail("intersectionOrUncertain");
+    if (!disjoint(a.s, b.s, allowed, 0, collisionBounds))
+      return fail("intersectionOrUncertain");
   }
   for (const face of graph.faces) {
     const incident =
@@ -636,8 +729,36 @@ function validateInternal(
         }),
       ),
     );
+    // A point outside EVERY expanded current/original ring box is certainly
+    // outside both faces, including the uncertainty buffer and holes. Test
+    // both node positions: isolated seams accepted earlier may have moved.
+    const embeddingBox = nodeBounds
+      ? { lo: [Infinity, Infinity], hi: [-Infinity, -Infinity] }
+      : null;
+    if (embeddingBox)
+      for (const ring of [...rr, ...old]) {
+        const box = ringBounds.get(ring),
+          margin = (ringError.get(ring) ?? flatMm) + EPS;
+        for (let k = 0; k < 2; k++) {
+          embeddingBox.lo[k] = Math.min(embeddingBox.lo[k], box.lo[k] - margin);
+          embeddingBox.hi[k] = Math.max(embeddingBox.hi[k], box.hi[k] + margin);
+        }
+      }
+    const outsideBox = (p) =>
+      p[0] < embeddingBox.lo[0] ||
+      p[0] > embeddingBox.hi[0] ||
+      p[1] < embeddingBox.lo[1] ||
+      p[1] > embeddingBox.hi[1];
     for (const node of graph.nodes)
       if (!boundaryNodes.has(node.id)) {
+        if (
+          embeddingBox &&
+          outsideBox(node.point) &&
+          outsideBox(baselineNodes.get(node.id))
+        ) {
+          stats.embeddingNodesSkipped = (stats.embeddingNodesSkipped || 0) + 1;
+          continue;
+        }
         const a = member(node.point, rr),
           b = member(baselineNodes.get(node.id), old);
         if (a === null || b === null || a !== b)
@@ -672,10 +793,16 @@ function validateInternal(
             if (inside(s.points[0], p)) return fail("labelContainsBoundary");
             for (let k = 0; k < p.length; k++)
               if (
-                !disjoint(s, {
-                  type: "L",
-                  points: [p[k], p[(k + 1) % p.length]],
-                })
+                !disjoint(
+                  s,
+                  {
+                    type: "L",
+                    points: [p[k], p[(k + 1) % p.length]],
+                  },
+                  null,
+                  0,
+                  collisionBounds,
+                )
               )
                 return fail("labelBoundary");
           }
@@ -807,7 +934,13 @@ function applyCandidates(baseline, candidates, options = {}) {
         ? { attempts, acceptedAttempt: result.ok ? attempts.length - 1 : null }
         : {}),
     });
+    if (
+      options.onProgress &&
+      (decisions.length % 100 === 0 || decisions.length === candidates.length)
+    )
+      options.onProgress(decisions.length, candidates.length ?? null);
   }
+  options.onPhase?.("final");
   const final = timed("finalMs", () => validate(graph, baseline, options));
   if (!final.ok) throw Error("Final graph validation failed: " + final.reason);
   return { graph, decisions };

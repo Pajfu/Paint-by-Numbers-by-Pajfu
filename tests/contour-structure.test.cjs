@@ -20,6 +20,8 @@ function compare(base, candidates, options = {}) {
   const out = G.applyCandidates(base, candidates, { ...options, stats });
   for (const reference of [
     { geometryLookup: false, baselineGeometry: false },
+    { collisionBounds: false },
+    { nodeBounds: false },
     { localStructure: false },
     { transactionIndex: false },
     { candidateCopy: "full", incremental: false },
@@ -354,6 +356,7 @@ test("Changing flatten precision invalidates owned baseline and seam geometry", 
   };
   function run(reference = false) {
     const options = {
+      refineMembership: false,
       flatMm: 0.002,
       ...(reference
         ? { localSeams: false, baselineGeometry: false, geometryLookup: false }
