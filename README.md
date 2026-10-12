@@ -18,6 +18,8 @@ Detekcja grupowa sprawdza do 25 powiększonych fragmentów, przenosi cechy do pe
 
 Ręczna ochrona dotyczy całego połączonego pola. Przy ponownym generowaniu wymaga tego samego kadru i rozdzielczości. Automatyczne rozpoznawanie cech jest pomocą, nie gwarancją poprawności każdej twarzy/zwierzęcia.
 
+Ostrzeżenia o utracie rozróżnienia kolorów oka są odświeżane po końcowych naprawach oraz po edycji i wczytaniu projektu, bez ponownej detekcji. To ograniczona kontrola widocznych oczu, nie potwierdzenie zachowania wszystkich ich części. Starszy projekt bez zapisanych danych detekcji nie otrzymuje takiego potwierdzenia.
+
 ## Profile, palety i limit pól
 
 - **Picarta standard:** dłuższy bok do 1024 px, próg małych pól 16 px (regulowany).
@@ -29,6 +31,8 @@ Progi pól są etapem segmentacji, nie gwarancją malowalności. Końcowe przygo
 Domyślnie używana jest **Picarta — 117 unikalnych RGB** z 118 wpisów źródłowych (`palettes/picarta.json`). Kolory nie są kodami katalogowymi producenta. Program dobiera kolory w LAB, z domyślnym limitem 30; wynik może użyć mniej. Lista kolorów jest początkowo zwinięta. Można importować/eksportować paletę JSON z nazwami i kodami albo świadomie włączyć kolory swobodne. Numery farb pozostają stabilne w zapisanym projekcie.
 
 W zaawansowanych ustawieniach **Automatyczny limit pól** uwzględnia powierzchnię płótna i kadr. **Własny limit** przyjmuje 1–10000. Zmiana limitu działa przy ponownym generowaniu. Jeżeli limitu nie da się osiągnąć w dopuszczalnych granicach jakości/ochrony, program pokazuje konflikt i blokuje eksport. Stare projekty bez zapisanego budżetu zachowują istniejące mapy.
+
+Przy ograniczaniu liczby pól program uwzględnia również miejsce na numer: mierzy cyfry dla wybranego minimum fontu i rozmiaru płótna, a następnie preferuje usuwanie pól bez potwierdzonego miejsca na taką obwiednię. Uwzględnia też różnicę względem obrazu źródłowego, geometrię i ważne cechy. Ta wczesna ocena pomaga wybrać scalenie; ostateczną czytelność nadal sprawdza kontrola rzeczywistych numerów w końcowych konturach.
 
 ## Kontury, numery i eksport
 
@@ -59,6 +63,9 @@ node tests/production-browser.cjs
 node tests/exports.cjs
 node tests/adaptive-browser.cjs
 node tests/face-search-browser.cjs
+node tests/semantic-final-browser.cjs
+node tests/manual-contours-browser.cjs
+node tests/glyph-ink-browser.cjs
 ```
 
 Testy przeglądarkowe korzystają z lokalnego Edge; główne testy CI obsługują `PBN_BROWSER=chromium` po `pnpm exec playwright install chromium`. Testy detekcji wymagają dostępnych modeli. Bieżące ograniczenia, invariants i jeden następny task: [PROJECT-STATE.md](PROJECT-STATE.md).
