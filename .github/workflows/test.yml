@@ -25,3 +25,6 @@ jobs:
       - run: node tests/adaptive-browser.cjs
         env:
           PBN_BROWSER: chromium
+      - run: node tests/semantic-final-browser.cjs && node tests/manual-contours-browser.cjs && node tests/glyph-ink-browser.cjs
+        env:
+          PBN_BROWSER: chromium

@@ -1,0 +1,43 @@
+{
+  "scope": "Same complete frozen prepared group raster/pri/palette, 1024 standard and current early policies. Two alternating pairs after warmup. Skip semantic scans only for incremental regions whose maintained priority proves no semantic pixels; identical existing budget exclusions happen earlier. Complete map/palette/original reference/microfield and budget decisions byte identical. Pure core time only, not full application.",
+  "inputHash": "91b21ff11939f5a6eac5bbb2f27aabd9c3835bac1ccc37623f99477112482c1a",
+  "identicalResults": true,
+  "samples": [
+    {
+      "reference": true,
+      "ms": 1766.2272000000003,
+      "cpuMs": 2172,
+      "hash": "9eb158d40a9ffb9097486b40db68e5503ed9fc3b13e91ba02b4e4c3265a01380",
+      "fields": 2450
+    },
+    {
+      "reference": false,
+      "ms": 1612.8990999999996,
+      "cpuMs": 2000,
+      "hash": "9eb158d40a9ffb9097486b40db68e5503ed9fc3b13e91ba02b4e4c3265a01380",
+      "fields": 2450
+    },
+    {
+      "reference": false,
+      "ms": 1546.7519999999995,
+      "cpuMs": 1657,
+      "hash": "9eb158d40a9ffb9097486b40db68e5503ed9fc3b13e91ba02b4e4c3265a01380",
+      "fields": 2450
+    },
+    {
+      "reference": true,
+      "ms": 1751.5395000000008,
+      "cpuMs": 2000,
+      "hash": "9eb158d40a9ffb9097486b40db68e5503ed9fc3b13e91ba02b4e4c3265a01380",
+      "fields": 2450
+    }
+  ],
+  "meanMs": {
+    "reference": 1758.8833500000005,
+    "pruned": 1579.8255499999996
+  },
+  "sourceHashes": {
+    "src/engine/core.js": "ffd8550b9f77574a93741ca8764b1fd7c2ea90c4235a38eba6b56c6c9088a777",
+    "benchmark/early-semantic-probe.cjs": "bec9dfc9436bd7641b875df02ff31eb65a83e5de683ebd30749ece7617c8f0ee"
+  }
+}

@@ -1,0 +1,27 @@
+{
+  "scope": "Frozen prepared inputs from all three final real photos. Current Edge factory vs executable full-scan reference; exact entire early map/palette/original map, microfields and all budget counters/loss. Both match photographed source quantization, microfield and budget decisions. No new detection, contours or gallery; earlier photo timings retain their earlier build hash.",
+  "rows": [
+    {
+      "id": "group-standard",
+      "inputHash": "d65640ab4119da65c615794f603f37070e65091abd1b00348bebe808aff104e2",
+      "identicalCurrentVsFullScan": true,
+      "sameQuantizationAndMicrofieldBudgetDecisionsAsPhoto": true,
+      "coreMapHash": "3e514be6f1fc384cad52afcfa52db6ce55e3ca4095c9fe7fe6f7840266246086"
+    },
+    {
+      "id": "animal-portrait",
+      "inputHash": "39bc15a84aee8d38e5b8116c1bc2ae02a1a56014a2f96d79a7c35bb904698cc6",
+      "identicalCurrentVsFullScan": true,
+      "sameQuantizationAndMicrofieldBudgetDecisionsAsPhoto": true,
+      "coreMapHash": "8e48c705cfe07ab49c787d799d203fe5e5f3bce1f8b8e8e5db49999032dbfa67"
+    },
+    {
+      "id": "animal-scene",
+      "inputHash": "bb7046ae3dcc3eafa72e4b04d24212b4708b904db87f45463c07d293a6427004",
+      "identicalCurrentVsFullScan": true,
+      "sameQuantizationAndMicrofieldBudgetDecisionsAsPhoto": true,
+      "coreMapHash": "6257a8ee90ed6979d7d6ad23d1115903e700a957371185d013ac0df18287d590"
+    }
+  ],
+  "currentHtmlHash": "d34e744aac0368a7e7ff749d3811f314bfe3ca4bf1805cb6a98a08b9ef4b78cc"
+}

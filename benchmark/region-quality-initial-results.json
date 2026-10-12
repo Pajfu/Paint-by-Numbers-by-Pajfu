@@ -1,0 +1,588 @@
+{
+  "scope": "Three real standard/30-color/16px references. Alternating single full A/B observations against 610242d; cold model/detection/system effects mean whole times are not a controlled speed benchmark. Actual source fidelity, semantic weighted error, invariant checks and final QA; six private crops only, no gallery.",
+  "reference": "610242d",
+  "referenceHtmlHash": "427d4a063dfd19164ec45d7798d093d1edb7e47f5bb19f365a920caee54af318",
+  "currentHtmlHash": "2ab0e09ebcc97832c5776a7f3f9b3d174c6f873a35849fb5f4d1fec8377903cd",
+  "records": [
+    {
+      "id": "group-standard",
+      "reference": {
+        "fields": 2185,
+        "faces": 7,
+        "colors": 30,
+        "budget": 2450,
+        "exportReady": true,
+        "unresolved": 0,
+        "coverage": 1,
+        "hardMicrofields": 0,
+        "singletons": 0,
+        "meanDeltaE": 9.561932342581951,
+        "semanticWeightedDeltaE": 9.801801536829238,
+        "featureInstances": 52,
+        "semanticWarnings": [],
+        "semanticQA": {
+          "status": "measured",
+          "scope": "visible eye color separation",
+          "sampledPixels": 329,
+          "cacheHit": true,
+          "elapsedMs": 0
+        },
+        "brushFraction": 0.05676837700546544,
+        "thinTails": 363,
+        "neckWarnings": 214,
+        "repairOperations": 8,
+        "neckOperations": 0,
+        "core": {
+          "totalMs": 1788,
+          "stageTimings": {
+            "quantizationMs": 443,
+            "stripCleanupMs": 4,
+            "reductionMs": 575,
+            "refinementMs": 92,
+            "semanticNoiseMs": 166,
+            "microfieldMs": 147,
+            "fieldBudgetMs": 361
+          },
+          "earlyThinMerges": 0,
+          "earlyThinPixels": 0,
+          "earlyThinCandidates": 0,
+          "microfields": {
+            "merged": 74,
+            "semanticMerged": 2,
+            "conflicts": 2,
+            "pixelsChanged": 1272,
+            "hardMinAreaMm2": 2.75,
+            "remainingHardMicrofields": 0
+          },
+          "recoloredFields": 343,
+          "colorErrorGain": 0.025166172192974665,
+          "consolidation": {
+            "timings": {
+              "initializationMs": 719.8999999985099,
+              "candidateMs": 857.2000000029802,
+              "validationMs": 3004.60000000149,
+              "featureRepairMs": 1,
+              "totalMs": 4663.099999997765
+            },
+            "accepted": 241,
+            "finalBlockers": 8
+          }
+        },
+        "contours": {
+          "adapterMs": 257.80000000074506,
+          "fitMs": 21129.199999999255,
+          "guardMs": 19116.5,
+          "retryFitMs": 229.70000000298023,
+          "vectorBrushOpeningMs": 11080.89999999851,
+          "renderGeometryMs": 828.1000000014901,
+          "vectorBrushCoreMs": 4.199999999254942,
+          "totalMs": 52699.400000002235,
+          "applicationMs": 53210.400000002235
+        },
+        "vectorOpening": {
+          "measured": 2185,
+          "unknown": 0,
+          "inaccessibleWarnings": 1,
+          "uncertainWarnings": 53,
+          "narrowNecks": 71,
+          "thinFragments": 59
+        },
+        "vectorBrush": {
+          "fits": 2185,
+          "tooNarrow": 0,
+          "uncertain": 0
+        },
+        "timings": {
+          "buildMs": 12642.099999997765,
+          "preparationMs": 63167.5,
+          "finalizeMs": 1219.300000000745,
+          "previewMs": 174.79999999701977,
+          "totalMs": 77203.79999999702
+        }
+      },
+      "current": {
+        "fields": 2127,
+        "faces": 7,
+        "colors": 30,
+        "budget": 2450,
+        "exportReady": true,
+        "unresolved": 0,
+        "coverage": 1,
+        "hardMicrofields": 0,
+        "singletons": 0,
+        "meanDeltaE": 9.591828592998745,
+        "semanticWeightedDeltaE": 9.837590731416713,
+        "featureInstances": 52,
+        "semanticWarnings": [
+          "Twarz 5, lewe oko: tęczówka i białko nie są rozdzielone. Sprawdź detal."
+        ],
+        "semanticQA": {
+          "status": "measured",
+          "scope": "visible eye color separation",
+          "sampledPixels": 329,
+          "cacheHit": true,
+          "elapsedMs": 0.10000000149011612
+        },
+        "brushFraction": 0.055423709670310295,
+        "thinTails": 344,
+        "neckWarnings": 199,
+        "repairOperations": 12,
+        "neckOperations": 0,
+        "core": {
+          "totalMs": 2049,
+          "stageTimings": {
+            "quantizationMs": 463,
+            "stripCleanupMs": 3,
+            "reductionMs": 732,
+            "refinementMs": 101,
+            "semanticNoiseMs": 176,
+            "microfieldMs": 199,
+            "fieldBudgetMs": 375
+          },
+          "earlyThinMerges": 0,
+          "earlyThinPixels": 0,
+          "earlyThinCandidates": 286,
+          "microfields": {
+            "merged": 75,
+            "semanticMerged": 3,
+            "conflicts": 4,
+            "pixelsChanged": 1274,
+            "hardMinAreaMm2": 2.75,
+            "remainingHardMicrofields": 2
+          },
+          "recoloredFields": 342,
+          "colorErrorGain": 0.024042537825880436,
+          "consolidation": {
+            "timings": {
+              "initializationMs": 3358.800000000745,
+              "candidateMs": 941.7000000067055,
+              "validationMs": 3759,
+              "featureRepairMs": 0.6999999992549419,
+              "totalMs": 8158.89999999851
+            },
+            "accepted": 291,
+            "finalBlockers": 12
+          }
+        },
+        "contours": {
+          "adapterMs": 270.69999999925494,
+          "fitMs": 21490.39999999851,
+          "guardMs": 19736.89999999851,
+          "retryFitMs": 202.19999999925494,
+          "vectorBrushOpeningMs": 10328,
+          "renderGeometryMs": 819.0999999977648,
+          "vectorBrushCoreMs": 3.399999998509884,
+          "totalMs": 52902.599999997765,
+          "applicationMs": 53358.60000000149
+        },
+        "vectorOpening": {
+          "measured": 2127,
+          "unknown": 0,
+          "inaccessibleWarnings": 1,
+          "uncertainWarnings": 53,
+          "narrowNecks": 67,
+          "thinFragments": 55
+        },
+        "vectorBrush": {
+          "fits": 2127,
+          "tooNarrow": 0,
+          "uncertain": 0
+        },
+        "timings": {
+          "buildMs": 18319.599999997765,
+          "preparationMs": 65693.80000000075,
+          "finalizeMs": 1504.5,
+          "previewMs": 183.30000000074506,
+          "totalMs": 85701.30000000075
+        }
+      },
+      "changedPixelFraction": 0.029292742859661495
+    },
+    {
+      "id": "animal-portrait",
+      "current": {
+        "fields": 1038,
+        "faces": 1,
+        "colors": 28,
+        "budget": 1900,
+        "exportReady": true,
+        "unresolved": 0,
+        "coverage": 1,
+        "hardMicrofields": 0,
+        "singletons": 0,
+        "meanDeltaE": 6.994275047303748,
+        "semanticWeightedDeltaE": 7.525478900616253,
+        "featureInstances": 24,
+        "semanticWarnings": [],
+        "semanticQA": {
+          "status": "measured",
+          "scope": "visible eye color separation",
+          "sampledPixels": 346,
+          "cacheHit": true,
+          "elapsedMs": 0.10000000149011612
+        },
+        "brushFraction": 0.01831552187183717,
+        "thinTails": 310,
+        "neckWarnings": 60,
+        "repairOperations": 0,
+        "neckOperations": 1,
+        "core": {
+          "totalMs": 4936,
+          "stageTimings": {
+            "quantizationMs": 264,
+            "stripCleanupMs": 2,
+            "reductionMs": 4412,
+            "refinementMs": 35,
+            "semanticNoiseMs": 63,
+            "microfieldMs": 86,
+            "fieldBudgetMs": 74
+          },
+          "earlyThinMerges": 0,
+          "earlyThinPixels": 0,
+          "earlyThinCandidates": 38,
+          "microfields": {
+            "merged": 22,
+            "semanticMerged": 5,
+            "conflicts": 3,
+            "pixelsChanged": 299,
+            "hardMinAreaMm2": 2.75,
+            "remainingHardMicrofields": 0
+          },
+          "recoloredFields": 88,
+          "colorErrorGain": 0.012143861135616048,
+          "consolidation": {
+            "timings": {
+              "initializationMs": 290.80000000074506,
+              "candidateMs": 504.5999999977648,
+              "validationMs": 904.9000000022352,
+              "featureRepairMs": 305.69999999925494,
+              "totalMs": 2035.800000000745
+            },
+            "accepted": 30,
+            "finalBlockers": 1
+          }
+        },
+        "contours": {
+          "adapterMs": 78.90000000223517,
+          "fitMs": 12146.89999999851,
+          "guardMs": 42973.49999999255,
+          "retryFitMs": 41.30000000447035,
+          "vectorBrushOpeningMs": 14532.5,
+          "renderGeometryMs": 598,
+          "vectorBrushCoreMs": 2.199999999254942,
+          "totalMs": 70398,
+          "applicationMs": 70658.29999999702
+        },
+        "vectorOpening": {
+          "measured": 1038,
+          "unknown": 0,
+          "inaccessibleWarnings": 0,
+          "uncertainWarnings": 10,
+          "narrowNecks": 11,
+          "thinFragments": 2
+        },
+        "vectorBrush": {
+          "fits": 1038,
+          "tooNarrow": 0,
+          "uncertain": 0
+        },
+        "timings": {
+          "buildMs": 8247.300000000745,
+          "preparationMs": 76356.80000000075,
+          "finalizeMs": 353.0999999977648,
+          "previewMs": 69.80000000074506,
+          "totalMs": 85027
+        }
+      },
+      "reference": {
+        "fields": 1033,
+        "faces": 1,
+        "colors": 28,
+        "budget": 1900,
+        "exportReady": true,
+        "unresolved": 0,
+        "coverage": 1,
+        "hardMicrofields": 0,
+        "singletons": 0,
+        "meanDeltaE": 6.994451333328132,
+        "semanticWeightedDeltaE": 7.522456594399284,
+        "featureInstances": 24,
+        "semanticWarnings": [],
+        "semanticQA": {
+          "status": "measured",
+          "scope": "visible eye color separation",
+          "sampledPixels": 346,
+          "cacheHit": true,
+          "elapsedMs": 0
+        },
+        "brushFraction": 0.01828165220232545,
+        "thinTails": 307,
+        "neckWarnings": 60,
+        "repairOperations": 0,
+        "neckOperations": 1,
+        "core": {
+          "totalMs": 4966,
+          "stageTimings": {
+            "quantizationMs": 278,
+            "stripCleanupMs": 2,
+            "reductionMs": 4435,
+            "refinementMs": 51,
+            "semanticNoiseMs": 67,
+            "microfieldMs": 90,
+            "fieldBudgetMs": 43
+          },
+          "earlyThinMerges": 0,
+          "earlyThinPixels": 0,
+          "earlyThinCandidates": 0,
+          "microfields": {
+            "merged": 22,
+            "semanticMerged": 5,
+            "conflicts": 3,
+            "pixelsChanged": 299,
+            "hardMinAreaMm2": 2.75,
+            "remainingHardMicrofields": 0
+          },
+          "recoloredFields": 92,
+          "colorErrorGain": 0.013236172967707764,
+          "consolidation": {
+            "timings": {
+              "initializationMs": 302,
+              "candidateMs": 472.4000000022352,
+              "validationMs": 877.7999999970198,
+              "featureRepairMs": 0.5,
+              "totalMs": 1676.6000000014901
+            },
+            "accepted": 30,
+            "finalBlockers": 1
+          }
+        },
+        "contours": {
+          "adapterMs": 71.89999999850988,
+          "fitMs": 12145.900000002235,
+          "guardMs": 42608.199999999255,
+          "retryFitMs": 41.80000000074506,
+          "vectorBrushOpeningMs": 13922.60000000149,
+          "renderGeometryMs": 556.5,
+          "vectorBrushCoreMs": 2.099999997764826,
+          "totalMs": 69370.39999999851,
+          "applicationMs": 69605.90000000224
+        },
+        "vectorOpening": {
+          "measured": 1033,
+          "unknown": 0,
+          "inaccessibleWarnings": 0,
+          "uncertainWarnings": 10,
+          "narrowNecks": 11,
+          "thinFragments": 2
+        },
+        "vectorBrush": {
+          "fits": 1033,
+          "tooNarrow": 0,
+          "uncertain": 0
+        },
+        "timings": {
+          "buildMs": 7919.5,
+          "preparationMs": 74567.30000000075,
+          "finalizeMs": 353.19999999925494,
+          "previewMs": 62.5,
+          "totalMs": 82902.59999999776
+        }
+      },
+      "changedPixelFraction": 0.002087965508722436
+    },
+    {
+      "id": "animal-scene",
+      "reference": {
+        "fields": 1873,
+        "faces": 0,
+        "colors": 30,
+        "budget": 2350,
+        "exportReady": true,
+        "unresolved": 0,
+        "coverage": 1,
+        "hardMicrofields": 0,
+        "singletons": 0,
+        "meanDeltaE": 12.114771128610116,
+        "semanticWeightedDeltaE": 12.409855626532291,
+        "featureInstances": 23,
+        "semanticWarnings": [],
+        "semanticQA": {
+          "status": "measured",
+          "scope": "visible eye color separation",
+          "sampledPixels": 0,
+          "cacheHit": true,
+          "elapsedMs": 0.10000000149011612
+        },
+        "brushFraction": 0.06518726860014104,
+        "thinTails": 342,
+        "neckWarnings": 193,
+        "repairOperations": 20,
+        "neckOperations": 0,
+        "core": {
+          "totalMs": 17281,
+          "stageTimings": {
+            "quantizationMs": 392,
+            "stripCleanupMs": 3,
+            "reductionMs": 14420,
+            "refinementMs": 86,
+            "semanticNoiseMs": 145,
+            "microfieldMs": 492,
+            "fieldBudgetMs": 1742
+          },
+          "earlyThinMerges": 0,
+          "earlyThinPixels": 0,
+          "earlyThinCandidates": 0,
+          "microfields": {
+            "merged": 111,
+            "semanticMerged": 19,
+            "conflicts": 8,
+            "pixelsChanged": 2118,
+            "hardMinAreaMm2": 2.75,
+            "remainingHardMicrofields": 0
+          },
+          "recoloredFields": 250,
+          "colorErrorGain": 0.01743105250520388,
+          "consolidation": {
+            "timings": {
+              "initializationMs": 748.5,
+              "candidateMs": 2281.2000000067055,
+              "validationMs": 6712.19999999553,
+              "featureRepairMs": 0.6000000014901161,
+              "totalMs": 9908.70000000298
+            },
+            "accepted": 425,
+            "finalBlockers": 23
+          }
+        },
+        "contours": {
+          "adapterMs": 211.80000000074506,
+          "fitMs": 20794.199999999255,
+          "guardMs": 17322.000000011176,
+          "retryFitMs": 265.09999998658895,
+          "vectorBrushOpeningMs": 14073.400000002235,
+          "renderGeometryMs": 762.0999999977648,
+          "vectorBrushCoreMs": 2.800000000745058,
+          "totalMs": 53481.5,
+          "applicationMs": 53903.20000000298
+        },
+        "vectorOpening": {
+          "measured": 1873,
+          "unknown": 0,
+          "inaccessibleWarnings": 1,
+          "uncertainWarnings": 112,
+          "narrowNecks": 55,
+          "thinFragments": 101
+        },
+        "vectorBrush": {
+          "fits": 1873,
+          "tooNarrow": 0,
+          "uncertain": 0
+        },
+        "timings": {
+          "buildMs": 31747.199999999255,
+          "preparationMs": 71165.40000000224,
+          "finalizeMs": 1187.199999999255,
+          "previewMs": 164.09999999776483,
+          "totalMs": 104264.09999999776
+        }
+      },
+      "current": {
+        "fields": 1768,
+        "faces": 0,
+        "colors": 30,
+        "budget": 2350,
+        "exportReady": true,
+        "unresolved": 0,
+        "coverage": 1,
+        "hardMicrofields": 0,
+        "singletons": 0,
+        "meanDeltaE": 12.215842367187213,
+        "semanticWeightedDeltaE": 12.495657723653435,
+        "featureInstances": 23,
+        "semanticWarnings": [],
+        "semanticQA": {
+          "status": "measured",
+          "scope": "visible eye color separation",
+          "sampledPixels": 0,
+          "cacheHit": true,
+          "elapsedMs": 0.09999999776482582
+        },
+        "brushFraction": 0.05873355408145275,
+        "thinTails": 296,
+        "neckWarnings": 165,
+        "repairOperations": 22,
+        "neckOperations": 0,
+        "core": {
+          "totalMs": 17986,
+          "stageTimings": {
+            "quantizationMs": 395,
+            "stripCleanupMs": 4,
+            "reductionMs": 14342,
+            "refinementMs": 86,
+            "semanticNoiseMs": 145,
+            "microfieldMs": 509,
+            "fieldBudgetMs": 2505
+          },
+          "earlyThinMerges": 0,
+          "earlyThinPixels": 0,
+          "earlyThinCandidates": 460,
+          "microfields": {
+            "merged": 111,
+            "semanticMerged": 19,
+            "conflicts": 8,
+            "pixelsChanged": 2118,
+            "hardMinAreaMm2": 2.75,
+            "remainingHardMicrofields": 0
+          },
+          "recoloredFields": 250,
+          "colorErrorGain": 0.01743105250520388,
+          "consolidation": {
+            "timings": {
+              "initializationMs": 766,
+              "candidateMs": 2819.4000000059605,
+              "validationMs": 7156.80000000447,
+              "featureRepairMs": 0.5999999977648258,
+              "totalMs": 10925.800000000745
+            },
+            "accepted": 525,
+            "finalBlockers": 26
+          }
+        },
+        "contours": {
+          "adapterMs": 176.5,
+          "fitMs": 18633.5,
+          "guardMs": 15101.900000009686,
+          "retryFitMs": 339.19999998807907,
+          "vectorBrushOpeningMs": 12397.89999999851,
+          "renderGeometryMs": 655.8000000007451,
+          "vectorBrushCoreMs": 2.699999999254942,
+          "totalMs": 47354.099999997765,
+          "applicationMs": 47720.199999999255
+        },
+        "vectorOpening": {
+          "measured": 1768,
+          "unknown": 0,
+          "inaccessibleWarnings": 3,
+          "uncertainWarnings": 117,
+          "narrowNecks": 52,
+          "thinFragments": 84
+        },
+        "vectorBrush": {
+          "fits": 1768,
+          "tooNarrow": 0,
+          "uncertain": 0
+        },
+        "timings": {
+          "buildMs": 33393.39999999851,
+          "preparationMs": 64468.400000002235,
+          "finalizeMs": 1149,
+          "previewMs": 159,
+          "totalMs": 99170.10000000149
+        }
+      },
+      "changedPixelFraction": 0.06742413390338504
+    }
+  ],
+  "adopted": false,
+  "limitation": "Initial early catchlight policy treated iris-only bright shades as pupil evidence and collapsed one visible eye. Superseded by requirePupil early policy; this report retains the measured rejected trial, not current product validation."
+}

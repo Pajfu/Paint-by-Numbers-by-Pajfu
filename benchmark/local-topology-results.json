@@ -1,0 +1,32 @@
+{
+  "scope": "Synthetic 1024-square map; translated two-lobe neck and terminal tail. Exact same path/seed diagnostics. Two alternating 20-run pairs after warmup. Local topology queries only, not whole generation or repair ranking.",
+  "identicalResults": true,
+  "hash": "a1502f3cda4010a47fe9d7ff5c8d3484dde4e365535c5b09ec9f0e5ed7974a5a",
+  "samples": [
+    {
+      "fullGrid": true,
+      "meanMs": 8.34687
+    },
+    {
+      "fullGrid": false,
+      "meanMs": 1.7981699999999932
+    },
+    {
+      "fullGrid": false,
+      "meanMs": 1.0142850000000123
+    },
+    {
+      "fullGrid": true,
+      "meanMs": 7.268464999999992
+    }
+  ],
+  "meanMs": {
+    "fullGrid": 7.8076674999999955,
+    "local": 1.4062275000000026
+  },
+  "sourceHashes": {
+    "src/engine/paintability.js": "d7d67659790a0d758f79bc66db7fd53c1a482991a0ee6fe099f7a217ad03b1b2",
+    "src/engine/core.js": "010148671ce007853c4d670cc7fba5a9fba264a2ad710e933d466447dd61e9c2",
+    "benchmark/local-topology-probe.cjs": "3eba83f6f54a6595130627977c2f9ce0b63e7725df161bf36ee1ccde016440a3"
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "scope": "Actual production SVG glyphs 1–38, 4.5/6 pt, six real rotations, same sans-serif renderer at 128/256 px/mm. Rotated 6/9 mark bounds, no clipping/empty glyph; scale differences measured against existing 0.15mm label safety margin. Counts beyond two pixels retained. Not physical print or guarantee of substituted fonts.",
+  "cases": 456,
+  "maxScaleDifferenceMm": 0.015614754098360661,
+  "overTwoPixels": 3,
+  "sourceHash": "1109374be0eeecb71422f478bf0db69449147a9f6bf8dcf2ab73a8bf46af2470"
+}

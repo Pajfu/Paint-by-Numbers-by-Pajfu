@@ -369,19 +369,28 @@ function createPBN() {
   function cleanStrips(cm, W, H, pri, protect) {
     let changed = 0;
     const out = cm.slice();
+    const locked = new Set(),
+      a = protect?.some((v) => v) ? facets(cm, W, H, pri) : null;
+    if (a)
+      for (let p = 0; p < cm.length; p++) if (protect[p]) locked.add(a.id[p]);
     for (let y = 1; y < H - 1; y++)
       for (let x = 1; x < W - 1; x++) {
         const p = y * W + x;
-        if (pri?.[p] >= 3 || protect?.[p]) continue;
+        if (pri?.[p] >= 3 || (a && locked.has(a.id[p]))) continue;
         const l = cm[p - 1],
           r = cm[p + 1],
           u = cm[p - W],
           d = cm[p + W];
-        if (l === r && cm[p] !== l) {
-          out[p] = l;
-          changed++;
-        } else if (u === d && cm[p] !== u) {
-          out[p] = u;
+        const target =
+          l === r && cm[p] !== l ? l : u === d && cm[p] !== u ? u : undefined;
+        if (
+          target !== undefined &&
+          ![p - 1, p + 1, p - W, p + W].some(
+            (q) =>
+              cm[q] === target && ((a && locked.has(a.id[q])) || pri?.[q] >= 3),
+          )
+        ) {
+          out[p] = target;
           changed++;
         }
       }
@@ -489,11 +498,40 @@ function createPBN() {
       admissible:
         !e.manualConflict &&
         e.featurePreserved &&
-        (improvement || (!!e.advisoryCleanup && e.geometryGain > 0)) &&
+        (improvement ||
+          (!!e.advisoryCleanup && e.geometryGain > 0) ||
+          e.fidelityImprovement > 0) &&
+        (!e.sourceLimits ||
+          (source?.available &&
+            Math.max(0, source.meanErrorDelta) <= e.sourceLimits.maxMeanLoss &&
+            (e.sourceLimits.maxBoundaryMean === undefined ||
+              source.removedBoundaryMean <= e.sourceLimits.maxBoundaryMean) &&
+            (e.sourceLimits.totalLoss === undefined ||
+              e.sourceLimits.totalLoss <= e.sourceLimits.maxTotalLoss))) &&
         (!e.requireResolvedUnion || e.blockingAfter.length === 0),
     };
   }
   const evaluateMerge = evaluateRegionChange;
+  // One catchlight policy for early reduction and late production repair.
+  // An early incremental graph supplies its current pixel iterator explicitly.
+  function isEyeHighlight(r, id, pixels, options = {}) {
+    const f = r.a.fields[id];
+    if (f.area <= 1 || (f.area * 100) / r.px ** 2 > 30) return false;
+    let pupil = 0,
+      darker = 0,
+      boundary = 0;
+    if (!pixels) pixels = r.a.od.subarray(r.a.off[id], r.a.off[id + 1]);
+    for (const p of pixels)
+      pupil +=
+        r.pri?.[p] === 15 || (!options.requirePupil && r.pri?.[p] === 12);
+    if (pupil < f.area / 2) return false;
+    for (const [n, contact] of f.neighbors) {
+      boundary += contact;
+      if (r.pal[f.color].l[0] - r.pal[r.a.fields[n].color].l[0] >= 12)
+        darker += contact;
+    }
+    return boundary > 0 && darker >= boundary * 0.75;
+  }
   function featureInstances(r) {
     const { W, H, pri } = r,
       seen = new Uint8Array(W * H),
@@ -688,7 +726,16 @@ function createPBN() {
       bridgeSkipped = 0,
       bridgeScannedPixels = 0,
       bridgeMeasuredPixels = 0,
-      bridgeCacheHits = 0;
+      bridgeCacheHits = 0,
+      glyphChecks = 0;
+    const footprint = opts.budgetOnly ? opts.glyphFootprint : null;
+    if (
+      footprint &&
+      ![footprint.width, footprint.height].every(
+        (v) => Number.isInteger(v) && v >= 1 && v <= 1024,
+      )
+    )
+      throw Error("Invalid glyph footprint");
     // Incremental region graph: every merge immediately repairs neighbor contacts.
     // Pixel linked lists avoid per-region JS pixel arrays and full-image rebuilds per edit.
     for (let pass = 0; pass < 3; pass++) {
@@ -701,7 +748,48 @@ function createPBN() {
         features = featureInstances(semanticState);
       let count = a.n,
         changed = 0;
+      // Positive evidence only: a complete integer rectangle contains the
+      // measured widest glyph + margin. Failure is unknown, never a blocker.
+      // Existing recipient pixels only grow, so a true certificate survives.
+      const certifyGlyph = (f) => {
+        if (!footprint || f.glyphKnown || f.glyphVersion === f.version) return;
+        f.glyphVersion = f.version;
+        glyphChecks++;
+        const [x0, y0, x1, y1] = f.bbox,
+          seeds = [
+            a.pos[f.id],
+            f.glyphSeed,
+            Math.floor((y0 + y1) / 2) * W + Math.floor((x0 + x1) / 2),
+          ].filter(Number.isInteger);
+        for (const [w, h] of [
+          [footprint.width, footprint.height],
+          [footprint.height, footprint.width],
+        ]) {
+          if (w > x1 - x0 + 1 || h > y1 - y0 + 1) continue;
+          for (const seed of seeds)
+            for (const dx of [0, 1])
+              for (const dy of [0, 1]) {
+                const x = Math.floor((seed % W) + 0.5 - w / 2) + dx,
+                  y = Math.floor(Math.floor(seed / W) + 0.5 - h / 2) + dy;
+                if (x < x0 || y < y0 || x + w - 1 > x1 || y + h - 1 > y1)
+                  continue;
+                let fits = true;
+                for (let yy = y; yy < y + h && fits; yy++)
+                  for (let xx = x; xx < x + w; xx++)
+                    if (a.id[yy * W + xx] !== f.id) {
+                      fits = false;
+                      break;
+                    }
+                if (fits) {
+                  f.glyphKnown = true;
+                  return;
+                }
+              }
+        }
+      };
+      const compare = (a, b) => a.rank - b.rank || a.area - b.area;
       const push = (f) => {
+        certifyGlyph(f);
         const nearest = opts.budgetOnly
           ? Math.min(
               100,
@@ -714,6 +802,7 @@ function createPBN() {
           : 0;
         const entry = {
           id: f.id,
+          rank: footprint && !f.glyphKnown ? 0 : 1,
           area: opts.budgetOnly
             ? f.area * (0.25 + nearest) * (1 + f.priority / 2)
             : f.area,
@@ -723,7 +812,7 @@ function createPBN() {
         let i = heap.length - 1;
         while (i) {
           const p = (i - 1) >> 1;
-          if (heap[p].area <= entry.area) break;
+          if (compare(heap[p], entry) <= 0) break;
           heap[i] = heap[p];
           i = p;
         }
@@ -738,10 +827,10 @@ function createPBN() {
             let child = i * 2 + 1;
             if (
               child + 1 < heap.length &&
-              heap[child + 1].area < heap[child].area
+              compare(heap[child + 1], heap[child]) < 0
             )
               child++;
-            if (heap[child].area >= last.area) break;
+            if (compare(heap[child], last) >= 0) break;
             heap[i] = heap[child];
             i = child;
           }
@@ -772,6 +861,8 @@ function createPBN() {
         next[target.tail] = source.head;
         target.tail = source.tail;
         target.area += source.area;
+        target.glyphKnown ||= source.glyphKnown;
+        target.glyphSeed = source.glyphSeed ?? a.pos[source.id];
         // An old maximum is not the radius of the union. In area-only mode
         // no radius is consumed; otherwise measure lazily before its next use.
         target.radius = null;
@@ -946,6 +1037,14 @@ function createPBN() {
         let target = null,
           targetLoss = 0,
           best = -Infinity;
+        const highlight = isEyeHighlight(
+          semanticState,
+          f.id,
+          (function* () {
+            for (let p = f.head; p >= 0; p = next[p]) yield p;
+          })(),
+          { requirePupil: true },
+        );
         for (const [nid, contact] of f.neighbors) {
           const n = nodes[nid];
           if (!n.active) continue;
@@ -956,8 +1055,29 @@ function createPBN() {
           // anchors or component pixels; those checks can dominate runtime.
           if (advisory && (color > 6 || n.priority >= 3)) continue;
           if (
+            opts.semanticScanReference !== true &&
+            opts.budgetOnly &&
+            (!opts.sourceLabs ||
+              color > (f.priority >= 3 ? 12 : 24) ||
+              budgetPixels + f.area > cm.length * 0.2)
+          )
+            continue;
+          const targetHighlight = isEyeHighlight(
+            semanticState,
+            n.id,
+            (function* () {
+              for (let p = n.head; p >= 0; p = next[p]) yield p;
+            })(),
+            { requirePupil: true },
+          );
+          if (
             n.locked ||
-            !preservesFeature(semanticState, f.id, n.color, features)
+            (highlight &&
+              palette[f.color].l[0] - palette[n.color].l[0] >= 12) ||
+            (targetHighlight &&
+              palette[n.color].l[0] - palette[f.color].l[0] >= 12) ||
+            ((opts.semanticScanReference === true || f.priority >= 3) &&
+              !preservesFeature(semanticState, f.id, n.color, features))
           )
             continue;
           // An ordinary neighbor may share the paint of a nearby eye detail.
@@ -1027,16 +1147,30 @@ function createPBN() {
                   edges++;
                 }
             }
-            if (
-              loss / f.area > (f.priority >= 3 ? 3 : 8) ||
-              budgetLoss + loss > cm.length * 0.8
-            )
-              continue;
-            score =
-              -(loss / f.area + boundary / Math.max(1, edges)) *
-                (1 + f.priority / 3) +
-              compact * 2 +
-              contact / f.perimeter;
+            const visualLoss = loss / f.area + boundary / Math.max(1, edges),
+              decision = evaluateRegionChange({
+                manualConflict: false,
+                featurePreserved: true,
+                blockingBefore: [],
+                blockingAfter: [],
+                advisoryCleanup: true,
+                geometryGain: contact,
+                shapeReward: compact * 2,
+                labelReward: footprint && n.glyphKnown && !f.glyphKnown ? 1 : 0,
+                semanticPenalty: (visualLoss * f.priority) / 3,
+                sourceEvidence: {
+                  available: true,
+                  meanErrorDelta: loss / f.area,
+                  removedBoundaryMean: boundary / Math.max(1, edges),
+                },
+                sourceLimits: {
+                  maxMeanLoss: f.priority >= 3 ? 3 : 8,
+                  totalLoss: budgetLoss + loss,
+                  maxTotalLoss: cm.length * 0.8,
+                },
+              });
+            if (!decision.admissible) continue;
+            score = -decision.score + contact / f.perimeter;
             lossForTarget = loss;
           }
           if (advisory) {
@@ -1079,7 +1213,7 @@ function createPBN() {
                   edges++;
                 }
             }
-            if (!edges || loss / f.area > 1 || boundary / edges > 5) continue;
+            if (!edges) continue;
             const decision = evaluateRegionChange({
               manualConflict: false,
               featurePreserved: true,
@@ -1093,6 +1227,7 @@ function createPBN() {
                 meanErrorDelta: loss / f.area,
                 removedBoundaryMean: boundary / edges,
               },
+              sourceLimits: { maxMeanLoss: 1, maxBoundaryMean: 5 },
             });
             if (!decision.admissible) continue;
             score = -decision.score + contact / f.perimeter;
@@ -1147,6 +1282,7 @@ function createPBN() {
       bridgeScannedPixels,
       bridgeMeasuredPixels,
       bridgeCacheHits,
+      glyphChecks,
     };
   }
   function semanticNoiseCleanup(cm, W, H, palette, opts) {
@@ -1177,12 +1313,20 @@ function createPBN() {
           )
         )
           continue;
-        if (
-          Math.sqrt(
-            delta2(palette[(opts.originalCM || cm)[p]].l, palette[target].l),
-          ) > 8
-        )
-          continue;
+        const fidelity = Math.sqrt(
+          delta2(palette[(opts.originalCM || cm)[p]].l, palette[target].l),
+        );
+        if (fidelity > 8) continue;
+        const decision = evaluateRegionChange({
+          manualConflict: false,
+          featurePreserved: true,
+          blockingBefore: [],
+          blockingAfter: [],
+          advisoryCleanup: true,
+          geometryGain: 2,
+          fidelityMean: fidelity,
+        });
+        if (!decision.admissible) continue;
         cm[p] = target;
         changed++;
       }
@@ -1332,6 +1476,7 @@ function createPBN() {
             [...f.tags][0] === [...n.tags][0];
           if (
             !mandatory &&
+            (opts.semanticScanReference === true || f.priority >= 3) &&
             !preservesFeature(semanticState, f.id, n.color, features)
           )
             continue;
@@ -1958,6 +2103,19 @@ function createPBN() {
       }
       // Accept only an actual decrease in mean Delta E, not just squared cost.
       if (after >= before - 1e-6) continue;
+      const decision = evaluateRegionChange({
+        manualConflict: false,
+        featurePreserved: true,
+        blockingBefore: [],
+        blockingAfter: [],
+        fidelityImprovement: (before - after) / f.area,
+        sourceEvidence: {
+          available: true,
+          meanErrorDelta: (after - before) / f.area,
+          removedBoundaryMean: 0,
+        },
+      });
+      if (!decision.admissible) continue;
       for (let q = a.off[f.id]; q < a.off[f.id + 1]; q++) cm[a.od[q]] = best;
       changed++;
       gain += before - after;
@@ -1965,6 +2123,7 @@ function createPBN() {
     return { recoloredFields: changed, colorErrorGain: gain / cm.length };
   }
   function process(data, W, H, options, progress = () => {}) {
+    options = { regionAwareReduction: true, ...options };
     if (
       !Number.isInteger(W) ||
       !Number.isInteger(H) ||
@@ -2089,7 +2248,7 @@ function createPBN() {
               budgetOnly: true,
               regionAwareReduction: false,
               sourceLabs: L,
-              originalCM: q.cm.slice(),
+              originalCM,
             })
           : { merged: 0, budgetPixels: 0, budgetLoss: 0 };
       Object.assign(fieldBudget, {
@@ -3412,6 +3571,7 @@ function createPBN() {
     semanticNoiseCleanup,
     reduce,
     featureInstances,
+    isEyeHighlight,
     evaluateMerge,
     evaluateRegionChange,
     regionSourceEvidence,

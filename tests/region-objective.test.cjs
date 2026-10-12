@@ -23,6 +23,47 @@ test("Microfield cleanup uses source evidence when choosing a neighbour", () => 
     assert.equal(cm[seed], weakColor);
   }
 });
+test("Shared evaluator rejects optional loss-budget violations without bypassing semantic/manual locks", () => {
+  const candidate = {
+    blockingBefore: [],
+    blockingAfter: [],
+    advisoryCleanup: true,
+    geometryGain: 1,
+    featurePreserved: true,
+    sourceEvidence: {
+      available: true,
+      meanErrorDelta: 1,
+      removedBoundaryMean: 2,
+    },
+    sourceLimits: {
+      maxMeanLoss: 1,
+      maxBoundaryMean: 2,
+      totalLoss: 3,
+      maxTotalLoss: 3,
+    },
+  };
+  assert.equal(P.evaluateRegionChange(candidate).admissible, true);
+  for (const extra of [
+    { manualConflict: true },
+    { featurePreserved: false },
+    { sourceEvidence: { available: false } },
+    { sourceLimits: { ...candidate.sourceLimits, maxMeanLoss: 0.9 } },
+    { sourceLimits: { ...candidate.sourceLimits, maxBoundaryMean: 1.9 } },
+    { sourceLimits: { ...candidate.sourceLimits, maxTotalLoss: 2.9 } },
+  ])
+    assert.equal(
+      P.evaluateRegionChange({ ...candidate, ...extra }).admissible,
+      false,
+    );
+  assert.equal(
+    P.evaluateRegionChange({
+      ...candidate,
+      advisoryCleanup: false,
+      geometryGain: 0,
+    }).admissible,
+    false,
+  );
+});
 test("Identical paint maps distinguish a weak source boundary from a strong one", () => {
   const cm = Uint8Array.from([0, 1, 2, 0, 1, 2, 0, 1, 2]),
     pal = [90, 100, 110].map((v) => ({ c: [v, v, v], l: P.lab([v, v, v]) }));
@@ -118,7 +159,10 @@ test("Project source RGB round-trips losslessly and legacy projects remain reada
     validatePalette: (p) => p,
   };
   vm.createContext(context);
-  vm.runInContext(fs.readFileSync(require.resolve("../src/detection/evidence.js"), "utf8"), context);
+  vm.runInContext(
+    fs.readFileSync(require.resolve("../src/detection/evidence.js"), "utf8"),
+    context,
+  );
   for (const [start, end] of [
     ["function resultData(", "function projectData("],
     ["function decodeResult(", "async function openProject("],

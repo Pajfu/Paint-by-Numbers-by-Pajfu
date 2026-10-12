@@ -45,22 +45,7 @@ function createPaintability(P) {
   const featureInstances = P.featureInstances;
   // A light island inside a detected pupil is a candidate catchlight, not an
   // arbitrary semantic speck. Never infer this from the priority maximum alone.
-  function isEyeHighlight(r, id) {
-    const f = r.a.fields[id];
-    if (f.area <= 1 || (f.area * 100) / r.px ** 2 > 30) return false;
-    let pupil = 0,
-      darker = 0,
-      boundary = 0;
-    for (let j = r.a.off[id]; j < r.a.off[id + 1]; j++)
-      pupil += [12, 15].includes(r.pri?.[r.a.od[j]]);
-    if (pupil < f.area / 2) return false;
-    for (const [n, contact] of f.neighbors) {
-      boundary += contact;
-      if (r.pal[f.color].l[0] - r.pal[r.a.fields[n].color].l[0] >= 12)
-        darker += contact;
-    }
-    return boundary > 0 && darker >= boundary * 0.75;
-  }
+  const isEyeHighlight = P.isEyeHighlight;
   function growSemanticMicrofield(
     r,
     part,
@@ -577,7 +562,7 @@ function createPaintability(P) {
     "noSafeMerge",
     "fidelityExceeded",
   ];
-  function terminalTails(r, selected = null) {
+  function terminalTails(r, selected = null, options = {}) {
     const found = new Set(),
       { a, W, H, px } = r,
       brush = r.brushMm || 1;
@@ -589,7 +574,13 @@ function createPaintability(P) {
       [i % W ? i - 1 : -1, i % W < W - 1 ? i + 1 : -1, i - W, i + W].filter(
         (n) => n >= 0 && n < W * H && id[n] === id[i],
       );
-    for (let i = 0; i < id.length; i++) {
+    const local = selected !== null && options.fullScan !== true;
+    for (
+      let j = local ? a.off[selected] : 0;
+      j < (local ? a.off[selected + 1] : id.length);
+      j++
+    ) {
+      const i = local ? a.od[j] : j;
       if (
         (selected !== null && id[i] !== selected) ||
         found.has(id[i]) ||
@@ -1189,7 +1180,42 @@ function createPaintability(P) {
     }
     return { accepted: retained, rejected, reason: null };
   }
-  function neckPath(r, id) {
+  function neckPath(r, id, options = {}) {
+    if (options.fullGrid === true) return neckPathGrid(r, id);
+    const f = r.a.fields[id],
+      [x0, y0, x1, y1] = f.bbox,
+      W = x1 - x0 + 1,
+      H = y1 - y0 + 1;
+    if (W * H >= r.cm.length * 0.8) return neckPathGrid(r, id);
+    const ids = new Int32Array(W * H).fill(-1),
+      D = new Float32Array(W * H),
+      pixels = new Int32Array(f.area),
+      off = new Int32Array(id + 2);
+    for (let j = r.a.off[id]; j < r.a.off[id + 1]; j++) {
+      const p = r.a.od[j],
+        q = (Math.floor(p / r.W) - y0) * W + (p % r.W) - x0;
+      ids[q] = id;
+      D[q] = r.a.D[p];
+      pixels[j - r.a.off[id]] = q;
+    }
+    off[id + 1] = pixels.length;
+    const path = neckPathGrid(
+      {
+        ...r,
+        W,
+        H,
+        cm: new Uint8Array(W * H),
+        a: { id: ids, D, od: pixels, off },
+      },
+      id,
+    );
+    return (
+      path?.map((q) => (Math.floor(q / W) + y0) * r.W + (q % W) + x0) ?? null
+    );
+  }
+  // Executable whole-map reference. The local window preserves exact existing
+  // distances, neighbor order, core order and path choice; no approximate QA.
+  function neckPathGrid(r, id) {
     const N = r.cm.length,
       radius = ((r.brushMm || 1) * r.px) / 20,
       min = Math.ceil(
@@ -1407,7 +1433,17 @@ function createPaintability(P) {
       if (r.protect?.[p]) locked.add(r.a.id[p]);
     let trials = 0;
     const stats = { topologyRejected: 0, fullValidations: 0 };
-    for (const f of r.a.fields) {
+    const queue = r.a.fields
+      .filter((f) => r.quality.fields[f.id].narrowNeck)
+      .sort(
+        (a, b) =>
+          (r.quality.fields[b.id].substantialBrushCores || 0) -
+            (r.quality.fields[a.id].substantialBrushCores || 0) ||
+          (r.quality.fields[b.id].inaccessibleAreaMm2 || 0) -
+            (r.quality.fields[a.id].inaccessibleAreaMm2 || 0) ||
+          a.id - b.id,
+      );
+    for (const f of queue) {
       if (!r.quality.fields[f.id].narrowNeck) continue;
       if (locked.has(f.id) || f.priority >= 3) {
         rejected.push({ field: f.id, reason: "protectedFeature" });
@@ -1838,6 +1874,7 @@ function createPaintability(P) {
     validateNeckRepair,
     validateBatch,
     terminalTails,
+    neckPath,
     microfieldMetrics,
     featureInstances,
     growSemanticMicrofield,
