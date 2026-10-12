@@ -361,3 +361,39 @@ test("Distance broad phase agrees at epsilon boxes, diagonals and near endpoints
     /Invalid distance search/,
   );
 });
+
+test("Indexed long-ring membership preserves exact reference QA, retries and rollback", () => {
+  const base = fixture();
+  for (const edge of base.edges) {
+    const [a, b] = edge.segments[0].points;
+    const points = Array.from({ length: 41 }, (_, i) =>
+      a.map((v, k) => (i === 40 ? b[k] : v + ((b[k] - v) * i) / 40)),
+    );
+    edge.segments = points.slice(1).map((p, i) => line(points[i], p));
+  }
+  const stats = {};
+  assert.equal(guard.validate(base, base, { stats }).ok, true);
+  assert.ok(stats.ringIndexQueries > 0);
+  assert.ok(stats.ringIndexBuilds > 0);
+  for (const mode of ["boxed", "linear"]) {
+    assert.deepEqual(
+      guard.validate(base),
+      guard.validate(base, base, { distanceSearch: mode }),
+    );
+    const options = { retryCandidate: () => curve(10.5) };
+    assert.deepEqual(
+      guard.applyCandidates(base, [curve(11), curve(5)], options),
+      guard.applyCandidates(base, [curve(11), curve(5)], {
+        ...options,
+        distanceSearch: mode,
+      }),
+    );
+  }
+  const mutated = structuredClone(base);
+  mutated.faces[0].labels[0].polygon[1][0] = 10;
+  assert.deepEqual(
+    guard.validate(mutated),
+    guard.validate(mutated, mutated, { distanceSearch: "linear" }),
+  );
+  assert.equal(guard.validate(mutated).reason, "labelOutside");
+});

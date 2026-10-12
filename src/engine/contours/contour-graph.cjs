@@ -3,11 +3,14 @@
 const F = require("./adaptive-contour.cjs");
 const spatial = require("./contour-spatial-index.cjs");
 const transactionIndex = require("./contour-transaction-index.cjs");
+const ringIndex = require("./contour-ring-index.cjs");
 const EPS = 1e-9;
 // Only approximated curves need a flattening-error buffer. Linear production
 // snapshots are exact; an invented flatMm error would reject valid margins.
 const ringError = new WeakMap();
 const ringBounds = new WeakMap();
+// Only rings built here are indexed; their points stay private and immutable.
+const ringQueries = new WeakMap();
 const same = (a, b) => a[0] === b[0] && a[1] === b[1];
 const sub = (a, b) => [a[0] - b[0], a[1] - b[1]];
 const dot = (a, b) => a[0] * b[0] + a[1] * b[1];
@@ -117,11 +120,12 @@ function simple(s, depth = 0) {
     disjoint(a, b, a.points.at(-1))
   );
 }
-function inside(p, ring) {
+function inside(p, ring, ids = null) {
   let yes = false;
-  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+  for (let k = 0; k < (ids ? ids.length : ring.length); k++) {
+    const i = ids ? ids[k] : k;
     const a = ring[i],
-      b = ring[j];
+      b = ring[i ? i - 1 : ring.length - 1];
     if (
       a[1] > p[1] !== b[1] > p[1] &&
       p[0] < ((b[0] - a[0]) * (p[1] - a[1])) / (b[1] - a[1]) + a[0]
@@ -130,7 +134,7 @@ function inside(p, ring) {
   }
   return yes;
 }
-function stableInside(p, ring, epsilon, distanceSearch) {
+function stableInside(p, ring, epsilon, distanceSearch, stats) {
   const limit = epsilon + EPS;
   const box = ringBounds.get(ring);
   if (
@@ -142,7 +146,21 @@ function stableInside(p, ring, epsilon, distanceSearch) {
       p[1] > box.hi[1] + limit)
   )
     return false;
-  for (let i = 1; i < ring.length; i++) {
+  let ids = null;
+  if (distanceSearch === "indexed" && ring.length >= 64) {
+    let query = ringQueries.get(ring);
+    if (!query) {
+      query = ringIndex.create(ring);
+      ringQueries.set(ring, query);
+      stats.ringIndexBuilds = (stats.ringIndexBuilds || 0) + 1;
+    }
+    ids = query(p[1], limit);
+    stats.ringIndexQueries = (stats.ringIndexQueries || 0) + 1;
+  }
+  stats.ringSegmentsVisited =
+    (stats.ringSegmentsVisited || 0) + (ids ? ids.length : ring.length - 1);
+  for (let k = 0; k < (ids ? ids.length : ring.length - 1); k++) {
+    const i = ids ? ids[k] : k + 1;
     const a = ring[i - 1],
       b = ring[i];
     // A segment cannot be within limit of p outside its expanded coordinate
@@ -170,7 +188,7 @@ function stableInside(p, ring, epsilon, distanceSearch) {
     )
       return null;
   }
-  return inside(p, ring);
+  return inside(p, ring, ids);
 }
 function exactArea(graph, refs) {
   let sum = 0;
@@ -263,7 +281,7 @@ function validateInternal(
     flatMm = 0.002,
     pairSearch = "indexed",
     focusPairs = true,
-    distanceSearch = "boxed",
+    distanceSearch = "indexed",
     stats = {},
     diagnostics,
     localStructure = true,
@@ -272,7 +290,7 @@ function validateInternal(
 ) {
   if (!["indexed", "all"].includes(pairSearch))
     throw Error("Invalid pair search");
-  if (!["boxed", "linear"].includes(distanceSearch))
+  if (!["indexed", "boxed", "linear"].includes(distanceSearch))
     throw Error("Invalid distance search");
   if (!(Number.isFinite(flatMm) && flatMm > 0))
     throw Error("Invalid flatten tolerance");
@@ -288,7 +306,7 @@ function validateInternal(
     return { ok: false, reason };
   };
   const stable = (p, ring) =>
-    stableInside(p, ring, ringError.get(ring) ?? flatMm, distanceSearch);
+    stableInside(p, ring, ringError.get(ring) ?? flatMm, distanceSearch, stats);
   const member = (p, rs) => {
     const values = rs.map((r) => stable(p, r));
     return values.includes(null)

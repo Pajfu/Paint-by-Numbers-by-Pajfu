@@ -8,8 +8,8 @@
   "boundaries": 7126,
   "unchangedInput": true,
   "workerCleared": true,
-  "browserWallMs": 117587.60000000149,
-  "bridgeWallMs": 137041.1029,
+  "browserWallMs": 311155.59999999404,
+  "bridgeWallMs": 359714.6636,
   "report": {
     "selected": 6934,
     "candidates": 6922,
@@ -18,21 +18,21 @@
     "manualEdges": 0,
     "frozenLabels": 2539,
     "timings": {
-      "adapterMs": 343,
-      "fitMs": 38651.10000000149,
-      "guardMs": 70846.59999998659,
-      "retryFitMs": 5434.800000011921,
-      "renderGeometryMs": 1378.7999999970198,
-      "totalMs": 116706.09999999404
+      "adapterMs": 901.1000000089407,
+      "fitMs": 93336.79999999702,
+      "guardMs": 197431.79999996722,
+      "retryFitMs": 12291.100000038743,
+      "renderGeometryMs": 4914.4000000059605,
+      "totalMs": 309021.60000000894
     },
     "guardTimings": {
-      "initialCopyMs": 232.19999999552965,
-      "baselineMs": 2598.60000000149,
-      "initialIndexMs": 103.79999999701977,
-      "initialStructureMs": 2.3000000044703484,
-      "candidateCopyMs": 335.3999999910593,
-      "candidateValidationMs": 63940.799999810755,
-      "finalMs": 3280.2999999970198
+      "initialCopyMs": 508.70000000298023,
+      "baselineMs": 22976.79999999702,
+      "initialIndexMs": 632.5999999940395,
+      "initialStructureMs": 8.200000002980232,
+      "candidateCopyMs": 1053.1999995857477,
+      "candidateValidationMs": 154964.40000015497,
+      "finalMs": 16150
     },
     "counts": {
       "structuralEdgesChecked": 22393,
@@ -43,6 +43,9 @@
       "boxNodesVisited": 12442969,
       "exactPairChecks": 324040,
       "faceChecks": 21003,
+      "ringIndexBuilds": 27775,
+      "ringIndexQueries": 723091,
+      "ringSegmentsVisited": 6360990,
       "transactionIndexBuilds": 1,
       "structureBuilds": 1,
       "structureTrials": 8141,
@@ -57,17 +60,18 @@
   },
   "hashes": {
     "benchmark/adaptive-app-probe.cjs": "9691cb36c9b69544fbcd3462f4af4c592d0a4904b4304a67f91e9bb35d423e49",
-    "scripts/contour-bundle.cjs": "047b20a7f092255921b39960d8452a8c6567d56aff2e402d264248991a6aa522",
+    "scripts/contour-bundle.cjs": "19870d29af9976df2da225b26a1d87425ca0da6c9728883e99b4ce1bd5ceae40",
     "src/export/adaptive.js": "9e28c608cbf209593fffed33d4e6563856b66547fb27539c952bed7c7e8774d3",
     "src/export/vector.js": "717ff0b216863edd1cbc64e91d7a5ee026b6303904b71a25ad77598999d486bc",
-    "malowanie-po-numerach.html": "de1958e5a204a17604e2e59b0ffbb9d4cefc14eaf071fe3e59e6d695fbd9a2d1",
+    "malowanie-po-numerach.html": "2c4cbc9fd046d78122b40f520c44a910febab905f8fbbc5d1b2a4cbbcf3bbb79",
     "src/engine/contours/geometry-measure.cjs": "e055c2778fd681a0a9b5fef4caa9a1fcfd4a3b3b83172a08868a982ad42d1820",
     "src/engine/contours/continuous-guide.cjs": "e9ba21827a29f4e75c077308200396e18ff8b71f2daddf6fc8f08e186d8b6432",
     "src/engine/contours/adaptive-contour.cjs": "4456507f2e602343866e6ec9f57360af83daad2ecc223499784a3c147ddc1913",
     "src/engine/contours/closed-contour.cjs": "b71fdcff029cd51ceabd0f5b7bd62b01f2457c8133fbe04351b0ffe09a4455ce",
     "src/engine/contours/contour-spatial-index.cjs": "e00b41349fc9f450b992ec9a41ed0d0a49b2b1b1ae7544f46b5e40c0adfb2c70",
     "src/engine/contours/contour-transaction-index.cjs": "b975234eb53b70a50a5703daff948239bcf0bb125d4a0dc7183e87530f9531af",
-    "src/engine/contours/contour-graph.cjs": "d59d7abb97bd67867a5cbd1614770a292c61aca5eaebb78cfd5c2c05ccb4281a",
+    "src/engine/contours/contour-ring-index.cjs": "c4ee39fb30f12993dbc3bd6877c7b6679687a831376aac0c9baa28b183e0160b",
+    "src/engine/contours/contour-graph.cjs": "a3cbe72469546febd21757f2b76a7359b003d4297276401e659a91db31e7c35d",
     "src/engine/contours/engine-contour-adapter.cjs": "cadda1ad04cf3f13baf3b10642f48502229bb55589808571bc078abef217cae5",
     "src/engine/contours/controller.cjs": "27648f0b5212eaf6f503bc70fba824b2f80a7f96b267d4a837ae4205baacddc2"
   }
