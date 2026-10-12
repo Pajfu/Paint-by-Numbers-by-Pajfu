@@ -37,6 +37,7 @@ function adaptiveSnapshot(r) {
   return {
     geometry: r.geometry,
     px: r.px,
+    brushMm: r.brushMm ?? 1,
     lockedFields: [...lockedFields],
     labels,
   };

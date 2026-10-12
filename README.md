@@ -40,6 +40,8 @@ Domyślne wygładzanie: **Mocne**, tolerancja **0,4 mm**. Dostępne są łagodni
 
 Domyślne minimum numeru to **4,5 pt**, pędzel referencyjny **1 mm**. Samodzielne 6 i 9 mają kreskę tylko po obrocie; jest uwzględniana w dopasowaniu. Brak krzyżyków i atlasu zastępującego numery. Pomiar pędzla jest przybliżeniem geometrycznym; obejrzyj wynik w docelowej skali.
 
+Po adaptacyjnym wygładzeniu program dodatkowo sprawdza **miejsce na pędzel w finalnym konturze**. Potwierdza, czy pole mieści dysk o średnicy wybranego pędzla; wynik graniczny zgłasza jako niepewny. Potwierdzenie miejsca nie oznacza, że wszystkie cienkie ogony lub przewężenia są łatwe do pomalowania — te ostrzeżenia nadal pochodzą z mapy pól. Sam brak takiego potwierdzenia nie wprowadza nowej blokady eksportu. Wynik jest widoczny w podsumowaniu, raporcie pól i metadanych SVG.
+
 SVG ma fizyczne wymiary. PNG to jeden pełny plik z metadanymi DPI, z limitem 100 mln pikseli i 32767 px na bok; dostępna pamięć może dodatkowo ograniczać eksport. Program nie obniża po cichu DPI. Druk A4/A3 zawiera legendę i skalę 50 mm: drukuj w 100%, bez nagłówków/stopki przeglądarki.
 
 Projekt `.pbn` przechowuje obrazy, kadr, ustawienia, palety, mapy pól, numery, ochronę i historię edycji. Eksport PNG/SVG nie zastępuje projektu. Plik projektu zawiera prywatne zdjęcia — nie dodawaj go do Git.

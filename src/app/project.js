@@ -648,6 +648,9 @@ reportButton.onclick = () => {
           JSON.stringify(
             {
               quality: R.quality,
+              vectorBrushCores: R.geometry?.adaptive
+                ? R.adaptiveState?.report.brushCores
+                : undefined,
               paintability: R.paintabilityDiagnostic,
               repair: R.productionRepair,
               microfieldResolution: R.microfieldResolution,
