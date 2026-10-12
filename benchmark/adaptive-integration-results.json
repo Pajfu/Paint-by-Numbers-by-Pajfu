@@ -7,14 +7,14 @@
     "src/export/vector.js": "717ff0b216863edd1cbc64e91d7a5ee026b6303904b71a25ad77598999d486bc",
     "src/engine/core.js": "378b407a443ac189e275a25796692d6303d1d0d01e57ee3deec194532a707449",
     "src/modules.json": "35224d18e0f973c7a8e6bc20b169ba1b2c4b78a95ffdb541c7982e9de4465455",
-    "malowanie-po-numerach.html": "2c4cbc9fd046d78122b40f520c44a910febab905f8fbbc5d1b2a4cbbcf3bbb79",
+    "malowanie-po-numerach.html": "e3449f85657b862fe2340e6af45c9a1e2505bd4db2200e49187d935207703d0a",
     "src/app/project.js": "fa974bd0c3ccdce9a190853e79b6f6d8b9f11cabd1cf9c0e637d2abe5a9147cf",
     "src/template.html": "6be374037e9dbffee5e7251fc2b242ffa13ac52e494351be342641c49274e1ad",
     "tests/adaptive-browser.cjs": "d48f70ab3635a8ecdfd3cd2ec1f49f47875ab138e0b23c1ff3877d673d8912cb",
     "src/engine/contours/adaptive-contour.cjs": "4456507f2e602343866e6ec9f57360af83daad2ecc223499784a3c147ddc1913",
     "src/engine/contours/closed-contour.cjs": "b71fdcff029cd51ceabd0f5b7bd62b01f2457c8133fbe04351b0ffe09a4455ce",
     "src/engine/contours/continuous-guide.cjs": "e9ba21827a29f4e75c077308200396e18ff8b71f2daddf6fc8f08e186d8b6432",
-    "src/engine/contours/contour-graph.cjs": "a3cbe72469546febd21757f2b76a7359b003d4297276401e659a91db31e7c35d",
+    "src/engine/contours/contour-graph.cjs": "0fc80f7f013713473b49bca215324299ebd2a76477e8644377868d5301ff7771",
     "src/engine/contours/contour-ring-index.cjs": "c4ee39fb30f12993dbc3bd6877c7b6679687a831376aac0c9baa28b183e0160b",
     "src/engine/contours/contour-spatial-index.cjs": "e00b41349fc9f450b992ec9a41ed0d0a49b2b1b1ae7544f46b5e40c0adfb2c70",
     "src/engine/contours/contour-transaction-index.cjs": "b975234eb53b70a50a5703daff948239bcf0bb125d4a0dc7183e87530f9531af",
@@ -48,22 +48,22 @@
         "manualEdges": 0,
         "frozenLabels": 3,
         "timings": {
-          "adapterMs": 2.5,
-          "fitMs": 348.79999999701977,
-          "guardMs": 30.200000002980232,
+          "adapterMs": 1.0999999940395355,
+          "fitMs": 159.40000000596046,
+          "guardMs": 17.5,
           "retryFitMs": 0,
-          "renderGeometryMs": 3.2999999970197678,
-          "totalMs": 387.59999999403954,
-          "applicationMs": 417.70000000298023
+          "renderGeometryMs": 3.199999988079071,
+          "totalMs": 181.3999999910593,
+          "applicationMs": 208.40000000596046
         },
         "guardTimings": {
-          "initialCopyMs": 6.200000002980232,
-          "baselineMs": 9.599999994039536,
-          "initialIndexMs": 0.5999999940395355,
-          "initialStructureMs": 0.10000000894069672,
+          "initialCopyMs": 0.5,
+          "baselineMs": 7.5999999940395355,
+          "initialIndexMs": 0.800000011920929,
+          "initialStructureMs": 0.09999999403953552,
           "candidateCopyMs": 0.29999999701976776,
-          "candidateValidationMs": 8,
-          "finalMs": 4.799999997019768
+          "candidateValidationMs": 4.900000020861626,
+          "finalMs": 2.7000000029802322
         },
         "counts": {
           "structuralEdgesChecked": 10,
@@ -74,6 +74,7 @@
           "boxNodesVisited": 6307,
           "exactPairChecks": 429,
           "faceChecks": 10,
+          "baselineGeometryBuilds": 9,
           "ringIndexBuilds": 9,
           "ringIndexQueries": 40,
           "ringSegmentsVisited": 321,
@@ -85,7 +86,8 @@
           "transactionSegmentTreeBuilds": 4,
           "seamFaceChecks": 1,
           "seamGeometryBuilds": 1,
-          "seamNodeChecks": 1
+          "seamNodeChecks": 1,
+          "baselineGeometryHits": 2
         }
       },
       "liveBuffers": true,
@@ -116,22 +118,22 @@
         "manualEdges": 0,
         "frozenLabels": 3,
         "timings": {
-          "adapterMs": 1,
-          "fitMs": 262.70000000298023,
-          "guardMs": 19.700000002980232,
+          "adapterMs": 0.699999988079071,
+          "fitMs": 206.09999999403954,
+          "guardMs": 17.599999994039536,
           "retryFitMs": 0,
-          "renderGeometryMs": 2.2000000029802322,
-          "totalMs": 285.80000001192093,
-          "applicationMs": 294.70000000298023
+          "renderGeometryMs": 1.9000000059604645,
+          "totalMs": 226.5,
+          "applicationMs": 235
         },
         "guardTimings": {
-          "initialCopyMs": 0.5999999940395355,
-          "baselineMs": 10.200000002980232,
-          "initialIndexMs": 0.5999999940395355,
-          "initialStructureMs": 0,
-          "candidateCopyMs": 0.20000000298023224,
-          "candidateValidationMs": 5.299999997019768,
-          "finalMs": 2.5
+          "initialCopyMs": 0.6000000089406967,
+          "baselineMs": 9.200000002980232,
+          "initialIndexMs": 0.5,
+          "initialStructureMs": 0.09999999403953552,
+          "candidateCopyMs": 0.5,
+          "candidateValidationMs": 4.200000002980232,
+          "finalMs": 2.0999999940395355
         },
         "counts": {
           "structuralEdgesChecked": 10,
@@ -142,6 +144,7 @@
           "boxNodesVisited": 11237,
           "exactPairChecks": 584,
           "faceChecks": 10,
+          "baselineGeometryBuilds": 9,
           "ringIndexBuilds": 10,
           "ringIndexQueries": 44,
           "ringSegmentsVisited": 89,
@@ -153,7 +156,8 @@
           "transactionSegmentTreeBuilds": 4,
           "seamFaceChecks": 1,
           "seamGeometryBuilds": 1,
-          "seamNodeChecks": 1
+          "seamNodeChecks": 1,
+          "baselineGeometryHits": 2
         }
       },
       "liveBuffers": true,
@@ -188,5 +192,5 @@
     ],
     "svgCurves": true
   },
-  "totalMs": 2836.1661
+  "totalMs": 2575.8175
 }

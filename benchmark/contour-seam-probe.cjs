@@ -25,7 +25,11 @@ if (!input) throw Error("Provide private full browser snapshot");
 const compareIndex = process.argv.includes("--index");
 const compareStructure = process.argv.includes("--structure");
 const compareRing = process.argv.includes("--ring");
-if ([compareIndex, compareStructure, compareRing].filter(Boolean).length > 1)
+const compareGeometry = process.argv.includes("--geometry");
+if (
+  [compareIndex, compareStructure, compareRing, compareGeometry].filter(Boolean)
+    .length > 1
+)
   throw Error("Choose one comparison mode");
 const hash = (x) => crypto.createHash("sha256").update(x).digest("hex");
 const captured = fs.readFileSync(input, "utf8"),
@@ -77,22 +81,27 @@ const retryCandidate = (original, attempt, failure) => {
   }
   return cache.get(key);
 };
-const variants = compareRing
+const variants = compareGeometry
   ? {
-      previous: { distanceSearch: "boxed" },
-      local: { distanceSearch: "indexed" },
+      previous: { geometryLookup: false, baselineGeometry: false },
+      local: { geometryLookup: true, baselineGeometry: true },
     }
-  : compareStructure
-    ? { previous: { localStructure: false }, local: { localStructure: true } }
-    : compareIndex
-      ? {
-          previous: { transactionIndex: false },
-          local: { transactionIndex: true },
-        }
-      : {
-          previous: { localSeams: false, transactionIndex: false },
-          local: { transactionIndex: false },
-        };
+  : compareRing
+    ? {
+        previous: { distanceSearch: "boxed" },
+        local: { distanceSearch: "indexed" },
+      }
+    : compareStructure
+      ? { previous: { localStructure: false }, local: { localStructure: true } }
+      : compareIndex
+        ? {
+            previous: { transactionIndex: false },
+            local: { transactionIndex: true },
+          }
+        : {
+            previous: { localSeams: false, transactionIndex: false },
+            local: { transactionIndex: false },
+          };
 console.log(
   `Warm-up: ${graph.faces.length} fields, ${candidates.length} candidates`,
 );
@@ -106,7 +115,7 @@ assert.deepEqual(
 );
 const priorDecisionReport = [128, 512].includes(requestedCount)
   ? `contour-transaction-index-results-${requestedCount}.json`
-  : compareRing && requestedCount === 6934
+  : (compareRing || compareGeometry) && requestedCount === 6934
     ? "real-contour-results-full-queue-0.6.json"
     : null;
 if (priorDecisionReport)
@@ -183,13 +192,15 @@ const hashes = Object.fromEntries(
 const report = {
   scope: `Same frozen full ${graph.faces.length}-field graph and ${selected.length} selected boundaries, closed-first then descending raw length. ${runs} alternating pairs after warm-up; fits/retries outside timing, full baseline/final on every run. Exact previous-vs-local geometry, decisions and retry/rollback equality. No image regeneration; not full generator speed or all-boundary certification.`,
   productionReady: false,
-  comparison: compareRing
-    ? "Boxed linear ring scans vs lazy immutable ring y-interval index; same exact distance and ray predicates, all topology/label checks retained"
-    : compareStructure
-      ? "Repeated full structure scans vs private owned one-edge structure checks; both use the transactional collision index and local seam cache"
-      : compareIndex
-        ? "Rebuilt flat segment BVH vs private persistent two-level edge/segment index; same local seam validator"
-        : "Full moved-seam face checks vs private face geometry cache; both rebuild flat segment BVH",
+  comparison: compareGeometry
+    ? "Repeated edge/face searches and baseline geometry construction vs owned lookup maps and precision-keyed baseline geometry cache; same full entry/final and all trial QA"
+    : compareRing
+      ? "Boxed linear ring scans vs lazy immutable ring y-interval index; same exact distance and ray predicates, all topology/label checks retained"
+      : compareStructure
+        ? "Repeated full structure scans vs private owned one-edge structure checks; both use the transactional collision index and local seam cache"
+        : compareIndex
+          ? "Rebuilt flat segment BVH vs private persistent two-level edge/segment index; same local seam validator"
+          : "Full moved-seam face checks vs private face geometry cache; both rebuild flat segment BVH",
   capturedHash: hash(captured),
   inputGraphHash,
   hashes,
@@ -238,7 +249,7 @@ const report = {
 fs.writeFileSync(
   path.join(
     __dirname,
-    `${compareRing ? "contour-ring" : compareStructure ? "contour-structure" : compareIndex ? "contour-transaction-index" : "contour-seam"}-results${requestedCount === 12 ? "" : `-${requestedCount}`}.json`,
+    `${compareGeometry ? "contour-geometry" : compareRing ? "contour-ring" : compareStructure ? "contour-structure" : compareIndex ? "contour-transaction-index" : "contour-seam"}-results${requestedCount === 12 ? "" : `-${requestedCount}`}.json`,
   ),
   JSON.stringify(report, null, 2) + "\n",
 );

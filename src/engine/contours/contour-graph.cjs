@@ -190,10 +190,13 @@ function stableInside(p, ring, epsilon, distanceSearch, stats) {
   }
   return inside(p, ring, ids);
 }
-function exactArea(graph, refs) {
+function exactArea(graph, refs, lookup = null) {
   let sum = 0;
   for (const ref of refs)
-    for (const s of graph.edges.find((e) => e.id === ref.id).segments) {
+    for (const s of (lookup
+      ? lookup.get(ref.id)
+      : graph.edges.find((e) => e.id === ref.id)
+    ).segments) {
       const coefficients = [0, 1].map((k) => {
         const p = s.points.map((p) => p[k]);
         return s.type === "L"
@@ -215,12 +218,14 @@ function exactArea(graph, refs) {
     }
   return sum;
 }
-function rings(graph, face, flatMm) {
+function rings(graph, face, flatMm, lookup = null) {
   return face.rings.map((refs) => {
     const points = [];
     let curved = false;
     for (const ref of refs) {
-      const edge = graph.edges.find((e) => e.id === ref.id);
+      const edge = lookup
+        ? lookup.get(ref.id)
+        : graph.edges.find((e) => e.id === ref.id);
       if (!edge) throw Error("Unknown face edge");
       curved ||= edge.segments.some((s) => s.type === "C");
       let ps = F.flattenChain(edge, flatMm);
@@ -245,6 +250,11 @@ function rings(graph, face, flatMm) {
 // Owned by one applyCandidates call AFTER full baseline validation. Every
 // trial replaces one edge and optionally its start node; no other owned object
 // is exposed or mutated. Commit these lookup maps only after ALL QA passes.
+function firstById(items) {
+  const result = new Map();
+  for (const item of items) if (!result.has(item.id)) result.set(item.id, item);
+  return result; // Same first-match semantics as Array.find for public baselines.
+}
 function createStructure(graph, stats = {}) {
   const edges = new Map(graph.edges.map((e) => [e.id, e])),
     nodes = new Map(graph.nodes.map((n) => [n.id, n.point])),
@@ -271,6 +281,7 @@ function createStructure(graph, stats = {}) {
     nodes,
     originalEdges: new Map(edges),
     originalNodes: new Map(nodes),
+    originalFaces: firstById(graph.faces),
     movable,
   };
 }
@@ -285,6 +296,8 @@ function validateInternal(
     stats = {},
     diagnostics,
     localStructure = true,
+    geometryLookup = true,
+    baselineGeometry = true,
   } = {},
   changed = null,
 ) {
@@ -342,6 +355,37 @@ function validateInternal(
           id === changed.edge ? changedEdge : structure.edges.get(id),
       }
     : new Map(graph.edges.map((e) => [e.id, e]));
+  const currentLookup = geometryLookup ? edgesById : null;
+  const originalLookup = geometryLookup
+    ? structure?.originalEdges || firstById(baseline.edges)
+    : null;
+  const originalFaces = geometryLookup
+    ? structure?.originalFaces || firstById(baseline.faces)
+    : null;
+  const originalFace = (id) =>
+    originalFaces
+      ? originalFaces.get(id)
+      : baseline.faces.find((f) => f.id === id);
+  // This cache belongs to a private apply session after full baseline QA.
+  // Public validation and the mandatory full final never receive it.
+  const originalGeometry = (face) => {
+    const cache = baselineGeometry ? changed?.baselineGeometryCache : null;
+    let value = cache?.get(face.id);
+    if (value?.flatMm === flatMm) {
+      stats.baselineGeometryHits = (stats.baselineGeometryHits || 0) + 1;
+      return value;
+    }
+    value = {
+      flatMm,
+      rings: rings(baseline, face, flatMm, originalLookup),
+      areas: cache
+        ? face.rings.map((refs) => exactArea(baseline, refs, originalLookup))
+        : null,
+    };
+    cache?.set(face.id, value);
+    stats.baselineGeometryBuilds = (stats.baselineGeometryBuilds || 0) + 1;
+    return value;
+  };
   const ringNodes = (refs) =>
     new Set(
       refs.flatMap((ref) => {
@@ -512,15 +556,20 @@ function validateInternal(
           refs.map((ref) => edgesById.get(ref.id)),
         );
         let cached = changed.seamCache.get(face.id);
-        if (!cached || edges.some((edge, i) => edge !== cached.edges[i])) {
+        if (
+          !cached ||
+          cached.flatMm !== flatMm ||
+          edges.some((edge, i) => edge !== cached.edges[i])
+        ) {
           // Edge identity changes even for an accepted line-only deformation.
           // Rejected trial geometry is never cached for its incident faces.
-          const before = baseline.faces.find((f) => f.id === face.id);
+          const before = originalFace(face.id);
           try {
             cached = {
+              flatMm,
               edges,
-              current: rings(graph, face, flatMm),
-              original: rings(baseline, before, flatMm),
+              current: rings(graph, face, flatMm, currentLookup),
+              original: originalGeometry(before).rings,
               boundaryNodes: new Set(edges.flatMap((e) => [e.from, e.to])),
             };
           } catch {
@@ -543,19 +592,25 @@ function validateInternal(
     }
     stats.faceChecks = (stats.faceChecks || 0) + 1;
     if (diagnostics) context = { stage: "face", face: face.id };
-    const before = baseline.faces.find((f) => f.id === face.id);
+    const before = originalFace(face.id);
     if (!before || JSON.stringify(face.rings) !== JSON.stringify(before.rings))
       return fail("faceChanged");
-    let rr, old;
+    let rr, old, original;
     try {
-      rr = rings(graph, face, flatMm);
-      old = rings(baseline, before, flatMm);
+      rr = rings(graph, face, flatMm, currentLookup);
+      original = originalGeometry(before);
+      old = original.rings;
     } catch {
       return fail("openFace");
     }
     if (
       face.rings.some(
-        (refs) => exactArea(graph, refs) * exactArea(baseline, refs) <= EPS,
+        (refs, i) =>
+          exactArea(graph, refs, currentLookup) *
+            (original.areas
+              ? original.areas[i]
+              : exactArea(baseline, refs, originalLookup)) <=
+          EPS,
       )
     )
       return fail("orientation");
@@ -573,7 +628,9 @@ function validateInternal(
     const boundaryNodes = new Set(
       face.rings.flatMap((refs) =>
         refs.flatMap((ref) => {
-          const edge = graph.edges.find((e) => e.id === ref.id);
+          const edge = currentLookup
+            ? currentLookup.get(ref.id)
+            : graph.edges.find((e) => e.id === ref.id);
           return [edge.from, edge.to];
         }),
       ),
@@ -607,7 +664,9 @@ function validateInternal(
         return fail("labelOutside");
       for (const refs of face.rings)
         for (const ref of refs) {
-          const e = graph.edges.find((e) => e.id === ref.id);
+          const e = currentLookup
+            ? currentLookup.get(ref.id)
+            : graph.edges.find((e) => e.id === ref.id);
           for (const s of e.segments) {
             if (inside(s.points[0], p)) return fail("labelContainsBoundary");
             for (let k = 0; k < p.length; k++)
@@ -655,6 +714,7 @@ function applyCandidates(baseline, candidates, options = {}) {
   // Scoped to one application, never exposed to public validate() or callers.
   // localSeams:false retains the pre-optimization executable reference.
   const seamCache = options.localSeams === false ? null : new Map();
+  const baselineGeometryCache = new Map();
   const index =
     options.transactionIndex !== false &&
     options.pairSearch !== "all" &&
@@ -715,6 +775,7 @@ function applyCandidates(baseline, candidates, options = {}) {
               movedNode,
               movedNodes,
               seamCache,
+              baselineGeometryCache,
               index,
               structure,
             };
