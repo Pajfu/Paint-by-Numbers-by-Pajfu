@@ -6,8 +6,8 @@
     "src/export/adaptive.js": "e3a169ffbd7563e04b8dff3ec5ff6cf6a6ba264a78cea90e9e68d6db5a2c96fd",
     "src/export/vector.js": "717ff0b216863edd1cbc64e91d7a5ee026b6303904b71a25ad77598999d486bc",
     "src/engine/core.js": "378b407a443ac189e275a25796692d6303d1d0d01e57ee3deec194532a707449",
-    "src/modules.json": "35224d18e0f973c7a8e6bc20b169ba1b2c4b78a95ffdb541c7982e9de4465455",
-    "malowanie-po-numerach.html": "e497263db9624250e23194a84c938d5e3e1e11e9ab4a9c67fb9f7d0d13ea2c23",
+    "src/modules.json": "e5cfa2a59cc9bb248a84f4af4345b73e14028ed0761593d578e1cbd4745b5776",
+    "malowanie-po-numerach.html": "3ce2f062b149647e94665ce481d9998628aa21e93f43d9d74d18e6dea46b9dea",
     "src/app/project.js": "fa974bd0c3ccdce9a190853e79b6f6d8b9f11cabd1cf9c0e637d2abe5a9147cf",
     "src/template.html": "9310d2c6249229eee55141f5373bc5abe6d3ed6e320416e512db2560a20b4194",
     "tests/adaptive-browser.cjs": "dbb5bc71344e426b90628310bc7602df077dd15f4995aaa4a1b033796d151190",
@@ -49,22 +49,22 @@
         "manualEdges": 0,
         "frozenLabels": 3,
         "timings": {
-          "adapterMs": 0.7000000029802322,
-          "fitMs": 56.79999999701977,
-          "guardMs": 22.799999997019768,
+          "adapterMs": 0.7999999998137355,
+          "fitMs": 65.70000000018626,
+          "guardMs": 17.399999999441206,
           "retryFitMs": 0,
-          "renderGeometryMs": 2.9000000059604645,
-          "totalMs": 83.30000001192093,
-          "applicationMs": 150
+          "renderGeometryMs": 2.7999999998137355,
+          "totalMs": 86.79999999981374,
+          "applicationMs": 98.29999999981374
         },
         "guardTimings": {
-          "initialCopyMs": 0.3999999910593033,
-          "baselineMs": 8.5,
-          "initialIndexMs": 0.7000000029802322,
-          "initialStructureMs": 0.09999999403953552,
-          "candidateCopyMs": 0.20000000298023224,
-          "candidateValidationMs": 8.100000008940697,
-          "finalMs": 4.5
+          "initialCopyMs": 0.2999999998137355,
+          "baselineMs": 6.599999999627471,
+          "initialIndexMs": 0.8000000007450581,
+          "initialStructureMs": 0.09999999962747097,
+          "candidateCopyMs": 0.20000000018626451,
+          "candidateValidationMs": 5.5,
+          "finalMs": 3.599999999627471
         },
         "counts": {
           "structuralEdgesChecked": 10,
@@ -121,22 +121,22 @@
         "manualEdges": 0,
         "frozenLabels": 3,
         "timings": {
-          "adapterMs": 0.7000000029802322,
-          "fitMs": 69,
-          "guardMs": 18.5,
+          "adapterMs": 0.7999999998137355,
+          "fitMs": 68.20000000018626,
+          "guardMs": 20.59999999962747,
           "retryFitMs": 0,
-          "renderGeometryMs": 1.800000011920929,
-          "totalMs": 90.1000000089407,
-          "applicationMs": 99
+          "renderGeometryMs": 2.7000000001862645,
+          "totalMs": 92.3999999994412,
+          "applicationMs": 101.79999999981374
         },
         "guardTimings": {
-          "initialCopyMs": 0.6000000089406967,
-          "baselineMs": 8.099999994039536,
-          "initialIndexMs": 0.4000000059604645,
-          "initialStructureMs": 0.09999999403953552,
-          "candidateCopyMs": 0.10000000894069672,
-          "candidateValidationMs": 6.199999988079071,
-          "finalMs": 2.5
+          "initialCopyMs": 0.7000000001862645,
+          "baselineMs": 9.5,
+          "initialIndexMs": 0.6000000005587935,
+          "initialStructureMs": 0.09999999962747097,
+          "candidateCopyMs": 0.20000000018626451,
+          "candidateValidationMs": 5.799999998882413,
+          "finalMs": 3.5
         },
         "counts": {
           "structuralEdgesChecked": 10,
@@ -193,22 +193,22 @@
         "manualEdges": 0,
         "frozenLabels": 3,
         "timings": {
-          "adapterMs": 0.7000000029802322,
-          "fitMs": 69.29999999701977,
-          "guardMs": 19,
+          "adapterMs": 0.7000000001862645,
+          "fitMs": 62.59999999962747,
+          "guardMs": 18.600000000558794,
           "retryFitMs": 0,
-          "renderGeometryMs": 2.199999988079071,
-          "totalMs": 91.29999999701977,
-          "applicationMs": 98.79999999701977
+          "renderGeometryMs": 1.7000000001862645,
+          "totalMs": 83.79999999981374,
+          "applicationMs": 91.09999999962747
         },
         "guardTimings": {
-          "initialCopyMs": 0.5999999940395355,
-          "baselineMs": 8.900000005960464,
-          "initialIndexMs": 0.5,
+          "initialCopyMs": 0.5,
+          "baselineMs": 8.5,
+          "initialIndexMs": 0.6000000005587935,
           "initialStructureMs": 0,
-          "candidateCopyMs": 0.20000000298023224,
-          "candidateValidationMs": 5.799999982118607,
-          "finalMs": 2.800000011920929
+          "candidateCopyMs": 0.09999999962747097,
+          "candidateValidationMs": 5.7000000001862645,
+          "finalMs": 3
         },
         "counts": {
           "structuralEdgesChecked": 10,
@@ -278,10 +278,10 @@
     "status": "adaptive",
     "unresolved": 0,
     "attempts": 1,
-    "baseline": 7.0999999940395355,
-    "final": 2,
+    "baseline": 8.400000000372529,
+    "final": 2.8999999994412065,
     "accepted": 1,
     "fallback": 0
   },
-  "totalMs": 2243.3319999999994
+  "totalMs": 2167.1157000000003
 }

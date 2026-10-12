@@ -14,6 +14,8 @@ Otwórz `malowanie-po-numerach.html` w Edge lub Chrome. Serwer nie jest potrzebn
 4. W razie potrzeby scal/podziel pole, zmień farbę, chroń detal lub przesuń numer. Dostępne są Cofnij/Ponów (20 zmian).
 5. Zapisz projekt `.pbn`, a do druku wyeksportuj PNG/SVG lub strony A4/A3.
 
+Detekcja grupowa sprawdza do 25 powiększonych fragmentów, przenosi cechy do pełnego kadru i usuwa duplikaty. Nowe wykrycie z fragmentów wymaga potwierdzenia w dwóch widokach oraz ostrzejszego progu modelu. Bliski pojedynczy portret zachowuje szybką ścieżkę. Modele są pobierane raz na sesję; analiza nadal odbywa się lokalnie. Po aktualizacji odśwież aplikację i wygeneruj obraz ponownie, aby przeliczyć maski.
+
 Ręczna ochrona dotyczy całego połączonego pola. Przy ponownym generowaniu wymaga tego samego kadru i rozdzielczości. Automatyczne rozpoznawanie cech jest pomocą, nie gwarancją poprawności każdej twarzy/zwierzęcia.
 
 ## Profile, palety i limit pól
@@ -54,6 +56,7 @@ node tests/browser.cjs
 node tests/production-browser.cjs
 node tests/exports.cjs
 node tests/adaptive-browser.cjs
+node tests/face-search-browser.cjs
 ```
 
 Testy przeglądarkowe korzystają z lokalnego Edge; główne testy CI obsługują `PBN_BROWSER=chromium` po `pnpm exec playwright install chromium`. Testy detekcji wymagają dostępnych modeli. Bieżące ograniczenia, invariants i jeden następny task: [PROJECT-STATE.md](PROJECT-STATE.md).

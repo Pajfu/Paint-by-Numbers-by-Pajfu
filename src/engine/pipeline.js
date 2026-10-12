@@ -40,6 +40,7 @@ async function build(seed, px, ov) {
         dat,
         imgSeq + "|" + crKey() + "|" + px + "|" + (sel.g ? 1 : 0),
         sel.g,
+        token,
       ),
     ); // MediaPipe; null => fallback poniżej
     if (det) {
