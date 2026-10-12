@@ -222,16 +222,7 @@ async function build(seed, px, ov) {
     sourceRGB: result.sourceRGB,
     stats: result.stats,
     fieldBudget: result.fieldBudget,
-    semanticWarnings: [
-      ...validateSemanticStructure(det, cm, W),
-      ...(animal?.animals || [])
-        .filter((a) => !a.head.detected)
-        .map(
-          (a) =>
-            a.label +
-            ": brak pewnej detekcji oczu; w razie potrzeby użyj ochrony detalu.",
-        ),
-    ],
+    semanticEvidence: createSemanticEvidence(det, animal, W, H),
     brushMm: +$("brush-mm").value,
     toleranceMm: +$("tolerance-mm").value,
     minFontPt: +$("min-font-pt").value,
@@ -293,16 +284,7 @@ async function build(seed, px, ov) {
     output.repairState = structuredClone(worked.step.state);
     output.stats.consolidation = worked.step;
     rf(output);
-    output.semanticWarnings = [
-      ...validateSemanticStructure(det, output.cm, W),
-      ...(animal?.animals || [])
-        .filter((a) => !a.head.detected)
-        .map(
-          (a) =>
-            a.label +
-            ": brak pewnej detekcji oczu; w razie potrzeby użyj ochrony detalu.",
-        ),
-    ];
   }
+  refreshSemanticWarnings(output);
   return output;
 }

@@ -47,6 +47,7 @@ function loadDataImage(url) {
 }
 function resultData(r) {
   if (!r) return null;
+  refreshSemanticWarnings(r);
   const keys = [
     "W",
     "H",
@@ -74,6 +75,7 @@ function resultData(r) {
     "pal",
     "availablePalette",
     "semanticWarnings",
+    "semanticEvidence",
     "numberById",
     "labelOverrides",
     "frameKey",
@@ -192,6 +194,9 @@ function decodeResult(r) {
   if (r.availablePalette)
     r.availablePalette = validatePalette(r.availablePalette);
   const n = r.W * r.H;
+  r.semanticEvidence = decodeSemanticEvidence(r.semanticEvidence, r.W, r.H);
+  delete r.semanticQA;
+  delete r.semanticWarnings;
   if (r.sourceRGB64 !== undefined) {
     if (
       typeof r.sourceRGB64 !== "string" ||
@@ -677,6 +682,8 @@ reportButton.onclick = () => {
           JSON.stringify(
             {
               quality: R.quality,
+              semanticQA: R.semanticQA,
+              semanticWarnings: R.semanticWarnings,
               generationTiming: R.generationTiming,
               contourTimings: R.geometry?.adaptive
                 ? R.adaptiveState?.report.timings
