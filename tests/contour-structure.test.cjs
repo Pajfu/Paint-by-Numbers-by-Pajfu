@@ -19,6 +19,7 @@ function compare(base, candidates, options = {}) {
     stats = {};
   const out = G.applyCandidates(base, candidates, { ...options, stats });
   for (const reference of [
+    { geometryLookup: false, baselineGeometry: false },
     { localStructure: false },
     { transactionIndex: false },
     { candidateCopy: "full", incremental: false },
@@ -298,4 +299,85 @@ test("Full baseline/final still inspect every segment while private trials inspe
   assert.equal(fast.stats.exactPairChecks, stats.exactPairChecks);
   assert.equal(fast.stats.structuralNodesChecked, 2 * 40 + 40);
   assert.equal(fast.stats.faceChecks, stats.faceChecks);
+});
+
+test("Original geometry is cached only within an owned session; full entry and exit stay fresh", () => {
+  const base = grid(5);
+  base.edges.forEach((e) => (e.seamMovable = true));
+  const fastStats = {},
+    slowStats = {},
+    candidates = base.edges.map(rotate);
+  const fast = G.applyCandidates(base, candidates, { stats: fastStats });
+  const slow = G.applyCandidates(base, candidates, {
+    stats: slowStats,
+    geometryLookup: false,
+    baselineGeometry: false,
+  });
+  assert.deepEqual(fast, slow);
+  assert.ok(fastStats.baselineGeometryHits > 0);
+  assert.ok(
+    fastStats.baselineGeometryBuilds < slowStats.baselineGeometryBuilds,
+  );
+  assert.equal(fastStats.faceChecks, slowStats.faceChecks);
+  const empty = {};
+  G.applyCandidates(base, [], { stats: empty });
+  assert.equal(empty.baselineGeometryBuilds, 2 * base.faces.length);
+  assert.equal(empty.baselineGeometryHits || 0, 0);
+  const altered = structuredClone(base);
+  altered.faces[0].labels = [
+    {
+      polygon: [
+        [100, 100],
+        [101, 100],
+        [101, 101],
+        [100, 101],
+      ],
+    },
+  ];
+  assert.throws(
+    () => G.applyCandidates(altered, candidates),
+    /Invalid baseline: labelOutside/,
+  );
+});
+
+test("Changing flatten precision invalidates owned baseline and seam geometry", () => {
+  const base = grid(2);
+  base.edges.forEach((e) => (e.seamMovable = true));
+  base.edges[0].segments[0] = {
+    type: "C",
+    points: [
+      [0, 0],
+      [2, 0.9],
+      [4, 0.9],
+      [6, 0],
+    ],
+  };
+  function run(reference = false) {
+    const options = {
+      flatMm: 0.002,
+      ...(reference
+        ? { localSeams: false, baselineGeometry: false, geometryLookup: false }
+        : {}),
+    };
+    function* candidates() {
+      yield rotate(base.edges[0]);
+      yield rotate(base.edges[1]);
+      options.flatMm = 0.1;
+      yield loop(1, [
+        [6.05, 0],
+        [16, 0],
+        [16, 6],
+        [6.05, 6],
+        [6.05, 0],
+      ]);
+    }
+    return G.applyCandidates(base, candidates(), options);
+  }
+  const out = run();
+  assert.deepEqual(out, run(true));
+  assert.deepEqual(
+    out.decisions.map((d) => d.ok),
+    [true, true, false],
+  );
+  assert.equal(out.decisions[2].reason, "nodeEmbedding");
 });
