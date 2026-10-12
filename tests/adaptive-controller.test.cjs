@@ -34,6 +34,15 @@ test("Canonical contour modules run offline in the bundled browser/worker factor
     JSON.stringify(direct.geometry),
   );
   assert(direct.geometry.chainData.some((d) => d.includes("C")));
+  assert.deepEqual(
+    JSON.parse(JSON.stringify(bundled.report.brushCores)),
+    direct.report.brushCores,
+  );
+  assert.equal(
+    direct.report.brushCores.fields.length,
+    input.geometry.paths.length,
+  );
+  assert(direct.report.timings.vectorBrushCoreMs >= 0);
   assert.equal(direct.geometry.paths.length, input.geometry.paths.length);
   assert.equal(
     direct.report.fallback + direct.report.accepted,
@@ -156,4 +165,33 @@ test("Contour progress finishes with an explicit full validation phase", () => {
         s.endsWith(" granic"),
     ),
   );
+});
+test("Owned edge lookup renders the exact linear-reference paths and shared endpoints", () => {
+  const A = require("../src/engine/contours/engine-contour-adapter.cjs");
+  for (const px of [10, 16, 20, 40, 1024 / 65]) {
+    const input = snapshot();
+    input.px = px;
+    const baseline = A.adapt(input),
+      graph = structuredClone(baseline),
+      edge = graph.edges.find((e) => !e.outer),
+      a = edge.segments[0].points[0],
+      b = edge.segments.at(-1).points.at(-1);
+    edge.segments = [
+      {
+        type: "C",
+        points: [
+          a,
+          a.map((v, k) => v + (b[k] - v) / 3),
+          a.map((v, k) => v + (2 * (b[k] - v)) / 3),
+          b,
+        ],
+      },
+    ];
+    const before = structuredClone({ input, baseline, graph });
+    assert.deepEqual(
+      C.renderGeometry(input, baseline, graph),
+      C.renderGeometry(input, baseline, graph, { indexed: false }),
+    );
+    assert.deepEqual({ input, baseline, graph }, before);
+  }
 });

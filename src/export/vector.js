@@ -492,7 +492,8 @@ function svgDocument(r, fill = true, showLabels = true) {
     );
   const [w, h] = dm(r.size, r.land),
     unresolved = r.labels.filter((l) => l.unresolved);
-  let s = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}cm" height="${h}cm" viewBox="0 0 ${r.W} ${r.H}"><title>Malowanie po numerach · Engine V2</title><desc>Każde pole ma numer wewnątrz konturu.</desc><metadata>${xmlEscape(JSON.stringify({ engine: "2", seed: r.seed, quality: r.quality }))}</metadata><rect width="100%" height="100%" fill="white"/>`;
+  const cores = r.geometry.adaptive ? r.adaptiveState?.report.brushCores : null;
+  let s = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}cm" height="${h}cm" viewBox="0 0 ${r.W} ${r.H}"><title>Malowanie po numerach · Engine V2</title><desc>Każde pole ma numer wewnątrz konturu.</desc><metadata>${xmlEscape(JSON.stringify({ engine: "2", seed: r.seed, quality: r.quality, vectorBrushCore: cores ? { method: cores.method, brushMm: cores.brushMm, scope: cores.scope, counts: cores.counts } : undefined }))}</metadata><rect width="100%" height="100%" fill="white"/>`;
   if (fill)
     s +=
       '<g id="kolory">' +
@@ -609,7 +610,7 @@ function updateQuality() {
     `Pola: ${q.facets} · numery w polach: ${(q.labelCoverage * 100).toFixed(1)}% · ${productionProblems(R).length ? productionProblems(R).length + " pól do poprawy (czerwone w edytorze); eksport zablokowany" : "numery mieszczą się w polach; sprawdź ocenę pędzla"} · ${R.stats?.totalMs || 0} ms (rdzeń)` +
     (R.smoothing === "adaptive"
       ? R.smoothingStatus === "adaptive"
-        ? ` · adaptacyjne kontury — testowe: ${R.adaptiveState.report.accepted} nowych granic, ${R.adaptiveState.report.fallback} zachowanych; ${Math.round(R.adaptiveState.report.timings.applicationMs)} ms; ocena pędzla dotyczy mapy pól`
+        ? ` · adaptacyjne kontury — testowe: ${R.adaptiveState.report.accepted} nowych granic, ${R.adaptiveState.report.fallback} zachowanych; ${Math.round(R.adaptiveState.report.timings.applicationMs)} ms · miejsce na pędzel ${R.adaptiveState.report.brushCores.brushMm} mm w finalnym konturze: ${R.adaptiveState.report.brushCores.counts.fits} / ${R.adaptiveState.report.brushCores.fields.length} pól; bez potwierdzonego miejsca: ${R.adaptiveState.report.brushCores.counts.tooNarrow}, pomiar niepewny: ${R.adaptiveState.report.brushCores.counts.uncertain} (ocena trudnych fragmentów nadal na mapie pól)`
         : ` · zachowano mocny kontur${R.adaptiveError ? ": " + R.adaptiveError : "; przelicz adaptacyjne kontury po edycji"}`
       : PBN.smoothingAmount(R.smoothing, 1) > 0
         ? R.smoothingStatus === "labelFallback"

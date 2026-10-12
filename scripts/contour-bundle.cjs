@@ -12,6 +12,7 @@ const names = [
   "contour-ring-index",
   "contour-graph",
   "engine-contour-adapter",
+  "brush-core",
   "controller",
 ];
 function contourBundle() {

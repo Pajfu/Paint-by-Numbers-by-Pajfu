@@ -168,4 +168,11 @@ function turning(line) {
   }
   return degrees;
 }
-module.exports = { length, turning, boundaryDistance, toLine, validateLine };
+module.exports = {
+  length,
+  turning,
+  boundaryDistance,
+  toLine,
+  validateLine,
+  nearest,
+};

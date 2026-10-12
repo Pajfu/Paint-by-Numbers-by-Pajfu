@@ -68,6 +68,9 @@ const { chromium } = require("playwright"),
             r.adaptiveState === state && JSON.stringify(r.geometry) === curve;
           const output = svgDocument(r),
             doc = new DOMParser().parseFromString(output, "image/svg+xml"),
+            coreMetadata = JSON.parse(
+              doc.querySelector("metadata").textContent,
+            ).vectorBrushCore,
             fills = [...doc.querySelectorAll("#kolory path")].map((p) =>
               p.getAttribute("d"),
             ),
@@ -127,6 +130,7 @@ const { chromium } = require("playwright"),
             status: state ? "adaptive" : r.smoothingStatus,
             cacheReused,
             exactRenderPaths,
+            coreMetadata,
             unchangedMapAndNumbers:
               before ===
               JSON.stringify({
@@ -178,6 +182,17 @@ const { chromium } = require("playwright"),
           result.protectedFallbacks > 0,
       );
       assert.equal(result.unresolved, 0);
+      assert.equal(result.report.brushCores.brushMm, 1);
+      assert.deepEqual(
+        result.coreMetadata.counts,
+        result.report.brushCores.counts,
+      );
+      assert.match(result.coreMetadata.scope, /tails, necks.*not certified/);
+      assert.equal(
+        result.report.brushCores.counts.fits,
+        result.report.brushCores.fields.length,
+      );
+      assert(result.report.timings.vectorBrushCoreMs >= 0);
       rows.push(result);
     }
     const narrowCorePolicy = await page.evaluate(async () => {

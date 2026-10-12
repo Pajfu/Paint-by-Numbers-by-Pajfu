@@ -2,8 +2,9 @@
 const A = require("./engine-contour-adapter.cjs"),
   G = require("./contour-graph.cjs"),
   F = require("./adaptive-contour.cjs"),
-  M = require("./geometry-measure.cjs");
-function renderGeometry(snapshot, baseline, graph) {
+  M = require("./geometry-measure.cjs"),
+  B = require("./brush-core.cjs");
+function renderGeometry(snapshot, baseline, graph, options = {}) {
   const scale = snapshot.px / 10,
     originalNodes = new Map(baseline.nodes.map((n) => [n.id, n.point])),
     finalNodes = new Map(graph.nodes.map((n) => [n.id, n.point]));
@@ -36,16 +37,23 @@ function renderGeometry(snapshot, baseline, graph) {
             })),
     })),
   };
+  // The just-created pixel graph is owned and validated, with unique edge IDs.
+  // Avoid rescanning thousands of edges for every face reference. Keep the
+  // linear reference executable for complete rendering parity/performance tests.
+  const lookup =
+    options.indexed === false
+      ? null
+      : new Map(pixel.edges.map((e) => [e.id, e]));
   return {
     ...snapshot.geometry,
     paths: pixel.faces.map((f) =>
-      G.rings(pixel, f, 0.005 * scale).map((ring) => ring.slice(0, -1)),
+      G.rings(pixel, f, 0.005 * scale, lookup).map((ring) => ring.slice(0, -1)),
     ),
     chains: pixel.edges.map((e, i) => ({
       ...snapshot.geometry.chains[i],
       points: F.flattenChain(e, 0.005 * scale),
     })),
-    faceData: pixel.faces.map((f) => A.facePath(pixel, f)),
+    faceData: pixel.faces.map((f) => A.facePath(pixel, f, lookup)),
     chainData: pixel.edges.map((e) => F.pathData(e)),
     adaptive: true,
     flattenErrorMm: 0.005,
@@ -98,6 +106,13 @@ function run(snapshot, options = {}, progress = () => {}) {
   t = performance.now();
   const geometry = renderGeometry(snapshot, graph, result.graph);
   timings.renderGeometryMs = performance.now() - t;
+  progress("Kontrola miejsca na pędzel w finalnych krzywych");
+  t = performance.now();
+  const brushCores = B.graphCores(result.graph, {
+    brushMm: snapshot.brushMm ?? 1,
+    validatedLabelBoxes: true,
+  });
+  timings.vectorBrushCoreMs = performance.now() - t;
   timings.totalMs = performance.now() - began;
   const accepted = result.decisions.filter((d) => d.ok).length;
   return {
@@ -109,6 +124,7 @@ function run(snapshot, options = {}, progress = () => {}) {
       fallback: selected.length - accepted,
       manualEdges: graph.edges.filter((e) => e.manual).length,
       frozenLabels: graph.faces.reduce((n, f) => n + f.labels.length, 0),
+      brushCores,
       timings,
       guardTimings,
       counts: stats,

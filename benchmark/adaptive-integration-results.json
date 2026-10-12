@@ -1,26 +1,27 @@
 {
   "scope": "Actual offline portable app, Edge Blob Worker, two physical scales. Same exact curve paths in Canvas and SVG, holes/labels/manual/cache/project/cancellation; synthetic, no photo or vector brush certification.",
   "hashes": {
-    "scripts/contour-bundle.cjs": "19870d29af9976df2da225b26a1d87425ca0da6c9728883e99b4ce1bd5ceae40",
+    "scripts/contour-bundle.cjs": "cd1e9032510c9dcd7932eb280308cd16a0268d349f51266b83df7eeca79be8d6",
     "scripts/build.cjs": "2dd5b87bbdfac8b49308f2faa637b64cb42cf5101e39f31adb81aa4a650b6207",
-    "src/export/adaptive.js": "e3a169ffbd7563e04b8dff3ec5ff6cf6a6ba264a78cea90e9e68d6db5a2c96fd",
-    "src/export/vector.js": "717ff0b216863edd1cbc64e91d7a5ee026b6303904b71a25ad77598999d486bc",
+    "src/export/adaptive.js": "527de6b314b1853f8c3c37e7bda117a864ceaa1559ab83d902bb0f7ad1675ffb",
+    "src/export/vector.js": "d77b9b94c8e11a504ef03764bc4a26d43d955a087b0c4f6f352a3143fef6f6a0",
     "src/engine/core.js": "378b407a443ac189e275a25796692d6303d1d0d01e57ee3deec194532a707449",
     "src/modules.json": "e5cfa2a59cc9bb248a84f4af4345b73e14028ed0761593d578e1cbd4745b5776",
-    "malowanie-po-numerach.html": "3ce2f062b149647e94665ce481d9998628aa21e93f43d9d74d18e6dea46b9dea",
-    "src/app/project.js": "fa974bd0c3ccdce9a190853e79b6f6d8b9f11cabd1cf9c0e637d2abe5a9147cf",
+    "malowanie-po-numerach.html": "7dacfb6fe08bcae978ab39e334c20824cb921f7a47e7fb1332160c5b40c47d76",
+    "src/app/project.js": "7587c71e3ec3f9ec375528b0bf8f8e0f2fa0d2c3a1340e19ee217c26b720fa4c",
     "src/template.html": "9310d2c6249229eee55141f5373bc5abe6d3ed6e320416e512db2560a20b4194",
-    "tests/adaptive-browser.cjs": "dbb5bc71344e426b90628310bc7602df077dd15f4995aaa4a1b033796d151190",
+    "tests/adaptive-browser.cjs": "c1437fcab1362adcd3ececff97a14f66ebad1bf49b8e4728d1e28888c480ded8",
     "src/engine/contours/adaptive-contour.cjs": "24f871ac1b5f746d8cbad66f8b08301fe89d3ee5b2721513ab2125a59e7c3f97",
+    "src/engine/contours/brush-core.cjs": "3486bb9460faac0c16c36443fcf95e29715b3e0b694f6f927da3244b5b76e6ba",
     "src/engine/contours/closed-contour.cjs": "8bf73a2ec4dffa07c5b33e63209a8d49ace3d398fe74ad5b1c42e76d9d59aa42",
     "src/engine/contours/continuous-guide.cjs": "53b581ee780df0351add29fcff38a111f7d103988261f299793947b4a7a37e20",
     "src/engine/contours/contour-graph.cjs": "db75fb0008c0b4cb42a5088d5100fdcefe00e1e21a4597e566330d8f2aaa4793",
     "src/engine/contours/contour-ring-index.cjs": "c4ee39fb30f12993dbc3bd6877c7b6679687a831376aac0c9baa28b183e0160b",
     "src/engine/contours/contour-spatial-index.cjs": "e00b41349fc9f450b992ec9a41ed0d0a49b2b1b1ae7544f46b5e40c0adfb2c70",
     "src/engine/contours/contour-transaction-index.cjs": "b975234eb53b70a50a5703daff948239bcf0bb125d4a0dc7183e87530f9531af",
-    "src/engine/contours/controller.cjs": "2174e29bf9159360ac969158f784fa5919f0c960ed7796711be5b087b9d0318f",
-    "src/engine/contours/engine-contour-adapter.cjs": "8f8078b5ffd130c63d140f0102d74d84881c418d904810f00a4c41f416471242",
-    "src/engine/contours/geometry-measure.cjs": "a18355d43704bec41f78a2577c718bf4cd14f697e230a9b9418a0997e55011ec"
+    "src/engine/contours/controller.cjs": "ff3c13dae488a878a1224e383038a8f27cd26cd0def04387da047a0ca4ab9a58",
+    "src/engine/contours/engine-contour-adapter.cjs": "a52d0c52a91ff53d4d44cd1cd5f54133b03082794426baf9bc5924a272ba412f",
+    "src/engine/contours/geometry-measure.cjs": "bbe53bb82eaa3c19ff4d4178cb8705d3c548328d2d2b000e9caa3e6a140dccef"
   },
   "rows": [
     {
@@ -31,6 +32,16 @@
       "status": "adaptive",
       "cacheReused": true,
       "exactRenderPaths": true,
+      "coreMetadata": {
+        "method": "validated vector disk-core bounds",
+        "brushMm": 1,
+        "scope": "core only; tails, necks and brush opening not certified",
+        "counts": {
+          "fits": 3,
+          "tooNarrow": 0,
+          "uncertain": 0
+        }
+      },
       "unchangedMapAndNumbers": true,
       "roundtrip": true,
       "discardedExternalCache": true,
@@ -48,23 +59,88 @@
         "fallback": 0,
         "manualEdges": 0,
         "frozenLabels": 3,
+        "brushCores": {
+          "method": "validated vector disk-core bounds",
+          "brushMm": 1,
+          "precisionMm": 0.01,
+          "flattenMm": 0.002,
+          "scope": "core only; tails, necks and brush opening not certified",
+          "fields": [
+            {
+              "id": 0,
+              "status": "fits",
+              "witness": {
+                "centerMm": [
+                  14.25,
+                  33.25
+                ],
+                "clearanceLowerMm": 1.818457031248964
+              },
+              "clearanceLowerMm": 1.818457031248964,
+              "clearanceUpperMm": null,
+              "visitedCells": 0,
+              "distanceEvaluations": 0,
+              "stopReason": "validatedLabelBox"
+            },
+            {
+              "id": 1,
+              "status": "fits",
+              "witness": {
+                "centerMm": [
+                  42.75,
+                  42.75
+                ],
+                "clearanceLowerMm": 1.818457031248694
+              },
+              "clearanceLowerMm": 1.818457031248694,
+              "clearanceUpperMm": null,
+              "visitedCells": 0,
+              "distanceEvaluations": 0,
+              "stopReason": "validatedLabelBox"
+            },
+            {
+              "id": 2,
+              "status": "fits",
+              "witness": {
+                "centerMm": [
+                  17.25,
+                  16.25
+                ],
+                "clearanceLowerMm": 1.1927856445307243
+              },
+              "clearanceLowerMm": 1.1927856445307243,
+              "clearanceUpperMm": null,
+              "visitedCells": 0,
+              "distanceEvaluations": 0,
+              "stopReason": "validatedLabelBox"
+            }
+          ],
+          "counts": {
+            "fits": 3,
+            "tooNarrow": 0,
+            "uncertain": 0
+          },
+          "distanceEvaluations": 0,
+          "labelCertificates": 3
+        },
         "timings": {
-          "adapterMs": 0.7999999998137355,
-          "fitMs": 65.70000000018626,
-          "guardMs": 17.399999999441206,
+          "adapterMs": 0.599999999627471,
+          "fitMs": 48.59999999962747,
+          "guardMs": 13.599999999627471,
           "retryFitMs": 0,
-          "renderGeometryMs": 2.7999999998137355,
-          "totalMs": 86.79999999981374,
-          "applicationMs": 98.29999999981374
+          "renderGeometryMs": 1.800000000745058,
+          "vectorBrushCoreMs": 0.19999999925494194,
+          "totalMs": 64.79999999888241,
+          "applicationMs": 73.59999999962747
         },
         "guardTimings": {
-          "initialCopyMs": 0.2999999998137355,
-          "baselineMs": 6.599999999627471,
-          "initialIndexMs": 0.8000000007450581,
+          "initialCopyMs": 0.40000000037252903,
+          "baselineMs": 5.400000000372529,
+          "initialIndexMs": 0.40000000037252903,
           "initialStructureMs": 0.09999999962747097,
-          "candidateCopyMs": 0.20000000018626451,
-          "candidateValidationMs": 5.5,
-          "finalMs": 3.599999999627471
+          "candidateCopyMs": 0.40000000037252903,
+          "candidateValidationMs": 4.099999999627471,
+          "finalMs": 2.5
         },
         "counts": {
           "structuralEdgesChecked": 10,
@@ -103,6 +179,16 @@
       "status": "adaptive",
       "cacheReused": true,
       "exactRenderPaths": true,
+      "coreMetadata": {
+        "method": "validated vector disk-core bounds",
+        "brushMm": 1,
+        "scope": "core only; tails, necks and brush opening not certified",
+        "counts": {
+          "fits": 3,
+          "tooNarrow": 0,
+          "uncertain": 0
+        }
+      },
       "unchangedMapAndNumbers": true,
       "roundtrip": true,
       "discardedExternalCache": true,
@@ -120,23 +206,88 @@
         "fallback": 0,
         "manualEdges": 0,
         "frozenLabels": 3,
+        "brushCores": {
+          "method": "validated vector disk-core bounds",
+          "brushMm": 1,
+          "precisionMm": 0.01,
+          "flattenMm": 0.002,
+          "scope": "core only; tails, necks and brush opening not certified",
+          "fields": [
+            {
+              "id": 0,
+              "status": "fits",
+              "witness": {
+                "centerMm": [
+                  13.875,
+                  33.125
+                ],
+                "clearanceLowerMm": 1.8184570312489694
+              },
+              "clearanceLowerMm": 1.8184570312489694,
+              "clearanceUpperMm": null,
+              "visitedCells": 0,
+              "distanceEvaluations": 0,
+              "stopReason": "validatedLabelBox"
+            },
+            {
+              "id": 1,
+              "status": "fits",
+              "witness": {
+                "centerMm": [
+                  42.875,
+                  42.875
+                ],
+                "clearanceLowerMm": 1.8184570312486905
+              },
+              "clearanceLowerMm": 1.8184570312486905,
+              "clearanceUpperMm": null,
+              "visitedCells": 0,
+              "distanceEvaluations": 0,
+              "stopReason": "validatedLabelBox"
+            },
+            {
+              "id": 2,
+              "status": "fits",
+              "witness": {
+                "centerMm": [
+                  17.125,
+                  16.125
+                ],
+                "clearanceLowerMm": 1.227545166015102
+              },
+              "clearanceLowerMm": 1.227545166015102,
+              "clearanceUpperMm": null,
+              "visitedCells": 0,
+              "distanceEvaluations": 0,
+              "stopReason": "validatedLabelBox"
+            }
+          ],
+          "counts": {
+            "fits": 3,
+            "tooNarrow": 0,
+            "uncertain": 0
+          },
+          "distanceEvaluations": 0,
+          "labelCertificates": 3
+        },
         "timings": {
-          "adapterMs": 0.7999999998137355,
-          "fitMs": 68.20000000018626,
-          "guardMs": 20.59999999962747,
+          "adapterMs": 0.599999999627471,
+          "fitMs": 55.09999999962747,
+          "guardMs": 15.5,
           "retryFitMs": 0,
-          "renderGeometryMs": 2.7000000001862645,
-          "totalMs": 92.3999999994412,
-          "applicationMs": 101.79999999981374
+          "renderGeometryMs": 1.6000000014901161,
+          "vectorBrushCoreMs": 0.19999999925494194,
+          "totalMs": 73.19999999925494,
+          "applicationMs": 80.59999999962747
         },
         "guardTimings": {
-          "initialCopyMs": 0.7000000001862645,
-          "baselineMs": 9.5,
-          "initialIndexMs": 0.6000000005587935,
+          "initialCopyMs": 0.6999999992549419,
+          "baselineMs": 7,
+          "initialIndexMs": 0.40000000037252903,
           "initialStructureMs": 0.09999999962747097,
-          "candidateCopyMs": 0.20000000018626451,
-          "candidateValidationMs": 5.799999998882413,
-          "finalMs": 3.5
+          "candidateCopyMs": 0.09999999962747097,
+          "candidateValidationMs": 4.600000001490116,
+          "finalMs": 2.399999998509884
         },
         "counts": {
           "structuralEdgesChecked": 10,
@@ -175,6 +326,16 @@
       "status": "adaptive",
       "cacheReused": true,
       "exactRenderPaths": true,
+      "coreMetadata": {
+        "method": "validated vector disk-core bounds",
+        "brushMm": 1,
+        "scope": "core only; tails, necks and brush opening not certified",
+        "counts": {
+          "fits": 3,
+          "tooNarrow": 0,
+          "uncertain": 0
+        }
+      },
       "unchangedMapAndNumbers": true,
       "roundtrip": true,
       "discardedExternalCache": true,
@@ -192,23 +353,88 @@
         "fallback": 0,
         "manualEdges": 0,
         "frozenLabels": 3,
+        "brushCores": {
+          "method": "validated vector disk-core bounds",
+          "brushMm": 1,
+          "precisionMm": 0.01,
+          "flattenMm": 0.002,
+          "scope": "core only; tails, necks and brush opening not certified",
+          "fields": [
+            {
+              "id": 0,
+              "status": "fits",
+              "witness": {
+                "centerMm": [
+                  13.875,
+                  33.125
+                ],
+                "clearanceLowerMm": 1.8184570312489694
+              },
+              "clearanceLowerMm": 1.8184570312489694,
+              "clearanceUpperMm": null,
+              "visitedCells": 0,
+              "distanceEvaluations": 0,
+              "stopReason": "validatedLabelBox"
+            },
+            {
+              "id": 1,
+              "status": "fits",
+              "witness": {
+                "centerMm": [
+                  42.875,
+                  42.875
+                ],
+                "clearanceLowerMm": 1.8184570312486905
+              },
+              "clearanceLowerMm": 1.8184570312486905,
+              "clearanceUpperMm": null,
+              "visitedCells": 0,
+              "distanceEvaluations": 0,
+              "stopReason": "validatedLabelBox"
+            },
+            {
+              "id": 2,
+              "status": "fits",
+              "witness": {
+                "centerMm": [
+                  17.125,
+                  16.125
+                ],
+                "clearanceLowerMm": 1.227545166015102
+              },
+              "clearanceLowerMm": 1.227545166015102,
+              "clearanceUpperMm": null,
+              "visitedCells": 0,
+              "distanceEvaluations": 0,
+              "stopReason": "validatedLabelBox"
+            }
+          ],
+          "counts": {
+            "fits": 3,
+            "tooNarrow": 0,
+            "uncertain": 0
+          },
+          "distanceEvaluations": 0,
+          "labelCertificates": 3
+        },
         "timings": {
-          "adapterMs": 0.7000000001862645,
-          "fitMs": 62.59999999962747,
-          "guardMs": 18.600000000558794,
+          "adapterMs": 0.6999999992549419,
+          "fitMs": 56.20000000111759,
+          "guardMs": 16.09999999962747,
           "retryFitMs": 0,
-          "renderGeometryMs": 1.7000000001862645,
-          "totalMs": 83.79999999981374,
-          "applicationMs": 91.09999999962747
+          "renderGeometryMs": 1.700000001117587,
+          "vectorBrushCoreMs": 0.19999999925494194,
+          "totalMs": 75,
+          "applicationMs": 91
         },
         "guardTimings": {
-          "initialCopyMs": 0.5,
-          "baselineMs": 8.5,
-          "initialIndexMs": 0.6000000005587935,
+          "initialCopyMs": 0.599999999627471,
+          "baselineMs": 7.400000000372529,
+          "initialIndexMs": 0.599999999627471,
           "initialStructureMs": 0,
-          "candidateCopyMs": 0.09999999962747097,
-          "candidateValidationMs": 5.7000000001862645,
-          "finalMs": 3
+          "candidateCopyMs": 0.3000000026077032,
+          "candidateValidationMs": 4.499999998137355,
+          "finalMs": 2.599999999627471
         },
         "counts": {
           "structuralEdgesChecked": 10,
@@ -278,10 +504,10 @@
     "status": "adaptive",
     "unresolved": 0,
     "attempts": 1,
-    "baseline": 8.400000000372529,
-    "final": 2.8999999994412065,
+    "baseline": 6.399999998509884,
+    "final": 1.699999999254942,
     "accepted": 1,
     "fallback": 0
   },
-  "totalMs": 2167.1157000000003
+  "totalMs": 1852.2482
 }

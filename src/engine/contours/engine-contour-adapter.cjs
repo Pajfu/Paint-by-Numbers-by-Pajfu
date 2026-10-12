@@ -412,13 +412,15 @@ function fitCandidates(graph, options = {}) {
       ];
     });
 }
-function facePath(graph, face) {
+function facePath(graph, face, lookup = null) {
   return face.rings
     .map((refs) => {
       let d = "";
       for (const ref of refs) {
         let e = {
-          ...graph.edges.find((e) => e.id === ref.id),
+          ...(lookup
+            ? lookup.get(ref.id)
+            : graph.edges.find((e) => e.id === ref.id)),
           anchors: [0, 1],
         };
         if (ref.reverse) e = F.reverseChain(e);
