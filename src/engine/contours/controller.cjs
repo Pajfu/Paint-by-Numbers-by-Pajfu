@@ -3,7 +3,8 @@ const A = require("./engine-contour-adapter.cjs"),
   G = require("./contour-graph.cjs"),
   F = require("./adaptive-contour.cjs"),
   M = require("./geometry-measure.cjs"),
-  B = require("./brush-core.cjs");
+  B = require("./brush-core.cjs"),
+  O = require("./brush-opening.cjs");
 function renderGeometry(snapshot, baseline, graph, options = {}) {
   const scale = snapshot.px / 10,
     originalNodes = new Map(baseline.nodes.map((n) => [n.id, n.point])),
@@ -77,7 +78,12 @@ function run(snapshot, options = {}, progress = () => {}) {
         M.length(b.raw) - M.length(a.raw) ||
         a.id - b.id,
     );
-  const fitOptions = { toleranceMm, endpointWeight: 2, cornerWindowMm: 6 };
+  const fitOptions = {
+    toleranceMm,
+    endpointWeight: 2,
+    cornerWindowMm: 6,
+    referenceCache: options.referenceCache !== false,
+  };
   t = performance.now();
   const candidates = A.fitCandidates({ ...graph, edges: selected }, fitOptions);
   timings.fitMs = performance.now() - t;
@@ -102,19 +108,29 @@ function run(snapshot, options = {}, progress = () => {}) {
   });
   timings.guardMs = performance.now() - t - retryFitMs;
   timings.retryFitMs = retryFitMs;
+  const review = O.review(
+    graph,
+    result.graph,
+    { brushMm: snapshot.brushMm ?? 1 },
+    progress,
+  );
+  timings.vectorBrushOpeningMs = review.report.totalMs;
   progress("Przygotowanie wspólnych ścieżek podglądu i eksportu");
   t = performance.now();
-  const geometry = renderGeometry(snapshot, graph, result.graph);
+  const geometry = renderGeometry(snapshot, graph, review.graph);
   timings.renderGeometryMs = performance.now() - t;
   progress("Kontrola miejsca na pędzel w finalnych krzywych");
   t = performance.now();
-  const brushCores = B.graphCores(result.graph, {
+  const brushCores = B.graphCores(review.graph, {
     brushMm: snapshot.brushMm ?? 1,
     validatedLabelBoxes: true,
   });
   timings.vectorBrushCoreMs = performance.now() - t;
   timings.totalMs = performance.now() - began;
-  const accepted = result.decisions.filter((d) => d.ok).length;
+  const reverted = new Set(review.report.fallbackEdges);
+  const accepted = result.decisions.filter(
+    (d) => d.ok && !reverted.has(d.id),
+  ).length;
   return {
     geometry,
     report: {
@@ -125,6 +141,7 @@ function run(snapshot, options = {}, progress = () => {}) {
       manualEdges: graph.edges.filter((e) => e.manual).length,
       frozenLabels: graph.faces.reduce((n, f) => n + f.labels.length, 0),
       brushCores,
+      brushOpening: review.report,
       timings,
       guardTimings,
       counts: stats,

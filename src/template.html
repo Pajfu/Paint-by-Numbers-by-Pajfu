@@ -616,9 +616,9 @@
             <option value="off">Dotychczasowy kontur</option>
             <option value="gentle">Łagodne zaokrąglenie — próbne</option>
             <option value="medium">Średnie zaokrąglenie — próbne</option>
-            <option value="strong" selected>Mocne zaokrąglenie — próbne</option>
+            <option value="strong">Mocne zaokrąglenie</option>
             <option value="long">Dłuższe odcinki — testowe</option>
-            <option value="adaptive">Adaptacyjne krzywe — testowe</option>
+            <option value="adaptive" selected>Adaptacyjne krzywe</option>
           </select></label
         ><small
           >Wspólne granice są zaokrąglane bez zmiany kolorów. Przy pogorszeniu
@@ -633,11 +633,11 @@
             min="0"
             max="1.2"
             step="0.05"
-            value="0.4"
+            value="1.2"
         /></label>
         <small
-          >Adaptacyjne krzywe używają fizycznej tolerancji w mm. Wartości
-          powyżej 0,6 mm są eksperymentalne — sprawdź ważne detale. W
+          >Adaptacyjne krzywe używają fizycznej tolerancji w mm. Domyślnie 1,2
+          mm; większa tolerancja pozwala na większe uproszczenie granic. W
           pozostałych trybach przesunięcie nadal ogranicza rozdzielczość
           mapy.</small
         >

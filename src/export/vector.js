@@ -493,7 +493,10 @@ function svgDocument(r, fill = true, showLabels = true) {
   const [w, h] = dm(r.size, r.land),
     unresolved = r.labels.filter((l) => l.unresolved);
   const cores = r.geometry.adaptive ? r.adaptiveState?.report.brushCores : null;
-  let s = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}cm" height="${h}cm" viewBox="0 0 ${r.W} ${r.H}"><title>Malowanie po numerach · Engine V2</title><desc>Każde pole ma numer wewnątrz konturu.</desc><metadata>${xmlEscape(JSON.stringify({ engine: "2", seed: r.seed, quality: r.quality, vectorBrushCore: cores ? { method: cores.method, brushMm: cores.brushMm, scope: cores.scope, counts: cores.counts } : undefined }))}</metadata><rect width="100%" height="100%" fill="white"/>`;
+  const opening = r.geometry.adaptive
+    ? r.adaptiveState?.report.brushOpening?.opening
+    : null;
+  let s = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}cm" height="${h}cm" viewBox="0 0 ${r.W} ${r.H}"><title>Malowanie po numerach · Engine V2</title><desc>Każde pole ma numer wewnątrz konturu.</desc><metadata>${xmlEscape(JSON.stringify({ engine: "2", seed: r.seed, quality: r.quality, vectorBrushCore: cores ? { method: cores.method, brushMm: cores.brushMm, scope: cores.scope, counts: cores.counts } : undefined, vectorBrushOpening: opening ? { method: opening.method, brushMm: opening.brushMm, scope: opening.scope, counts: opening.counts, inaccessibleFraction: opening.inaccessibleFraction } : undefined }))}</metadata><rect width="100%" height="100%" fill="white"/>`;
   if (fill)
     s +=
       '<g id="kolory">' +
@@ -603,14 +606,17 @@ async function exportPNG(mode, name) {
 function updateQuality() {
   if (!R) return;
   const q = R.quality;
+  const vector = R.geometry.adaptive
+    ? R.adaptiveState?.report.brushOpening?.opening
+    : null;
   $("quality").textContent =
     (R.fieldBudget
       ? `Limit ${R.fieldBudget.mode === "auto" ? "automatyczny" : "własny"}: ${R.fieldBudget.limit} · ${R.a.n > R.fieldBudget.limit ? "PRZEKROCZONY — eksport zablokowany" : "osiągnięty"}${R.fieldBudget.mode === "auto" ? ` (${R.fieldBudget.areaDm2.toFixed(1)} dm², rozpoznane obiekty: ${R.fieldBudget.subjects})` : ""} · `
       : "") +
-    `Pola: ${q.facets} · numery w polach: ${(q.labelCoverage * 100).toFixed(1)}% · ${productionProblems(R).length ? productionProblems(R).length + " pól do poprawy (czerwone w edytorze); eksport zablokowany" : "numery mieszczą się w polach; sprawdź ocenę pędzla"} · ${R.stats?.totalMs || 0} ms (rdzeń)` +
+    `Pola: ${q.facets} · numery w polach: ${(q.labelCoverage * 100).toFixed(1)}% · ${productionProblems(R).length ? productionProblems(R).length + " pól do poprawy (czerwone w edytorze); eksport zablokowany" : "numery mieszczą się w polach; sprawdź ocenę pędzla"}${R.generationTiming?.totalMs ? ` · ostatnie generowanie: ${(R.generationTiming.totalMs / 1000).toFixed(1)} s (całość)` : ` · ${R.stats?.totalMs || 0} ms (rdzeń)`}` +
     (R.smoothing === "adaptive"
       ? R.smoothingStatus === "adaptive"
-        ? ` · adaptacyjne kontury — testowe: ${R.adaptiveState.report.accepted} nowych granic, ${R.adaptiveState.report.fallback} zachowanych; ${Math.round(R.adaptiveState.report.timings.applicationMs)} ms · miejsce na pędzel ${R.adaptiveState.report.brushCores.brushMm} mm w finalnym konturze: ${R.adaptiveState.report.brushCores.counts.fits} / ${R.adaptiveState.report.brushCores.fields.length} pól; bez potwierdzonego miejsca: ${R.adaptiveState.report.brushCores.counts.tooNarrow}, pomiar niepewny: ${R.adaptiveState.report.brushCores.counts.uncertain} (ocena trudnych fragmentów nadal na mapie pól)`
+        ? ` · adaptacyjne kontury: ${R.adaptiveState.report.accepted} nowych granic, ${R.adaptiveState.report.fallback} zachowanych; ${Math.round(R.adaptiveState.report.timings.applicationMs)} ms · miejsce na pędzel ${R.adaptiveState.report.brushCores.brushMm} mm w finalnym konturze: ${R.adaptiveState.report.brushCores.counts.fits} / ${R.adaptiveState.report.brushCores.fields.length} pól; bez potwierdzonego miejsca: ${R.adaptiveState.report.brushCores.counts.tooNarrow}, pomiar niepewny: ${R.adaptiveState.report.brushCores.counts.uncertain}`
         : ` · zachowano mocny kontur${R.adaptiveError ? ": " + R.adaptiveError : "; przelicz adaptacyjne kontury po edycji"}`
       : PBN.smoothingAmount(R.smoothing, 1) > 0
         ? R.smoothingStatus === "labelFallback"
@@ -618,11 +624,13 @@ function updateQuality() {
           : ` · wygładzanie: ${{ gentle: "łagodne", medium: "średnie", strong: "mocne", long: "dłuższe odcinki — testowe" }[R.smoothing]}; pola z zachowanym konturem dla numeru lub pędzla: ${R.smoothingFallbackFields || 0}`
         : "") +
     (R.paintabilityDiagnostic
-      ? ` · całe pola niemalowalne: ${R.paintabilityDiagnostic.counts.wholeFieldUnpaintable} · ręczna ochrona: ${R.paintabilityDiagnostic.counts.manualProtectionConflict} · przebiegi naprawy: ${R.productionRepair?.passes || 0} · zatrzymanie: ${R.productionRepair?.stopReason || "—"} · uwagi do sprawdzenia (bez blokady): ${R.paintabilityDiagnostic.warningOnlyTotal} · brak numeru: ${R.paintabilityDiagnostic.counts.unresolvedLabel}, mała powierzchnia: ${R.paintabilityDiagnostic.counts.belowMinArea}, za wąskie: ${R.paintabilityDiagnostic.counts.brushTooNarrow}, niedostępne fragmenty: ${R.paintabilityDiagnostic.counts.brushInaccessible}, przewężenia: ${R.paintabilityDiagnostic.counts.narrowNeck}, bez bezpiecznego scalenia: ${R.paintabilityDiagnostic.counts.noSafeMerge}, limit zmian: ${R.paintabilityDiagnostic.counts.changeBudgetExceeded} (przyczyny mogą się nakładać)`
+      ? ` · całe pola niemalowalne: ${R.paintabilityDiagnostic.counts.wholeFieldUnpaintable} · ręczna ochrona: ${R.paintabilityDiagnostic.counts.manualProtectionConflict} · przebiegi naprawy: ${R.productionRepair?.passes || 0} · zatrzymanie: ${R.productionRepair?.stopReason || "—"} · brak numeru: ${R.paintabilityDiagnostic.counts.unresolvedLabel}, bez bezpiecznego scalenia: ${R.paintabilityDiagnostic.counts.noSafeMerge}, limit zmian: ${R.paintabilityDiagnostic.counts.changeBudgetExceeded}${vector ? "" : ` · uwagi do sprawdzenia (bez blokady): ${R.paintabilityDiagnostic.warningOnlyTotal}; mała powierzchnia: ${R.paintabilityDiagnostic.counts.belowMinArea}, za wąskie: ${R.paintabilityDiagnostic.counts.brushTooNarrow}, niedostępne fragmenty: ${R.paintabilityDiagnostic.counts.brushInaccessible}, przewężenia: ${R.paintabilityDiagnostic.counts.narrowNeck} (przyczyny mogą się nakładać)`}`
       : "") +
-    (q.widthMetricReliable
-      ? ` · szacowana powierzchnia trudno dostępna dla pędzla: ${(q.brushInaccessibleFraction * 100).toFixed(1)}%${q.brushSamplingScale > 1 ? " (pomocnicza siatka ×" + q.brushSamplingScale + ")" : ""}`
-      : " · ocena pędzla wymaga większej dokładności konturów (co najmniej 2 px na szerokość pędzla)") +
+    (vector
+      ? ` · ocena finalnych krzywych (uwagi bez blokady): trudne pola ${vector.counts.inaccessibleWarnings}, cienkie fragmenty ${vector.counts.thinFragments}, przewężenia ${vector.counts.narrowNecks}${vector.inaccessibleFraction ? `; udział trudno dostępnej powierzchni: ${(vector.inaccessibleFraction.lower * 100).toFixed(1)}–${(vector.inaccessibleFraction.upper * 100).toFixed(1)}%` : `; niepełny pomiar: ${vector.counts.unknown} pól`}`
+      : q.widthMetricReliable
+        ? ` · szacowana powierzchnia trudno dostępna dla pędzla: ${(q.brushInaccessibleFraction * 100).toFixed(1)}%${q.brushSamplingScale > 1 ? " (pomocnicza siatka ×" + q.brushSamplingScale + ")" : ""}`
+        : " · ocena pędzla wymaga większej dokładności konturów (co najmniej 2 px na szerokość pędzla)") +
     (R.finalMicrofields?.remainingHardMicrofields
       ? ` · mikropola wymagające korekty: ${R.finalMicrofields.remainingHardMicrofields} (podgląd dostępny)`
       : "") +

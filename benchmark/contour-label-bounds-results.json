@@ -1,0 +1,66 @@
+{
+  "scope": "Same complete frozen group-image fitting queue at 1.2 mm, two alternating pairs after warmup. Strict existing validator control-hull/label-box separation skips only geometrically impossible label contacts; all remaining side tests and mandatory graph QA unchanged. Exact candidate geometry, bounds, ordering and metadata; fit-stage speed only.",
+  "inputHash": "a2570f6645ceac7a79eb521b973083d023123d15b34560d678714b4a113f33e3",
+  "selected": 5877,
+  "identicalCandidates": true,
+  "samples": [
+    {
+      "referenceCache": true,
+      "ms": 26462.7404,
+      "cpuMs": 26922,
+      "hash": "31f7021b95029666bec70e0e616be917a7b4ff4c105af4f2dd1dd4d8fdfb673b",
+      "candidates": 5877,
+      "labelBounds": false
+    },
+    {
+      "referenceCache": true,
+      "ms": 26151.025299999998,
+      "cpuMs": 26672,
+      "hash": "31f7021b95029666bec70e0e616be917a7b4ff4c105af4f2dd1dd4d8fdfb673b",
+      "candidates": 5877,
+      "labelBounds": true
+    },
+    {
+      "referenceCache": true,
+      "ms": 23135.7163,
+      "cpuMs": 23281,
+      "hash": "31f7021b95029666bec70e0e616be917a7b4ff4c105af4f2dd1dd4d8fdfb673b",
+      "candidates": 5877,
+      "labelBounds": true
+    },
+    {
+      "referenceCache": true,
+      "ms": 20872.252700000012,
+      "cpuMs": 21390,
+      "hash": "31f7021b95029666bec70e0e616be917a7b4ff4c105af4f2dd1dd4d8fdfb673b",
+      "candidates": 5877,
+      "labelBounds": false
+    }
+  ],
+  "meanMs": {
+    "reference": 23667.496550000003,
+    "bounds": 24643.370799999997
+  },
+  "meanCpuMs": {
+    "reference": 24156,
+    "bounds": 24976.5
+  },
+  "sourceHashes": {
+    "benchmark/contour-session-probe.cjs": "fc05d3d5ed8a652505cce979234736dc4730dda8137b74fcc4f76178119bb1e4",
+    "src/engine/contours/geometry-measure.cjs": "7e6a368b9d7c7f1a47eca2e86a90e77c4751af17a162932480c25f99ea4101c6",
+    "src/engine/contours/continuous-guide.cjs": "53b581ee780df0351add29fcff38a111f7d103988261f299793947b4a7a37e20",
+    "src/engine/contours/adaptive-contour.cjs": "9a7ae45b37cbb9d283f59a3f57b4ad4f11d451ebda36c7865066fbf6f0a8b1a2",
+    "src/engine/contours/closed-contour.cjs": "d7e2b590acb32dc41d753911378e6728b01bc771504daedd3acd67e67a3bb2db",
+    "src/engine/contours/contour-spatial-index.cjs": "e00b41349fc9f450b992ec9a41ed0d0a49b2b1b1ae7544f46b5e40c0adfb2c70",
+    "src/engine/contours/contour-transaction-index.cjs": "b975234eb53b70a50a5703daff948239bcf0bb125d4a0dc7183e87530f9531af",
+    "src/engine/contours/contour-ring-index.cjs": "c4ee39fb30f12993dbc3bd6877c7b6679687a831376aac0c9baa28b183e0160b",
+    "src/engine/contours/contour-graph.cjs": "cd7743c5e27dc990656ba8b7b079866e16fa6deb3b67aec1433c753b2dd3b654",
+    "src/engine/contours/engine-contour-adapter.cjs": "2502cd1eef0bd8f6abffed7db7dae6365240abc0b828e600c9451b9ba9c85e17",
+    "src/engine/contours/brush-core.cjs": "3486bb9460faac0c16c36443fcf95e29715b3e0b694f6f927da3244b5b76e6ba",
+    "src/engine/contours/brush-opening.cjs": "7e768aa8b9cac7da39380b0e04a63295867c453a2164ae2c3bd93e5190313ef2",
+    "src/engine/contours/controller.cjs": "6b9a4042df27954737f86c073cf0e9ee746d9e5fae7e210d184a086b2a9506d0"
+  },
+  "adopted": false,
+  "interpretation": "No demonstrated speed gain; means favor the original filter and individual runs vary substantially. Experimental option remains disabled by default. Geometry/bounds parity passed.",
+  "metadataClarification": "Original sample mode toggled labelBounds; reference sessions were enabled for both variants. Timing values and measurement source hashes unchanged."
+}

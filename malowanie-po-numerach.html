@@ -616,9 +616,9 @@
             <option value="off">Dotychczasowy kontur</option>
             <option value="gentle">Łagodne zaokrąglenie — próbne</option>
             <option value="medium">Średnie zaokrąglenie — próbne</option>
-            <option value="strong" selected>Mocne zaokrąglenie — próbne</option>
+            <option value="strong">Mocne zaokrąglenie</option>
             <option value="long">Dłuższe odcinki — testowe</option>
-            <option value="adaptive">Adaptacyjne krzywe — testowe</option>
+            <option value="adaptive" selected>Adaptacyjne krzywe</option>
           </select></label
         ><small
           >Wspólne granice są zaokrąglane bez zmiany kolorów. Przy pogorszeniu
@@ -633,11 +633,11 @@
             min="0"
             max="1.2"
             step="0.05"
-            value="0.4"
+            value="1.2"
         /></label>
         <small
-          >Adaptacyjne krzywe używają fizycznej tolerancji w mm. Wartości
-          powyżej 0,6 mm są eksperymentalne — sprawdź ważne detale. W
+          >Adaptacyjne krzywe używają fizycznej tolerancji w mm. Domyślnie 1,2
+          mm; większa tolerancja pozwala na większe uproszczenie granic. W
           pozostałych trybach przesunięcie nadal ogranicza rozdzielczość
           mapy.</small
         >
@@ -933,11 +933,47 @@ function linearDistance(p, line) {
     d = Math.min(d, distance(p, line[i - 1], line[i]));
   return d;
 }
+function squaredDistance(p, a, b) {
+  const dx = b[0] - a[0],
+    dy = b[1] - a[1],
+    t = Math.max(
+      0,
+      Math.min(
+        1,
+        ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / (dx * dx + dy * dy || 1),
+      ),
+    ),
+    x = p[0] - a[0] - t * dx,
+    y = p[1] - a[1] - t * dy;
+  return x * x + y * y;
+}
 // A fresh, owned segment tree per measurement; no cache of caller-owned arrays.
 // Boxes only reject impossible nearest segments. Leaves use the original
 // projection/hypot arithmetic, so sampling and the certified bound are unchanged.
-function nearest(line, spatial = true) {
-  if (!spatial || line.length < 49) return (p) => linearDistance(p, line);
+function nearest(line, spatial = true, squared = false) {
+  if (
+    squared &&
+    line.some(
+      (p) =>
+        p.length !== 2 ||
+        p.some((v) => !Number.isFinite(v) || Math.abs(v) > 1e6),
+    )
+  )
+    return (p) => linearDistance(p, line);
+  if (!spatial || line.length < 49)
+    return squared
+      ? (p) => {
+          if (
+            !p.every(Number.isFinite) ||
+            Math.max(Math.abs(p[0]), Math.abs(p[1])) > 1e6
+          )
+            return linearDistance(p, line);
+          let d = Infinity;
+          for (let i = 1; i < line.length; i++)
+            d = Math.min(d, squaredDistance(p, line[i - 1], line[i]));
+          return Math.sqrt(d);
+        }
+      : (p) => linearDistance(p, line);
   let magnitude = 1;
   for (const p of line) {
     if (p.length !== 2 || p.some((v) => !Number.isFinite(v)))
@@ -983,6 +1019,45 @@ function nearest(line, spatial = true) {
   let hint = 0;
   const apart = (p, box) =>
     Math.max(0, box.x0 - p[0], p[0] - box.x1, box.y0 - p[1], p[1] - box.y1);
+  // Brush-measurement kernel only. Fitting and graph guards keep the original
+  // hypot arithmetic below. Brush bounds include a numerical allowance and
+  // compare the complete diagnostics against the executable hypot reference.
+  if (squared)
+    return (p) => {
+      if (
+        !p.every(Number.isFinite) ||
+        Math.max(Math.abs(p[0]), Math.abs(p[1])) > 1e6
+      )
+        return linearDistance(p, line);
+      const pad =
+        64 *
+        Number.EPSILON *
+        Math.max(magnitude, Math.abs(p[0]), Math.abs(p[1]), 1);
+      let d = squaredDistance(p, line[hint], line[hint + 1]),
+        radius = Math.sqrt(d);
+      const stack = [root];
+      while (stack.length) {
+        const node = stack.pop();
+        if (apart(p, node) > radius + pad) continue;
+        if (node.items)
+          for (const s of node.items) {
+            if (apart(p, s) > radius + pad) continue;
+            const v = squaredDistance(p, line[s.i], line[s.i + 1]);
+            if (v < d) {
+              d = v;
+              radius = Math.sqrt(d);
+              hint = s.i;
+            }
+          }
+        else {
+          const a = node.left,
+            b = node.right;
+          if (apart(p, a) <= apart(p, b)) stack.push(b, a);
+          else stack.push(a, b);
+        }
+      }
+      return radius;
+    };
   return (p) => {
     if (
       !p.every(Number.isFinite) ||
@@ -1064,6 +1139,40 @@ function boundaryDistance(a, b, step = 0.1, options = {}) {
     uncertaintyMm: step / 2,
   };
 }
+// Session-local reference samples/query. Detect source edits on every call;
+// never retain mutable caller points in the index. All arithmetic/order and
+// both directed sample sets stay identical to boundaryDistance's reference.
+function boundarySession(source, step = 0.1, options = {}) {
+  if (!(Number.isFinite(step) && step > 0)) throw Error("Invalid sample step");
+  let owned = null,
+    points = null,
+    query = null;
+  return (candidate) => {
+    validateLine(candidate);
+    if (
+      !owned ||
+      source.length !== owned.length ||
+      source.some(
+        (p, i) =>
+          p.length !== 2 || p[0] !== owned[i][0] || p[1] !== owned[i][1],
+      )
+    ) {
+      validateLine(source);
+      owned = source.map((p) => p.slice());
+      points = samples(owned, step);
+      query = nearest(owned, options.spatial !== false);
+    }
+    let max = 0;
+    const toCandidate = nearest(candidate, options.spatial !== false);
+    for (const p of points) max = Math.max(max, toCandidate(p));
+    for (const p of samples(candidate, step)) max = Math.max(max, query(p));
+    return {
+      sampledMaxMm: max,
+      upperBoundMm: max + step / 2,
+      uncertaintyMm: step / 2,
+    };
+  };
+}
 function turning(line) {
   let degrees = 0;
   for (let i = 1; i < line.length - 1; i++) {
@@ -1087,6 +1196,7 @@ module.exports = {
   toLine,
   validateLine,
   nearest,
+  boundarySession,
 };
 
 },
@@ -1186,7 +1296,11 @@ module.exports = { candidates };
 "adaptive-contour.cjs":function(module,exports,require){
 // Adaptive fitting. All coordinates are millimetres. Graph QA remains mandatory.
 // Fits one shared OPEN chain; contour-graph validates topology and label geometry.
-const { boundaryDistance, turning } = require("./geometry-measure.cjs");
+const {
+  boundaryDistance,
+  boundarySession,
+  turning,
+} = require("./geometry-measure.cjs");
 const guide = require("./continuous-guide.cjs");
 const sub = (a, b) => a.map((v, i) => v - b[i]);
 const norm = (v) => Math.hypot(...v);
@@ -1384,6 +1498,7 @@ function fitSharedChain(input, options = {}) {
     endpointWeight = 2,
     cornerWindowMm = 6,
     candidateAllowed = null,
+    referenceCache = true,
   } = options;
   if (
     input.length < 2 ||
@@ -1422,6 +1537,12 @@ function fitSharedChain(input, options = {}) {
   ].sort((a, b) => a - b);
   let trials = 0,
     fallbackSegments = 0;
+  const sessions = new WeakMap(),
+    measure = (ps, flat) => {
+      if (!referenceCache) return boundaryDistance(ps, flat, sampleMm);
+      if (!sessions.has(ps)) sessions.set(ps, boundarySession(ps, sampleMm));
+      return sessions.get(ps)(flat);
+    };
   const rawSegments = (ps) =>
     ps.slice(1).map((p, i) => ({
       type: "L",
@@ -1443,7 +1564,7 @@ function fitSharedChain(input, options = {}) {
     if (candidateAllowed && !candidateAllowed({ segments: [segment] }))
       return false;
     const flat = flatten(segment, flattenMm),
-      d = boundaryDistance(ps, flat, sampleMm);
+      d = measure(ps, flat);
     const upper = d.upperBoundMm + (segment.type === "C" ? flattenMm : 0);
     if (upper > toleranceMm) return false;
     segment.errorUpperMm = upper;
@@ -1505,7 +1626,7 @@ function fitSharedChain(input, options = {}) {
       if (candidateAllowed && !candidateAllowed(candidate)) continue;
       const flat = flattenChain(candidate, flattenMm);
       const bound =
-        boundaryDistance(span, flat, sampleMm).upperBoundMm +
+        measure(span, flat).upperBoundMm +
         (candidate.segments.some((s) => s.type === "C") ? flattenMm : 0);
       if (bound > toleranceMm) continue;
       const score =
@@ -1611,6 +1732,7 @@ function fitClosed(
     autoCorners = true,
     candidateAllowed = null,
     fixedSeam = false,
+    referenceCache = true,
   } = {},
 ) {
   if (
@@ -1695,6 +1817,7 @@ function fitClosed(
           sampleMm,
           autoCorners: false,
           candidateAllowed,
+          referenceCache,
         });
         // Each corner separates spans intentionally. Never claim continuity
         // across them or let span-local identifiers alias across the ring.
@@ -1717,6 +1840,9 @@ function fitClosed(
     }
   }
   raw.push(raw[0]);
+  const measure = referenceCache
+    ? C.boundarySession(raw, sampleMm)
+    : (flat) => C.boundaryDistance(raw, flat, sampleMm);
   let best = null,
     trials = 0;
   for (const candidate of guide.candidates(raw, true, {
@@ -1726,7 +1852,7 @@ function fitClosed(
     trials++;
     if (candidateAllowed && !candidateAllowed(candidate)) continue;
     const flat = F.flattenChain(candidate, flattenMm),
-      upper = C.boundaryDistance(raw, flat, sampleMm).upperBoundMm + flattenMm;
+      upper = measure(flat).upperBoundMm + flattenMm;
     if (upper > toleranceMm) continue;
     const turn = C.turning([...flat, flat[1]]),
       energy = bending(flat);
@@ -3013,6 +3139,7 @@ function applyCandidates(baseline, candidates, options = {}) {
   return { graph, decisions };
 }
 module.exports = {
+  boundsApart: strictBoxApart,
   validate,
   applyCandidates,
   rings,
@@ -3210,15 +3337,16 @@ function contains(p, ring) {
   }
   return yes;
 }
-function avoidLabels(boxes) {
+function avoidLabels(boxes, useBounds = true) {
   if (!boxes?.length) return null;
   return (candidate) =>
     candidate.segments.every((s) =>
       boxes.every(
         (box) =>
-          !contains(s.points[0], box.polygon) &&
-          !contains(s.points.at(-1), box.polygon) &&
-          box.sides.every((side) => G.disjoint(s, side)),
+          (useBounds && G.boundsApart(s, { points: box.polygon })) ||
+          (!contains(s.points[0], box.polygon) &&
+            !contains(s.points.at(-1), box.polygon) &&
+            box.sides.every((side) => G.disjoint(s, side))),
       ),
     );
 }
@@ -3322,7 +3450,12 @@ function fitCandidates(graph, options = {}) {
       const fitOptions = {
         ...options,
         fixedSeam: e.from === e.to && !e.seamMovable,
-        candidateAllowed: avoidLabels(constraints.get(e.id)),
+        // Kept only as a reproducible experiment; full-queue timing did not
+        // establish a gain. Production retains the original label-side filter.
+        candidateAllowed: avoidLabels(
+          constraints.get(e.id),
+          options.labelBounds === true,
+        ),
       };
       const fitSource = (source) =>
         e.from === e.to
@@ -3766,13 +3899,858 @@ function labelWitness(labels, brushMm) {
 module.exports = { measureFace, graphCores };
 
 },
+"brush-opening.cjs":function(module,exports,require){
+// Bounded physical-grid enclosures of an already validated vector region.
+// Inner cells are wholly inside; outer cells contain every possible curve point.
+// Disk opening uses lower/upper center sets. Bounds include lattice phase and
+// curve flattening error; these are reference-disk warnings, not pointed-brush
+// production blockers. No region/color/label mutation occurs in this module.
+const G = require("./contour-graph.cjs"),
+  M = require("./geometry-measure.cjs"),
+  Y = require("./contour-ring-index.cjs");
+
+// Exact squared Euclidean distance to a seed on a finite regular lattice.
+// Infinite entries are skipped, rather than subtracting two invented huge costs.
+function distances(seeds, W, H, options = {}) {
+  const out = new Float64Array(W * H),
+    temp = new Float64Array(W * H),
+    size = Math.max(W, H),
+    f = new Float64Array(size),
+    d = new Float64Array(size),
+    v = new Int32Array(size),
+    z = new Float64Array(size + 1),
+    chosen = options.nearest ? new Int32Array(size) : null,
+    horizontal = options.nearest ? new Int32Array(W * H) : null,
+    ids = options.nearest ? new Int32Array(W * H).fill(-1) : null;
+  function line(n) {
+    let k = -1;
+    for (let q = 0; q < n; q++) {
+      if (!Number.isFinite(f[q])) continue;
+      let s = -Infinity;
+      while (k >= 0) {
+        const p = v[k];
+        s = (f[q] + q * q - (f[p] + p * p)) / (2 * (q - p));
+        if (s > z[k]) break;
+        k--;
+      }
+      k++;
+      v[k] = q;
+      z[k] = k ? s : -Infinity;
+      z[k + 1] = Infinity;
+    }
+    if (k < 0) {
+      d.fill(Infinity, 0, n);
+      if (chosen) chosen.fill(-1, 0, n);
+      return;
+    }
+    let p = 0;
+    for (let q = 0; q < n; q++) {
+      while (z[p + 1] < q) p++;
+      d[q] = (q - v[p]) ** 2 + f[v[p]];
+      if (chosen) chosen[q] = v[p];
+    }
+  }
+  for (let y = 0; y < H; y++) {
+    for (let x = 0; x < W; x++)
+      f[x] = options.costs ? seeds[y * W + x] : seeds[y * W + x] ? 0 : Infinity;
+    line(W);
+    temp.set(d.subarray(0, W), y * W);
+    if (horizontal) horizontal.set(chosen.subarray(0, W), y * W);
+  }
+  for (let x = 0; x < W; x++) {
+    for (let y = 0; y < H; y++) f[y] = temp[y * W + x];
+    line(H);
+    for (let y = 0; y < H; y++) {
+      out[y * W + x] = d[y];
+      if (ids && chosen[y] >= 0)
+        ids[y * W + x] = chosen[y] * W + horizontal[chosen[y] * W + x];
+    }
+  }
+  return ids ? { values: out, ids } : out;
+}
+
+function enclose(rings, stepMm, flattenErrorMm = 0, maxCells = 2000000) {
+  if (
+    !(Number.isFinite(stepMm) && stepMm > 0) ||
+    !(Number.isFinite(flattenErrorMm) && flattenErrorMm >= 0) ||
+    !Number.isInteger(maxCells) ||
+    maxCells < 1 ||
+    !rings.length
+  )
+    throw Error("Invalid physical grid precision");
+  let loX = Infinity,
+    loY = Infinity,
+    hiX = -Infinity,
+    hiY = -Infinity;
+  for (const ring of rings) {
+    M.validateLine(ring);
+    if (ring.length < 4 || ring[0].some((x, k) => x !== ring.at(-1)[k]))
+      throw Error("Closed validated rings required");
+    for (const [x, y] of ring) {
+      loX = Math.min(loX, x);
+      loY = Math.min(loY, y);
+      hiX = Math.max(hiX, x);
+      hiY = Math.max(hiY, y);
+    }
+  }
+  const h = stepMm,
+    extent = (Math.SQRT2 * h) / 2,
+    pad =
+      1e-9 +
+      128 *
+        Number.EPSILON *
+        Math.max(1, Math.abs(loX), Math.abs(loY), Math.abs(hiX), Math.abs(hiY)),
+    tube = extent + flattenErrorMm + pad,
+    sx = Math.floor((loX - tube) / h) - 1,
+    sy = Math.floor((loY - tube) / h) - 1,
+    W = Math.ceil((hiX + tube) / h) - sx + 1,
+    H = Math.ceil((hiY + tube) / h) - sy + 1,
+    cells = W * H;
+  if (!Number.isSafeInteger(cells) || cells > maxCells)
+    return { limited: true, cells, stepMm: h };
+  const inside = new Uint8Array(cells),
+    boundary = new Uint8Array(cells),
+    queries = rings.map((r) => ({ r, q: Y.create(r) }));
+  for (let y = 0; y < H; y++) {
+    const cy = (sy + y + 0.5) * h,
+      xs = [];
+    for (const { r, q } of queries)
+      for (const i of q(cy, 0)) {
+        const a = r[i - 1],
+          b = r[i];
+        if (a[1] > cy !== b[1] > cy)
+          xs.push(a[0] + ((b[0] - a[0]) * (cy - a[1])) / (b[1] - a[1]));
+      }
+    xs.sort((a, b) => a - b);
+    for (let j = 0; j + 1 < xs.length; j += 2) {
+      const from = Math.max(0, Math.ceil(xs[j] / h - 0.5) - sx),
+        to = Math.min(W, Math.ceil(xs[j + 1] / h - 0.5) - sx);
+      if (to > from) inside.fill(1, y * W + from, y * W + to);
+    }
+  }
+  // Visit only the narrow segment tube, even for very long diagonal segments.
+  // Center-distance <= half diagonal + flatten error marks a conservative
+  // supercover of every cell touched by the true vector boundary.
+  for (const r of rings)
+    for (let i = 1; i < r.length; i++) {
+      const a = r[i - 1],
+        b = r[i],
+        dy = b[1] - a[1],
+        query = M.nearest([a, b], false),
+        fromY = Math.max(
+          0,
+          Math.ceil((Math.min(a[1], b[1]) - tube) / h - 0.5) - sy,
+        ),
+        toY = Math.min(
+          H - 1,
+          Math.floor((Math.max(a[1], b[1]) + tube) / h - 0.5) - sy,
+        );
+      for (let y = fromY; y <= toY; y++) {
+        const cy = (sy + y + 0.5) * h;
+        let t0 = 0,
+          t1 = 1;
+        if (dy) {
+          const u = (cy - tube - a[1]) / dy,
+            v = (cy + tube - a[1]) / dy;
+          t0 = Math.max(0, Math.min(u, v));
+          t1 = Math.min(1, Math.max(u, v));
+          if (t0 > t1) continue;
+        }
+        const xa = a[0] + t0 * (b[0] - a[0]),
+          xb = a[0] + t1 * (b[0] - a[0]),
+          fromX = Math.max(
+            0,
+            Math.ceil((Math.min(xa, xb) - tube) / h - 0.5) - sx,
+          ),
+          toX = Math.min(
+            W - 1,
+            Math.floor((Math.max(xa, xb) + tube) / h - 0.5) - sx,
+          );
+        for (let x = fromX; x <= toX; x++)
+          if (query([(sx + x + 0.5) * h, cy]) <= tube) boundary[y * W + x] = 1;
+      }
+    }
+  const inner = new Uint8Array(cells),
+    outer = new Uint8Array(cells);
+  let innerCount = 0,
+    outerCount = 0;
+  for (let i = 0; i < cells; i++) {
+    inner[i] = inside[i] && !boundary[i];
+    outer[i] = inside[i] || boundary[i];
+    innerCount += inner[i];
+    outerCount += outer[i];
+  }
+  return {
+    W,
+    H,
+    sx,
+    sy,
+    stepMm: h,
+    extentMm: extent,
+    inner,
+    outer,
+    cells,
+    innerCount,
+    outerCount,
+    inside,
+    padMm: pad,
+  };
+}
+
+function componentsFlood(
+  mask,
+  W,
+  H,
+  weights = null,
+  minArea = 0,
+  cellArea = 1,
+) {
+  const visited = new Uint8Array(mask.length),
+    queue = new Int32Array(mask.length),
+    groups = [];
+  for (let start = 0; start < mask.length; start++) {
+    if (!mask[start] || visited[start]) continue;
+    let head = 0,
+      tail = 1,
+      weight = 0,
+      x0 = W,
+      y0 = H,
+      x1 = 0,
+      y1 = 0;
+    queue[0] = start;
+    visited[start] = 1;
+    while (head < tail) {
+      const i = queue[head++],
+        x = i % W,
+        y = Math.floor(i / W);
+      weight += weights ? weights[i] : 1;
+      x0 = Math.min(x0, x);
+      x1 = Math.max(x1, x);
+      y0 = Math.min(y0, y);
+      y1 = Math.max(y1, y);
+      for (let dy = -1; dy <= 1; dy++)
+        for (let dx = -1; dx <= 1; dx++) {
+          if (
+            (!dx && !dy) ||
+            x + dx < 0 ||
+            x + dx >= W ||
+            y + dy < 0 ||
+            y + dy >= H
+          )
+            continue;
+          const j = i + dy * W + dx;
+          if (mask[j] && !visited[j]) {
+            visited[j] = 1;
+            queue[tail++] = j;
+          }
+        }
+    }
+    if (weight * cellArea >= minArea)
+      groups.push({
+        areaMm2: weight * cellArea,
+        cells: tail,
+        bbox: [x0, y0, x1, y1],
+      });
+  }
+  return groups;
+}
+// Exact 8-neighbour components using horizontal runs instead of visiting
+// eight neighbours of every interior pixel. Flood reference stays executable.
+function components(mask, W, H, weights = null, minArea = 0, cellArea = 1) {
+  const parent = [],
+    mass = [],
+    size = [],
+    bounds = [];
+  let previous = [];
+  const root = (id) => {
+      let r = id;
+      while (parent[r] !== r) r = parent[r];
+      while (parent[id] !== id) {
+        const next = parent[id];
+        parent[id] = r;
+        id = next;
+      }
+      return r;
+    },
+    join = (a, b) => {
+      a = root(a);
+      b = root(b);
+      if (a === b) return;
+      if (a > b) [a, b] = [b, a];
+      parent[b] = a;
+      mass[a] += mass[b];
+      size[a] += size[b];
+      for (let k = 0; k < 2; k++) {
+        bounds[a][k] = Math.min(bounds[a][k], bounds[b][k]);
+        bounds[a][k + 2] = Math.max(bounds[a][k + 2], bounds[b][k + 2]);
+      }
+    };
+  for (let y = 0; y < H; y++) {
+    const current = [];
+    let p = 0;
+    for (let x = 0; x < W;) {
+      if (!mask[y * W + x]) {
+        x++;
+        continue;
+      }
+      const from = x;
+      let sum = 0;
+      while (x < W && mask[y * W + x]) {
+        sum += weights ? weights[y * W + x] : 1;
+        x++;
+      }
+      const to = x - 1,
+        id = parent.length;
+      if (id >= 250000)
+        return componentsFlood(mask, W, H, weights, minArea, cellArea);
+      parent.push(id);
+      mass.push(sum);
+      size.push(to - from + 1);
+      bounds.push([from, y, to, y]);
+      const run = { from, to, id };
+      current.push(run);
+      while (p < previous.length && previous[p].to < from - 1) p++;
+      for (let j = p; j < previous.length && previous[j].from <= to + 1; j++)
+        join(id, previous[j].id);
+    }
+    previous = current;
+  }
+  const groups = [];
+  for (let id = 0; id < parent.length; id++)
+    if (parent[id] === id && mass[id] * cellArea >= minArea)
+      groups.push({
+        areaMm2: mass[id] * cellArea,
+        cells: size[id],
+        bbox: bounds[id],
+      });
+  return groups;
+}
+
+function measureFace(rings, options = {}) {
+  const brush = options.brushMm ?? 1,
+    h = options.stepMm ?? brush / 4,
+    error = options.flattenErrorMm ?? 0,
+    radius = brush / 2;
+  if (!(Number.isFinite(brush) && brush > 0))
+    throw Error("Invalid reference brush");
+  if (
+    !(Number.isFinite(h) && h > 0) ||
+    !(Number.isFinite(error) && error >= 0) ||
+    !rings.length
+  )
+    throw Error("Invalid vector opening precision");
+  const convex =
+    options.convexShortcut === false
+      ? null
+      : convexOpening(rings, radius, error);
+  if (convex && convex.inaccessibleFraction.upper <= 0.15) return convex;
+  const grid = enclose(rings, h, error, options.maxCells ?? 2000000);
+  if (grid.limited)
+    return {
+      status: "unknown",
+      reason: "cellBudget",
+      stepMm: h,
+      cells: grid.cells,
+    };
+  const {
+      W,
+      H,
+      inner,
+      outer,
+      inside,
+      cells,
+      extentMm: extent,
+      padMm: pad,
+    } = grid,
+    safe = new Uint8Array(cells),
+    possible = new Uint8Array(cells),
+    outside = Uint8Array.from(inner, (v) => !v),
+    innerDistance = distances(outside, W, H);
+  // Outside inner-union cells contain the true complement. Removing half a
+  // diagonal from nearest outside-center distance guarantees a disk witness.
+  const safeThreshold = ((radius + extent + pad) / h) ** 2;
+  for (let i = 0; i < cells; i++)
+    safe[i] = inner[i] && innerDistance[i] >= safeThreshold;
+  const nearest = rings.map((r) =>
+      M.nearest(r, true, options.squaredDistances !== false),
+    ),
+    radii = new Float64Array(cells),
+    costs = new Float64Array(cells).fill(Infinity),
+    clearance = (i) => {
+      const p = [
+        (grid.sx + (i % W) + 0.5) * h,
+        (grid.sy + Math.floor(i / W) + 0.5) * h,
+      ];
+      let d = Infinity;
+      for (const q of nearest) d = Math.min(d, q(p));
+      return inside[i] ? d : -d;
+    };
+  for (let i = 0; i < cells; i++) {
+    if (safe[i]) possible[i] = 1;
+    else if (
+      outer[i] &&
+      (inner[i] || 2 * extent + 2 * error + 2 * pad >= radius)
+    ) {
+      const d = clearance(i);
+      safe[i] = d - error - pad >= radius;
+      possible[i] = d + error + pad >= radius - extent;
+    }
+    if (!inner[i]) continue;
+    // Directional ridges propose larger INSCRIBED disks. Exact vector distance
+    // certifies each disk; the proposal never changes upper opening bounds.
+    const x = i % W,
+      y = Math.floor(i / W),
+      d = innerDistance[i];
+    const ridge = (a, b) =>
+      d >= innerDistance[a] &&
+      d >= innerDistance[b] &&
+      (d > innerDistance[a] || d > innerDistance[b]);
+    if (
+      x &&
+      x < W - 1 &&
+      y &&
+      y < H - 1 &&
+      (ridge(i - 1, i + 1) ||
+        ridge(i - W, i + W) ||
+        ridge(i - W - 1, i + W + 1) ||
+        ridge(i - W + 1, i + W - 1))
+    ) {
+      const r = clearance(i) - error - pad;
+      if (r >= radius) {
+        radii[i] = r / h;
+        costs[i] = -(radii[i] ** 2);
+      }
+    }
+  }
+  const reachSafe = distances(safe, W, H),
+    reachPossible = distances(possible, W, H),
+    power = distances(costs, W, H, { costs: true, nearest: true }),
+    lowerThreshold = (Math.max(0, radius - extent - pad) / h) ** 2,
+    upperThreshold = ((radius + 2 * extent + pad) / h) ** 2,
+    difficult = new Uint8Array(cells);
+  let accessibleLower = 0,
+    accessibleUpper = 0;
+  function diskSquare(dx, dy, half, r, depth = 0) {
+    if ((Math.abs(dx) + half) ** 2 + (Math.abs(dy) + half) ** 2 <= r * r)
+      return 1;
+    if (
+      Math.max(0, Math.abs(dx) - half) ** 2 +
+        Math.max(0, Math.abs(dy) - half) ** 2 >=
+        r * r ||
+      depth >= 3
+    )
+      return 0;
+    let sum = 0;
+    for (const x of [-half / 2, half / 2])
+      for (const y of [-half / 2, half / 2])
+        sum += diskSquare(dx + x, dy + y, half / 2, r, depth + 1);
+    return sum / 4;
+  }
+  for (let i = 0; i < cells; i++) {
+    // Fully covered cells lower-bound actual opening area. Possible coverage
+    // upper-bounds every cell intersecting it (two lattice half-diagonals).
+    if (inner[i] && reachSafe[i] <= lowerThreshold) accessibleLower++;
+    else if (outer[i] && power.ids[i] >= 0) {
+      const id = power.ids[i];
+      accessibleLower += diskSquare(
+        (i % W) - (id % W),
+        Math.floor(i / W) - Math.floor(id / W),
+        0.5,
+        radii[id] - pad / h,
+      );
+    }
+    if (outer[i] && reachPossible[i] <= upperThreshold) accessibleUpper++;
+    difficult[i] = inner[i] && reachPossible[i] > upperThreshold;
+  }
+  // Tighten region area with its validated closed-ring shoelace integral. Every
+  // changed-area point lies in a flattened-segment error capsule; summing all
+  // capsules deliberately overestimates overlaps. Linear rings have no invented
+  // curve error. Grid enclosures still independently bound the same area.
+  const ringAreas = rings.map((r) =>
+      Math.abs(
+        r
+          .slice(1)
+          .reduce(
+            (n, p, i) =>
+              n +
+              (r[i][0] - r[0][0]) * (p[1] - r[0][1]) -
+              (p[0] - r[0][0]) * (r[i][1] - r[0][1]),
+            0,
+          ) / 2,
+      ),
+    ),
+    flatArea =
+      2 * Math.max(...ringAreas) - ringAreas.reduce((n, a) => n + a, 0);
+  let areaError = 0;
+  for (const r of rings) {
+    let products = 0;
+    for (let i = 1; i < r.length; i++) {
+      areaError +=
+        2 * error * Math.hypot(r[i][0] - r[i - 1][0], r[i][1] - r[i - 1][1]) +
+        Math.PI * error * error;
+      products +=
+        Math.abs((r[i - 1][0] - r[0][0]) * (r[i][1] - r[0][1])) +
+        Math.abs((r[i][0] - r[0][0]) * (r[i - 1][1] - r[0][1]));
+    }
+    const gamma = (r.length + 5) * Number.EPSILON;
+    areaError += (gamma / (1 - gamma)) * products;
+  }
+  areaError += pad * Math.max(1, ...rings.map((r) => M.length(r)));
+  const areaLower = Math.max(grid.innerCount * h * h, flatArea - areaError, 0),
+    areaUpper = Math.min(grid.outerCount * h * h, flatArea + areaError),
+    openingLower = Math.min(accessibleLower * h * h, areaUpper),
+    openingUpper = Math.min(accessibleUpper * h * h, areaUpper),
+    minCoreArea = Math.max(6.45, 4 * brush * brush),
+    group = options.runComponents === false ? componentsFlood : components,
+    possibleCoreGroups = group(possible, W, H, safe, 0, h * h),
+    coreGroups = possibleCoreGroups.filter((c) => c.areaMm2 >= minCoreArea),
+    fragments = group(difficult, W, H, null, 0.5 * brush * brush, h * h).filter(
+      (c) =>
+        Math.max(c.bbox[2] - c.bbox[0] + 1, c.bbox[3] - c.bbox[1] + 1) * h >=
+        2 * brush,
+    ),
+    lower = areaLower ? Math.max(0, 1 - openingUpper / areaLower) : 0,
+    upper = areaUpper
+      ? Math.min(1, Math.max(0, 1 - openingLower / areaUpper))
+      : 1;
+  return {
+    status: "measured",
+    method: "physical vector inner/outer disk opening",
+    stepMm: h,
+    cells,
+    areaMm2: { lower: areaLower, upper: areaUpper },
+    openingAreaMm2: { lower: openingLower, upper: openingUpper },
+    inaccessibleFraction: { lower, upper },
+    substantialCoreComponentsLowerBound: coreGroups.length,
+    // A possible component may contain several true components. This is NOT
+    // an upper bound on true core count and cannot certify absence of a neck.
+    possibleCenterGroups: possibleCoreGroups.length,
+    narrowNeckWarning: coreGroups.length >= 2,
+    thinFragmentCount: fragments.length,
+    thinFragmentAreaLowerMm2: fragments.reduce((s, c) => s + c.areaMm2, 0),
+    // Includes small rounded corners; do not call every inaccessible cell a tail.
+    warning: lower > 0.15,
+    uncertainWarning: lower <= 0.15 && upper > 0.15,
+  };
+}
+
+function convexOpening(rings, radius, error) {
+  if (rings.length !== 1 || rings[0].length > 257 || error >= radius)
+    return null;
+  const ps = rings[0].slice(0, -1);
+  M.validateLine(rings[0]);
+  if (ps.length < 3 || rings[0][0].some((v, k) => v !== rings[0].at(-1)[k]))
+    throw Error("Closed validated rings required");
+  let sign = 0;
+  for (let i = 0; i < ps.length; i++) {
+    const a = ps[i],
+      b = ps[(i + 1) % ps.length],
+      c = ps[(i + 2) % ps.length],
+      cross = (b[0] - a[0]) * (c[1] - b[1]) - (b[1] - a[1]) * (c[0] - b[0]);
+    if (!cross) continue;
+    if (sign && Math.sign(cross) !== sign) return null;
+    sign = Math.sign(cross);
+  }
+  if (!sign) return null;
+  const magnitude = Math.max(1, ...ps.flat().map(Math.abs));
+  if (magnitude > 1000000) return null;
+  const pad = 1e-9 + 512 * Number.EPSILON * magnitude * ps.length,
+    signed = (poly) =>
+      poly.reduce((n, p, i) => {
+        const q = poly[(i + 1) % poly.length];
+        const origin = poly[0];
+        return (
+          n +
+          (p[0] - origin[0]) * (q[1] - origin[1]) -
+          (q[0] - origin[0]) * (p[1] - origin[1])
+        );
+      }, 0) / 2,
+    perimeter = (poly) =>
+      poly.reduce(
+        (n, p, i) =>
+          n +
+          Math.hypot(
+            p[0] - poly[(i + 1) % poly.length][0],
+            p[1] - poly[(i + 1) % poly.length][1],
+          ),
+        0,
+      ),
+    offset = (amount) => {
+      let poly = ps.map((p) => p.slice());
+      for (let i = 0; i < ps.length && poly.length; i++) {
+        const a = ps[i],
+          b = ps[(i + 1) % ps.length],
+          length = Math.hypot(b[0] - a[0], b[1] - a[1]);
+        if (!length) continue;
+        const nx = (-sign * (b[1] - a[1])) / length,
+          ny = (sign * (b[0] - a[0])) / length,
+          distance = (p) => nx * (p[0] - a[0]) + ny * (p[1] - a[1]) - amount,
+          next = [];
+        let from = poly.at(-1),
+          d0 = distance(from);
+        for (const to of poly) {
+          const d1 = distance(to);
+          if (d0 >= 0 !== d1 >= 0)
+            next.push(from.map((v, k) => v + ((to[k] - v) * d0) / (d0 - d1)));
+          if (d1 >= 0) next.push(to.slice());
+          from = to;
+          d0 = d1;
+        }
+        poly = next;
+      }
+      return poly;
+    },
+    area = Math.abs(signed(ps)),
+    per = perimeter(ps),
+    areaError =
+      2 * error * per +
+      Math.PI * error * error * ps.length +
+      pad * Math.max(1, per),
+    inner = offset(radius + error + pad),
+    outer = offset(Math.max(0, radius - error - pad)),
+    opening = (poly) =>
+      poly.length
+        ? Math.abs(signed(poly)) +
+          radius * perimeter(poly) +
+          Math.PI * radius * radius
+        : 0,
+    areaLower = Math.max(0, area - areaError),
+    areaUpper = area + areaError,
+    openingLower = Math.max(0, opening(inner) - pad * Math.max(1, per)),
+    openingUpper = Math.min(areaUpper, opening(outer) + pad * Math.max(1, per)),
+    lower = areaLower ? Math.max(0, 1 - openingUpper / areaLower) : 0,
+    upper = areaUpper
+      ? Math.min(1, Math.max(0, 1 - openingLower / areaUpper))
+      : 1;
+  return {
+    status: "measured",
+    method: "convex vector disk-opening bounds",
+    stepMm: null,
+    cells: 0,
+    areaMm2: { lower: areaLower, upper: areaUpper },
+    openingAreaMm2: { lower: openingLower, upper: openingUpper },
+    inaccessibleFraction: { lower, upper },
+    substantialCoreComponentsLowerBound:
+      Math.abs(signed(inner)) >= 6.45 ? 1 : 0,
+    possibleCenterGroups: null,
+    narrowNeckWarning: false,
+    thinFragmentCount: 0,
+    thinFragmentAreaLowerMm2: 0,
+    warning: lower > 0.15,
+    uncertainWarning: lower <= 0.15 && upper > 0.15,
+  };
+}
+
+function graphOpening(graph, options = {}) {
+  const edges = new Map(graph.edges.map((e) => [e.id, e])),
+    brush = options.brushMm ?? 1,
+    flatMm = options.flattenMm ?? G.DEFAULT_FLAT_MM,
+    maxWork = options.maxWorkCells ?? 64000000,
+    chosen = options.fieldIds ? new Set(options.fieldIds) : null;
+  if (
+    !(Number.isFinite(brush) && brush > 0) ||
+    !(Number.isFinite(flatMm) && flatMm > 0) ||
+    !Number.isInteger(maxWork) ||
+    maxWork < 1
+  )
+    throw Error("Invalid vector opening parameters");
+  let work = 0;
+  const plans = [],
+    faces = graph.faces.filter((f) => !chosen || chosen.has(f.id));
+  const fields = faces.map((face, index) => {
+    if (work >= maxWork)
+      return { id: face.id, status: "unknown", reason: "totalCellBudget" };
+    const rings = G.rings(graph, face, flatMm, edges),
+      curved = face.rings
+        .flat()
+        .some((r) => edges.get(r.id).segments.some((s) => s.type === "C")),
+      base = {
+        ...options,
+        brushMm: brush,
+        flattenErrorMm: curved ? flatMm : 0,
+        maxCells: Math.min(options.maxCells ?? 2000000, maxWork - work),
+      };
+    let q = measureFace(rings, base);
+    if (q.status !== "measured")
+      q = measureFace(rings, { ...base, stepMm: brush / 2 });
+    work += q.status === "measured" ? q.cells : 0;
+    plans.push({ index, rings, base, q });
+    if (
+      typeof options.onProgress === "function" &&
+      ((index + 1) % 100 === 0 || index + 1 === faces.length)
+    )
+      options.onProgress("Ocena pędzla", index + 1, faces.length);
+    // Small shapes and threshold-crossing results benefit from a finer lattice.
+    // Refinement is in mm, never tied to the input photo resolution.
+    return { id: face.id, ...q };
+  });
+  // Finish coarse coverage BEFORE spending refinement budget, so an early
+  // large background cannot prevent later eye/detail fields from being seen.
+  const refinePlans = plans.filter(
+    (p) =>
+      p.q.status === "measured" &&
+      p.q.cells > 0 &&
+      (p.q.cells <= 4096 || p.q.uncertainWarning),
+  );
+  if (options.refine !== false)
+    for (const [refineIndex, plan] of refinePlans
+      .sort((a, b) => a.q.cells - b.q.cells)
+      .entries()) {
+      if (maxWork - work < 1) break;
+      const next = measureFace(plan.rings, {
+        ...plan.base,
+        stepMm: brush / 8,
+        maxCells: Math.min(plan.base.maxCells, maxWork - work),
+      });
+      if (next.status === "measured") {
+        fields[plan.index] = { id: fields[plan.index].id, ...next };
+        work += next.cells;
+      }
+      if (
+        typeof options.onProgress === "function" &&
+        ((refineIndex + 1) % 100 === 0 ||
+          refineIndex + 1 === refinePlans.length)
+      )
+        options.onProgress(
+          "Dokładniejsza ocena pędzla",
+          refineIndex + 1,
+          refinePlans.length,
+        );
+    }
+  return {
+    method: "physical vector disk-opening bounds",
+    brushMm: brush,
+    flattenMm: flatMm,
+    scope:
+      "reference disk; local warnings do not block export; not a pointed-brush prediction",
+    fields,
+    workCells: work,
+    counts: counts(fields),
+  };
+}
+function counts(fields) {
+  return {
+    measured: fields.filter((f) => f.status === "measured").length,
+    unknown: fields.filter((f) => f.status !== "measured").length,
+    inaccessibleWarnings: fields.filter((f) => f.warning).length,
+    uncertainWarnings: fields.filter((f) => f.uncertainWarning).length,
+    narrowNecks: fields.filter((f) => f.narrowNeckWarning).length,
+    thinFragments: fields.reduce((n, f) => n + (f.thinFragmentCount || 0), 0),
+  };
+}
+function aggregate(fields) {
+  if (fields.some((f) => f.status !== "measured")) return null;
+  let areaLower = 0,
+    areaUpper = 0,
+    unreachableLower = 0,
+    unreachableUpper = 0;
+  for (const f of fields) {
+    areaLower += f.areaMm2.lower;
+    areaUpper += f.areaMm2.upper;
+    unreachableLower += Math.max(0, f.areaMm2.lower - f.openingAreaMm2.upper);
+    unreachableUpper += Math.max(0, f.areaMm2.upper - f.openingAreaMm2.lower);
+  }
+  return {
+    lower: areaUpper ? unreachableLower / areaUpper : 0,
+    upper: areaLower ? Math.min(1, unreachableUpper / areaLower) : 1,
+  };
+}
+// A disk-opening warning is advisory. Only a proven NEW worsening relative to
+// the accepted baseline triggers contour fallback, never a map/label repair.
+// Manual edges have already been locked by the mandatory graph validator.
+function review(baseline, final, options = {}, progress = () => {}) {
+  progress("Ocena trudnych fragmentów finalnych konturów");
+  const began = performance.now(),
+    opening = graphOpening(final, {
+      ...options,
+      onProgress: (stage, done, total) =>
+        progress(`${stage}: ${done} / ${total} pól`),
+    }),
+    targets = opening.fields.filter(
+      (f) => f.warning || f.narrowNeckWarning || f.thinFragmentCount,
+    ),
+    previous = graphOpening(baseline, {
+      ...options,
+      fieldIds: targets.map((f) => f.id),
+    }),
+    old = new Map(previous.fields.map((f) => [f.id, f])),
+    worse = targets.filter(
+      (f) =>
+        f.warning &&
+        old.get(f.id)?.status === "measured" &&
+        f.inaccessibleFraction.lower >
+          old.get(f.id).inaccessibleFraction.upper + 0.02,
+    ),
+    report = {
+      opening,
+      comparisonFields: targets.length,
+      baselineWorkCells: previous.workCells,
+      provenWorseFields: worse.map((f) => f.id),
+      fallbackEdges: [],
+      finalValidation: null,
+    };
+  let graph = final;
+  if (worse.length) {
+    const ids = new Set(worse.map((f) => f.id)),
+      edgeIds = new Set(
+        final.faces
+          .filter((f) => ids.has(f.id))
+          .flatMap((f) => f.rings.flat().map((r) => r.id)),
+      ),
+      baseEdges = new Map(baseline.edges.map((e) => [e.id, e])),
+      baseNodes = new Map(baseline.nodes.map((n) => [n.id, n.point]));
+    graph = structuredClone(final);
+    for (const e of graph.edges)
+      if (edgeIds.has(e.id)) {
+        e.segments = structuredClone(baseEdges.get(e.id).segments);
+        if (e.from === e.to)
+          graph.nodes.find((n) => n.id === e.from).point = baseNodes
+            .get(e.from)
+            .slice();
+      }
+    progress("Końcowa kontrola po zachowaniu bazowych konturów");
+    let checked = G.validate(graph, baseline);
+    if (!checked.ok) {
+      graph = baseline;
+      report.fallbackEdges = final.edges
+        .filter(
+          (e, i) =>
+            JSON.stringify(e.segments) !==
+            JSON.stringify(baseline.edges[i].segments),
+        )
+        .map((e) => e.id);
+      report.rollbackReason = checked.reason;
+      checked = G.validate(graph, baseline);
+      if (!checked.ok) throw Error("Invalid vector brush fallback baseline");
+      report.opening = graphOpening(graph, options);
+    } else {
+      report.fallbackEdges = [...edgeIds];
+      const changedFaces = final.faces
+          .filter((f) => f.rings.flat().some((r) => edgeIds.has(r.id)))
+          .map((f) => f.id),
+        refreshed = graphOpening(graph, { ...options, fieldIds: changedFaces }),
+        byId = new Map(refreshed.fields.map((f) => [f.id, f]));
+      report.opening.fields = opening.fields.map((f) => byId.get(f.id) || f);
+      report.opening.counts = counts(report.opening.fields);
+      report.opening.workCells += refreshed.workCells;
+    }
+    report.finalValidation = checked;
+  }
+  report.opening.inaccessibleFraction = aggregate(report.opening.fields);
+  report.totalMs = performance.now() - began;
+  return { graph, report };
+}
+module.exports = { distances, enclose, measureFace, graphOpening, review };
+
+},
 "controller.cjs":function(module,exports,require){
 // The worker sees an owned geometry/label snapshot, never live app buffers.
 const A = require("./engine-contour-adapter.cjs"),
   G = require("./contour-graph.cjs"),
   F = require("./adaptive-contour.cjs"),
   M = require("./geometry-measure.cjs"),
-  B = require("./brush-core.cjs");
+  B = require("./brush-core.cjs"),
+  O = require("./brush-opening.cjs");
 function renderGeometry(snapshot, baseline, graph, options = {}) {
   const scale = snapshot.px / 10,
     originalNodes = new Map(baseline.nodes.map((n) => [n.id, n.point])),
@@ -3846,7 +4824,12 @@ function run(snapshot, options = {}, progress = () => {}) {
         M.length(b.raw) - M.length(a.raw) ||
         a.id - b.id,
     );
-  const fitOptions = { toleranceMm, endpointWeight: 2, cornerWindowMm: 6 };
+  const fitOptions = {
+    toleranceMm,
+    endpointWeight: 2,
+    cornerWindowMm: 6,
+    referenceCache: options.referenceCache !== false,
+  };
   t = performance.now();
   const candidates = A.fitCandidates({ ...graph, edges: selected }, fitOptions);
   timings.fitMs = performance.now() - t;
@@ -3871,19 +4854,29 @@ function run(snapshot, options = {}, progress = () => {}) {
   });
   timings.guardMs = performance.now() - t - retryFitMs;
   timings.retryFitMs = retryFitMs;
+  const review = O.review(
+    graph,
+    result.graph,
+    { brushMm: snapshot.brushMm ?? 1 },
+    progress,
+  );
+  timings.vectorBrushOpeningMs = review.report.totalMs;
   progress("Przygotowanie wspólnych ścieżek podglądu i eksportu");
   t = performance.now();
-  const geometry = renderGeometry(snapshot, graph, result.graph);
+  const geometry = renderGeometry(snapshot, graph, review.graph);
   timings.renderGeometryMs = performance.now() - t;
   progress("Kontrola miejsca na pędzel w finalnych krzywych");
   t = performance.now();
-  const brushCores = B.graphCores(result.graph, {
+  const brushCores = B.graphCores(review.graph, {
     brushMm: snapshot.brushMm ?? 1,
     validatedLabelBoxes: true,
   });
   timings.vectorBrushCoreMs = performance.now() - t;
   timings.totalMs = performance.now() - began;
-  const accepted = result.decisions.filter((d) => d.ok).length;
+  const reverted = new Set(review.report.fallbackEdges);
+  const accepted = result.decisions.filter(
+    (d) => d.ok && !reverted.has(d.id),
+  ).length;
   return {
     geometry,
     report: {
@@ -3894,6 +4887,7 @@ function run(snapshot, options = {}, progress = () => {}) {
       manualEdges: graph.edges.filter((e) => e.manual).length,
       frozenLabels: graph.faces.reduce((n, f) => n + f.labels.length, 0),
       brushCores,
+      brushOpening: review.report,
       timings,
       guardTimings,
       counts: stats,
@@ -13915,7 +14909,10 @@ function svgDocument(r, fill = true, showLabels = true) {
   const [w, h] = dm(r.size, r.land),
     unresolved = r.labels.filter((l) => l.unresolved);
   const cores = r.geometry.adaptive ? r.adaptiveState?.report.brushCores : null;
-  let s = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}cm" height="${h}cm" viewBox="0 0 ${r.W} ${r.H}"><title>Malowanie po numerach · Engine V2</title><desc>Każde pole ma numer wewnątrz konturu.</desc><metadata>${xmlEscape(JSON.stringify({ engine: "2", seed: r.seed, quality: r.quality, vectorBrushCore: cores ? { method: cores.method, brushMm: cores.brushMm, scope: cores.scope, counts: cores.counts } : undefined }))}</metadata><rect width="100%" height="100%" fill="white"/>`;
+  const opening = r.geometry.adaptive
+    ? r.adaptiveState?.report.brushOpening?.opening
+    : null;
+  let s = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}cm" height="${h}cm" viewBox="0 0 ${r.W} ${r.H}"><title>Malowanie po numerach · Engine V2</title><desc>Każde pole ma numer wewnątrz konturu.</desc><metadata>${xmlEscape(JSON.stringify({ engine: "2", seed: r.seed, quality: r.quality, vectorBrushCore: cores ? { method: cores.method, brushMm: cores.brushMm, scope: cores.scope, counts: cores.counts } : undefined, vectorBrushOpening: opening ? { method: opening.method, brushMm: opening.brushMm, scope: opening.scope, counts: opening.counts, inaccessibleFraction: opening.inaccessibleFraction } : undefined }))}</metadata><rect width="100%" height="100%" fill="white"/>`;
   if (fill)
     s +=
       '<g id="kolory">' +
@@ -14025,14 +15022,17 @@ async function exportPNG(mode, name) {
 function updateQuality() {
   if (!R) return;
   const q = R.quality;
+  const vector = R.geometry.adaptive
+    ? R.adaptiveState?.report.brushOpening?.opening
+    : null;
   $("quality").textContent =
     (R.fieldBudget
       ? `Limit ${R.fieldBudget.mode === "auto" ? "automatyczny" : "własny"}: ${R.fieldBudget.limit} · ${R.a.n > R.fieldBudget.limit ? "PRZEKROCZONY — eksport zablokowany" : "osiągnięty"}${R.fieldBudget.mode === "auto" ? ` (${R.fieldBudget.areaDm2.toFixed(1)} dm², rozpoznane obiekty: ${R.fieldBudget.subjects})` : ""} · `
       : "") +
-    `Pola: ${q.facets} · numery w polach: ${(q.labelCoverage * 100).toFixed(1)}% · ${productionProblems(R).length ? productionProblems(R).length + " pól do poprawy (czerwone w edytorze); eksport zablokowany" : "numery mieszczą się w polach; sprawdź ocenę pędzla"} · ${R.stats?.totalMs || 0} ms (rdzeń)` +
+    `Pola: ${q.facets} · numery w polach: ${(q.labelCoverage * 100).toFixed(1)}% · ${productionProblems(R).length ? productionProblems(R).length + " pól do poprawy (czerwone w edytorze); eksport zablokowany" : "numery mieszczą się w polach; sprawdź ocenę pędzla"}${R.generationTiming?.totalMs ? ` · ostatnie generowanie: ${(R.generationTiming.totalMs / 1000).toFixed(1)} s (całość)` : ` · ${R.stats?.totalMs || 0} ms (rdzeń)`}` +
     (R.smoothing === "adaptive"
       ? R.smoothingStatus === "adaptive"
-        ? ` · adaptacyjne kontury — testowe: ${R.adaptiveState.report.accepted} nowych granic, ${R.adaptiveState.report.fallback} zachowanych; ${Math.round(R.adaptiveState.report.timings.applicationMs)} ms · miejsce na pędzel ${R.adaptiveState.report.brushCores.brushMm} mm w finalnym konturze: ${R.adaptiveState.report.brushCores.counts.fits} / ${R.adaptiveState.report.brushCores.fields.length} pól; bez potwierdzonego miejsca: ${R.adaptiveState.report.brushCores.counts.tooNarrow}, pomiar niepewny: ${R.adaptiveState.report.brushCores.counts.uncertain} (ocena trudnych fragmentów nadal na mapie pól)`
+        ? ` · adaptacyjne kontury: ${R.adaptiveState.report.accepted} nowych granic, ${R.adaptiveState.report.fallback} zachowanych; ${Math.round(R.adaptiveState.report.timings.applicationMs)} ms · miejsce na pędzel ${R.adaptiveState.report.brushCores.brushMm} mm w finalnym konturze: ${R.adaptiveState.report.brushCores.counts.fits} / ${R.adaptiveState.report.brushCores.fields.length} pól; bez potwierdzonego miejsca: ${R.adaptiveState.report.brushCores.counts.tooNarrow}, pomiar niepewny: ${R.adaptiveState.report.brushCores.counts.uncertain}`
         : ` · zachowano mocny kontur${R.adaptiveError ? ": " + R.adaptiveError : "; przelicz adaptacyjne kontury po edycji"}`
       : PBN.smoothingAmount(R.smoothing, 1) > 0
         ? R.smoothingStatus === "labelFallback"
@@ -14040,11 +15040,13 @@ function updateQuality() {
           : ` · wygładzanie: ${{ gentle: "łagodne", medium: "średnie", strong: "mocne", long: "dłuższe odcinki — testowe" }[R.smoothing]}; pola z zachowanym konturem dla numeru lub pędzla: ${R.smoothingFallbackFields || 0}`
         : "") +
     (R.paintabilityDiagnostic
-      ? ` · całe pola niemalowalne: ${R.paintabilityDiagnostic.counts.wholeFieldUnpaintable} · ręczna ochrona: ${R.paintabilityDiagnostic.counts.manualProtectionConflict} · przebiegi naprawy: ${R.productionRepair?.passes || 0} · zatrzymanie: ${R.productionRepair?.stopReason || "—"} · uwagi do sprawdzenia (bez blokady): ${R.paintabilityDiagnostic.warningOnlyTotal} · brak numeru: ${R.paintabilityDiagnostic.counts.unresolvedLabel}, mała powierzchnia: ${R.paintabilityDiagnostic.counts.belowMinArea}, za wąskie: ${R.paintabilityDiagnostic.counts.brushTooNarrow}, niedostępne fragmenty: ${R.paintabilityDiagnostic.counts.brushInaccessible}, przewężenia: ${R.paintabilityDiagnostic.counts.narrowNeck}, bez bezpiecznego scalenia: ${R.paintabilityDiagnostic.counts.noSafeMerge}, limit zmian: ${R.paintabilityDiagnostic.counts.changeBudgetExceeded} (przyczyny mogą się nakładać)`
+      ? ` · całe pola niemalowalne: ${R.paintabilityDiagnostic.counts.wholeFieldUnpaintable} · ręczna ochrona: ${R.paintabilityDiagnostic.counts.manualProtectionConflict} · przebiegi naprawy: ${R.productionRepair?.passes || 0} · zatrzymanie: ${R.productionRepair?.stopReason || "—"} · brak numeru: ${R.paintabilityDiagnostic.counts.unresolvedLabel}, bez bezpiecznego scalenia: ${R.paintabilityDiagnostic.counts.noSafeMerge}, limit zmian: ${R.paintabilityDiagnostic.counts.changeBudgetExceeded}${vector ? "" : ` · uwagi do sprawdzenia (bez blokady): ${R.paintabilityDiagnostic.warningOnlyTotal}; mała powierzchnia: ${R.paintabilityDiagnostic.counts.belowMinArea}, za wąskie: ${R.paintabilityDiagnostic.counts.brushTooNarrow}, niedostępne fragmenty: ${R.paintabilityDiagnostic.counts.brushInaccessible}, przewężenia: ${R.paintabilityDiagnostic.counts.narrowNeck} (przyczyny mogą się nakładać)`}`
       : "") +
-    (q.widthMetricReliable
-      ? ` · szacowana powierzchnia trudno dostępna dla pędzla: ${(q.brushInaccessibleFraction * 100).toFixed(1)}%${q.brushSamplingScale > 1 ? " (pomocnicza siatka ×" + q.brushSamplingScale + ")" : ""}`
-      : " · ocena pędzla wymaga większej dokładności konturów (co najmniej 2 px na szerokość pędzla)") +
+    (vector
+      ? ` · ocena finalnych krzywych (uwagi bez blokady): trudne pola ${vector.counts.inaccessibleWarnings}, cienkie fragmenty ${vector.counts.thinFragments}, przewężenia ${vector.counts.narrowNecks}${vector.inaccessibleFraction ? `; udział trudno dostępnej powierzchni: ${(vector.inaccessibleFraction.lower * 100).toFixed(1)}–${(vector.inaccessibleFraction.upper * 100).toFixed(1)}%` : `; niepełny pomiar: ${vector.counts.unknown} pól`}`
+      : q.widthMetricReliable
+        ? ` · szacowana powierzchnia trudno dostępna dla pędzla: ${(q.brushInaccessibleFraction * 100).toFixed(1)}%${q.brushSamplingScale > 1 ? " (pomocnicza siatka ×" + q.brushSamplingScale + ")" : ""}`
+        : " · ocena pędzla wymaga większej dokładności konturów (co najmniej 2 px na szerokość pędzla)") +
     (R.finalMicrofields?.remainingHardMicrofields
       ? ` · mikropola wymagające korekty: ${R.finalMicrofields.remainingHardMicrofields} (podgląd dostępny)`
       : "") +
@@ -14616,15 +15618,31 @@ async function gen() {
       "Brak dostępnych kolorów: włącz kolor w palecie lub przywróć wykluczone.",
     );
   $("go").disabled = $("go2").disabled = true;
+  const generationStart = performance.now();
   msg("Generowanie…");
   await tick();
   try {
+    const buildStart = performance.now();
     const built = await build(+$("seed").value || 0, outputPx());
+    const buildMs = performance.now() - buildStart,
+      preparationStart = performance.now();
     await prepareProduction(built);
+    const preparationMs = performance.now() - preparationStart,
+      finalStart = performance.now();
     R = built;
     hist = [];
     redoStack = [];
     rf(R);
+    R.generationTiming = {
+      buildMs,
+      preparationMs,
+      finalizeMs: performance.now() - finalStart,
+      previewMs: 0,
+      totalMs: 0,
+      contours: R.adaptiveState?.report.timings
+        ? { ...R.adaptiveState.report.timings }
+        : undefined,
+    };
     msg(
       (R.nf > 0
         ? `Wykryto twarzy: ${R.nf}`
@@ -14634,7 +15652,11 @@ async function gen() {
         (R.feat ? ` · precyzja: ${R.feat}` : "") +
         (R.mode ? ` · ${R.mode}` : ""),
     );
+    const previewStart = performance.now();
     tabTo("pv");
+    R.generationTiming.previewMs = performance.now() - previewStart;
+    R.generationTiming.totalMs = performance.now() - generationStart;
+    updateQuality();
   } catch (e) {
     msg("Błąd: " + e.message);
   }
@@ -15123,6 +16145,7 @@ function resultData(r) {
     "neckRepair",
     "repairState",
     "stats",
+    "generationTiming",
     "settings",
     "pal",
     "availablePalette",
@@ -15202,6 +16225,34 @@ function decodeResult(r) {
   delete r.adaptiveState;
   delete r._adaptiveBaselineKey;
   delete r.adaptiveError;
+  if (r.generationTiming) {
+    const keys = [
+      "buildMs",
+      "preparationMs",
+      "finalizeMs",
+      "previewMs",
+      "totalMs",
+    ];
+    if (
+      keys.some(
+        (k) =>
+          !Number.isFinite(r.generationTiming[k]) || r.generationTiming[k] < 0,
+      )
+    )
+      delete r.generationTiming;
+    else {
+      const contours = r.generationTiming.contours;
+      r.generationTiming = Object.fromEntries(
+        keys.map((k) => [k, r.generationTiming[k]]),
+      );
+      if (
+        contours &&
+        typeof contours === "object" &&
+        Object.values(contours).every((v) => Number.isFinite(v) && v >= 0)
+      )
+        r.generationTiming.contours = { ...contours };
+    }
+  }
   if (
     !Number.isInteger(r.W) ||
     !Number.isInteger(r.H) ||
@@ -15702,8 +16753,15 @@ reportButton.onclick = () => {
           JSON.stringify(
             {
               quality: R.quality,
+              generationTiming: R.generationTiming,
+              contourTimings: R.geometry?.adaptive
+                ? R.adaptiveState?.report.timings
+                : undefined,
               vectorBrushCores: R.geometry?.adaptive
                 ? R.adaptiveState?.report.brushCores
+                : undefined,
+              vectorBrushOpening: R.geometry?.adaptive
+                ? R.adaptiveState?.report.brushOpening
                 : undefined,
               paintability: R.paintabilityDiagnostic,
               repair: R.productionRepair,
