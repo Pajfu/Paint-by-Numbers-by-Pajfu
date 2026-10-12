@@ -30,6 +30,8 @@ function fitClosed(
     manual = false,
     anchorIndices = [],
     autoCorners = true,
+    candidateAllowed = null,
+    fixedSeam = false,
   } = {},
 ) {
   if (
@@ -40,6 +42,8 @@ function fitClosed(
     input.some((p) => p.length !== 2 || p.some((v) => !Number.isFinite(v)))
   )
     throw Error("Invalid closed fitting input");
+  if (candidateAllowed !== null && typeof candidateAllowed !== "function")
+    throw Error("Invalid candidate constraint");
   const same = (a, b) => a[0] === b[0] && a[1] === b[1];
   if (!same(input[0], input.at(-1))) throw Error("Expected closed chain");
   if (
@@ -65,7 +69,10 @@ function fitClosed(
         : best,
     0,
   );
-  const raw = [...ring.slice(start), ...ring.slice(0, start)].map((p) =>
+  const first = fixedSeam ? 0 : start;
+  let cornerAtStart = false,
+    pinStart = fixedSeam;
+  const raw = [...ring.slice(first), ...ring.slice(0, first)].map((p) =>
     p.slice(),
   );
   if (autoCorners) {
@@ -75,14 +82,22 @@ function fitClosed(
     // 1/8 perimeter gives a circle 45 degrees of distributed turning while
     // a square vertex still retains its 90-degree discontinuity.
     const windowMm = Math.min(3, C.length([...raw, raw[0]]) / 8);
-    const corners = F.corners(periodic, windowMm)
+    let corners = F.corners(periodic, windowMm)
       .filter((i) => i >= n && i < 2 * n)
       .map((i) => i - n);
+    if (fixedSeam && corners.length)
+      corners = [...new Set([0, ...corners])].sort((a, b) => a - b);
+    if (corners.length === 1) {
+      // One genuine corner uses a pinned periodic knot with separate incoming
+      // and outgoing derivatives, never an invented second corner.
+      const i = corners[0];
+      const head = raw.splice(0, i);
+      for (const p of head) raw.push(p);
+      pinStart = true;
+      cornerAtStart = true;
+      corners = [];
+    }
     if (corners.length) {
-      // One anchor cannot define an open span without inventing a second
-      // fixed seam on a smooth arc. Retain that case until cyclic constrained
-      // fitting is supported, rather than introduce a hidden cusp.
-      if (corners.length < 2) return fallback("singleCornerLoop");
       const segments = [],
         anchors = [0];
       let trials = 0,
@@ -100,6 +115,7 @@ function fitClosed(
           flattenMm,
           sampleMm,
           autoCorners: false,
+          candidateAllowed,
         });
         // Each corner separates spans intentionally. Never claim continuity
         // across them or let span-local identifiers alias across the ring.
@@ -124,8 +140,12 @@ function fitClosed(
   raw.push(raw[0]);
   let best = null,
     trials = 0;
-  for (const candidate of guide.candidates(raw, true)) {
+  for (const candidate of guide.candidates(raw, true, {
+    fixedStart: pinStart,
+    cornerAtStart,
+  })) {
     trials++;
+    if (candidateAllowed && !candidateAllowed(candidate)) continue;
     const flat = F.flattenChain(candidate, flattenMm),
       upper = C.boundaryDistance(raw, flat, sampleMm).upperBoundMm + flattenMm;
     if (upper > toleranceMm) continue;

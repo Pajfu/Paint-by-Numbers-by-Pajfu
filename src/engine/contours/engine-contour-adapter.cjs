@@ -1,5 +1,7 @@
 // Adapter for an actual geometry/label snapshot from rf().
-const F = require("./adaptive-contour.cjs");
+const F = require("./adaptive-contour.cjs"),
+  G = require("./contour-graph.cjs"),
+  M = require("./geometry-measure.cjs");
 const { fitClosed } = require("./closed-contour.cjs");
 const same = (a, b) => a[0] === b[0] && a[1] === b[1];
 const signed = (ps) =>
@@ -142,20 +144,260 @@ function adapt(snapshot) {
     faces,
   };
 }
+// Prefer feasible curves DURING fitting instead of discovering a glyph conflict
+// only after expensive full local topology QA. This is only a rejection filter;
+// every published candidate still needs the mandatory graph guard.
+function labelConstraints(graph) {
+  const map = new Map(),
+    selected = new Set(graph.edges.map((e) => e.id));
+  for (const face of graph.faces || []) {
+    const ids = new Set(
+      face.rings
+        .flat()
+        .map((r) => r.id)
+        .filter((id) => selected.has(id)),
+    );
+    if (!ids.size) continue;
+    const boxes = (face.labels || []).map((l) => ({
+      polygon: l.polygon,
+      sides: l.polygon.map((p, i) => ({
+        type: "L",
+        points: [p, l.polygon[(i + 1) % l.polygon.length]],
+      })),
+    }));
+    if (!boxes.length) continue;
+    for (const id of ids) {
+      if (!map.has(id)) map.set(id, []);
+      map.get(id).push(...boxes);
+    }
+  }
+  return map;
+}
+function contains(p, ring) {
+  let yes = false;
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    const a = ring[i],
+      b = ring[j];
+    if (
+      a[1] > p[1] !== b[1] > p[1] &&
+      p[0] < ((b[0] - a[0]) * (p[1] - a[1])) / (b[1] - a[1]) + a[0]
+    )
+      yes = !yes;
+  }
+  return yes;
+}
+function avoidLabels(boxes) {
+  if (!boxes?.length) return null;
+  return (candidate) =>
+    candidate.segments.every((s) =>
+      boxes.every(
+        (box) =>
+          !contains(s.points[0], box.polygon) &&
+          !contains(s.points.at(-1), box.polygon) &&
+          box.sides.every((side) => G.disjoint(s, side)),
+      ),
+    );
+}
+// Keep only the short neighbourhood of a frozen label exact; fit the rest of
+// a previously accepted boundary rather than falling back its whole chain.
+function fitLabelAnchored(points, boxes, options, closed) {
+  if (!boxes?.length) return null;
+  const source = closed ? points.slice(0, -1) : points,
+    radius = (options.toleranceMm ?? 0.4) + 0.005,
+    anchors = source.flatMap((p, i) =>
+      boxes.some((b) => M.toLine(p, [...b.polygon, b.polygon[0]]) <= radius)
+        ? [i]
+        : [],
+    );
+  if (closed && options.fixedSeam) anchors.push(0);
+  if (!anchors.length) return null;
+  if (closed && anchors.length < 2)
+    anchors.push((anchors[0] + 1) % source.length);
+  if (!closed) anchors.push(0, source.length - 1);
+  const indices = [...new Set(anchors)].sort((a, b) => a - b),
+    segments = [];
+  for (let i = 0; i < (closed ? indices.length : indices.length - 1); i++) {
+    const a = indices[i],
+      b = indices[(i + 1) % indices.length],
+      span =
+        b > a
+          ? source.slice(a, b + 1)
+          : [...source.slice(a), ...source.slice(0, b + 1)],
+      fit = F.fitSharedChain(span, { ...options, anchorIndices: [] });
+    if (fit.segments.some((s) => s.rawFallback)) return null;
+    segments.push(
+      ...fit.segments.map((s) => ({ ...s, continuousSpan: i + 1 })),
+    );
+  }
+  return {
+    segments,
+    anchors: indices,
+    reason: closed ? "labelSpansCandidateOnly" : "candidateOnly",
+  };
+}
+// Last local fallback: turn already accepted bevels into tangent curves while
+// keeping glyph-adjacent corners exact. Junctions never move. Whole raw-error
+// certification and the graph guard are still required, as for broad guides.
+function roundedBaseline(points, allowed, radius, closed) {
+  const segments = [],
+    line = (a, b) => {
+      if (!same(a, b)) segments.push({ type: "L", points: [a, b] });
+    };
+  let previous = points[0];
+  for (let i = 1; i < points.length - 1; i++) {
+    const a = points[i - 1],
+      v = points[i],
+      b = points[i + 1],
+      la = Math.hypot(v[0] - a[0], v[1] - a[1]),
+      lb = Math.hypot(b[0] - v[0], b[1] - v[1]),
+      cut = Math.min(radius, 0.4 * la, 0.4 * lb);
+    if (
+      (v[0] - a[0]) * (b[1] - v[1]) === (v[1] - a[1]) * (b[0] - v[0]) &&
+      (v[0] - a[0]) * (b[0] - v[0]) + (v[1] - a[1]) * (b[1] - v[1]) > 0
+    )
+      continue;
+    if (cut < 1e-10) {
+      line(previous, v);
+      previous = v;
+      continue;
+    }
+    const before = v.map((x, k) => x + ((a[k] - x) * cut) / la),
+      after = v.map((x, k) => x + ((b[k] - x) * cut) / lb),
+      corner = {
+        type: "C",
+        points: [
+          before,
+          before.map((x, k) => x + (2 * (v[k] - x)) / 3),
+          after.map((x, k) => x + (2 * (v[k] - x)) / 3),
+          after,
+        ],
+      };
+    if (allowed && !allowed({ segments: [corner] })) {
+      line(previous, v);
+      previous = v;
+      continue;
+    }
+    line(previous, before);
+    segments.push(corner);
+    previous = after;
+  }
+  line(previous, points.at(-1));
+  return {
+    segments,
+    anchors: [0, points.length - 1],
+    reason: closed ? "labelSpansCandidateOnly" : "candidateOnly",
+    fitSource: "localBaselineRounding",
+  };
+}
 function fitCandidates(graph, options = {}) {
+  const constraints =
+    options.respectLabels === false ? new Map() : labelConstraints(graph);
   return graph.edges
-    .filter((e) => !e.manual && !e.outer && (e.from !== e.to || e.seamMovable))
+    .filter((e) => !e.manual && !e.outer)
     .flatMap((e) => {
-      const fit =
+      const fitOptions = {
+        ...options,
+        fixedSeam: e.from === e.to && !e.seamMovable,
+        candidateAllowed: avoidLabels(constraints.get(e.id)),
+      };
+      const fitSource = (source) =>
         e.from === e.to
-          ? fitClosed(e.raw, options)
-          : F.fitSharedChain(e.raw, options);
+          ? fitClosed(source, fitOptions)
+          : F.fitSharedChain(source, fitOptions);
+      let fit = fitSource(e.raw);
+      const usable = (fit) =>
+        !fit.segments.some((s) => s.rawFallback) &&
+        (e.from !== e.to ||
+          [
+            "periodicCandidateOnly",
+            "cornerSpansCandidateOnly",
+            "labelSpansCandidateOnly",
+          ].includes(fit.reason));
+      if (
+        !usable(fit) &&
+        options.baselineFit !== false &&
+        !options.anchorIndices?.length
+      ) {
+        // Glyphs were placed in the accepted rounded engine geometry, which can
+        // have more clearance than raw grid steps. Use it only as another guide:
+        // independently certify the complete candidate against ORIGINAL raw.
+        const flattenMm = options.flattenMm || 0.005,
+          sampleMm = options.sampleMm || 0.05;
+        const basePoints = F.flattenChain(e, flattenMm),
+          budget = options.toleranceMm ?? 0.4;
+        const certify = (guided) => {
+          if (!guided || !usable(guided)) return false;
+          const flat = F.flattenChain(guided, flattenMm),
+            bound =
+              M.boundaryDistance(e.raw, flat, sampleMm).upperBoundMm +
+              (guided.segments.some((s) => s.type === "C") ? flattenMm : 0);
+          if (bound > budget) return false;
+          fit = {
+            ...guided,
+            fitSource: guided.fitSource || "acceptedBaseline",
+          };
+          for (const s of fit.segments) s.errorUpperMm = bound;
+          return true;
+        };
+        if (
+          !certify(fitSource(basePoints)) &&
+          !certify(
+            fitLabelAnchored(
+              basePoints,
+              constraints.get(e.id),
+              fitOptions,
+              e.from === e.to,
+            ),
+          )
+        ) {
+          const allowance =
+            budget -
+            M.boundaryDistance(e.raw, basePoints, sampleMm).upperBoundMm -
+            flattenMm;
+          const smaller =
+            allowance > sampleMm / 2 + flattenMm
+              ? { ...fitOptions, toleranceMm: allowance }
+              : null;
+          if (
+            !smaller ||
+            (!certify(
+              e.from === e.to
+                ? fitClosed(basePoints, smaller)
+                : F.fitSharedChain(basePoints, smaller),
+            ) &&
+              !certify(
+                fitLabelAnchored(
+                  basePoints,
+                  constraints.get(e.id),
+                  smaller,
+                  e.from === e.to,
+                ),
+              ))
+          ) {
+            for (const fraction of [1 / 3, 1 / 6, 1 / 12])
+              if (
+                certify(
+                  roundedBaseline(
+                    basePoints,
+                    fitOptions.candidateAllowed,
+                    budget * fraction,
+                    e.from === e.to,
+                  ),
+                )
+              )
+                break;
+          }
+        }
+      }
+
       // Keep the accepted engine snapshot, not raw stairs, on a closed fallback.
       if (
         e.from === e.to &&
-        !["periodicCandidateOnly", "cornerSpansCandidateOnly"].includes(
-          fit.reason,
-        )
+        ![
+          "periodicCandidateOnly",
+          "cornerSpansCandidateOnly",
+          "labelSpansCandidateOnly",
+        ].includes(fit.reason)
       )
         return [];
       // Failed anchor spans must retain the accepted engine contour. Publishing
@@ -193,9 +435,13 @@ function retryFactory(graph, options = {}) {
   const tolerance = options.toleranceMm ?? 0.4;
   return (original, attempt, failure) => {
     if (
-      !["labelOutside", "labelBoundary", "labelContainsBoundary"].includes(
-        failure.reason,
-      )
+      ![
+        "labelOutside",
+        "labelBoundary",
+        "labelContainsBoundary",
+        "intersectionOrUncertain",
+        "selfIntersectionOrUncertain",
+      ].includes(failure.reason)
     )
       return null;
     if (attempt !== 1 && attempt !== 2) return null;

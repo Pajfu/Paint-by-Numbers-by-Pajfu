@@ -197,6 +197,7 @@ function fitSharedChain(input, options = {}) {
     continuous = true,
     endpointWeight = 2,
     cornerWindowMm = 6,
+    candidateAllowed = null,
   } = options;
   if (
     input.length < 2 ||
@@ -219,6 +220,8 @@ function fitSharedChain(input, options = {}) {
     )
   )
     throw Error("Invalid anchor");
+  if (candidateAllowed !== null && typeof candidateAllowed !== "function")
+    throw Error("Invalid candidate constraint");
   const raw = input.map((p) => p.slice()),
     segments = [];
   const anchors = [
@@ -251,6 +254,8 @@ function fitSharedChain(input, options = {}) {
     };
   function accepted(ps, segment) {
     trials++;
+    if (candidateAllowed && !candidateAllowed({ segments: [segment] }))
+      return false;
     const flat = flatten(segment, flattenMm),
       d = boundaryDistance(ps, flat, sampleMm);
     const upper = d.upperBoundMm + (segment.type === "C" ? flattenMm : 0);
@@ -311,6 +316,7 @@ function fitSharedChain(input, options = {}) {
       ...guide.candidates(span),
     ]) {
       trials++;
+      if (candidateAllowed && !candidateAllowed(candidate)) continue;
       const flat = flattenChain(candidate, flattenMm);
       const bound =
         boundaryDistance(span, flat, sampleMm).upperBoundMm +

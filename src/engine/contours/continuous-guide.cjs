@@ -1,7 +1,11 @@
 // Experimental physical-scale guide. No dependency on production code.
 // Each anchor-to-anchor span is fitted as a unit: internal knots may move,
 // but adjacent cubics use the same derivative. No graph-wide safety claim.
-function candidates(raw, closed = false) {
+function candidates(
+  raw,
+  closed = false,
+  { fixedStart = false, cornerAtStart = false } = {},
+) {
   const distance = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
   const arc = [0];
   for (let i = 1; i < raw.length; i++)
@@ -24,7 +28,7 @@ function candidates(raw, closed = false) {
       const knots = Array.from(
         { length: closed ? count : count + 1 },
         (_, i) => {
-          if (!closed && !i) return raw[0].slice();
+          if ((!closed || fixedStart) && !i) return raw[0].slice();
           if (!closed && i === count) return raw.at(-1).slice();
           const t = i * h,
             radius = closed
@@ -65,6 +69,10 @@ function candidates(raw, closed = false) {
           );
         }),
       );
+      if (closed && cornerAtStart) {
+        derivatives[0] = slopes[0].slice();
+        derivatives[count] = slopes.at(-1).slice();
+      }
       // With each control offset <= half a chord per coordinate, controls stay ordered.
       const segments = slopes.map((s, i) => ({
         type: "C",

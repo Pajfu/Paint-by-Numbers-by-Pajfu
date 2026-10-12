@@ -281,3 +281,27 @@ test("Very tight budgets fall back without accepting uncertain fits", () => {
   assert.throws(() => F.fitSharedChain(ps, { toleranceMm: NaN }));
   assert.throws(() => F.fitSharedChain(ps, { anchorIndices: [999] }));
 });
+
+test("Candidate constraints never force an unsafe fit or move manual anchors", () => {
+  const raw = [
+      [0, 0],
+      [0.5, 0],
+      [0.5, 0.5],
+      [1, 0.5],
+      [1, 1],
+      [1.5, 1],
+    ],
+    fit = F.fitSharedChain(raw, { candidateAllowed: () => false });
+  assert.equal(fit.fallbackSegments, raw.length - 1);
+  assert.deepEqual(F.flattenChain(fit), raw);
+  assert.deepEqual(
+    F.flattenChain(
+      F.fitSharedChain(raw, { manual: true, candidateAllowed: () => false }),
+    ),
+    raw,
+  );
+  assert.throws(
+    () => F.fitSharedChain(raw, { candidateAllowed: 1 }),
+    /constraint/,
+  );
+});

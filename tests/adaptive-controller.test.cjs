@@ -88,3 +88,52 @@ test("Adaptive raster manual lock precedes RDP, rounding and averaging, while au
     ),
   );
 });
+
+test("Rendering changed curves retains exact pixel junctions at noninteger physical scales", () => {
+  const A = require("../src/engine/contours/engine-contour-adapter.cjs");
+  for (const px of [1024 / 55, 1024 / 65, 20]) {
+    const input = snapshot();
+    input.px = px;
+    const baseline = A.adapt(input),
+      graph = structuredClone(baseline),
+      edge = graph.edges.find((e) => !e.outer),
+      a = edge.segments[0].points[0],
+      b = edge.segments.at(-1).points.at(-1);
+    edge.segments = [
+      {
+        type: "C",
+        points: [
+          a,
+          a.map((v, k) => v + (b[k] - v) / 3),
+          a.map((v, k) => v + (2 * (b[k] - v)) / 3),
+          b,
+        ],
+      },
+    ];
+    const geometry = C.renderGeometry(input, baseline, graph);
+    for (let i = 0; i < graph.edges.length; i++) {
+      assert.deepEqual(
+        geometry.chains[i].points[0],
+        input.geometry.chains[i].points[0],
+      );
+      assert.deepEqual(
+        geometry.chains[i].points.at(-1),
+        input.geometry.chains[i].points.at(-1),
+      );
+    }
+  }
+});
+
+test("Contour progress finishes with an explicit full validation phase", () => {
+  const stages = [];
+  C.run(snapshot(), { toleranceMm: 0.4 }, (s) => stages.push(s));
+  assert(stages.includes("Końcowa kontrola konturów i numerów"));
+  assert(
+    stages.some(
+      (s) =>
+        s.startsWith("Kontrola konturów i numerów: ") &&
+        s.includes(" / ") &&
+        s.endsWith(" granic"),
+    ),
+  );
+});
