@@ -1,0 +1,60 @@
+{
+  "scope": "Same full frozen fitting queue, two alternating pairs after both warmups. Exact original linear projection arithmetic vs conservative nearest-segment search. Same samples, physical bounds, curve selection, metadata and candidate order. Fit only; not whole generator or geometry guard speed.",
+  "inputHash": "6efb8bad96a8a9357551c3af1a7e9e77fead66c927ad57d8168d692097ba54b9",
+  "selected": 3367,
+  "identicalCandidates": true,
+  "runs": [
+    {
+      "method": "linear",
+      "wallMs": 45956.188299999994,
+      "cpuMs": 46312,
+      "measurementCalls": 95148,
+      "candidates": 3367,
+      "hash": "fb0102354d9bed3334f9b6e19e9697bc9a6b2dc4b2fb7fc7cf9013b3b7ed4a0c"
+    },
+    {
+      "method": "indexed",
+      "wallMs": 24068.668300000005,
+      "cpuMs": 24860,
+      "measurementCalls": 95148,
+      "candidates": 3367,
+      "hash": "fb0102354d9bed3334f9b6e19e9697bc9a6b2dc4b2fb7fc7cf9013b3b7ed4a0c"
+    },
+    {
+      "method": "indexed",
+      "wallMs": 29312.435100000002,
+      "cpuMs": 29968,
+      "measurementCalls": 95148,
+      "candidates": 3367,
+      "hash": "fb0102354d9bed3334f9b6e19e9697bc9a6b2dc4b2fb7fc7cf9013b3b7ed4a0c"
+    },
+    {
+      "method": "linear",
+      "wallMs": 45141.875700000004,
+      "cpuMs": 45078,
+      "measurementCalls": 95148,
+      "candidates": 3367,
+      "hash": "fb0102354d9bed3334f9b6e19e9697bc9a6b2dc4b2fb7fc7cf9013b3b7ed4a0c"
+    }
+  ],
+  "meanWallMs": {
+    "linear": 45549.032,
+    "indexed": 26690.551700000004
+  },
+  "meanCpuMs": {
+    "linear": 45695,
+    "indexed": 27414
+  },
+  "sourceHashes": {
+    "geometry-measure": "a18355d43704bec41f78a2577c718bf4cd14f697e230a9b9418a0997e55011ec",
+    "continuous-guide": "53b581ee780df0351add29fcff38a111f7d103988261f299793947b4a7a37e20",
+    "adaptive-contour": "24f871ac1b5f746d8cbad66f8b08301fe89d3ee5b2721513ab2125a59e7c3f97",
+    "closed-contour": "8bf73a2ec4dffa07c5b33e63209a8d49ace3d398fe74ad5b1c42e76d9d59aa42",
+    "contour-spatial-index": "e00b41349fc9f450b992ec9a41ed0d0a49b2b1b1ae7544f46b5e40c0adfb2c70",
+    "contour-transaction-index": "b975234eb53b70a50a5703daff948239bcf0bb125d4a0dc7183e87530f9531af",
+    "contour-ring-index": "c4ee39fb30f12993dbc3bd6877c7b6679687a831376aac0c9baa28b183e0160b",
+    "contour-graph": "db75fb0008c0b4cb42a5088d5100fdcefe00e1e21a4597e566330d8f2aaa4793",
+    "engine-contour-adapter": "8f8078b5ffd130c63d140f0102d74d84881c418d904810f00a4c41f416471242",
+    "controller": "2a9f14d7d00b7d03522701d1170f0dc0c03ef7296ba2a4c454cf533e22a1d7ec"
+  }
+}
