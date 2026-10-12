@@ -220,6 +220,7 @@ const PB = {
   GL: 4096,
 }; // bity w masce `parts` (jedna tablica na wszystkie maski oczu)
 let mpP = null,
+  mpCropP = null,
   mpFail = "",
   mpInfo = { stage: "idle", source: "", delegate: "", detail: "", stack: "" },
   fcache = { k: null, v: null };
@@ -255,39 +256,42 @@ async function mpImport() {
     throw e;
   }
 }
-function mpLoad() {
-  return (
-    mpP ||
-    (mpP = (async () => {
-      const m = await mpImport();
-      mpInfo.stage = "wasm";
-      const fs = await m.FilesetResolver.forVisionTasks(MPC.wasm);
-      mpInfo.stage = "wasm-ready";
-      // Najpierw stabilna ścieżka CPU z ustawieniem domyślnym biblioteki. Nie przekazujemy delegate:'CPU',
-      // Unikamy nazwy DOM "dbg": MediaPipe/Emscripten używa własnej funkcji dbg(), więc globalny element window.dbg powoduje kolizję.
-      mpInfo.stage = "model-cpu";
-      mpInfo.delegate = "CPU (default)";
-      const lm = await m.FaceLandmarker.createFromOptions(fs, {
-        baseOptions: { modelAssetPath: MPC.model },
-        runningMode: "IMAGE",
-        numFaces: 5,
-        minFaceDetectionConfidence: 0.3,
-        minFacePresenceConfidence: 0.3,
-        minTrackingConfidence: 0.3,
-      });
-      mpInfo.stage = "ready";
-      mpFail = "";
-      mpInfo.detail = "";
-      mpInfo.stack = "";
-      return lm;
-    })().catch((e) => {
-      mpP = null;
-      mpInfo.stage = "load-error";
-      mpInfo.detail = String(e.message || e);
-      mpInfo.stack = String(e.stack || "");
-      throw e;
-    }))
-  );
+function mpLoad(forCrops = false) {
+  const cached = forCrops ? mpCropP : mpP;
+  if (cached) return cached;
+  const promise = (async () => {
+    const m = await mpImport();
+    mpInfo.stage = "wasm";
+    const fs = await m.FilesetResolver.forVisionTasks(MPC.wasm);
+    mpInfo.stage = "wasm-ready";
+    // Najpierw stabilna ścieżka CPU z ustawieniem domyślnym biblioteki. Nie przekazujemy delegate:'CPU',
+    // Unikamy nazwy DOM "dbg": MediaPipe/Emscripten używa własnej funkcji dbg(), więc globalny element window.dbg powoduje kolizję.
+    mpInfo.stage = "model-cpu";
+    mpInfo.delegate = "CPU (default)";
+    const lm = await m.FaceLandmarker.createFromOptions(fs, {
+      baseOptions: { modelAssetPath: MPC.model },
+      runningMode: "IMAGE",
+      numFaces: 12,
+      minFaceDetectionConfidence: forCrops ? 0.5 : 0.3,
+      minFacePresenceConfidence: forCrops ? 0.5 : 0.3,
+      minTrackingConfidence: 0.3,
+    });
+    mpInfo.stage = "ready";
+    mpFail = "";
+    mpInfo.detail = "";
+    mpInfo.stack = "";
+    return lm;
+  })().catch((e) => {
+    if (forCrops) mpCropP = null;
+    else mpP = null;
+    mpInfo.stage = "load-error";
+    mpInfo.detail = String(e.message || e);
+    mpInfo.stack = String(e.stack || "");
+    throw e;
+  });
+  if (forCrops) mpCropP = promise;
+  else mpP = promise;
+  return promise;
 }
 function pip(c, x, y) {
   let r = false;
@@ -1183,25 +1187,46 @@ function eyeGeo(c, iv, box, bE, bI, bP, parts, W, H, dat) {
   return e;
 }
 // Główny moduł (niezależny od reszty): zwraca {mode,faces:[{box,leftEye,rightEye}],faceMask,parts} albo null (=> fallback do faces()/feat()/rfe()). Wynik jest cache'owany po kluczu obrazu/kadru.
-async function detectFaceFeatures(cv, W, H, dat, key, gl) {
-  if (fcache.k === key) return fcache.v;
+async function detectFaceFeatures(cv, W, H, dat, key, gl, token = operation) {
+  key = key + "|" + W + "x" + H + "|" + !!gl + "|multi-scale-v1";
+  checkOperation(token);
+  if (fcache.k === key) {
+    mpFail = "";
+    mpInfo.detail = "";
+    mpInfo.stack = "";
+    mpInfo.search = fcache.v.search;
+    mpInfo.stage = fcache.v.faces.length ? "ready" : "no-faces";
+    return fcache.v;
+  }
   mpFail = "";
-  let lm;
+  let lm, cropLm;
+  async function loadModel(forCrops) {
+    let loadTimer;
+    try {
+      const model = await Promise.race([
+        mpLoad(forCrops),
+        new Promise((_, reject) => {
+          loadTimer = setTimeout(
+            () => reject(Error("timeout inicjalizacji MediaPipe (45 s)")),
+            45000,
+          );
+        }),
+      ]);
+      checkOperation(token);
+      return model;
+    } finally {
+      clearTimeout(loadTimer);
+    }
+  }
   try {
-    lm = await Promise.race([
-      mpLoad(),
-      new Promise((_, j) =>
-        setTimeout(
-          () => j(new Error("timeout inicjalizacji MediaPipe (45 s)")),
-          45000,
-        ),
-      ),
-    ]);
+    lm = await loadModel(false);
   } catch (e) {
+    checkOperation(token);
     mpFail = String(e.message || e);
     mpInfo.stage = mpInfo.stage === "ready" ? "timeout" : mpInfo.stage;
     return null;
   }
+  checkOperation(token);
   const k = Math.min(1, 1024 / Math.max(W, H)),
     dv = document.createElement("canvas");
   dv.width = Math.max(1, Math.round(W * k));
@@ -1210,8 +1235,31 @@ async function detectFaceFeatures(cv, W, H, dat, key, gl) {
   let res;
   try {
     mpInfo.stage = "detect";
-    res = lm.detect(dv);
+    mpInfo.search = null;
+    res = await FaceSearch.search({
+      W: dv.width,
+      H: dv.height,
+      oval: LMI.oval,
+      check: () => checkOperation(token),
+      yieldControl: tick,
+      detect: async (roi) => {
+        mpInfo.stage = roi.id ? "detect-crops" : "detect";
+        if (!roi.id) return lm.detect(dv).faceLandmarks || [];
+        // Separate lazy instance: stricter crop thresholds cannot alter the
+        // original portrait mesh or race with a canceled previous operation.
+        cropLm ||= await loadModel(true);
+        checkOperation(token);
+        const tile = document.createElement("canvas");
+        tile.width = roi.w;
+        tile.height = roi.h;
+        tile
+          .getContext("2d")
+          .drawImage(dv, roi.x, roi.y, roi.w, roi.h, 0, 0, roi.w, roi.h);
+        return cropLm.detect(tile).faceLandmarks || [];
+      },
+    });
   } catch (e) {
+    checkOperation(token);
     mpFail = String(e.message || e);
     mpInfo.stage = "detect-error";
     mpInfo.detail = mpFail;
@@ -1220,15 +1268,30 @@ async function detectFaceFeatures(cv, W, H, dat, key, gl) {
   const fl = [],
     faceMask = new Uint8Array(W * H),
     parts = new Uint16Array(W * H),
-    raw = res.faceLandmarks || [];
+    raw = res.landmarks;
+  mpInfo.search = res.stats;
+  mpInfo.detail = res.stats.errors.join("; ");
   if (!raw.length) {
+    if (res.stats.errors.length || res.stats.invalid) {
+      mpInfo.stage = "bad-landmarks";
+      mpFail = mpInfo.detail || "Nieprawidłowe landmarki twarzy";
+      return null;
+    }
     mpInfo.stage = "no-faces";
     mpFail = "";
-    const v = { mode: "MediaPipe: brak twarzy", faces: [], faceMask, parts };
-    fcache = { k: key, v };
+    const v = {
+      mode: "MediaPipe: brak twarzy",
+      faces: [],
+      faceMask,
+      parts,
+      search: res.stats,
+    };
+    if (!res.stats.errors.length && !res.stats.invalid) fcache = { k: key, v };
     return v;
   }
   for (const L of raw) {
+    await tick();
+    checkOperation(token);
     if (!L || L.length < 478) {
       mpInfo.detail = "Niepełna siatka landmarków: " + (L ? L.length : 0);
       continue;
@@ -1289,13 +1352,19 @@ async function detectFaceFeatures(cv, W, H, dat, key, gl) {
     mpInfo.stage = "bad-landmarks";
     mpFail =
       mpInfo.detail || "MediaPipe nie zwrócił pełnej siatki 478 landmarków";
-    fcache = { k: key, v: null };
     return null;
   }
   mpInfo.stage = "ready";
   mpFail = "";
-  const v = { mode: "MediaPipe Face Landmarker", faces: fl, faceMask, parts };
-  fcache = { k: key, v };
+  const v = {
+    mode: "MediaPipe Face Landmarker",
+    faces: fl,
+    faceMask,
+    parts,
+    search: res.stats,
+  };
+  checkOperation(token);
+  if (!res.stats.errors.length && !res.stats.invalid) fcache = { k: key, v };
   return v;
 }
 // ---- ZWIERZĘTA (ładowane leniwie po zaznaczeniu): MediaPipe ObjectDetector (EfficientDet-Lite0, klasy COCO) + lokalna analiza pikseli w ROI. Bez sztucznych landmarków.
@@ -2178,6 +2247,9 @@ function dbgRender(cv, det, W, H, bx, an, wantAn, diag) {
     `Detection mode: ${det ? det.mode : "Legacy fallback"}\nMediaPipe stage: ${mpInfo.stage}\nMediaPipe source: ${mpInfo.source || "-"}\nDelegate: ${mpInfo.delegate || "-"}\n` +
     (!det && mpFail ? `MediaPipe error/result: ${mpFail}\n` : "") +
     (mpInfo.detail ? `Detail: ${mpInfo.detail}\n` : "") +
+    (det?.search
+      ? `Face search: global ${det.search.globalFaces}, crops ${det.search.tiles}, confirmed ${det.faces.length}, unconfirmed ${det.search.unconfirmed}\n`
+      : "") +
     (mpInfo.stack ? `Stack: ${mpInfo.stack.slice(0, 1600)}\n` : "") +
     "\n";
   if (diag) {

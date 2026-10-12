@@ -1,0 +1,220 @@
+{
+  "scope": "Full current Picarta standard UI pipeline (30 colors, 16px, auto budget, 4.5pt, brush1, strong/.4, repeated lobe labels), physical 65x45 and 75x55 cm. Complete labels/export QA; separate detailed 2000-long-side detector/masks check, not full 2000 generation. Stage times are single observations; private previews and SVGs ignored.",
+  "records": [
+    {
+      "id": "45x65",
+      "faces": 7,
+      "fields": 2185,
+      "unresolved": 0,
+      "extra": 267,
+      "exportReady": true,
+      "W": 1024,
+      "H": 709,
+      "colors": 30,
+      "buildMs": 26088.799999999814,
+      "preparationMs": 14349.899999999441,
+      "totalMs": 40638.89999999944,
+      "core": {
+        "stageTimings": {
+          "quantizationMs": 479,
+          "stripCleanupMs": 5,
+          "reductionMs": 655,
+          "refinementMs": 120,
+          "semanticNoiseMs": 199,
+          "microfieldMs": 186,
+          "fieldBudgetMs": 451
+        },
+        "quantizationMs": 479,
+        "totalMs": 2095,
+        "strips": 0,
+        "microfields": {
+          "merged": 74,
+          "semanticMerged": 2,
+          "conflicts": 2,
+          "pixelsChanged": 1272,
+          "hardMinAreaMm2": 2.75,
+          "remainingHardMicrofields": 0
+        },
+        "semanticNoise": 1825,
+        "merged": 40517,
+        "conflicts": 0,
+        "earlyThinMerges": 0,
+        "earlyThinPixels": 0,
+        "earlyThinCandidates": 0,
+        "budgetPixels": 0,
+        "budgetLoss": 0,
+        "bridgeChecks": 0,
+        "bridgeRejected": 0,
+        "bridgeSkipped": 0,
+        "bridgeScannedPixels": 0,
+        "bridgeMeasuredPixels": 0,
+        "bridgeCacheHits": 0,
+        "recoloredFields": 343,
+        "colorErrorGain": 0.025166172192974665,
+        "consolidation": {
+          "initialBlockers": 256,
+          "finalBlockers": 8,
+          "timings": {
+            "initializationMs": 887.0999999996275,
+            "candidateMs": 1010.2999999998137,
+            "validationMs": 3248.2000000001863,
+            "featureRepairMs": 1.2000000001862645,
+            "totalMs": 5234.4000000003725
+          },
+          "accepted": 241,
+          "passes": 6,
+          "stopReason": "noAdmissibleConsolidation",
+          "micro": null,
+          "eyeHighlights": [],
+          "state": {
+            "pixels": 6691,
+            "cost": 186894.95901142806,
+            "semanticCost": 34457.154896599335
+          }
+        }
+      },
+      "detector": {
+        "calls": 26,
+        "tiles": 25,
+        "globalFaces": 0,
+        "invalid": 0,
+        "cropRejected": 6,
+        "unconfirmed": 0,
+        "duplicateHits": 17,
+        "errors": [],
+        "skippedPortrait": false
+      },
+      "eyebrowPixels": 751,
+      "detail": {
+        "W": 2000,
+        "H": 1385,
+        "faces": 7,
+        "ms": 806.7000000001863,
+        "eyePixels": 1586,
+        "pupilPixels": 222,
+        "search": {
+          "calls": 26,
+          "tiles": 25,
+          "globalFaces": 0,
+          "invalid": 0,
+          "cropRejected": 6,
+          "unconfirmed": 0,
+          "duplicateHits": 17,
+          "errors": [],
+          "skippedPortrait": false
+        }
+      }
+    },
+    {
+      "id": "55x75",
+      "faces": 8,
+      "fields": 2880,
+      "unresolved": 0,
+      "extra": 103,
+      "exportReady": true,
+      "W": 1024,
+      "H": 751,
+      "colors": 30,
+      "buildMs": 28421.800000000745,
+      "preparationMs": 18861.199999999255,
+      "totalMs": 47490,
+      "core": {
+        "stageTimings": {
+          "quantizationMs": 664,
+          "stripCleanupMs": 5,
+          "reductionMs": 1983,
+          "refinementMs": 110,
+          "semanticNoiseMs": 216,
+          "microfieldMs": 271,
+          "fieldBudgetMs": 156
+        },
+        "quantizationMs": 664,
+        "totalMs": 3405,
+        "strips": 0,
+        "microfields": {
+          "merged": 67,
+          "semanticMerged": 1,
+          "conflicts": 9,
+          "pixelsChanged": 1174,
+          "hardMinAreaMm2": 2.75,
+          "remainingHardMicrofields": 0
+        },
+        "semanticNoise": 1455,
+        "merged": 51007,
+        "conflicts": 0,
+        "earlyThinMerges": 0,
+        "earlyThinPixels": 0,
+        "earlyThinCandidates": 0,
+        "budgetPixels": 0,
+        "budgetLoss": 0,
+        "bridgeChecks": 0,
+        "bridgeRejected": 0,
+        "bridgeSkipped": 0,
+        "bridgeScannedPixels": 0,
+        "bridgeMeasuredPixels": 0,
+        "bridgeCacheHits": 0,
+        "recoloredFields": 422,
+        "colorErrorGain": 0.030807929472180594,
+        "consolidation": {
+          "initialBlockers": 208,
+          "finalBlockers": 1,
+          "timings": {
+            "initializationMs": 1076,
+            "candidateMs": 1480.9000000022352,
+            "validationMs": 14219.000000000931,
+            "featureRepairMs": 1.400000000372529,
+            "totalMs": 17081.799999999814
+          },
+          "accepted": 204,
+          "passes": 19,
+          "stopReason": "noAdmissibleConsolidation",
+          "micro": null,
+          "eyeHighlights": [],
+          "state": {
+            "pixels": 4692,
+            "cost": 106865.75909959662,
+            "semanticCost": 5408.458578910378
+          }
+        }
+      },
+      "detector": {
+        "calls": 26,
+        "tiles": 25,
+        "globalFaces": 1,
+        "invalid": 0,
+        "cropRejected": 17,
+        "unconfirmed": 1,
+        "duplicateHits": 21,
+        "errors": [],
+        "skippedPortrait": false
+      },
+      "eyebrowPixels": 2059,
+      "detail": {
+        "W": 2000,
+        "H": 1467,
+        "faces": 8,
+        "ms": 971.1999999992549,
+        "eyePixels": 3535,
+        "pupilPixels": 578,
+        "search": {
+          "calls": 26,
+          "tiles": 25,
+          "globalFaces": 1,
+          "invalid": 0,
+          "cropRejected": 17,
+          "unconfirmed": 1,
+          "duplicateHits": 21,
+          "errors": [],
+          "skippedPortrait": false
+        }
+      }
+    }
+  ],
+  "hashes": {
+    "src/detection/face-search.js": "7aedfba6208844261001db8571439c8605e355be8035f6ada64fcb4e6678ff7e",
+    "src/detection/features.js": "ad3d73168dac2c9085f50a800bf8ff9a4b2aa9b55f7a895e7f53881bff880fbe",
+    "src/engine/pipeline.js": "7b5af1ca9ccd387f35eaa10ae4a86aa808ea4a949ea2497c3b011d0c9703caa5",
+    "src/modules.json": "e5cfa2a59cc9bb248a84f4af4345b73e14028ed0761593d578e1cbd4745b5776",
+    "malowanie-po-numerach.html": "3ce2f062b149647e94665ce481d9998628aa21e93f43d9d74d18e6dea46b9dea"
+  }
+}

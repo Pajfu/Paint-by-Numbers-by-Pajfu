@@ -10,8 +10,8 @@
 
 ## Verified revision
 - Branch: `region-aware-segmentation`.
-- Bieżące źródła/build: hashe w `adaptive-integration-results.json` i `contour-review-results.json`. `label-aware-project-results.json` opisuje checkpoint optymalizacji 5c88803. Historyczne próby pełnej kolejki pozostają dowodami przypisanymi do swoich hashy.
-- Aktualizacja: 2026-10-12. Opcjonalne adaptacyjne kontury w aplikacji, 254 unit i testy przeglądarki/Workera/eksportów PASS.
+- Bieżące źródła/build: hashe w `group-face-results.json`. `group-face-production-results.json` zachowuje pełną próbę przed końcowym wyczyszczeniem diagnostyki błędu cache (bez zmiany geometrii/masek). Raporty konturów są dowodami dla swoich wcześniejszych hashy; kod konturów od checkpointu galerii nie zmieniony. Historyczne próby pełnej kolejki pozostają dowodami przypisanymi do swoich hashy.
+- Aktualizacja: 2026-10-12. Opcjonalne adaptacyjne kontury w aplikacji, 262 unit i testy przeglądarki/Workera/eksportów PASS.
 
 ## Product goal
 Rozpoznawalny, wierny obraz z sensowną liczbą zwartych pól, które da się pomalować i oznaczyć czytelnym numerem na docelowym płótnie. Ochrona ważnej cechy nie wymaga zachowania każdej jej tonalnej wyspy. Brak krzyżyków i atlasu zastępującego numery.
@@ -36,6 +36,8 @@ Kadr/profil → przygotowany raster i detekcja → ważona paleta/assignment LAB
 
 - `contour-review-results.json`: na zamówionej galerii „45x65”, „55x75” i „22”, wszystkie poziomo (65×45, 75×55, 65×45 cm), przygotowano po jednej mapie i sześć wariantów: default strong/0,4 oraz adaptacyjne 0,4/0,6/0,8/1,0/1,2. Odpowiednio 1803/2608/1873 pól i 2036/2717/2121 numerów, zero unresolved; identyczne mapy/palety/numery we wszystkich wariantach. Rzeczywisty Worker z pełnym baseline/final QA; dodatkowe budżety mają unit i browser regressions (także zapis/import/cache/manual/eksport przy 1,2). Galeria i trzy pary zoomów na zdjęcie są prywatne/ignorowane; ręczny odbiór otwarty. Kolejne czasy i etapy zapisane, pojedynczy odstający fit „55x75”/0,8 nie służy porównywaniu szybkości. Detektor w tej galerii pozostał dotychczasowy: 0/1/0 twarzy, zatem nie dowodzi poprawnej semantyki grupy.
 
+- `group-face-results.json` / `group-face-production-results.json`: globalny model zachowuje confidence 0,3, a oddzielny leniwy model fragmentów używa 0,5/0,5; do 12 twarzy na wywołanie. Plan 9×0,5 +16×0,35, całkowite ROI, remapping 478 punktów/depth, odrzucanie obciętych/niepotwierdzonych meshów, pixel-space dedup i wybór rzeczywistego medoidu bez syntezy landmarków. Dominant close portrait nie uruchamia modelu crop. Cache zależy od obrazu/kadru, wymiarów i okularów; błędy/niepełne wyniki nie są cache’owane. Check tokenu po model load/między ROI/przed maskami i zapisem. Browser regressions: cache, rozmiar/glasses, crop error retry, cancel load/search i wznowienie PASS. Na 1024: „45x65” 0→7, „55x75” 1→8 (bez piłki); bliski portret użył tylko globalnego mesh (unit potwierdza zachowanie punktów bez remappingu) i szybkiego przebiegu, sześć negatywnych próbek bez ludzkich twarzy. Obejrzano nakładki/maski i jeden końcowy obraz. Pełny standard/30 kolorów/16 px/strong 0,4/repeat/brush1: 2185 i 2880 pól, zero unresolved, eksport PASS; całość 40,64 i 47,49 s w pojedynczych obserwacjach. Core/etapy i detekcja zapisane w JSON. Przy 2000 px sprawdzono sam detektor/maski: 7/8 osób, pupil pixels 222/578, nie pełne generowanie 2000. 262 unit, face-search-browser PASS. Galeria konturów pozostaje zamrożona na poprzednich mapach.
+
 - Typografia: `glyph-ink.cjs` mierzy rzeczywisty nadruk renderera produkcyjnego, nie sam em-box getBBox. Regresja 12 cyfr/kątów, indykatorów, dwóch skal i pustego rastra PASS. Diagnostic viewport ograniczony do zmierzonego glifu z zapasem; clipping nadal odrzucany. Smoothing-browser PASS z wcześniejszego checkpointu, kod produkcyjny bez zmian; build odtwarza identyczny HTML.
 - Powtarzanie numerów: oddzielne extraLabels po finalnym smoothingu, bez zmiany cm i podstawowych labels/QA. Dwie i trzy duże części, natywna/pomocnicza siatka, brak zastępowania unresolved, SVG/PNG i zapis ustawienia potwierdzone testami. lobe-labels-browser PASS; opcja wyłącza wyłącznie końcowy opcjonalny neck repair, nie inne naprawy blockerów.
 - Cache kontroli mostków zależy od wersji wszystkich uczestniczących pól. Specjalizowany pomiar topologii jest zgodny z pełnym QA na testowanych skalach. topology-stage-summary.json/cacheOptimization: identyczne obrazy dogs-01 i portraits-01, zero braków numerów, portret ma wykrytą 1 twarz/9,15% detali. Etap budżetu: 2870→2048 ms i 2672→1929 ms; pojedyncze sekwencyjne pomiary. Guard pozostaje eksperymentalny, domyślnie wyłączony.
@@ -50,7 +52,7 @@ Kadr/profil → przygotowany raster i detekcja → ważona paleta/assignment LAB
 Brak potwierdzonego P0 w ograniczonym przeglądzie zmian od audytu architektury. Nie jest to certyfikacja wszystkich wejść ani pełny ponowny audyt.
 
 ## Open P1
-- **STILL OPEN — małe twarze w kadrze grupowym:** `group-face-diagnosis.json`, lokalne „45x65” poziomo. Model ładuje się poprawnie, globalnie 0 twarzy; limit 12 zamiast 5 oraz confidence 0,2 zamiast 0,3 nadal 0. Overlap crops: 4/9/16 wywołań dają 4/6/7 unikalnych osób (fine około 388 ms po rozgrzewce). To diagnoza, nie wdrożona poprawka ani dowód jakości masek oczu. Rozważyć ograniczony wieloskalowy fallback, remapping landmarków, pixel-space dedup oraz regresje false positives/cache/anulowania. Galeria nie podmienia detektora.
+- **PARTIALLY VERIFIED — detekcja grup:** odzyskuje 7/8 osób na dwóch referencjach, odrzuca fałszywe wykrycie na piłce. Kalibracja na większej liczbie zdjęć, bliskiej twarzy z dalekimi osobami oraz nietypowych pozach pozostaje otwarta. Gate portretu (coverage ≥0,12), min crop head 12 px/aspect 0,35–1,8 i IoU 0,65 są heurystykami wyszukiwania, nie fizycznymi progami malowalności. Ograniczone 25 fragmentów i potwierdzenie w dwóch odrębnych ROI nie gwarantują wykrycia każdej osoby.
 - **PARTIALLY VERIFIED — typografia SVG:** cztery rozbieżności getBBox w Edge to fałszywy alarm względem zmierzonego nadruku i marginesu. Różne fonty/odbiorcy SVG, rzeczywiście obrócony raster i pełny zestaw cyfr nadal wymagają szerszej regresji; nie traktować samego getBBox jako ground truth.
 - **PARTIALLY FIXED — adaptacyjne wspólne kontury:** zintegrowane jako opcja testowa, wspólne krzywe podglądu/eksportu, fizyczny błąd, manual raw lock, pełna walidacja i fallback. Otwarte: szerszy odbiór wizualny, wektorowa dostępność pędzla, decyzja o default. Po bieżącej optymalizacji istotnym kosztem jest dopasowanie krzywych i pomiar odległości; dalsze przyspieszenie wymaga zgodności z referencją, bez osłabiania QA.
 - **NOT VERIFIED — powtarzanie numerów:** po etapie konturów ocenić na rzeczywistym szablonie czy duże części połączonych pól mają czytelne powtórzenia bez nadmiaru i kolizji. Syntetyczne 2/3 części, eksport i zapis są sprawdzone; odbiór wizualny pozostaje otwarty. Zachować podstawowe QA i ostrzeżenia korytarzy.
@@ -79,6 +81,7 @@ Kontrolowane pomiary wydajności/RAM; kalibracja rekomendacji na finalnym wyniku
 node scripts/build.cjs
 node --test --test-concurrency=2 tests/*.test.cjs
 node tests/browser.cjs
+node tests/face-search-browser.cjs
 node tests/production-browser.cjs
 node tests/paintability-worker.cjs
 node tests/neck-repair-browser.cjs
@@ -94,8 +97,10 @@ node benchmark/contour-embedding-probe.cjs <private-cached-original-svg-run.json
 node benchmark/contour-fit-probe.cjs <private-frozen-snapshot.json>
 node benchmark/contour-review-gallery.cjs <private-reference-directory>
 node benchmark/contour-review-package.cjs
+node benchmark/group-face-probe.cjs
+node benchmark/group-face-production.cjs
 ```
 Regresje obejmują narrow-neck przy 20/40/60 px/cm, pomocniczą siatkę, szerokie/krótkie połączenie, mały boczny płat i alternatywną szeroką drogę; QA nie zmienia mapy ani ręcznej ochrony. Terminal tail, long thin strip, skalowanie ogona, singleton, hard microfield, unresolved i eye mają testy. Luki: ukośne/rozgałęzione szyjki na zdjęciach, ogony wielopikselowe, wszystkie cyfry/kąty/fonty eksportu i wektorowa dostępność pędzla.
 
 ## Next single task
-**P1: wektorowa ocena dostępności pędzla po adaptacyjnych konturach.** Na finalnej geometrii sprawdzać rdzenie/ogony/szyjki w jednostkach fizycznych, oddzielając blocking od warning i zachowując raster QA jako referencję. Najpierw regresje na tych samych fizycznych kształtach/skalowaniach; nie zmieniać brushMm=1 ani blokować poprawnych pól na podstawie samego ostrzeżenia. Równolegle oczekujemy ręcznej oceny zamówionej galerii przed decyzją o default; problem grupowej detekcji jest osobnym P1.
+**P1: wektorowa ocena dostępności pędzla po adaptacyjnych konturach.** Na finalnej geometrii sprawdzać rdzenie/ogony/szyjki w jednostkach fizycznych, oddzielając blocking od warning i zachowując raster QA jako referencję. Najpierw regresje na tych samych fizycznych kształtach/skalowaniach; nie zmieniać brushMm=1 ani blokować poprawnych pól na podstawie samego ostrzeżenia. Równolegle oczekujemy ręcznej oceny zamówionej galerii przed decyzją o default; szersza kalibracja grupowej detekcji jest osobnym P1.

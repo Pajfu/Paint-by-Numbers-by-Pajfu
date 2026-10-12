@@ -3,6 +3,7 @@
   "engine/paintability.js",
   "app/setup.js",
   "engine/legacy.js",
+  "detection/face-search.js",
   "detection/features.js",
   "app/runtime.js",
   "detection/evidence.js",
