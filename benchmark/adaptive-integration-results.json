@@ -7,7 +7,7 @@
     "src/export/vector.js": "717ff0b216863edd1cbc64e91d7a5ee026b6303904b71a25ad77598999d486bc",
     "src/engine/core.js": "378b407a443ac189e275a25796692d6303d1d0d01e57ee3deec194532a707449",
     "src/modules.json": "35224d18e0f973c7a8e6bc20b169ba1b2c4b78a95ffdb541c7982e9de4465455",
-    "malowanie-po-numerach.html": "8ed8ed69b45e8fe2fae4e3047fa555f4b6d3fa5522a076dfaefef785da1d8767",
+    "malowanie-po-numerach.html": "36ceaf44e71ca891c05965615841e5edc0bd3a829dfd0d5edbb72a7f95043772",
     "src/app/project.js": "fa974bd0c3ccdce9a190853e79b6f6d8b9f11cabd1cf9c0e637d2abe5a9147cf",
     "src/template.html": "6be374037e9dbffee5e7251fc2b242ffa13ac52e494351be342641c49274e1ad",
     "tests/adaptive-browser.cjs": "431d673274f370f3bc14cdd3001d71cc6fcf4200e7a7d944b7b3718f727a9ab4",
@@ -20,7 +20,7 @@
     "src/engine/contours/contour-transaction-index.cjs": "b975234eb53b70a50a5703daff948239bcf0bb125d4a0dc7183e87530f9531af",
     "src/engine/contours/controller.cjs": "2a9f14d7d00b7d03522701d1170f0dc0c03ef7296ba2a4c454cf533e22a1d7ec",
     "src/engine/contours/engine-contour-adapter.cjs": "8f8078b5ffd130c63d140f0102d74d84881c418d904810f00a4c41f416471242",
-    "src/engine/contours/geometry-measure.cjs": "e055c2778fd681a0a9b5fef4caa9a1fcfd4a3b3b83172a08868a982ad42d1820"
+    "src/engine/contours/geometry-measure.cjs": "a18355d43704bec41f78a2577c718bf4cd14f697e230a9b9418a0997e55011ec"
   },
   "rows": [
     {
@@ -48,22 +48,22 @@
         "manualEdges": 0,
         "frozenLabels": 3,
         "timings": {
-          "adapterMs": 0.7999999970197678,
-          "fitMs": 172.40000000596046,
-          "guardMs": 16.100000008940697,
+          "adapterMs": 0.699999988079071,
+          "fitMs": 58.099999994039536,
+          "guardMs": 18.19999998807907,
           "retryFitMs": 0,
-          "renderGeometryMs": 2.5,
-          "totalMs": 191.90000000596046,
-          "applicationMs": 215.6000000089407
+          "renderGeometryMs": 3.4000000059604645,
+          "totalMs": 80.59999999403954,
+          "applicationMs": 99.79999999701977
         },
         "guardTimings": {
           "initialCopyMs": 0.4000000059604645,
-          "baselineMs": 6.5,
-          "initialIndexMs": 0.5,
-          "initialStructureMs": 0.20000000298023224,
-          "candidateCopyMs": 0.10000000894069672,
-          "candidateValidationMs": 5.099999979138374,
-          "finalMs": 3.1000000089406967
+          "baselineMs": 6.0999999940395355,
+          "initialIndexMs": 1,
+          "initialStructureMs": 0,
+          "candidateCopyMs": 0.4000000059604645,
+          "candidateValidationMs": 5.999999985098839,
+          "finalMs": 3.7999999970197678
         },
         "counts": {
           "structuralEdgesChecked": 10,
@@ -119,22 +119,22 @@
         "manualEdges": 0,
         "frozenLabels": 3,
         "timings": {
-          "adapterMs": 0.7999999970197678,
-          "fitMs": 238,
-          "guardMs": 20.69999998807907,
+          "adapterMs": 0.7000000029802322,
+          "fitMs": 64.40000000596046,
+          "guardMs": 18.799999997019768,
           "retryFitMs": 0,
-          "renderGeometryMs": 2.2000000029802322,
-          "totalMs": 261.8999999910593,
-          "applicationMs": 270.5
+          "renderGeometryMs": 2,
+          "totalMs": 86.09999999403954,
+          "applicationMs": 94.70000000298023
         },
         "guardTimings": {
           "initialCopyMs": 0.7999999970197678,
-          "baselineMs": 10,
-          "initialIndexMs": 1.2000000029802322,
-          "initialStructureMs": 0,
-          "candidateCopyMs": 0.29999999701976776,
-          "candidateValidationMs": 5.200000002980232,
-          "finalMs": 3
+          "baselineMs": 8.299999997019768,
+          "initialIndexMs": 0.5,
+          "initialStructureMs": 0.09999999403953552,
+          "candidateCopyMs": 0.6000000089406967,
+          "candidateValidationMs": 5.5999999940395355,
+          "finalMs": 2.7999999970197678
         },
         "counts": {
           "structuralEdgesChecked": 10,
@@ -204,10 +204,10 @@
     "status": "adaptive",
     "unresolved": 0,
     "attempts": 1,
-    "baseline": 6.799999997019768,
-    "final": 2.5,
+    "baseline": 7.5,
+    "final": 2.1000000089406967,
     "accepted": 1,
     "fallback": 0
   },
-  "totalMs": 3278.9171
+  "totalMs": 2519.4789
 }
