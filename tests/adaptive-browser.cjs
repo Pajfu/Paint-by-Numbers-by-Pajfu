@@ -172,6 +172,101 @@ const { chromium } = require("playwright"),
       assert.equal(result.unresolved, 0);
       rows.push(result);
     }
+    const narrowCorePolicy = await page.evaluate(async () => {
+      const px = 20,
+        W = 160,
+        H = 90,
+        cm = Uint8Array.from({ length: W * H }, (_, i) => {
+          const x = i % W,
+            y = Math.floor(i / W),
+            edge = 20 + Math.floor(x * 0.3);
+          return x > 10 && x < 150 && y >= edge && y < edge + 4 ? 1 : 0;
+        }),
+        r = {
+          W,
+          H,
+          px,
+          cm,
+          size: "45x55",
+          smoothing: "adaptive",
+          toleranceMm: 0.6,
+          minFontPt: 4.5,
+          brushMm: 1,
+          pal: [
+            { id: "a", c: [90, 90, 90] },
+            { id: "b", c: [160, 160, 160] },
+          ],
+          numberById: { a: 1, b: 7 },
+        };
+      rf(r);
+      const field = r.a.fields.find((f) => f.color === 1).id,
+        frozen = JSON.stringify({
+          cm: Array.from(r.cm),
+          labels: r.labels,
+          extra: r.extraLabels,
+        }),
+        oldWouldLock =
+          (2 * r.a.best[field] * 10) / px <= r.brushMm + 2 * r.toleranceMm,
+        unlocked = !adaptiveSnapshot(r).lockedFields.includes(field);
+      await prepareAdaptiveContours(r);
+      const preserved =
+          frozen ===
+          JSON.stringify({
+            cm: Array.from(r.cm),
+            labels: r.labels,
+            extra: r.extraLabels,
+          }),
+        report = r.adaptiveState?.report;
+      const noLabel = {
+        ...r,
+        labels: r.labels.map((l) =>
+          l.r === field ? { ...l, unresolved: true } : l,
+        ),
+      };
+      const missingLocked =
+        adaptiveSnapshot(noLabel).lockedFields.includes(field);
+      const largerBrushLocked = adaptiveSnapshot({
+        ...r,
+        brushMm: 1.5,
+      }).lockedFields.includes(field);
+      r.protect = new Uint8Array(cm.length);
+      r.protect[r.a.pos[field]] = 1;
+      const manualLocked = adaptiveSnapshot(r).lockedFields.includes(field);
+      return {
+        oldWouldLock,
+        unlocked,
+        preserved,
+        missingLocked,
+        largerBrushLocked,
+        manualLocked,
+        status: r.smoothingStatus,
+        unresolved: r.quality.unresolvedLabels,
+        attempts: report?.counts.structureTrials,
+        baseline: report?.guardTimings.baselineMs,
+        final: report?.guardTimings.finalMs,
+        accepted: report?.accepted,
+        fallback: report?.fallback,
+      };
+    });
+    for (const k of [
+      "oldWouldLock",
+      "unlocked",
+      "preserved",
+      "missingLocked",
+      "largerBrushLocked",
+      "manualLocked",
+    ])
+      assert.equal(narrowCorePolicy[k], true, k);
+    assert.equal(narrowCorePolicy.status, "adaptive");
+    assert.equal(narrowCorePolicy.unresolved, 0);
+    assert(
+      narrowCorePolicy.attempts > 0 &&
+        narrowCorePolicy.baseline >= 0 &&
+        narrowCorePolicy.final >= 0,
+    );
+    // The difficult thin strip is still allowed to fail its unchanged label guard.
+    assert.equal(narrowCorePolicy.accepted, 0);
+    assert.equal(narrowCorePolicy.fallback, 1);
     const finalProduction = await page.evaluate(async () => {
       const px = 40,
         W = 5 * px,
@@ -319,6 +414,7 @@ const { chromium } = require("playwright"),
           cancellation,
           staleInput,
           finalProduction,
+          narrowCorePolicy,
           totalMs: performance.now() - began,
         },
         null,

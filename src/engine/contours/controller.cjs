@@ -99,4 +99,7 @@ function run(snapshot, options = {}, progress = () => {}) {
     },
   };
 }
-module.exports = { run, renderGeometry };
+function brushCoreFields(labels, px, brushMm) {
+  return A.brushCoreFields(labels, px, brushMm, G.DEFAULT_FLAT_MM);
+}
+module.exports = { run, renderGeometry, brushCoreFields };

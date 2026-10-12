@@ -1,3 +1,4 @@
+const DEFAULT_FLAT_MM = 0.002;
 // Conservative graph guard, coordinates in millimetres.
 // Collision certificates use Bezier control hulls, not sampled intersections.
 const F = require("./adaptive-contour.cjs");
@@ -289,7 +290,7 @@ function validateInternal(
   graph,
   baseline = graph,
   {
-    flatMm = 0.002,
+    flatMm = DEFAULT_FLAT_MM,
     pairSearch = "indexed",
     focusPairs = true,
     distanceSearch = "indexed",
@@ -811,4 +812,10 @@ function applyCandidates(baseline, candidates, options = {}) {
   if (!final.ok) throw Error("Final graph validation failed: " + final.reason);
   return { graph, decisions };
 }
-module.exports = { validate, applyCandidates, rings, disjoint };
+module.exports = {
+  validate,
+  applyCandidates,
+  rings,
+  disjoint,
+  DEFAULT_FLAT_MM,
+};
