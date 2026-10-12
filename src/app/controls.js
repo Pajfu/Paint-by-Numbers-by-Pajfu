@@ -54,15 +54,31 @@ async function gen() {
       "Brak dostępnych kolorów: włącz kolor w palecie lub przywróć wykluczone.",
     );
   $("go").disabled = $("go2").disabled = true;
+  const generationStart = performance.now();
   msg("Generowanie…");
   await tick();
   try {
+    const buildStart = performance.now();
     const built = await build(+$("seed").value || 0, outputPx());
+    const buildMs = performance.now() - buildStart,
+      preparationStart = performance.now();
     await prepareProduction(built);
+    const preparationMs = performance.now() - preparationStart,
+      finalStart = performance.now();
     R = built;
     hist = [];
     redoStack = [];
     rf(R);
+    R.generationTiming = {
+      buildMs,
+      preparationMs,
+      finalizeMs: performance.now() - finalStart,
+      previewMs: 0,
+      totalMs: 0,
+      contours: R.adaptiveState?.report.timings
+        ? { ...R.adaptiveState.report.timings }
+        : undefined,
+    };
     msg(
       (R.nf > 0
         ? `Wykryto twarzy: ${R.nf}`
@@ -72,7 +88,11 @@ async function gen() {
         (R.feat ? ` · precyzja: ${R.feat}` : "") +
         (R.mode ? ` · ${R.mode}` : ""),
     );
+    const previewStart = performance.now();
     tabTo("pv");
+    R.generationTiming.previewMs = performance.now() - previewStart;
+    R.generationTiming.totalMs = performance.now() - generationStart;
+    updateQuality();
   } catch (e) {
     msg("Błąd: " + e.message);
   }

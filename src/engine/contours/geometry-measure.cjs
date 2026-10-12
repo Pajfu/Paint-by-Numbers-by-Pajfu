@@ -21,11 +21,47 @@ function linearDistance(p, line) {
     d = Math.min(d, distance(p, line[i - 1], line[i]));
   return d;
 }
+function squaredDistance(p, a, b) {
+  const dx = b[0] - a[0],
+    dy = b[1] - a[1],
+    t = Math.max(
+      0,
+      Math.min(
+        1,
+        ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / (dx * dx + dy * dy || 1),
+      ),
+    ),
+    x = p[0] - a[0] - t * dx,
+    y = p[1] - a[1] - t * dy;
+  return x * x + y * y;
+}
 // A fresh, owned segment tree per measurement; no cache of caller-owned arrays.
 // Boxes only reject impossible nearest segments. Leaves use the original
 // projection/hypot arithmetic, so sampling and the certified bound are unchanged.
-function nearest(line, spatial = true) {
-  if (!spatial || line.length < 49) return (p) => linearDistance(p, line);
+function nearest(line, spatial = true, squared = false) {
+  if (
+    squared &&
+    line.some(
+      (p) =>
+        p.length !== 2 ||
+        p.some((v) => !Number.isFinite(v) || Math.abs(v) > 1e6),
+    )
+  )
+    return (p) => linearDistance(p, line);
+  if (!spatial || line.length < 49)
+    return squared
+      ? (p) => {
+          if (
+            !p.every(Number.isFinite) ||
+            Math.max(Math.abs(p[0]), Math.abs(p[1])) > 1e6
+          )
+            return linearDistance(p, line);
+          let d = Infinity;
+          for (let i = 1; i < line.length; i++)
+            d = Math.min(d, squaredDistance(p, line[i - 1], line[i]));
+          return Math.sqrt(d);
+        }
+      : (p) => linearDistance(p, line);
   let magnitude = 1;
   for (const p of line) {
     if (p.length !== 2 || p.some((v) => !Number.isFinite(v)))
@@ -71,6 +107,45 @@ function nearest(line, spatial = true) {
   let hint = 0;
   const apart = (p, box) =>
     Math.max(0, box.x0 - p[0], p[0] - box.x1, box.y0 - p[1], p[1] - box.y1);
+  // Brush-measurement kernel only. Fitting and graph guards keep the original
+  // hypot arithmetic below. Brush bounds include a numerical allowance and
+  // compare the complete diagnostics against the executable hypot reference.
+  if (squared)
+    return (p) => {
+      if (
+        !p.every(Number.isFinite) ||
+        Math.max(Math.abs(p[0]), Math.abs(p[1])) > 1e6
+      )
+        return linearDistance(p, line);
+      const pad =
+        64 *
+        Number.EPSILON *
+        Math.max(magnitude, Math.abs(p[0]), Math.abs(p[1]), 1);
+      let d = squaredDistance(p, line[hint], line[hint + 1]),
+        radius = Math.sqrt(d);
+      const stack = [root];
+      while (stack.length) {
+        const node = stack.pop();
+        if (apart(p, node) > radius + pad) continue;
+        if (node.items)
+          for (const s of node.items) {
+            if (apart(p, s) > radius + pad) continue;
+            const v = squaredDistance(p, line[s.i], line[s.i + 1]);
+            if (v < d) {
+              d = v;
+              radius = Math.sqrt(d);
+              hint = s.i;
+            }
+          }
+        else {
+          const a = node.left,
+            b = node.right;
+          if (apart(p, a) <= apart(p, b)) stack.push(b, a);
+          else stack.push(a, b);
+        }
+      }
+      return radius;
+    };
   return (p) => {
     if (
       !p.every(Number.isFinite) ||
@@ -152,6 +227,40 @@ function boundaryDistance(a, b, step = 0.1, options = {}) {
     uncertaintyMm: step / 2,
   };
 }
+// Session-local reference samples/query. Detect source edits on every call;
+// never retain mutable caller points in the index. All arithmetic/order and
+// both directed sample sets stay identical to boundaryDistance's reference.
+function boundarySession(source, step = 0.1, options = {}) {
+  if (!(Number.isFinite(step) && step > 0)) throw Error("Invalid sample step");
+  let owned = null,
+    points = null,
+    query = null;
+  return (candidate) => {
+    validateLine(candidate);
+    if (
+      !owned ||
+      source.length !== owned.length ||
+      source.some(
+        (p, i) =>
+          p.length !== 2 || p[0] !== owned[i][0] || p[1] !== owned[i][1],
+      )
+    ) {
+      validateLine(source);
+      owned = source.map((p) => p.slice());
+      points = samples(owned, step);
+      query = nearest(owned, options.spatial !== false);
+    }
+    let max = 0;
+    const toCandidate = nearest(candidate, options.spatial !== false);
+    for (const p of points) max = Math.max(max, toCandidate(p));
+    for (const p of samples(candidate, step)) max = Math.max(max, query(p));
+    return {
+      sampledMaxMm: max,
+      upperBoundMm: max + step / 2,
+      uncertaintyMm: step / 2,
+    };
+  };
+}
 function turning(line) {
   let degrees = 0;
   for (let i = 1; i < line.length - 1; i++) {
@@ -175,4 +284,5 @@ module.exports = {
   toLine,
   validateLine,
   nearest,
+  boundarySession,
 };

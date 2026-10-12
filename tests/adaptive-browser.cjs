@@ -18,7 +18,8 @@ const { chromium } = require("playwright"),
           .resolve(__dirname, "../malowanie-po-numerach.html")
           .replace(/\\/g, "/"),
     );
-    assert.equal(await page.locator("#smoothing").inputValue(), "strong");
+    assert.equal(await page.locator("#smoothing").inputValue(), "adaptive");
+    assert.equal(await page.locator("#tolerance-mm").inputValue(), "1.2");
     for (const [px, toleranceMm] of [
       [20, 0.4],
       [40, 0.4],
@@ -68,6 +69,9 @@ const { chromium } = require("playwright"),
             r.adaptiveState === state && JSON.stringify(r.geometry) === curve;
           const output = svgDocument(r),
             doc = new DOMParser().parseFromString(output, "image/svg+xml"),
+            openingMetadata = JSON.parse(
+              doc.querySelector("metadata").textContent,
+            ).vectorBrushOpening,
             coreMetadata = JSON.parse(
               doc.querySelector("metadata").textContent,
             ).vectorBrushCore,
@@ -131,6 +135,7 @@ const { chromium } = require("playwright"),
             cacheReused,
             exactRenderPaths,
             coreMetadata,
+            openingMetadata,
             unchangedMapAndNumbers:
               before ===
               JSON.stringify({
@@ -188,6 +193,12 @@ const { chromium } = require("playwright"),
         result.report.brushCores.counts,
       );
       assert.match(result.coreMetadata.scope, /tails, necks.*not certified/);
+      assert.deepEqual(
+        result.openingMetadata.counts,
+        result.report.brushOpening.opening.counts,
+      );
+      assert.match(result.openingMetadata.scope, /warnings do not block/);
+      assert.equal(result.report.brushOpening.opening.counts.unknown, 0);
       assert.equal(
         result.report.brushCores.counts.fits,
         result.report.brushCores.fields.length,
@@ -343,6 +354,27 @@ const { chromium } = require("playwright"),
       };
     });
     assert.equal(finalProduction.status, "adaptive");
+    const legacyChoice = await page.evaluate(async () => {
+      const saved = resultData(R);
+      saved.smoothing = "strong";
+      saved.toleranceMm = 0.4;
+      saved.generationTiming = { totalMs: -1 };
+      const r = decodeResult(structuredClone(saved));
+      rf(r);
+      await prepareAdaptiveContours(r);
+      return {
+        mode: r.smoothing,
+        tolerance: r.toleranceMm,
+        adaptive: !!r.geometry.adaptive,
+        invalidTimingDiscarded: !r.generationTiming,
+      };
+    });
+    assert.deepEqual(legacyChoice, {
+      mode: "strong",
+      tolerance: 0.4,
+      adaptive: false,
+      invalidTimingDiscarded: true,
+    });
     assert.equal(finalProduction.cachedFinal, true);
     assert.equal(finalProduction.ready, true);
     assert.equal(finalProduction.neckSkipped, true);

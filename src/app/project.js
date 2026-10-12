@@ -69,6 +69,7 @@ function resultData(r) {
     "neckRepair",
     "repairState",
     "stats",
+    "generationTiming",
     "settings",
     "pal",
     "availablePalette",
@@ -148,6 +149,34 @@ function decodeResult(r) {
   delete r.adaptiveState;
   delete r._adaptiveBaselineKey;
   delete r.adaptiveError;
+  if (r.generationTiming) {
+    const keys = [
+      "buildMs",
+      "preparationMs",
+      "finalizeMs",
+      "previewMs",
+      "totalMs",
+    ];
+    if (
+      keys.some(
+        (k) =>
+          !Number.isFinite(r.generationTiming[k]) || r.generationTiming[k] < 0,
+      )
+    )
+      delete r.generationTiming;
+    else {
+      const contours = r.generationTiming.contours;
+      r.generationTiming = Object.fromEntries(
+        keys.map((k) => [k, r.generationTiming[k]]),
+      );
+      if (
+        contours &&
+        typeof contours === "object" &&
+        Object.values(contours).every((v) => Number.isFinite(v) && v >= 0)
+      )
+        r.generationTiming.contours = { ...contours };
+    }
+  }
   if (
     !Number.isInteger(r.W) ||
     !Number.isInteger(r.H) ||
@@ -648,8 +677,15 @@ reportButton.onclick = () => {
           JSON.stringify(
             {
               quality: R.quality,
+              generationTiming: R.generationTiming,
+              contourTimings: R.geometry?.adaptive
+                ? R.adaptiveState?.report.timings
+                : undefined,
               vectorBrushCores: R.geometry?.adaptive
                 ? R.adaptiveState?.report.brushCores
+                : undefined,
+              vectorBrushOpening: R.geometry?.adaptive
+                ? R.adaptiveState?.report.brushOpening
                 : undefined,
               paintability: R.paintabilityDiagnostic,
               repair: R.productionRepair,

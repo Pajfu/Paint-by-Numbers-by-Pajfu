@@ -1,0 +1,86 @@
+{
+  "scope": "Same complete 2880-field final vector graph, same physical grid/flatten/numeric allowances and refinement budget. Two alternating pairs after warmup. Squared-distance nearest kernel only in opening QA; fitting and all graph/label guards retain original hypot arithmetic. Complete output exactly identical; QA-stage performance only, not whole generation.",
+  "inputHash": "31df2d3214cbf6cb86a81cbf24b8de889be52aeb308bbe2c67fa50a8ac1ebcc5",
+  "identicalDiagnostics": true,
+  "samples": [
+    {
+      "squaredDistances": false,
+      "ms": 24992.4218,
+      "cpuMs": 26218,
+      "hash": "066ab51ef6a718dbf8de3720a8e4cf0d8edbc04699f99ceb9a21249a96b99a68",
+      "counts": {
+        "measured": 2880,
+        "unknown": 0,
+        "inaccessibleWarnings": 8,
+        "uncertainWarnings": 186,
+        "narrowNecks": 39,
+        "thinFragments": 109
+      }
+    },
+    {
+      "squaredDistances": true,
+      "ms": 19179.6147,
+      "cpuMs": 20142,
+      "hash": "066ab51ef6a718dbf8de3720a8e4cf0d8edbc04699f99ceb9a21249a96b99a68",
+      "counts": {
+        "measured": 2880,
+        "unknown": 0,
+        "inaccessibleWarnings": 8,
+        "uncertainWarnings": 186,
+        "narrowNecks": 39,
+        "thinFragments": 109
+      }
+    },
+    {
+      "squaredDistances": true,
+      "ms": 19039.198900000003,
+      "cpuMs": 19875,
+      "hash": "066ab51ef6a718dbf8de3720a8e4cf0d8edbc04699f99ceb9a21249a96b99a68",
+      "counts": {
+        "measured": 2880,
+        "unknown": 0,
+        "inaccessibleWarnings": 8,
+        "uncertainWarnings": 186,
+        "narrowNecks": 39,
+        "thinFragments": 109
+      }
+    },
+    {
+      "squaredDistances": false,
+      "ms": 24186.53349999999,
+      "cpuMs": 25282,
+      "hash": "066ab51ef6a718dbf8de3720a8e4cf0d8edbc04699f99ceb9a21249a96b99a68",
+      "counts": {
+        "measured": 2880,
+        "unknown": 0,
+        "inaccessibleWarnings": 8,
+        "uncertainWarnings": 186,
+        "narrowNecks": 39,
+        "thinFragments": 109
+      }
+    }
+  ],
+  "meanMs": {
+    "hypot": 24589.477649999993,
+    "squared": 19109.4068
+  },
+  "meanCpuMs": {
+    "hypot": 25750,
+    "squared": 20008.5
+  },
+  "sourceHashes": {
+    "benchmark/brush-distance-probe.cjs": "09753e9d4957c85d115a1ca9150deac21b286f0d31ca88022f5e95da9a0cc428",
+    "src/engine/contours/geometry-measure.cjs": "103a2650023201c7b9f00a9e56249402d5b988b7b509d1a1bccca4008ab06d4b",
+    "src/engine/contours/continuous-guide.cjs": "53b581ee780df0351add29fcff38a111f7d103988261f299793947b4a7a37e20",
+    "src/engine/contours/adaptive-contour.cjs": "9a7ae45b37cbb9d283f59a3f57b4ad4f11d451ebda36c7865066fbf6f0a8b1a2",
+    "src/engine/contours/closed-contour.cjs": "d7e2b590acb32dc41d753911378e6728b01bc771504daedd3acd67e67a3bb2db",
+    "src/engine/contours/contour-spatial-index.cjs": "e00b41349fc9f450b992ec9a41ed0d0a49b2b1b1ae7544f46b5e40c0adfb2c70",
+    "src/engine/contours/contour-transaction-index.cjs": "b975234eb53b70a50a5703daff948239bcf0bb125d4a0dc7183e87530f9531af",
+    "src/engine/contours/contour-ring-index.cjs": "c4ee39fb30f12993dbc3bd6877c7b6679687a831376aac0c9baa28b183e0160b",
+    "src/engine/contours/contour-graph.cjs": "cd7743c5e27dc990656ba8b7b079866e16fa6deb3b67aec1433c753b2dd3b654",
+    "src/engine/contours/engine-contour-adapter.cjs": "53aea82680ca7773ddb176fa2279810a6d834973ecb34917f02dd5d93b452231",
+    "src/engine/contours/brush-core.cjs": "3486bb9460faac0c16c36443fcf95e29715b3e0b694f6f927da3244b5b76e6ba",
+    "src/engine/contours/brush-opening.cjs": "2bc219502fa08e3d4d0308cdef6824c92143a7fe4ac3e21a5a375f8c1259388f",
+    "src/engine/contours/controller.cjs": "6b9a4042df27954737f86c073cf0e9ee746d9e5fae7e210d184a086b2a9506d0"
+  }
+}

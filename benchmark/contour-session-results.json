@@ -1,0 +1,58 @@
+{
+  "scope": "Same complete frozen current group-image fitting queue at 1.2 mm, two alternating pairs after warmup. Reference sessions reuse raw samples and nearest-segment index while checking raw edits; exact original samples/arithmetic/bounds/ranking. This is fitting-stage speed, not whole generation.",
+  "inputHash": "a2570f6645ceac7a79eb521b973083d023123d15b34560d678714b4a113f33e3",
+  "selected": 5877,
+  "identicalCandidates": true,
+  "samples": [
+    {
+      "referenceCache": false,
+      "ms": 28062.279599999998,
+      "cpuMs": 27874,
+      "hash": "31f7021b95029666bec70e0e616be917a7b4ff4c105af4f2dd1dd4d8fdfb673b",
+      "candidates": 5877
+    },
+    {
+      "referenceCache": true,
+      "ms": 26772.0862,
+      "cpuMs": 26546,
+      "hash": "31f7021b95029666bec70e0e616be917a7b4ff4c105af4f2dd1dd4d8fdfb673b",
+      "candidates": 5877
+    },
+    {
+      "referenceCache": true,
+      "ms": 26410.360500000003,
+      "cpuMs": 25969,
+      "hash": "31f7021b95029666bec70e0e616be917a7b4ff4c105af4f2dd1dd4d8fdfb673b",
+      "candidates": 5877
+    },
+    {
+      "referenceCache": false,
+      "ms": 27544.219599999997,
+      "cpuMs": 27219,
+      "hash": "31f7021b95029666bec70e0e616be917a7b4ff4c105af4f2dd1dd4d8fdfb673b",
+      "candidates": 5877
+    }
+  ],
+  "meanMs": {
+    "reference": 27803.249599999996,
+    "sessions": 26591.22335
+  },
+  "meanCpuMs": {
+    "reference": 27546.5,
+    "sessions": 26257.5
+  },
+  "sourceHashes": {
+    "benchmark/contour-session-probe.cjs": "5e9fcc4b1c8b3df4796c8384bd0adb34f4603a0431656a25f17260315028488f",
+    "src/engine/contours/geometry-measure.cjs": "7e6a368b9d7c7f1a47eca2e86a90e77c4751af17a162932480c25f99ea4101c6",
+    "src/engine/contours/continuous-guide.cjs": "53b581ee780df0351add29fcff38a111f7d103988261f299793947b4a7a37e20",
+    "src/engine/contours/adaptive-contour.cjs": "9a7ae45b37cbb9d283f59a3f57b4ad4f11d451ebda36c7865066fbf6f0a8b1a2",
+    "src/engine/contours/closed-contour.cjs": "d7e2b590acb32dc41d753911378e6728b01bc771504daedd3acd67e67a3bb2db",
+    "src/engine/contours/contour-spatial-index.cjs": "e00b41349fc9f450b992ec9a41ed0d0a49b2b1b1ae7544f46b5e40c0adfb2c70",
+    "src/engine/contours/contour-transaction-index.cjs": "b975234eb53b70a50a5703daff948239bcf0bb125d4a0dc7183e87530f9531af",
+    "src/engine/contours/contour-ring-index.cjs": "c4ee39fb30f12993dbc3bd6877c7b6679687a831376aac0c9baa28b183e0160b",
+    "src/engine/contours/contour-graph.cjs": "db75fb0008c0b4cb42a5088d5100fdcefe00e1e21a4597e566330d8f2aaa4793",
+    "src/engine/contours/engine-contour-adapter.cjs": "a52d0c52a91ff53d4d44cd1cd5f54133b03082794426baf9bc5924a272ba412f",
+    "src/engine/contours/brush-core.cjs": "3486bb9460faac0c16c36443fcf95e29715b3e0b694f6f927da3244b5b76e6ba",
+    "src/engine/contours/controller.cjs": "bb42dc930ac328fbaab64257afd1f296278002edf8396dbc58edf56a34acc817"
+  }
+}

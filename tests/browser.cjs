@@ -47,11 +47,17 @@ const root = path.join(__dirname, "..");
       quality: R.quality,
       colors: R.used.length,
       stats: R.stats,
+      generationTiming: R.generationTiming,
       geometry: R.geometry.chains.length,
     }));
     console.log(JSON.stringify(summary));
     assert.ok(summary.colors > 0);
     assert.ok(summary.geometry > 0);
+    assert(
+      summary.generationTiming.totalMs >=
+        summary.generationTiming.buildMs +
+          summary.generationTiming.preparationMs,
+    );
     const exported = await require("../scripts/browser-cli.cjs").convert(
       path.join(root, "benchmark/images/cats-01.jpg"),
       path.join(root, "benchmark/outputs/browser-cli-test.svg"),

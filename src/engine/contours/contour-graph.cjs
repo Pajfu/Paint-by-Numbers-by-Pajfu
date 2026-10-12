@@ -946,6 +946,7 @@ function applyCandidates(baseline, candidates, options = {}) {
   return { graph, decisions };
 }
 module.exports = {
+  boundsApart: strictBoxApart,
   validate,
   applyCandidates,
   rings,

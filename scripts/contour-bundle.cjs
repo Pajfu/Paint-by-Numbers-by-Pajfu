@@ -13,6 +13,7 @@ const names = [
   "contour-graph",
   "engine-contour-adapter",
   "brush-core",
+  "brush-opening",
   "controller",
 ];
 function contourBundle() {

@@ -186,15 +186,16 @@ function contains(p, ring) {
   }
   return yes;
 }
-function avoidLabels(boxes) {
+function avoidLabels(boxes, useBounds = true) {
   if (!boxes?.length) return null;
   return (candidate) =>
     candidate.segments.every((s) =>
       boxes.every(
         (box) =>
-          !contains(s.points[0], box.polygon) &&
-          !contains(s.points.at(-1), box.polygon) &&
-          box.sides.every((side) => G.disjoint(s, side)),
+          (useBounds && G.boundsApart(s, { points: box.polygon })) ||
+          (!contains(s.points[0], box.polygon) &&
+            !contains(s.points.at(-1), box.polygon) &&
+            box.sides.every((side) => G.disjoint(s, side))),
       ),
     );
 }
@@ -298,7 +299,12 @@ function fitCandidates(graph, options = {}) {
       const fitOptions = {
         ...options,
         fixedSeam: e.from === e.to && !e.seamMovable,
-        candidateAllowed: avoidLabels(constraints.get(e.id)),
+        // Kept only as a reproducible experiment; full-queue timing did not
+        // establish a gain. Production retains the original label-side filter.
+        candidateAllowed: avoidLabels(
+          constraints.get(e.id),
+          options.labelBounds === true,
+        ),
       };
       const fitSource = (source) =>
         e.from === e.to

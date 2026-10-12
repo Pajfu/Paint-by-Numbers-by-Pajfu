@@ -1,6 +1,10 @@
 // Adaptive fitting. All coordinates are millimetres. Graph QA remains mandatory.
 // Fits one shared OPEN chain; contour-graph validates topology and label geometry.
-const { boundaryDistance, turning } = require("./geometry-measure.cjs");
+const {
+  boundaryDistance,
+  boundarySession,
+  turning,
+} = require("./geometry-measure.cjs");
 const guide = require("./continuous-guide.cjs");
 const sub = (a, b) => a.map((v, i) => v - b[i]);
 const norm = (v) => Math.hypot(...v);
@@ -198,6 +202,7 @@ function fitSharedChain(input, options = {}) {
     endpointWeight = 2,
     cornerWindowMm = 6,
     candidateAllowed = null,
+    referenceCache = true,
   } = options;
   if (
     input.length < 2 ||
@@ -236,6 +241,12 @@ function fitSharedChain(input, options = {}) {
   ].sort((a, b) => a - b);
   let trials = 0,
     fallbackSegments = 0;
+  const sessions = new WeakMap(),
+    measure = (ps, flat) => {
+      if (!referenceCache) return boundaryDistance(ps, flat, sampleMm);
+      if (!sessions.has(ps)) sessions.set(ps, boundarySession(ps, sampleMm));
+      return sessions.get(ps)(flat);
+    };
   const rawSegments = (ps) =>
     ps.slice(1).map((p, i) => ({
       type: "L",
@@ -257,7 +268,7 @@ function fitSharedChain(input, options = {}) {
     if (candidateAllowed && !candidateAllowed({ segments: [segment] }))
       return false;
     const flat = flatten(segment, flattenMm),
-      d = boundaryDistance(ps, flat, sampleMm);
+      d = measure(ps, flat);
     const upper = d.upperBoundMm + (segment.type === "C" ? flattenMm : 0);
     if (upper > toleranceMm) return false;
     segment.errorUpperMm = upper;
@@ -319,7 +330,7 @@ function fitSharedChain(input, options = {}) {
       if (candidateAllowed && !candidateAllowed(candidate)) continue;
       const flat = flattenChain(candidate, flattenMm);
       const bound =
-        boundaryDistance(span, flat, sampleMm).upperBoundMm +
+        measure(span, flat).upperBoundMm +
         (candidate.segments.some((s) => s.type === "C") ? flattenMm : 0);
       if (bound > toleranceMm) continue;
       const score =
