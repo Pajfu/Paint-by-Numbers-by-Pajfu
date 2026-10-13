@@ -70,9 +70,25 @@ function createPaintability(P) {
     for (let p = 0; p < r.cm.length; p++)
       if (r.protect?.[p]) protectedFields.add(r.a.id[p]);
     if (protectedFields.has(id)) return null;
-    const before = microfieldMetrics(r),
+    const before = microfieldMetricsFromFacets(r, r.a),
+      sourceAccount = P.sourceLedger(r),
+      oldContrast = new Set(
+        P.semanticContrastFailures(r.semanticEvidence, r.cm, r.pal),
+      ),
       beforeTail = terminalTails(r),
       important = features.flatMap((v) => (v.supported ? v.parts : []));
+    const repairRef = r.repairReferenceCM || r.cm,
+      referenceTotals = { pixels: 0, cost: 0, semanticCost: 0 };
+    if (options.labelRepair)
+      for (let p = 0; p < r.cm.length; p++)
+        if (r.cm[p] !== repairRef[p]) {
+          const d = Math.sqrt(
+            P.delta2(r.pal[repairRef[p]].l, r.pal[r.cm[p]].l),
+          );
+          referenceTotals.pixels++;
+          referenceTotals.cost += d;
+          referenceTotals.semanticCost += r.pri?.[p] >= 3 ? d * 4 : 0;
+        }
     const candidates = [];
     const offsets = options.labelRepair
       ? Array.from({ length: 25 }, (_, i) => [
@@ -240,6 +256,57 @@ function createPaintability(P) {
         rejected("microfields");
         continue;
       }
+      const changed = [];
+      for (let p = 0; p < cm.length; p++)
+        if (cm[p] !== r.cm[p]) changed.push(p);
+      if (
+        options.labelRepair &&
+        changed.length > Math.ceil(12 * (r.px / 10) ** 2)
+      )
+        continue;
+      if (options.labelRepair) {
+        let { pixels, cost, semanticCost } = referenceTotals,
+          localCost = 0;
+        for (const p of changed) {
+          const a = Math.sqrt(
+              P.delta2(r.pal[repairRef[p]].l, r.pal[r.cm[p]].l),
+            ),
+            b = Math.sqrt(P.delta2(r.pal[repairRef[p]].l, r.pal[cm[p]].l));
+          pixels +=
+            Number(cm[p] !== repairRef[p]) - Number(r.cm[p] !== repairRef[p]);
+          cost += b - a;
+          semanticCost += r.pri?.[p] >= 3 ? (b - a) * 4 : 0;
+          localCost += Math.sqrt(P.delta2(r.pal[r.cm[p]].l, r.pal[cm[p]].l));
+        }
+        // Necessary cheap rejection only; the accepted path still checks the
+        // original complete sum after geometry. Slack protects rounding ties.
+        const slack = 1e-8;
+        if (
+          pixels > Math.floor(cm.length * 0.08) ||
+          cost > cm.length * 2.4 + slack ||
+          semanticCost > cm.length * 1.2 + slack ||
+          localCost > cm.length * 0.08 + slack ||
+          localCost * (10 / r.px) ** 2 > 500 + slack
+        ) {
+          rejected("budgetPreflight");
+          continue;
+        }
+      }
+      if (
+        options.labelRepair &&
+        !sourceAccount.previewMap(cm, changed).admissible
+      ) {
+        rejected("sharedSourceBudget");
+        continue;
+      }
+      if (
+        P.semanticContrastFailures(trial.semanticEvidence, cm, trial.pal).some(
+          (i) => !oldContrast.has(i),
+        )
+      ) {
+        rejected("measuredFeature");
+        continue;
+      }
       refresh(trial);
       // A protected component may not be enlarged indirectly by bridging into
       // another component of the same paint, even without repainting its pixels.
@@ -253,15 +320,7 @@ function createPaintability(P) {
         rejected("manualComponent");
         continue;
       }
-      const changed = [];
-      for (let p = 0; p < cm.length; p++)
-        if (cm[p] !== r.cm[p]) changed.push(p);
-      if (
-        options.labelRepair &&
-        changed.length > Math.ceil(12 * (r.px / 10) ** 2)
-      )
-        continue;
-      const metrics = microfieldMetrics(trial),
+      const metrics = microfieldMetricsFromFacets(trial, trial.a),
         tid = trial.a.id[part.seed],
         q = trial.quality.fields[tid];
       if (
@@ -554,6 +613,8 @@ function createPaintability(P) {
     "brushTooNarrow",
     "brushInaccessible",
     "thinTail",
+    "terminalTail",
+    "longThinStrip",
     "narrowNeck",
     "semanticConflict",
     "mixedSemanticField",
@@ -618,6 +679,8 @@ function createPaintability(P) {
       const flags = [...baseBlocking];
       if (f.belowMinArea) flags.push("belowMinArea");
       if (tails.has(f.id)) flags.push("thinTail");
+      if (f.terminalTail) flags.push("terminalTail");
+      if (f.longThinStrip) flags.push("longThinStrip");
       if (f.narrowNeck === true) flags.push("narrowNeck");
       if (r.quality.widthMetricReliable) {
         if (f.maxInscribedDiameterMm < (r.brushMm || 1))
@@ -792,6 +855,11 @@ function createPaintability(P) {
       }),
       featurePreserved =
         preservesFeature(r, ids[0], color, features) &&
+        P.preservesMeasuredFeatures(
+          r,
+          r.a.od.subarray(r.a.off[ids[0]], r.a.off[ids[0] + 1]),
+          color,
+        ) &&
         !(
           isEyeHighlight(r, ids[0]) &&
           r.pal[r.a.fields[ids[0]].color].l[0] - r.pal[color].l[0] >= 12
@@ -870,6 +938,7 @@ function createPaintability(P) {
     const blocked = {},
       candidateRejections = {},
       accepted = [],
+      ledger = P.sourceLedger(r),
       touched = new Set(),
       features = featureInstances(r),
       ref = r.repairReferenceCM || r.originalCM || r.cm,
@@ -1048,6 +1117,14 @@ function createPaintability(P) {
           features,
           policy,
         );
+        const sourceProposal = ledger.preview(
+          r.a.od.subarray(r.a.off[f.id], r.a.off[f.id + 1]),
+          color,
+        );
+        if (!sourceProposal.admissible) {
+          reject(f.id, "changeBudgetExceeded", { basis: "sharedSourceLoss" });
+          continue;
+        }
         if (!evaluation.featurePreserved) {
           reject(f.id, "semanticConflict");
           continue;
@@ -1066,6 +1143,7 @@ function createPaintability(P) {
             cost,
             semanticCost,
             changedPixelDelta,
+            sourceProposal,
             ...evaluation,
           };
       }
@@ -1074,6 +1152,7 @@ function createPaintability(P) {
         reject(f.id, "noSafeMerge");
         continue;
       }
+      ledger.apply(winner.sourceProposal);
       for (let j = r.a.off[f.id]; j < r.a.off[f.id + 1]; j++)
         r.cm[r.a.od[j]] = winner.color;
       // Freeze neighbours for this batch: no decisions on obsolete geometry.
@@ -1121,7 +1200,13 @@ function createPaintability(P) {
         },
       });
     }
-    return { accepted, blocked, candidateRejections, state };
+    return {
+      accepted,
+      blocked,
+      candidateRejections,
+      state,
+      sourceBudget: ledger.report(),
+    };
   }
   // Full export geometry, including neighbours, is the authority after a batch.
   // Roll back individual disjoint merges before checking convergence/invariants.
@@ -1186,7 +1271,13 @@ function createPaintability(P) {
         !f.blocking.length &&
         after.fields[r.a.id[saved.a.pos[f.id]]].blocking.length,
     );
+    const oldContrastFailures = new Set(
+      P.semanticContrastFailures(saved.semanticEvidence, saved.cm, saved.pal),
+    );
     const invariant =
+      P.semanticContrastFailures(r.semanticEvidence, r.cm, r.pal).every((i) =>
+        oldContrastFailures.has(i),
+      ) &&
       afterMicro.nonManualSingletons <= beforeMicro.nonManualSingletons &&
       afterMicro.remainingHardMicrofields <=
         beforeMicro.remainingHardMicrofields;
@@ -1457,6 +1548,7 @@ function createPaintability(P) {
   function repairNarrowNecks(r, refresh, state = {}) {
     for (const key of ["pixels", "cost", "semanticCost"]) state[key] ||= 0;
     const ref = r.repairReferenceCM || r.originalCM || r.cm,
+      ledger = P.sourceLedger(r),
       locked = new Set(),
       rejected = [];
     for (let p = 0; p < r.cm.length; p++)
@@ -1600,6 +1692,9 @@ function createPaintability(P) {
           a.patch.size - b.patch.size,
       );
       for (const { patch, color, cost, operation } of feasible) {
+        if (!P.preservesMeasuredFeatures(r, patch, color)) continue;
+        const proposal = ledger.preview(patch, color);
+        if (!proposal.admissible) continue;
         const trial = { ...r, cm: r.cm.slice() };
         for (const p of patch) trial.cm[p] = color;
         trial.a = P.facets(trial.cm, r.W, r.H, r.pri);
@@ -1641,9 +1736,9 @@ function createPaintability(P) {
     }
     return { accepted: [], state, rejected, stats };
   }
-  // Short terminal branches only; no skeleton/neck claims. Full QA validates
+  // Bounded terminal proposals; no skeleton/neck claims. Full QA validates
   // every candidate, including the surviving source and all recipients.
-  function repairTip(r, refresh, state = {}) {
+  function repairTip(r, refresh, state = {}, options = {}) {
     state.pixels ||= 0;
     state.cost ||= 0;
     state.semanticCost ||= 0;
@@ -1657,6 +1752,8 @@ function createPaintability(P) {
           i - r.W,
           i + r.W,
         ].filter((n) => n >= 0 && n < r.cm.length),
+      ledger = P.sourceLedger(r),
+      beforeMicro = microfieldMetricsFromFacets(r, r.a),
       oldArea = r.quality.fields.reduce(
         (s, f) => s + (f.inaccessibleAreaMm2 || 0),
         0,
@@ -1668,24 +1765,46 @@ function createPaintability(P) {
     for (const issue of before.fields.filter(
       (f) =>
         f.reasons.includes("brushInaccessible") ||
-        f.reasons.includes("thinTail"),
+        f.reasons.includes("thinTail") ||
+        f.reasons.includes("terminalTail"),
     )) {
       const f = r.a.fields[issue.id];
-      if (issue.reasons.includes("manualProtectionConflict")) continue;
-      for (let j = r.a.off[f.id]; j < r.a.off[f.id + 1]; j++) {
-        const start = r.a.od[j];
-        if (neighbors(start).filter((n) => r.cm[n] === f.color).length !== 1)
-          continue;
-        const patch = new Set();
-        let i = start;
-        for (let step = 0; step < Math.max(1, Math.ceil(r.px / 10)); step++) {
-          const next = neighbors(i).filter(
-            (n) => r.cm[n] === f.color && !patch.has(n),
-          );
-          if (next.length !== 1) break;
-          patch.add(i);
-          i = next[0];
+      if (
+        locked.has(f.id) ||
+        issue.reasons.includes("manualProtectionConflict")
+      )
+        continue;
+      const physical =
+        f.priority < 3 && r.quality.fields[f.id].terminalTail
+          ? P.terminalTailPatch(
+              r.a,
+              r.px,
+              r.brushMm || 1,
+              f.id,
+              r.quality.brushSamplingScale || 1,
+            )
+          : new Set();
+      function* patches() {
+        if (physical.size) yield physical;
+        if (options.physicalOnly) return;
+        for (let j = r.a.off[f.id]; j < r.a.off[f.id + 1]; j++) {
+          const start = r.a.od[j];
+          if (neighbors(start).filter((n) => r.cm[n] === f.color).length !== 1)
+            continue;
+          const patch = new Set();
+          let i = start;
+          for (let step = 0; step < Math.max(1, Math.ceil(r.px / 10)); step++) {
+            const next = neighbors(i).filter(
+              (n) => r.cm[n] === f.color && !patch.has(n),
+            );
+            if (next.length !== 1) break;
+            patch.add(i);
+            i = next[0];
+          }
+          yield patch;
         }
+      }
+      for (const patch of patches()) {
         if (
           !patch.size ||
           f.area - patch.size <
@@ -1698,6 +1817,9 @@ function createPaintability(P) {
             if (r.cm[n] !== f.color)
               contacts.set(r.cm[n], (contacts.get(r.cm[n]) || 0) + 1);
         for (const [color] of [...contacts].sort((a, b) => b[1] - a[1])) {
+          if (!P.preservesMeasuredFeatures(r, patch, color)) continue;
+          const proposal = ledger.preview(patch, color);
+          if (!proposal.admissible) continue;
           let cost = 0,
             semanticCost = 0,
             safe = true;
@@ -1742,11 +1864,13 @@ function createPaintability(P) {
             continue;
           // Bound full-raster evaluations so difficult images remain usable.
           // Unsearched candidates remain unresolved; this does not certify QA.
-          if (++trials > 24) return { accepted: [], state, searchLimit: true };
+          if (++trials > (options.maxTrials ?? 24))
+            return { accepted: [], state, searchLimit: true };
           const candidate = { ...r, cm: r.cm.slice(), repairBlocked: {} };
           for (const p of patch) candidate.cm[p] = color;
           refresh(candidate);
           const after = diagnose(candidate),
+            afterMicro = microfieldMetricsFromFacets(candidate, candidate.a),
             newArea = candidate.quality.fields.reduce(
               (s, f) => s + (f.inaccessibleAreaMm2 || 0),
               0,
@@ -1758,6 +1882,11 @@ function createPaintability(P) {
             after.counts.belowMinArea > before.counts.belowMinArea ||
             after.counts.brushTooNarrow > before.counts.brushTooNarrow ||
             after.counts.thinTail > before.counts.thinTail ||
+            after.counts.terminalTail > before.counts.terminalTail ||
+            after.counts.narrowNeck > before.counts.narrowNeck ||
+            afterMicro.nonManualSingletons > beforeMicro.nonManualSingletons ||
+            afterMicro.remainingHardMicrofields >
+              beforeMicro.remainingHardMicrofields ||
             newArea >= oldArea - 1e-6
           )
             continue;
@@ -1778,7 +1907,8 @@ function createPaintability(P) {
             accepted: [
               {
                 field: f.id,
-                operation: "terminal-tip",
+                operation:
+                  patch === physical ? "physical-tail" : "terminal-tip",
                 pixels: patch.size,
                 problemBefore: before.counts,
                 problemAfter: after.counts,

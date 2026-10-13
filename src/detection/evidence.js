@@ -103,8 +103,98 @@ function validateSemanticStructure(det, cm, W) {
 }
 // Keep only measured eye pixels, not a model or a full landmark/mask cache.
 // This evidence survives project roundtrip and follows the final paint map.
-function createSemanticEvidence(det, animal, W, H) {
+function createSemanticEvidence(det, animal, W, H, data = null) {
   const regions = [];
+  const features = [];
+  function add(face, name, foreground, background) {
+    if (!data || foreground.length < 4 || background.length < 4) return;
+    const mean = (ids) =>
+        ids.reduce(
+          (s, p) => s + PBN.lab(Array.from(data.subarray(p * 4, p * 4 + 3)))[0],
+          0,
+        ) / ids.length,
+      sourceContrast = mean(foreground) - mean(background);
+    if (Math.abs(sourceContrast) < 12) return;
+    features.push({
+      face,
+      name,
+      foreground: [...new Set(foreground)].sort((a, b) => a - b),
+      background: [...new Set(background)].sort((a, b) => a - b),
+      sourceContrast,
+    });
+  }
+  if (det && data)
+    for (const [index, f] of det.faces.entries()) {
+      const pixels = f.featurePixels || [],
+        bits = f.featureBits || [],
+        select = (test) => Array.from(pixels).filter((p, i) => test(bits[i]));
+      for (const [side, eye, outer, iris, pupil] of [
+        ["lewe", f.leftEye, 1, 4, 16],
+        ["prawe", f.rightEye, 2, 8, 32],
+      ]) {
+        if (!eye?.visible || eye.confidence < 0.5 || eye.width < 10) continue;
+        const sclera = select((b) => b & outer && !(b & (iris | pupil))),
+          ir = select((b) => b & iris && !(b & pupil)),
+          pu = select((b) => b & pupil);
+        if (eye.iris?.visible)
+          add(index + 1, side + " tęczówka / białko", ir, sclera);
+        if (eye.pupil?.detected)
+          add(index + 1, side + " źrenica / tęczówka", pu, ir);
+      }
+      for (const [name, bit] of [
+        ["brwi", 8192],
+        ["nos", 64],
+        ["usta", 256],
+        ["zęby", 16384],
+        ["okulary", 2048],
+      ]) {
+        const fg = select((b) => b & bit),
+          mask = new Set(fg),
+          background = new Set();
+        for (const p of fg)
+          for (const q of [
+            p % W ? p - 1 : -1,
+            p % W < W - 1 ? p + 1 : -1,
+            p - W,
+            p + W,
+          ])
+            if (q >= 0 && q < W * H && !mask.has(q)) background.add(q);
+        add(index + 1, name, fg, [...background]);
+      }
+    }
+  if (animal && data)
+    for (const [index, a] of animal.animals.entries()) {
+      if (a.confidence < 0.5 || !a.head?.detected) continue;
+      for (const [name, bit] of [
+        ["lewe oko zwierzęcia", 4],
+        ["prawe oko zwierzęcia", 8],
+        ["nos zwierzęcia", 16],
+      ]) {
+        const fg = [];
+        for (
+          let y = Math.max(0, Math.floor(a.bbox.y));
+          y < Math.min(H, Math.ceil(a.bbox.y + a.bbox.h));
+          y++
+        )
+          for (
+            let x = Math.max(0, Math.floor(a.bbox.x));
+            x < Math.min(W, Math.ceil(a.bbox.x + a.bbox.w));
+            x++
+          )
+            if (animal.mask[y * W + x] & bit) fg.push(y * W + x);
+        const mask = new Set(fg),
+          bg = new Set();
+        for (const p of fg)
+          for (const q of [
+            p % W ? p - 1 : -1,
+            p % W < W - 1 ? p + 1 : -1,
+            p - W,
+            p + W,
+          ])
+            if (q >= 0 && q < W * H && !mask.has(q)) bg.add(q);
+        add((det?.faces.length || 0) + index + 1, name, fg, [...bg]);
+      }
+    }
   if (det)
     for (const [index, face] of det.faces.entries())
       for (const [name, eye, bit] of [
@@ -135,11 +225,12 @@ function createSemanticEvidence(det, animal, W, H) {
         if (pixels.length > 20) regions.push({ face: index + 1, name, pixels });
       }
   return {
-    version: 1,
+    version: 2,
     W,
     H,
-    available: !!det,
+    available: !!det || features.length > 0,
     regions,
+    features,
     detectionWarnings: (animal?.animals || [])
       .filter((a) => !a.head?.detected)
       .map(
@@ -153,7 +244,7 @@ function decodeSemanticEvidence(e, W, H) {
   if (!e) return null;
   let count = 0;
   if (
-    e.version !== 1 ||
+    ![1, 2].includes(e.version) ||
     e.W !== W ||
     e.H !== H ||
     typeof e.available !== "boolean" ||
@@ -186,12 +277,59 @@ function decodeSemanticEvidence(e, W, H) {
     if (count > 4 * W * H) throw Error("Za duże dane kontroli cech projektu.");
     return { face: r.face, name: r.name, pixels: r.pixels.slice() };
   });
+  const features = [];
+  if (e.version === 2) {
+    if (!Array.isArray(e.features) || e.features.length > 1024)
+      throw Error("Nieprawidłowe części cech projektu.");
+    for (const f of e.features) {
+      if (
+        !Number.isInteger(f.face) ||
+        f.face < 1 ||
+        f.face > 128 ||
+        typeof f.name !== "string" ||
+        f.name.length > 100 ||
+        !Number.isFinite(f.sourceContrast) ||
+        Math.abs(f.sourceContrast) < 12 ||
+        Math.abs(f.sourceContrast) > 101
+      )
+        throw Error("Nieprawidłowy kontrast cechy.");
+      for (const ids of [f.foreground, f.background]) {
+        if (
+          !Array.isArray(ids) ||
+          ids.length < 4 ||
+          ids.length > W * H ||
+          ids.some(
+            (p, i) =>
+              !Number.isInteger(p) ||
+              p < 0 ||
+              p >= W * H ||
+              (i && p <= ids[i - 1]),
+          )
+        )
+          throw Error("Nieprawidłowe piksele części cechy.");
+        count += ids.length;
+        if (count > 8 * W * H)
+          throw Error("Za duże dane kontroli cech projektu.");
+      }
+      const foreground = new Set(f.foreground);
+      if (f.background.some((p) => foreground.has(p)))
+        throw Error("Nakładające się części cechy.");
+      features.push({
+        face: f.face,
+        name: f.name,
+        sourceContrast: f.sourceContrast,
+        foreground: f.foreground.slice(),
+        background: f.background.slice(),
+      });
+    }
+  }
   return {
-    version: 1,
+    version: e.version,
     W,
     H,
     available: e.available,
     regions,
+    ...(e.version === 2 ? { features } : {}),
     detectionWarnings: e.detectionWarnings.slice(),
   };
 }
@@ -206,6 +344,13 @@ function semanticEvidenceWarnings(e, cm, pal) {
         `Twarz ${r.face}, ${r.name} oko: tęczówka i białko nie są rozdzielone. Sprawdź detal.`,
       );
   }
+  if (pal)
+    for (const i of PBN.semanticContrastFailures(e, cm, pal)) {
+      const f = e.features[i];
+      warnings.push(
+        `${f.name.includes("zwierzęcia") ? "Zwierzę" : "Twarz"} ${f.face}, ${f.name}: osłabiony kontrast mierzonej części. Sprawdź detal.`,
+      );
+    }
   return warnings;
 }
 const semanticWarningCache = new WeakMap();
@@ -228,24 +373,42 @@ function refreshSemanticWarnings(r) {
   let same = cached?.signature === signature && cached.palette === palette,
     index = 0;
   if (same)
-    for (const region of e.regions)
+    for (const region of [
+      ...e.regions,
+      ...(e.features || []).flatMap((f) => [
+        { pixels: f.foreground },
+        { pixels: f.background },
+      ]),
+    ])
       for (const p of region.pixels)
         if (r.cm[p] !== cached.colors[index++]) {
           same = false;
           break;
         }
   if (!same) {
-    const colors = e.regions.flatMap((region) =>
-        region.pixels.map((p) => r.cm[p]),
-      ),
+    const colors = [
+        ...e.regions,
+        ...(e.features || []).flatMap((f) => [
+          { pixels: f.foreground },
+          { pixels: f.background },
+        ]),
+      ].flatMap((region) => region.pixels.map((p) => r.cm[p])),
       warnings = semanticEvidenceWarnings(e, r.cm, r.pal);
     semanticWarningCache.set(r, { signature, palette, colors, warnings });
   }
   r.semanticWarnings = semanticWarningCache.get(r).warnings.slice();
   r.semanticQA = {
     status: e.available ? "measured" : "noFaceEvidence",
-    scope: "visible eye color separation",
-    sampledPixels: e.regions.reduce((n, g) => n + g.pixels.length, 0),
+    scope:
+      e.version === 2
+        ? "measured anatomical contrasts and eye color separation"
+        : "visible eye color separation",
+    sampledPixels:
+      e.regions.reduce((n, g) => n + g.pixels.length, 0) +
+      (e.features || []).reduce(
+        (n, f) => n + f.foreground.length + f.background.length,
+        0,
+      ),
     cacheHit: !!same,
     elapsedMs: performance.now() - began,
   };

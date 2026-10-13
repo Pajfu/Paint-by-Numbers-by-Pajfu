@@ -1,0 +1,43 @@
+{
+  "scope": "Exact nearest-ring query comparison, 2000 fixed samples on the frozen face with most holes. Two alternating pairs. Optimized full disk-opening review retains full graph fallback validation. Query speed is not a whole-generator speedup.",
+  "inputHash": "cad74442fefc31e31f5b928a8fde9d77840dd1043a53d2be848def3b22d5acbf",
+  "rings": 28,
+  "segments": 14961,
+  "records": [
+    {
+      "indexed": false,
+      "ms": 229.2975,
+      "hash": "b444fd1e276f627f2d9038eff8f74c43a1183e2fe85d507ba1ff13294a95681c"
+    },
+    {
+      "indexed": true,
+      "ms": 109.27730000000003,
+      "hash": "b444fd1e276f627f2d9038eff8f74c43a1183e2fe85d507ba1ff13294a95681c"
+    },
+    {
+      "indexed": true,
+      "ms": 102.65680000000003,
+      "hash": "b444fd1e276f627f2d9038eff8f74c43a1183e2fe85d507ba1ff13294a95681c"
+    },
+    {
+      "indexed": false,
+      "ms": 208.00559999999996,
+      "hash": "b444fd1e276f627f2d9038eff8f74c43a1183e2fe85d507ba1ff13294a95681c"
+    }
+  ],
+  "reviewMs": 9241.687600000001,
+  "openingHash": "8316a97e8746f347a0a2223de4278167304f10bdef11fc8af086480f951af776",
+  "counts": {
+    "measured": 962,
+    "unknown": 0,
+    "inaccessibleWarnings": 0,
+    "uncertainWarnings": 33,
+    "narrowNecks": 19,
+    "thinFragments": 6
+  },
+  "finalGraphHash": "ec9980f8405ec1c0d8c08f86171fa2e10b9a74b0d9f45fff220461298502117b",
+  "sourceHashes": {
+    "brush-opening": "a1a31aa3b22d5b7adc76ad84cc204f8762d4306ebde59bb6ff6866f210473bfc",
+    "geometry-measure": "4144c5d026cfbb3476cbab30929a483a496840273fdc26d93030a5014bfe973e"
+  }
+}

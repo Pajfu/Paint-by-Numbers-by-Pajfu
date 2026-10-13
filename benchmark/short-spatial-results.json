@@ -1,0 +1,45 @@
+{
+  "scope": "Complete frozen group fitting queue 1.2mm. Exact nearest-segment indexing of prepared short polylines versus the previous 49-point cutoff. All candidate distances and certificates remain identical. Two alternating pairs after warmup, exact entire candidates/bounds/fallback/order; CPU and wall time. Fit stage only.",
+  "identical": true,
+  "inputHash": "a2570f6645ceac7a79eb521b973083d023123d15b34560d678714b4a113f33e3",
+  "selected": 5877,
+  "samples": [
+    {
+      "shortSpatial": false,
+      "ms": 25216.9616,
+      "cpuMs": 26000,
+      "hash": "31f7021b95029666bec70e0e616be917a7b4ff4c105af4f2dd1dd4d8fdfb673b",
+      "candidates": 5877
+    },
+    {
+      "shortSpatial": true,
+      "ms": 19572.9167,
+      "cpuMs": 20438,
+      "hash": "31f7021b95029666bec70e0e616be917a7b4ff4c105af4f2dd1dd4d8fdfb673b",
+      "candidates": 5877
+    },
+    {
+      "shortSpatial": true,
+      "ms": 18724.5412,
+      "cpuMs": 19438,
+      "hash": "31f7021b95029666bec70e0e616be917a7b4ff4c105af4f2dd1dd4d8fdfb673b",
+      "candidates": 5877
+    },
+    {
+      "shortSpatial": false,
+      "ms": 22791.009699999995,
+      "cpuMs": 23141,
+      "hash": "31f7021b95029666bec70e0e616be917a7b4ff4c105af4f2dd1dd4d8fdfb673b",
+      "candidates": 5877
+    }
+  ],
+  "meanMs": {
+    "reference": 24003.985649999995,
+    "shortSpatial": 19148.72895
+  },
+  "sourceHashes": {
+    "geometry-measure": "0bde2b3125f46b9869d3ffe7fe34b3fc3ea4168b91420353bbb6442eedba28be",
+    "adaptive-contour": "a528ae6719f3c36c45a9ae7548b9ae15ff3d7853823c7ec9b33f6151f293b318",
+    "engine-contour-adapter": "b3c86e9b67e5ba0bf39dc300b600097ce91ea74cb00f78b67033240333c8e308"
+  }
+}

@@ -14,6 +14,27 @@ const rect = (w, h, x = 0, y = 0) => [
       x * Math.cos(t) - y * Math.sin(t),
       x * Math.sin(t) + y * Math.cos(t),
     ]);
+test("Indexed ring distances preserve all opening bounds and components on many holes, rotations and translations", () => {
+  const rings = [
+    rect(22, 18),
+    ...Array.from({ length: 20 }, (_, i) =>
+      rect(0.7, 0.9, 2 + (i % 5) * 3, 2 + Math.floor(i / 5) * 3),
+    ),
+  ];
+  for (const angle of [0, 0.37])
+    for (const squaredDistances of [false, true]) {
+      const transformed = rings.map((r) =>
+        rotate(r, angle).map(([x, y]) => [x + 12.3, y - 4.7]),
+      );
+      assert.deepEqual(
+        B.measureFace(transformed, { squaredDistances }),
+        B.measureFace(transformed, {
+          squaredDistances,
+          ringDistanceIndex: false,
+        }),
+      );
+    }
+});
 test("Squared Euclidean transform matches every brute-force lattice distance, including no seeds", () => {
   let seed = 32;
   const random = () =>

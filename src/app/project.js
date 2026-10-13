@@ -68,6 +68,7 @@ function resultData(r) {
     "minFontPt",
     "productionRepair",
     "neckRepair",
+    "tailRepair",
     "repairState",
     "stats",
     "generationTiming",
@@ -589,6 +590,8 @@ function showProblemField() {
     brushInaccessible: "częściowa niedostępność",
     thinTail: "cienki ogon",
     narrowNeck: "przewężenie między dużymi częściami pola",
+    terminalTail: "długa cienka wypustka (ocena pędzla)",
+    longThinStrip: "długie cienkie pole (ocena pędzla)",
     semanticConflict: "utrata całej cechy",
     mixedSemanticField: "różne klasy automatyczne",
     manualProtectionConflict: "ręczna ochrona",
@@ -685,6 +688,9 @@ reportButton.onclick = () => {
               semanticQA: R.semanticQA,
               semanticWarnings: R.semanticWarnings,
               generationTiming: R.generationTiming,
+              coreStageTimings: R.stats?.stageTimings,
+              sourceChangeBudget: PBN.sourceLedger(R).report(),
+              tailRepair: R.tailRepair,
               contourTimings: R.geometry?.adaptive
                 ? R.adaptiveState?.report.timings
                 : undefined,

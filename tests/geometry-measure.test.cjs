@@ -183,3 +183,22 @@ test("Prepared coefficients keep exact sampled physical bounds and own their sna
   assert.equal(q([5, 2]), 2);
   assert.equal(M.toLine([5, 2], line), 1);
 });
+test("Short prepared segment trees retain exact projections at the cutoff, including ties and repeated points", () => {
+  for (const n of [16, 17, 18, 33, 48])
+    for (let kind = 0; kind < 3; kind++) {
+      const ps = Array.from({ length: n }, (_, i) =>
+        kind === 0
+          ? [random() * 30, random() * 30]
+          : kind === 1
+            ? [i, Math.sin(i)]
+            : [i % 4, i % 3],
+      );
+      const indexed = M.nearest(ps, true, false, true),
+        previous = M.nearest(ps, true, false, true, false);
+      for (let i = 0; i < 100; i++) {
+        const p = i < n ? ps[i] : [random() * 40 - 5, random() * 40 - 5];
+        assert.equal(indexed(p), reference(p, ps));
+        assert.equal(indexed(p), previous(p));
+      }
+    }
+});

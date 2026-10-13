@@ -250,6 +250,7 @@ function fitSharedChain(input, options = {}) {
       if (!referenceCache)
         return boundaryDistance(ps, flat, sampleMm, {
           prepared: options.preparedDistances !== false,
+          shortSpatial: options.shortSpatial !== false,
           ...rejection,
         });
       if (!sessions.has(ps))
@@ -257,6 +258,7 @@ function fitSharedChain(input, options = {}) {
           ps,
           boundarySession(ps, sampleMm, {
             prepared: options.preparedDistances !== false,
+            shortSpatial: options.shortSpatial !== false,
           }),
         );
       return sessions.get(ps)(flat, rejection);

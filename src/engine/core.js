@@ -479,6 +479,140 @@ function createPBN() {
       removedBoundaryCount: boundaryCount,
     };
   }
+  // One source-loss account across stages: reconstruct from originalCM rather
+  // than resetting the allowance at each cleanup/repair boundary. Improvements
+  // on other pixels never cancel positive damage. Sessions own source inputs;
+  // proposals are private and reject stale maps before applying an edit.
+  function sourceLedger(r) {
+    const N = r.cm.length,
+      reference = (r.originalCM || r.repairReferenceCM || r.cm).slice(),
+      rgb = r.sourceRGB?.slice(),
+      L = r.sourceLabs?.slice(),
+      pri = r.pri?.slice(),
+      palette = r.pal.map((p) => ({
+        c: (p.c || p.l).slice(),
+        l: (p.l || lab(p.c)).slice(),
+      })),
+      available = !!(rgb || L),
+      values = new Float64Array(N),
+      labs = new Map(),
+      proposals = new WeakMap(),
+      limits = { meanLoss: 2.4, semanticMeanLoss: 1.2 };
+    // Tag 3 is tonal animal marking/texture, not an eye or anatomical anchor.
+    // Pixel volume is diagnostic: many tiny low-loss edits can be better than
+    // one large high-loss edit. Local production patch-volume caps still apply.
+    const semanticWeight = (p) =>
+      pri?.[p] === 3 ? 1.5 : pri?.[p] >= 4 ? 4 : 0;
+    if (
+      (rgb && rgb.length !== N * 3) ||
+      (L && L.length !== N * 3) ||
+      reference.some((c) => c >= palette.length)
+    )
+      throw Error("Invalid source ledger dimensions");
+    const source = (p) => {
+        if (L) return L.subarray(p * 3, p * 3 + 3);
+        if (!labs.has(p))
+          labs.set(p, lab(Array.from(rgb.subarray(p * 3, p * 3 + 3))));
+        return labs.get(p);
+      },
+      changed = (p, c) =>
+        !palette[c].c.every((v, k) => v === palette[reference[p]].c[k]),
+      loss = (p, c) =>
+        available && changed(p, c)
+          ? Math.max(
+              0,
+              Math.sqrt(delta2(source(p), palette[c].l)) -
+                Math.sqrt(delta2(source(p), palette[reference[p]].l)),
+            )
+          : 0;
+    let total = 0,
+      semantic = 0,
+      pixels = 0,
+      version = 0;
+    for (let p = 0; p < N; p++) {
+      values[p] = loss(p, r.cm[p]);
+      total += values[p];
+      semantic += values[p] * semanticWeight(p);
+      pixels += changed(p, r.cm[p]);
+    }
+    const report = (t = total, s = semantic, n = pixels) => ({
+      available,
+      basis: r.originalCM
+        ? "original quantization in current palette"
+        : r.repairReferenceCM
+          ? "repair reference in current palette"
+          : "invocation map",
+      meanPositiveLoss: t / N,
+      semanticMeanPositiveLoss: s / N,
+      changedFraction: n / N,
+      limits: { ...limits },
+    });
+    function propose(ids, paintAt) {
+      const points = [...new Set(ids)],
+        edits = [];
+      let t = total,
+        s = semantic,
+        n = pixels;
+      for (const p of points) {
+        if (!Number.isInteger(p) || p < 0 || p >= N)
+          throw Error("Invalid ledger pixel");
+        const color = paintAt(p);
+        if (!Number.isInteger(color) || color < 0 || color >= palette.length)
+          throw Error("Invalid ledger paint");
+        const v = loss(p, color),
+          d = v - values[p];
+        t += d;
+        s += d * semanticWeight(p);
+        n += Number(changed(p, color)) - Number(changed(p, r.cm[p]));
+        edits.push({ p, color, before: r.cm[p], value: v });
+      }
+      const fits = (next, old, cap) => next <= cap || next <= old,
+        result = {
+          before: report(),
+          after: report(t, s, n),
+          admissible:
+            !available ||
+            (fits(t, total, N * limits.meanLoss) &&
+              fits(s, semantic, N * limits.semanticMeanLoss)),
+        };
+      proposals.set(result, {
+        edits,
+        t,
+        s,
+        n,
+        version,
+        admissible: result.admissible,
+      });
+      return result;
+    }
+    function preview(ids, color) {
+      return propose(ids, () => color);
+    }
+    function previewMap(map, ids) {
+      if (map.length !== N) throw Error("Invalid ledger map");
+      return propose(ids, (p) => map[p]);
+    }
+    function apply(proposal, mandatoryCleanup = false, writeToMap = true) {
+      const v = proposals.get(proposal);
+      if (
+        !v ||
+        (!v.admissible && !mandatoryCleanup) ||
+        v.version !== version ||
+        v.edits.some((e) => r.cm[e.p] !== e.before)
+      )
+        throw Error("Stale or inadmissible source proposal");
+      for (const e of v.edits) {
+        if (writeToMap) r.cm[e.p] = e.color;
+        values[e.p] = e.value;
+      }
+      total = v.t;
+      semantic = v.s;
+      pixels = v.n;
+      version++;
+      proposals.delete(proposal);
+    }
+    return { preview, previewMap, apply, report };
+  }
   function evaluateRegionChange(e) {
     const improvement = e.blockingAfter.length < e.blockingBefore.length;
     const source = e.sourceEvidence;
@@ -498,6 +632,7 @@ function createPBN() {
       admissible:
         !e.manualConflict &&
         e.featurePreserved &&
+        e.sourceBudget?.admissible !== false &&
         (improvement ||
           (!!e.advisoryCleanup && e.geometryGain > 0) ||
           e.fidelityImprovement > 0) &&
@@ -512,6 +647,82 @@ function createPBN() {
     };
   }
   const evaluateMerge = evaluateRegionChange;
+  // Measured sparse part contrasts, never synthetic anatomical landmarks.
+  // Only NEW losses reject optional edits; already uncertain evidence does
+  // not become a hard lock on every component of an eye/eyebrow.
+  function semanticContrastFailures(e, cm, palette, edit = null) {
+    const labs = palette.map((p) => p.l || lab(p.c)),
+      failures = [];
+    const luminance = (p) =>
+      labs[
+        edit?.recolor !== false && edit?.pixels.has(p) ? edit.color : cm[p]
+      ][0];
+    for (const [index, f] of (e?.features || []).entries()) {
+      if (
+        edit &&
+        !f.foreground.some((p) => edit.pixels.has(p)) &&
+        !f.background.some((p) => edit.pixels.has(p))
+      )
+        continue;
+      const bg =
+          f.background.reduce((s, p) => s + luminance(p), 0) /
+          f.background.length,
+        sign = Math.sign(f.sourceContrast),
+        retained = f.foreground.filter(
+          (p) => sign * (luminance(p) - bg) > 4,
+        ).length;
+      if (retained < f.foreground.length * 0.25) failures.push(index);
+    }
+    return failures;
+  }
+  function preservesMeasuredFeatures(r, pixels, color) {
+    if (!r.semanticEvidence?.features?.length) return true;
+    const edit = { pixels: new Set(pixels), color },
+      before = new Set(
+        semanticContrastFailures(r.semanticEvidence, r.cm, r.pal, edit),
+      );
+    // Evaluate the same touched features, first without recoloring.
+    const original = semanticContrastFailures(r.semanticEvidence, r.cm, r.pal, {
+      ...edit,
+      recolor: false,
+    });
+    return [...before].every((i) => original.includes(i));
+  }
+  // Private to one synchronous stage. Index immutable evidence, but evaluate
+  // the LIVE map on every proposal: earlier accepted edits never go stale.
+  function measuredFeatureGuard(r) {
+    const features = (r.semanticEvidence?.features || []).map((f) => ({
+      ...f,
+      foreground: f.foreground.slice(),
+      background: f.background.slice(),
+    }));
+    if (!features.length) return () => true;
+    const owners = new Map();
+    features.forEach((f, i) => {
+      for (const p of [...f.foreground, ...f.background]) {
+        if (!owners.has(p)) owners.set(p, new Set());
+        owners.get(p).add(i);
+      }
+    });
+    return (pixels, color) => {
+      const touched = new Set(),
+        relevant = new Set();
+      for (const p of pixels)
+        if (owners.has(p)) {
+          relevant.add(p);
+          for (const i of owners.get(p)) touched.add(i);
+        }
+      if (!touched.size) return true;
+      const e = { features: [...touched].map((i) => features[i]) },
+        edit = { pixels: relevant, color };
+      const before = new Set(
+        semanticContrastFailures(e, r.cm, r.pal, { ...edit, recolor: false }),
+      );
+      return semanticContrastFailures(e, r.cm, r.pal, edit).every((i) =>
+        before.has(i),
+      );
+    };
+  }
   // One catchlight policy for early reduction and late production repair.
   // An early incremental graph supplies its current pixel iterator explicitly.
   function isEyeHighlight(r, id, pixels, options = {}) {
@@ -700,6 +911,11 @@ function createPBN() {
         ? physicalBudget(W, H, opts)
         : null;
     const pri = opts.pri,
+      measuredPreservation = measuredFeatureGuard({
+        cm,
+        pal: palette,
+        semanticEvidence: opts.semanticEvidence,
+      }),
       protect = opts.protect,
       px = opts.px || 16,
       pixelMode =
@@ -728,8 +944,22 @@ function createPBN() {
       bridgeMeasuredPixels = 0,
       bridgeCacheHits = 0,
       glyphChecks = 0;
-    const footprint = opts.budgetOnly ? opts.glyphFootprint : null,
+    const footprint =
+        opts.regionObjective === false && !opts.budgetOnly
+          ? null
+          : opts.glyphFootprint,
       footprints = opts.budgetOnly ? opts.glyphFootprintsByColor : null;
+    const ledger =
+      opts.sharedSourceBudget === false || !(opts.sourceLabs || opts.sourceRGB)
+        ? null
+        : sourceLedger({
+            cm,
+            pal: palette,
+            originalCM: opts.originalCM,
+            sourceLabs: opts.sourceLabs,
+            sourceRGB: opts.sourceRGB,
+            pri,
+          });
     if (
       footprint &&
       ![footprint.width, footprint.height].every(
@@ -832,13 +1062,15 @@ function createPBN() {
           : 0;
         const entry = {
           id: f.id,
-          rank: f.glyphKnown
-            ? 2
-            : f.paintGlyphKnown
-              ? 1
-              : footprint || footprints
-                ? 0
-                : 2,
+          rank: !opts.budgetOnly
+            ? 0
+            : f.glyphKnown
+              ? 2
+              : f.paintGlyphKnown
+                ? 1
+                : footprint || footprints
+                  ? 0
+                  : 2,
           area: opts.budgetOnly
             ? f.area * (0.25 + nearest) * (1 + f.priority / 2)
             : f.area,
@@ -1072,6 +1304,7 @@ function createPBN() {
           continue;
         }
         let target = null,
+          targetProposal = null,
           targetLoss = 0,
           targetGlyphRank = -1,
           best = -Infinity;
@@ -1118,6 +1351,15 @@ function createPBN() {
               !preservesFeature(semanticState, f.id, n.color, features))
           )
             continue;
+          if (
+            !measuredPreservation(
+              (function* () {
+                for (let p = f.head; p >= 0; p = next[p]) yield p;
+              })(),
+              n.color,
+            )
+          )
+            continue;
           // An ordinary neighbor may share the paint of a nearby eye detail.
           // Do not bridge them and erase the semantic boundary indirectly.
           if (pri || protect) {
@@ -1152,6 +1394,61 @@ function createPBN() {
           let score = legacyScore;
           let lossForTarget = 0,
             glyphRank = 0;
+          const proposal = ledger?.preview(
+            (function* () {
+              for (let p = f.head; p >= 0; p = next[p]) yield p;
+            })(),
+            n.color,
+          );
+          if (proposal && !proposal.admissible) continue;
+          if (
+            !opts.budgetOnly &&
+            !advisory &&
+            opts.regionObjective !== false &&
+            opts.sourceLabs
+          ) {
+            let loss = 0,
+              boundary = 0,
+              edges = 0;
+            for (let p = f.head; p >= 0; p = next[p]) {
+              const v = opts.sourceLabs.subarray(p * 3, p * 3 + 3);
+              loss +=
+                Math.sqrt(delta2(v, palette[n.color].l)) -
+                Math.sqrt(delta2(v, palette[f.color].l));
+              const x = p % W;
+              for (const q of [
+                x ? p - 1 : -1,
+                x < W - 1 ? p + 1 : -1,
+                p - W,
+                p + W,
+              ])
+                if (q >= 0 && q < cm.length && a.id[q] === n.id) {
+                  boundary += Math.sqrt(
+                    delta2(v, opts.sourceLabs.subarray(q * 3, q * 3 + 3)),
+                  );
+                  edges++;
+                }
+            }
+            const unionFits =
+                footprint && (n.glyphKnown || glyphFitsUnion(n, f)),
+              decision = evaluateRegionChange({
+                manualConflict: false,
+                featurePreserved: true,
+                blockingBefore: ["smallField"],
+                blockingAfter: [],
+                sourceBudget: proposal,
+                sourceEvidence: {
+                  available: true,
+                  meanErrorDelta: loss / f.area,
+                  removedBoundaryMean: boundary / Math.max(1, edges),
+                },
+                geometryGain: contact,
+                shapeReward: compact * 2,
+                labelReward: unionFits ? 1 : 0,
+              });
+            if (!decision.admissible) continue;
+            score = -decision.score + contact / f.perimeter;
+          }
           if (opts.budgetOnly) {
             if (
               !opts.sourceLabs ||
@@ -1300,6 +1597,7 @@ function createPBN() {
             best = score;
             targetGlyphRank = glyphRank;
             target = n;
+            targetProposal = proposal;
             targetLoss = lossForTarget;
           }
         }
@@ -1315,6 +1613,7 @@ function createPBN() {
           budgetPixels += f.area;
           budgetLoss += targetLoss;
         }
+        if (targetProposal) ledger.apply(targetProposal);
         absorb(f, target);
         // Newly connected fields with the same color are a single component.
         let same;
@@ -1342,10 +1641,17 @@ function createPBN() {
       bridgeMeasuredPixels,
       bridgeCacheHits,
       glyphChecks,
+      sourceBudget: ledger?.report() || null,
     };
   }
   function semanticNoiseCleanup(cm, W, H, palette, opts) {
     const a = facets(cm, W, H, opts.pri),
+      ledger = sourceLedger({ cm, pal: palette, ...opts }),
+      measuredPreservation = measuredFeatureGuard({
+        cm,
+        pal: palette,
+        ...opts,
+      }),
       locked = new Set();
     for (let p = 0; p < cm.length; p++)
       if (opts.protect?.[p]) locked.add(a.id[p]);
@@ -1378,21 +1684,27 @@ function createPBN() {
         if (fidelity > 8) continue;
         const decision = evaluateRegionChange({
           manualConflict: false,
-          featurePreserved: true,
+          featurePreserved: measuredPreservation([p], target),
           blockingBefore: [],
           blockingAfter: [],
           advisoryCleanup: true,
           geometryGain: 2,
           fidelityMean: fidelity,
+          sourceBudget: ledger.preview([p], target),
         });
         if (!decision.admissible) continue;
-        cm[p] = target;
+        ledger.apply(decision.sourceBudget);
         changed++;
       }
     return changed;
   }
   function microfieldCleanup(cm, W, H, palette, opts) {
     const pri = opts.pri,
+      measuredPreservation = measuredFeatureGuard({
+        cm,
+        pal: palette,
+        ...opts,
+      }),
       protect = opts.protect,
       px = opts.px;
     if (!Number.isFinite(px) || px <= 0)
@@ -1402,6 +1714,12 @@ function createPBN() {
       throw Error("Invalid hard microfield area");
     const minArea = hardMinAreaMm2 * (px / 10) ** 2;
     const original = opts.originalCM || cm.slice();
+    const ledger = sourceLedger({
+      cm,
+      pal: palette,
+      ...opts,
+      originalCM: original,
+    });
     let pixelsChanged = 0,
       semanticMerged = 0;
     let merged = 0,
@@ -1523,6 +1841,7 @@ function createPBN() {
           continue;
         }
         let target = null,
+          sourceProposal = null,
           best = null;
         for (const [nid, contact] of f.neighbors) {
           const n = nodes[nid];
@@ -1581,6 +1900,12 @@ function createPBN() {
           // Reject a merge that only extends an already thin strand.
           if (thin && unionPerimeter / unionArea >= f.perimeter / f.area)
             continue;
+          const proposal = ledger.preview(
+            (function* () {
+              for (let p = f.head; p >= 0; p = next[p]) yield p;
+            })(),
+            n.color,
+          );
           const decision = evaluateMerge({
             blockingBefore: [f, ...joins]
               .filter((v) => v.area === 1 || v.area < minArea)
@@ -1607,8 +1932,15 @@ function createPBN() {
             manualConflict: joins.some((v) => v.locked) || f.locked,
             featurePreserved:
               mandatory ||
-              preservesFeature(semanticState, f.id, n.color, features),
+              (preservesFeature(semanticState, f.id, n.color, features) &&
+                measuredPreservation(
+                  (function* () {
+                    for (let p = f.head; p >= 0; p = next[p]) yield p;
+                  })(),
+                  n.color,
+                )),
             advisoryCleanup: thin,
+            sourceBudget: mandatory ? undefined : proposal,
           });
           if (!decision.admissible) continue;
           const rank = opts.sourceRGB
@@ -1625,12 +1957,14 @@ function createPBN() {
           ) {
             best = rank;
             target = n;
+            sourceProposal = proposal;
           }
         }
         if (!target) {
           conflicts++;
           continue;
         }
+        if (sourceProposal) ledger.apply(sourceProposal, mandatory, false);
         if (f.priority >= 3) semanticMerged++;
         absorb(f, target);
         // Newly connected fields with the same color are a single component.
@@ -2124,6 +2458,17 @@ function createPBN() {
   }
   function refineFieldColors(cm, W, H, palette, L, options = {}) {
     const a = facets(cm, W, H, options.pri);
+    const measuredPreservation = measuredFeatureGuard({
+      cm,
+      pal: palette,
+      ...options,
+    });
+    const ledger = sourceLedger({
+      cm,
+      pal: palette,
+      ...options,
+      sourceLabs: L,
+    });
     const protectedField = new Uint8Array(a.n);
     if (options.protect)
       for (let i = 0; i < cm.length; i++)
@@ -2164,10 +2509,17 @@ function createPBN() {
       if (after >= before - 1e-6) continue;
       const decision = evaluateRegionChange({
         manualConflict: false,
-        featurePreserved: true,
+        featurePreserved: measuredPreservation(
+          a.od.subarray(a.off[f.id], a.off[f.id + 1]),
+          best,
+        ),
         blockingBefore: [],
         blockingAfter: [],
         fidelityImprovement: (before - after) / f.area,
+        sourceBudget: ledger.preview(
+          a.od.subarray(a.off[f.id], a.off[f.id + 1]),
+          best,
+        ),
         sourceEvidence: {
           available: true,
           meanErrorDelta: (after - before) / f.area,
@@ -2175,7 +2527,7 @@ function createPBN() {
         },
       });
       if (!decision.admissible) continue;
-      for (let q = a.off[f.id]; q < a.off[f.id + 1]; q++) cm[a.od[q]] = best;
+      ledger.apply(decision.sourceBudget);
       changed++;
       gain += before - after;
     }
@@ -2273,14 +2625,18 @@ function createPBN() {
       options.refineColors !== false &&
       options.minAreaMm2 === undefined &&
       options.fieldsPerDm2 === undefined
-        ? refineFieldColors(q.cm, W, H, q.pal, L, options)
+        ? refineFieldColors(q.cm, W, H, q.pal, L, { ...options, originalCM })
         : {};
     trace("refinement", q.cm);
     const noiseStart = clock();
     const semanticNoise =
       options.microfieldCleanup === false
         ? 0
-        : semanticNoiseCleanup(q.cm, W, H, q.pal, { ...options, originalCM });
+        : semanticNoiseCleanup(q.cm, W, H, q.pal, {
+            ...options,
+            originalCM,
+            sourceLabs: L,
+          });
     trace("semanticNoise", q.cm);
     const microStart = clock();
     const microfields =
@@ -2385,6 +2741,15 @@ function createPBN() {
         ? "Protection or no admissible merge; inspect semantic/manual masks"
         : null;
     }
+    const sourceAccountStarted = clock(),
+      sourceBudget = sourceLedger({
+        cm: q.cm,
+        pal: q.pal,
+        originalCM,
+        sourceLabs: L,
+        pri: options.pri,
+      }).report(),
+      sourceAccountMs = clock() - sourceAccountStarted;
     progress("Gotowe");
     return {
       budgetCandidate,
@@ -2409,6 +2774,7 @@ function createPBN() {
           semanticNoiseMs: microStart - noiseStart,
           microfieldMs: budgetStart - microStart,
           fieldBudgetMs: fieldBudget?.elapsedMs || 0,
+          sourceAccountMs,
         },
         quantizationMs: qt - start,
         totalMs: clock() - start,
@@ -2417,6 +2783,7 @@ function createPBN() {
         semanticNoise,
         ...reduction,
         ...refinement,
+        sourceBudget,
         ...(paintabilityBudget ? { paintabilityBudget } : {}),
       },
     };
@@ -3441,6 +3808,61 @@ function createPBN() {
       ? narrowNeckMetrics(a, px, brushMm, details)
       : null;
   }
+  // A bounded geodesic proposal on the same pixel cells as brush QA. It is
+  // NOT a safety certificate; full source/semantic/glyph/geometry QA follows.
+  function terminalTailPatch(a, px, brushMm, id, scale = 1) {
+    const f = a.fields[id],
+      [x0, y0, x1, y1] = f.bbox,
+      w = x1 - x0 + 3,
+      h = y1 - y0 + 3,
+      W = w * scale,
+      H = h * scale;
+    if (W * H > 1000000) return new Set();
+    const mask = new Uint8Array(w * h);
+    for (let j = a.off[id]; j < a.off[id + 1]; j++) {
+      const p = a.od[j];
+      mask[(Math.floor(p / a.W) - y0 + 1) * w + (p % a.W) - x0 + 1] = 1;
+    }
+    const grid = scale > 1 ? expandGrid(mask, w, h, scale, Uint8Array) : mask,
+      local = facets(grid, W, H),
+      distance = new Int32Array(W * H).fill(-1),
+      queue = new Int32Array(W * H),
+      radius = (brushMm * px * scale) / 20,
+      limit = (2 * brushMm * px * scale) / 10;
+    let head = 0,
+      tail = 0;
+    for (let p = 0; p < grid.length; p++)
+      if (grid[p] && local.D[p] >= radius) {
+        distance[p] = 0;
+        queue[tail++] = p;
+      }
+    if (!tail) return new Set();
+    while (head < tail) {
+      const p = queue[head++];
+      for (const q of [
+        p % W ? p - 1 : -1,
+        p % W < W - 1 ? p + 1 : -1,
+        p - W,
+        p + W,
+      ])
+        if (q >= 0 && q < grid.length && grid[q] && distance[q] < 0) {
+          distance[q] = distance[p] + 1;
+          queue[tail++] = q;
+        }
+    }
+    const patch = new Set();
+    for (let j = a.off[id]; j < a.off[id + 1]; j++) {
+      const p = a.od[j],
+        x = ((p % a.W) - x0 + 1) * scale,
+        y = (Math.floor(p / a.W) - y0 + 1) * scale;
+      let far = 0;
+      for (let dy = 0; dy < scale; dy++)
+        for (let dx = 0; dx < scale; dx++)
+          if (distance[(y + dy) * W + x + dx] > limit) far++;
+      if (far >= (scale * scale) / 2) patch.add(p);
+    }
+    return patch;
+  }
   // Additional display labels only. Primary labels and production QA remain 1/field.
   function lobeLabels(a, g, primary, px, brushMm, measure, minFontPt = 4.5) {
     const details = {},
@@ -3566,6 +3988,8 @@ function createPBN() {
     // field. Below two pixels per brush width the raster cannot resolve it.
     const reliable = (brushMm * px) / 10 >= 2 && !!a.W;
     const inaccessiblePixels = new Uint32Array(a.n);
+    const farPixels = new Uint32Array(a.n),
+      farReach = new Float32Array(a.n);
     let inaccessible = null;
     if (reliable) {
       const reach = new Float32Array(a.id.length),
@@ -3605,6 +4029,11 @@ function createPBN() {
           inaccessible++;
           inaccessiblePixels[a.id[i]]++;
         }
+      for (let i = 0; i < reach.length; i++)
+        if (Number.isFinite(reach[i]) && reach[i] > (2 * brushMm * px) / 10) {
+          farPixels[a.id[i]]++;
+          farReach[a.id[i]] = Math.max(farReach[a.id[i]], reach[i]);
+        }
       inaccessible /= reach.length;
     }
     const lobes = reliable ? narrowNeckMetrics(a, px, brushMm) : null;
@@ -3635,6 +4064,20 @@ function createPBN() {
         semanticImportance: f.priority,
         narrowNeck: lobes ? lobes[f.id] > 1 : null,
         substantialBrushCores: lobes ? lobes[f.id] : null,
+        terminalTail: reliable
+          ? lobes[f.id] === 1 &&
+            farPixels[f.id] * mm * mm >= 0.5 * brushMm * brushMm
+          : null,
+        terminalTailAreaMm2:
+          reliable && lobes[f.id] === 1 ? farPixels[f.id] * mm * mm : null,
+        terminalTailReachMm: reliable ? farReach[f.id] * mm : null,
+        longThinStrip: reliable
+          ? 2 * a.best[f.id] * mm < 2 * brushMm &&
+            (2 * areaMm2) / (f.perimeter * mm) < brushMm &&
+            Math.max(f.bbox[2] - f.bbox[0] + 1, f.bbox[3] - f.bbox[1] + 1) *
+              mm >
+              2 * Math.sqrt(Math.max(6.45, 4 * brushMm * brushMm))
+          : null,
         brushInaccessibleFraction: fraction,
         inaccessibleAreaMm2: reliable
           ? inaccessiblePixels[f.id] * mm * mm
@@ -3707,7 +4150,12 @@ function createPBN() {
     evaluateMerge,
     evaluateRegionChange,
     regionSourceEvidence,
+    sourceLedger,
+    terminalTailPatch,
     preservesFeature,
+    semanticContrastFailures,
+    preservesMeasuredFeatures,
+    measuredFeatureGuard,
     reduceGeometry,
     physicalBudget,
     sceneFieldBudget,
