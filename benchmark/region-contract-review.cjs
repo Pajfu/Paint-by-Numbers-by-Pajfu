@@ -7,11 +7,17 @@ const fs = require("node:fs"),
   { execFileSync } = require("node:child_process"),
   { chromium } = require("playwright"),
   P = require("../src/engine/core.js");
+const arg = (name, fallback) => {
+  const i = process.argv.indexOf(name);
+  return i < 0 ? fallback : process.argv[i + 1];
+};
+const key = arg("--output-key", "region-contract");
+if (!/^[a-z0-9-]+$/.test(key)) throw Error("Invalid output key");
 const root = path.resolve(__dirname, ".."),
-  out = path.join(__dirname, "outputs/region-contract-review"),
+  out = path.join(__dirname, "outputs", key + "-review"),
   hash = (v) => crypto.createHash("sha256").update(v).digest("hex"),
   records = [],
-  reference = "7de2c2e",
+  reference = arg("--reference", "7de2c2e"),
   loadedCurrentHtmlHash = hash(
     fs.readFileSync(path.join(root, "malowanie-po-numerach.html")),
   );
@@ -23,7 +29,9 @@ const old = execFileSync(
 );
 fs.writeFileSync(path.join(out, "reference.html"), old);
 const config = JSON.parse(
-    fs.readFileSync(path.join(out, "cases-private.json")),
+    fs.readFileSync(
+      path.join(__dirname, "outputs/region-contract-review/cases-private.json"),
+    ),
   ),
   cases = config.cases;
 if (
@@ -62,6 +70,17 @@ if (
       const filter = process.argv.indexOf("--case");
       if (filter >= 0 && process.argv[filter + 1] !== item.id) continue;
       const pair = { id: item.id };
+      const frozenSaved = process.argv.includes("--frozen")
+        ? JSON.parse(
+            fs.readFileSync(
+              path.join(
+                __dirname,
+                "outputs/region-contract-review",
+                item.id + "-1-private.json",
+              ),
+            ),
+          ).result
+        : null;
       const reuse = process.argv.includes("--current-only");
       if (reuse)
         pair.reference = JSON.parse(
@@ -75,11 +94,18 @@ if (
           .setInputFiles(path.resolve(root, config.inputRoot, item.file));
         await p.waitForFunction((n) => !!img && imgSeq > n, seq);
         const trial = await p.evaluate(
-          async ({ item, variant }) => {
+          async ({ item, variant, frozenSaved }) => {
             const previousBatch = runPaintabilityBatch;
-            let captured = false;
+            let captured = false,
+              beforeConsolidation = null;
             runPaintabilityBatch = async (...args) => {
               const began = performance.now();
+              if (args[2] === "consolidate")
+                beforeConsolidation = {
+                  fields: args[0].a.n,
+                  unresolved: args[0].quality.unresolvedLabels,
+                  coverage: args[0].quality.labelCoverage,
+                };
               if (args[2] === "shape" && !captured) {
                 captured = true;
                 const source = args[0],
@@ -136,12 +162,93 @@ if (
             $("tolerance-mm").value = 1.2;
             crop = { x: 0.5, y: 0.5, z: 1 };
             dc();
-            const start = performance.now(),
-              r = await build(42, outputPx()),
-              buildMs = performance.now() - start;
+            const start = performance.now();
+            let r;
+            if (frozenSaved) {
+              const original = decodeResult(frozenSaved),
+                { W, H, px, pri, sourceRGB } = original,
+                data = new Uint8ClampedArray(W * H * 4);
+              for (let i = 0; i < W * H; i++) {
+                data.set(sourceRGB.subarray(i * 3, i * 3 + 3), i * 4);
+                data[i * 4 + 3] = 255;
+              }
+              const core = await runEngine(data, W, H, {
+                seed: original.seed,
+                colors: original.nc,
+                detail: original.dt,
+                px,
+                pri,
+                semanticEvidence: original.semanticEvidence,
+                faceDetails: true,
+                palette: original.availablePalette,
+                excluded: [],
+                brushMm: original.brushMm,
+                minFontPt: original.minFontPt,
+                glyphFootprint: captureGlyphFootprint(
+                  original.nc,
+                  original.minFontPt,
+                  px,
+                ),
+                glyphFootprints: captureGlyphFootprints(
+                  original.nc,
+                  original.minFontPt,
+                  px,
+                ),
+                maxFacets: 100000,
+                fieldBudgetMode: original.fieldBudget.mode,
+                fieldBudgetLimit: original.fieldBudget.limit,
+                sceneFaces: original.nf,
+                sceneAnimals: original.nf ? 0 : original.fieldBudget.subjects,
+                minFacetPixels: 16,
+              });
+              if (
+                !core.originalCM.every((c, i) => c === original.originalCM[i])
+              )
+                throw Error("Frozen quantization differs");
+              r = {
+                W,
+                H,
+                px,
+                pri,
+                sourceRGB,
+                pal: core.pal,
+                cm: core.cm,
+                originalCM: core.originalCM,
+                stats: core.stats,
+                fieldBudget: core.fieldBudget,
+                semanticEvidence: original.semanticEvidence,
+                availablePalette: original.availablePalette,
+                seed: original.seed,
+                nc: original.nc,
+                dt: original.dt,
+                nf: original.nf,
+                size: original.size,
+                land: original.land,
+                brushMm: original.brushMm,
+                minFontPt: original.minFontPt,
+                smoothing: original.smoothing,
+                toleranceMm: original.toleranceMm,
+                repeatLobeNumbers: false,
+              };
+              rf(r);
+              selectBudgetCandidate(r, core.budgetCandidate);
+              const worked = await runPaintabilityBatch(r, {}, "consolidate");
+              r.cm.set(worked.cm);
+              r.repairReferenceCM = worked.repairReferenceCM;
+              r.repairState = structuredClone(worked.step.state);
+              r.stats.consolidation = worked.step;
+              rf(r);
+              refreshSemanticWarnings(r);
+            } else r = await build(42, outputPx());
+            const buildMs = performance.now() - start;
             console.log(
               "REGION_STAGE " + item.id + " core " + Math.round(buildMs) + "ms",
             );
+            const beforePreparation = {
+              fields: r.a.n,
+              unresolved: r.quality.unresolvedLabels,
+              coverage: r.quality.labelCoverage,
+            };
             const prepare = performance.now();
             await prepareProduction(r);
             const preparationMs = performance.now() - prepare;
@@ -197,6 +304,8 @@ if (
               pri: Array.from(r.pri),
               palette: r.pal.map((p) => p.c),
               summary: {
+                beforeConsolidation,
+                beforePreparation,
                 fields: r.a.n,
                 faces: r.nf,
                 colors: r.used.length,
@@ -259,7 +368,7 @@ if (
               },
             };
           },
-          { item, variant },
+          { item, variant, frozenSaved },
         );
         fs.writeFileSync(
           path.join(out, item.id + "-" + variant + "-private.json"),
@@ -347,12 +456,16 @@ if (
         .equals(fs.readFileSync(path.join(out, item.id + "-1.svg")));
       records.push(pair);
       fs.writeFileSync(
-        path.join(__dirname, "region-contract-results.json"),
+        path.join(__dirname, key + "-results.json"),
         JSON.stringify(
           {
             scope:
-              "Three real standard/30-color/16px references, adaptive1.2mm, paired full end-of-stage observations against 7de2c2e. Single alternating observations are not a controlled universal speed benchmark. Actual source fidelity, common semantic weights, invariant checks, final vector QA and exact SVG comparison; six private crops only, no gallery.",
+              "Selected real standard/30-color/16px references, adaptive1.2mm, paired full end-of-stage observations. Single alternating observations are not a controlled universal speed benchmark. Actual source fidelity, common semantic weights, invariant checks, final vector QA and exact SVG comparison; private crops only, no gallery.",
             reference,
+            frozenDetection: !!frozenSaved,
+            timingScope: frozenSaved
+              ? "Prepared source raster plus fixed detection: core, consolidation, production repair, contours and preview; excludes detection/network/input preparation"
+              : "Build, production preparation and preview, including detection",
             reusedReference: reuse,
             referenceHtmlHash: hash(old),
             currentHtmlHash: loadedCurrentHtmlHash,

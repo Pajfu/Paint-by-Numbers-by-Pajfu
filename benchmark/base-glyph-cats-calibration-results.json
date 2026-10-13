@@ -1,0 +1,84 @@
+{
+  "scope": "Frozen prepared raster calibration only: native core and consolidation, not whole generation or final contour certificate",
+  "sourceRGBHash": "6a4bdea6d48982bf4281f9f7126e6241bbb5b342e2bc4f94881d303d1b9e06c9",
+  "htmlHash": "036fc15163cab4be59639556ca69cde9b4bb59909186e507d2143bc6109ac1e4",
+  "records": [
+    {
+      "weight": 1,
+      "coreMs": 11147.20000000298,
+      "consolidationMs": 16830.40000000596,
+      "before": {
+        "fields": 2350,
+        "missing": 564,
+        "blocking": 607
+      },
+      "after": {
+        "fields": 1732,
+        "missing": 6,
+        "blocking": 43
+      },
+      "accepted": 574,
+      "sourceBudget": {
+        "available": true,
+        "basis": "original quantization in current palette",
+        "meanPositiveLoss": 0.7974843115588952,
+        "semanticMeanPositiveLoss": 0.4325902183355525,
+        "changedFraction": 0.15382581100141043,
+        "limits": {
+          "meanLoss": 2.4,
+          "semanticMeanLoss": 1.2
+        }
+      },
+      "stageTimings": {
+        "quantizationMs": 419,
+        "stripCleanupMs": 4,
+        "reductionMs": 7621,
+        "refinementMs": 163,
+        "semanticNoiseMs": 268,
+        "microfieldMs": 997,
+        "fieldBudgetMs": 1627,
+        "sourceAccountMs": 43
+      }
+    },
+    {
+      "weight": 2,
+      "coreMs": 10122.29999999702,
+      "consolidationMs": 15588.5,
+      "before": {
+        "fields": 2350,
+        "missing": 566,
+        "blocking": 611
+      },
+      "after": {
+        "fields": 1722,
+        "missing": 2,
+        "blocking": 34
+      },
+      "accepted": 583,
+      "sourceBudget": {
+        "available": true,
+        "basis": "original quantization in current palette",
+        "meanPositiveLoss": 0.8049283899908362,
+        "semanticMeanPositiveLoss": 0.429013002784433,
+        "changedFraction": 0.1563092273448519,
+        "limits": {
+          "meanLoss": 2.4,
+          "semanticMeanLoss": 1.2
+        }
+      },
+      "stageTimings": {
+        "quantizationMs": 415,
+        "stripCleanupMs": 5,
+        "reductionMs": 7713,
+        "refinementMs": 157,
+        "semanticNoiseMs": 256,
+        "microfieldMs": 425,
+        "fieldBudgetMs": 1098,
+        "sourceAccountMs": 53
+      }
+    }
+  ],
+  "policy": "Only ordinary source fields without a positive glyph certificate receive the candidate weight. All semantic/manual/source gates unchanged. Weight 1 is previous policy.",
+  "selectedCandidateWeight": 2,
+  "hashNote": "Loaded weight-4 HTML; factory was explicitly calibrated to weights 1 and 2. Restored loaded hash because HTML rebuilt during this probe; future probes capture loaded hash once."
+}
