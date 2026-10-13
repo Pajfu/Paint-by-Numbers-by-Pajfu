@@ -1444,7 +1444,17 @@ function createPBN() {
                 },
                 geometryGain: contact,
                 shapeReward: compact * 2,
-                labelReward: unionFits ? 1 : 0,
+                // Prefer a proven numberable union for ordinary small fields,
+                // but only within one extra source/boundary score unit.
+                // This is a bounded tradeoff, not a veto on unproven geometry
+                // and not permission to erase measured semantic features.
+                labelReward: unionFits
+                  ? !f.glyphKnown &&
+                    f.priority < 3 &&
+                    opts.baseGlyphPriority !== false
+                    ? 2
+                    : 1
+                  : 0,
               });
             if (!decision.admissible) continue;
             score = -decision.score + contact / f.perimeter;
