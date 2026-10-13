@@ -64,7 +64,16 @@ test("Catchlight repair respects the existing global change budget", () => {
   const r = fixture(),
     before = r.cm.slice();
   r.repairReferenceCM.fill(1);
-  const steps = Q.repairEyeHighlights(r, measure, refresh);
+  let expensiveRefreshes = 0;
+  const steps = Q.repairEyeHighlights(r, measure, (candidate) => {
+    expensiveRefreshes++;
+    refresh(candidate);
+  });
+  assert.equal(
+    expensiveRefreshes,
+    0,
+    "Budget-inadmissible proposals do not build full glyph/brush geometry",
+  );
   assert.equal(steps[0].result, null);
   assert.deepEqual(r.cm, before);
 });

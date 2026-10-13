@@ -259,12 +259,14 @@ async function build(seed, px, ov) {
       }
   } // oczy z konturów MediaPipe; nos/usta nadal przez feat()
   checkOperation(token);
+  const semanticEvidence = createSemanticEvidence(det, animal, W, H, dat);
   const result = await runEngine(dat, W, H, {
     seed,
     colors: nc0,
     detail: d,
     px,
     pri,
+    semanticEvidence,
     faceDetails: ff,
     protect:
       R?.frameKey === frameKey && R.W === W && R.H === H ? R.protect : null,
@@ -306,7 +308,7 @@ async function build(seed, px, ov) {
     sourceRGB: result.sourceRGB,
     stats: result.stats,
     fieldBudget: result.fieldBudget,
-    semanticEvidence: createSemanticEvidence(det, animal, W, H),
+    semanticEvidence,
     brushMm: +$("brush-mm").value,
     toleranceMm: +$("tolerance-mm").value,
     minFontPt: +$("min-font-pt").value,

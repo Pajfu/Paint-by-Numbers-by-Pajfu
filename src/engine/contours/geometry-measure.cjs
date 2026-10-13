@@ -38,7 +38,13 @@ function squaredDistance(p, a, b) {
 // A fresh, owned segment tree per measurement; no cache of caller-owned arrays.
 // Boxes only reject impossible nearest segments. Leaves use the original
 // projection/hypot arithmetic, so sampling and the certified bound are unchanged.
-function nearest(line, spatial = true, squared = false, prepared = false) {
+function nearest(
+  line,
+  spatial = true,
+  squared = false,
+  prepared = false,
+  shortSpatial = true,
+) {
   // Only the opt-in prepared kernel owns a point snapshot. Public nearest keeps
   // its original API; boundary measurements opt in on their private references.
   prepared =
@@ -77,7 +83,7 @@ function nearest(line, spatial = true, squared = false, prepared = false) {
     )
   )
     return (p) => linearDistance(p, line);
-  if (!spatial || line.length < 49)
+  if (!spatial || line.length < (prepared && shortSpatial ? 17 : 49))
     return squared
       ? (p) => {
           if (
@@ -257,6 +263,7 @@ function boundaryDistance(a, b, step = 0.1, options = {}) {
       options.spatial !== false,
       false,
       options.prepared !== false,
+      options.shortSpatial !== false,
     );
     for (const p of samples(from, step)) {
       max = Math.max(max, query(p));
@@ -311,6 +318,7 @@ function boundarySession(source, step = 0.1, options = {}) {
         options.spatial !== false,
         false,
         options.prepared !== false,
+        options.shortSpatial !== false,
       );
     }
     let max = 0;
@@ -319,6 +327,7 @@ function boundarySession(source, step = 0.1, options = {}) {
       options.spatial !== false,
       false,
       options.prepared !== false,
+      options.shortSpatial !== false,
     );
     for (const p of points) {
       max = Math.max(max, toCandidate(p));

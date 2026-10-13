@@ -369,9 +369,7 @@ function measureFace(rings, options = {}) {
   const safeThreshold = ((radius + extent + pad) / h) ** 2;
   for (let i = 0; i < cells; i++)
     safe[i] = inner[i] && innerDistance[i] >= safeThreshold;
-  const nearest = rings.map((r) =>
-      M.nearest(r, true, options.squaredDistances !== false),
-    ),
+  const nearest = ringDistance(rings, options),
     radii = new Float64Array(cells),
     costs = new Float64Array(cells).fill(Infinity),
     clearance = (i) => {
@@ -379,8 +377,7 @@ function measureFace(rings, options = {}) {
         (grid.sx + (i % W) + 0.5) * h,
         (grid.sy + Math.floor(i / W) + 0.5) * h,
       ];
-      let d = Infinity;
-      for (const q of nearest) d = Math.min(d, q(p));
+      const d = nearest(p);
       return inside[i] ? d : -d;
     };
   for (let i = 0; i < cells; i++) {
@@ -536,6 +533,94 @@ function measureFace(rings, options = {}) {
     // Includes small rounded corners; do not call every inaccessible cell a tail.
     warning: lower > 0.15,
     uncertainWarning: lower <= 0.15 && upper > 0.15,
+  };
+}
+
+// One read-only measurement owns the ring queries. A field can contain hundreds
+// of holes: scanning every hole at every brush sample is quadratic in practice.
+// Boxes only discard rings that cannot beat the current exact distance. Every
+// surviving ring uses the original projection kernel and numerical allowance.
+function ringDistance(rings, options = {}) {
+  const items = rings.map((r) => {
+    const q = M.nearest(r, true, options.squaredDistances !== false);
+    let x0 = Infinity,
+      y0 = Infinity,
+      x1 = -Infinity,
+      y1 = -Infinity;
+    for (const [x, y] of r) {
+      x0 = Math.min(x0, x);
+      x1 = Math.max(x1, x);
+      y0 = Math.min(y0, y);
+      y1 = Math.max(y1, y);
+    }
+    return { q, x0, y0, x1, y1 };
+  });
+  const linear = (p) => {
+    let d = Infinity;
+    for (const item of items) d = Math.min(d, item.q(p));
+    return d;
+  };
+  const magnitude = Math.max(
+    1,
+    ...items.flatMap((b) => [
+      Math.abs(b.x0),
+      Math.abs(b.x1),
+      Math.abs(b.y0),
+      Math.abs(b.y1),
+    ]),
+  );
+  if (
+    options.ringDistanceIndex === false ||
+    items.length < 8 ||
+    !Number.isFinite(magnitude) ||
+    magnitude > 1e6
+  )
+    return linear;
+  function build(items) {
+    const node = { x0: Infinity, x1: -Infinity, y0: Infinity, y1: -Infinity };
+    for (const b of items) {
+      node.x0 = Math.min(node.x0, b.x0);
+      node.x1 = Math.max(node.x1, b.x1);
+      node.y0 = Math.min(node.y0, b.y0);
+      node.y1 = Math.max(node.y1, b.y1);
+    }
+    if (items.length <= 4) node.items = items;
+    else {
+      const axis = node.x1 - node.x0 >= node.y1 - node.y0 ? "x" : "y";
+      items.sort(
+        (a, b) => a[axis + "0"] + a[axis + "1"] - b[axis + "0"] - b[axis + "1"],
+      );
+      const mid = items.length >> 1;
+      node.left = build(items.slice(0, mid));
+      node.right = build(items.slice(mid));
+    }
+    return node;
+  }
+  const root = build(items),
+    pad = 256 * Number.EPSILON * magnitude;
+  const apart = (p, b) =>
+    Math.max(0, b.x0 - p[0], p[0] - b.x1, b.y0 - p[1], p[1] - b.y1);
+  return (p) => {
+    let best = Infinity;
+    function visit(node) {
+      if (apart(p, node) > best + pad) return;
+      if (node.items) {
+        for (const b of node.items)
+          if (apart(p, b) <= best + pad) best = Math.min(best, b.q(p));
+        return;
+      }
+      const left = apart(p, node.left),
+        right = apart(p, node.right);
+      if (left <= right) {
+        visit(node.left);
+        visit(node.right);
+      } else {
+        visit(node.right);
+        visit(node.left);
+      }
+    }
+    visit(root);
+    return best;
   };
 }
 

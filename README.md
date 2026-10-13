@@ -52,6 +52,10 @@ Domyślne wygładzanie: **Adaptacyjne krzywe**, tolerancja **1,2 mm**. Zapisane 
 
 Domyślne minimum numeru to **4,5 pt**, pędzel referencyjny **1 mm**. Samodzielne 6 i 9 mają kreskę tylko po obrocie; jest uwzględniana w dopasowaniu. Brak krzyżyków i atlasu zastępującego numery. Pomiar pędzla jest przybliżeniem geometrycznym; obejrzyj wynik w docelowej skali.
 
+Jeżeli detekcja dostarczy wiarygodnych pikseli, program kontroluje również kontrast między częściami oka oraz kontrast brwi, ust, nosa, zębów i okularów z otoczeniem. Dla zwierząt sprawdza zmierzone oczy i nos. Ta kontrola pomaga zachować cechę podczas scalania; nie wymaga zachowania każdej tonalnej plamki. Brak pewnych danych pozostaje jawnym ograniczeniem.
+
+Długie cienkie wypustki i paski są oddzielnymi uwagami dotyczącymi pędzla. Program może skrócić zwykłą wypustkę, jeśli poprawia to dostępność bez utraty numerów, ważnych cech lub ręcznej ochrony. Same uwagi nie blokują eksportu. Raport pól zawiera bieżące rozliczenie zmiany względem zdjęcia i czasy etapów; odsetek zmienionych pikseli sam w sobie nie oznacza pogorszenia obrazu.
+
 Po adaptacyjnym wygładzeniu program dodatkowo sprawdza **miejsce na pędzel w finalnym konturze**. Potwierdza, czy pole mieści dysk o średnicy wybranego pędzla; wynik graniczny zgłasza jako niepewny. Oddzielna analiza finalnych krzywych ocenia cienkie fragmenty, przewężenia i zakres powierzchni niedostępnej dla takiego dysku. To model referencyjny: końcówka spiczastego pędzla może pomalować więcej. Wyniki graniczne nie stają się automatycznie problemami produkcyjnymi. Sam brak takiego potwierdzenia nie wprowadza nowej blokady eksportu. Wynik jest widoczny w podsumowaniu, raporcie pól i metadanych SVG.
 
 SVG ma fizyczne wymiary. PNG to jeden pełny plik z metadanymi DPI, z limitem 100 mln pikseli i 32767 px na bok; dostępna pamięć może dodatkowo ograniczać eksport. Program nie obniża po cichu DPI. Druk A4/A3 zawiera legendę i skalę 50 mm: drukuj w 100%, bez nagłówków/stopki przeglądarki.
@@ -72,6 +76,8 @@ node tests/exports.cjs
 node tests/adaptive-browser.cjs
 node tests/face-search-browser.cjs
 node tests/semantic-final-browser.cjs
+node tests/region-contract-browser.cjs
+node tests/repair-refresh-browser.cjs
 node tests/manual-contours-browser.cjs
 node tests/glyph-ink-browser.cjs
 node tests/number-aware-budget-browser.cjs

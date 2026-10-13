@@ -239,6 +239,10 @@ async function prepareProduction(r) {
       r.finalMicrofields = Paintability.microfieldMetrics(r);
       await prepareAdaptiveContours(r, token);
       refreshSemanticWarnings(r);
+      r.stats ||= {};
+      const accountStarted = performance.now();
+      r.stats.sourceBudget = PBN.sourceLedger(r).report();
+      r.stats.finalSourceAccountMs = performance.now() - accountStarted;
       // Keep a generated preview even when manual geometry prevents cleanup.
       // productionReady still rejects unresolved microfields for template export.
       return result;
@@ -253,12 +257,14 @@ async function prepareProduction(r) {
       token = operation;
     for (const key of ["pixels", "cost", "semanticCost"]) state[key] ||= 0;
     let initial,
+      needsRefresh = true,
       passes = 0,
       stopReason = "emergencyCap";
     for (let pass = 0; pass < 512; pass++) {
       passes = pass + 1;
       checkOperation(token);
-      rf(r);
+      if (needsRefresh) rf(r);
+      needsRefresh = false;
       const diagnostic = Paintability.diagnose(r);
       initial ||= diagnostic;
       if (!diagnostic.blockingTotal || !diagnostic.brushKnown) {
@@ -278,6 +284,7 @@ async function prepareProduction(r) {
       const worked = await runPaintabilityBatch(r, state);
       checkOperation(token);
       r.cm.set(worked.cm);
+      needsRefresh = true;
       Object.assign(state, worked.step.state);
       const step = worked.step;
       if (!step.accepted.length) {
@@ -299,6 +306,9 @@ async function prepareProduction(r) {
         break;
       }
       const validated = Paintability.validateBatch(r, saved, step, rf);
+      // validateBatch has just rebuilt the exact current map, also on rollback.
+      // Reuse it only until a raster or label override changes again.
+      needsRefresh = false;
       Object.assign(state, step.state);
       r.repairGeometryRejected =
         (r.repairGeometryRejected || 0) + validated.rejected.length;
@@ -312,6 +322,7 @@ async function prepareProduction(r) {
         break;
       }
       accepted.push(...validated.accepted);
+      needsRefresh = Object.keys(r.labelOverrides || {}).length > 0;
       r.labelOverrides = {};
       r.repairBlocked = {};
       r.repairCandidateRejections = {};
@@ -376,6 +387,61 @@ async function prepareProduction(r) {
       (f) => f.narrowNeck,
     ).length;
     if (!r.neckRepair.remaining) r.neckRepair.stopReason = "complete";
+    // A single bounded advisory pass, with source evidence and fresh complete
+    // validation. Warnings do not force cleanup or block an otherwise good image.
+    const tailStarted = performance.now();
+    r.tailRepair = { accepted: [], stopReason: "notNeeded" };
+    if (
+      r.sourceRGB &&
+      r.quality.widthMetricReliable &&
+      r.quality.fields.some((f) => f.terminalTail && f.semanticImportance < 3)
+    ) {
+      const worked = await runPaintabilityBatch(
+        r,
+        structuredClone(state),
+        "tip",
+      );
+      checkOperation(token);
+      if (worked.step.accepted.length) {
+        const trial = { ...r, cm: worked.cm, labelOverrides: {} };
+        rf(trial);
+        const before = Paintability.diagnose(r),
+          after = Paintability.diagnose(trial);
+        const oldFailures = new Set(
+          PBN.semanticContrastFailures(r.semanticEvidence, r.cm, r.pal),
+        );
+        const oldMicro = Paintability.microfieldMetrics(r),
+          newMicro = Paintability.microfieldMetrics(trial);
+        const missing = new Set(
+          trial.labels.filter((l) => l.unresolved).map((l) => l.r),
+        );
+        if (
+          after.blockingTotal <= before.blockingTotal &&
+          newMicro.nonManualSingletons <= oldMicro.nonManualSingletons &&
+          newMicro.remainingHardMicrofields <=
+            oldMicro.remainingHardMicrofields &&
+          !r.labels.some(
+            (l) => !l.unresolved && missing.has(trial.a.id[r.a.pos[l.r]]),
+          ) &&
+          PBN.semanticContrastFailures(
+            trial.semanticEvidence,
+            trial.cm,
+            trial.pal,
+          ).every((i) => oldFailures.has(i))
+        ) {
+          r.cm.set(trial.cm);
+          r.labelOverrides = {};
+          Object.assign(state, worked.step.state);
+          r.tailRepair.accepted = worked.step.accepted;
+          r.tailRepair.stopReason = "accepted";
+          rf(r);
+        } else r.tailRepair.stopReason = "finalGeometryRejected";
+      } else
+        r.tailRepair.stopReason = worked.step.searchLimit
+          ? "searchLimit"
+          : "noSafeRepair";
+    }
+    r.tailRepair.elapsedMs = performance.now() - tailStarted;
     delete state.rejectedSeeds;
     delete state.rejectedCandidates;
     for (const key of ["pixels", "cost", "semanticCost"])
