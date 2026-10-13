@@ -1,0 +1,499 @@
+{
+  "scope": "One frozen controller run, no re-detection or whole app timing. CPU can exceed wall because of background GC/compiler work. Checkpoints attribute the preceding interval. A successful run does not explain a historical non-reproduced outlier. Profiles stay private.",
+  "inputHash": "b3629ab12fce9be5444217b87aeb29c6006831763f892e445c6e5539d8323cdf",
+  "wallMs": 107317.7609,
+  "cpuMs": 127219,
+  "geometryHash": "a612d1c0c268aef624c0db403fd2190a6b15299e894799d352b9f0de6de83a52",
+  "timings": {
+    "adapterMs": 130.23540000000003,
+    "fitMs": 16162.2088,
+    "guardMs": 66731.29280000001,
+    "retryFitMs": 70.16729999998279,
+    "vectorBrushOpeningMs": 23195.262000000002,
+    "renderGeometryMs": 991.5576000000001,
+    "vectorBrushCoreMs": 4.726800000004005,
+    "totalMs": 107316.543
+  },
+  "checkpoints": [
+    {
+      "stage": "Dopasowanie wspólnych krzywych",
+      "wallMs": 130.67649999999998,
+      "cpuMs": 172
+    },
+    {
+      "stage": "Dopasowanie krzywych: 0 / 2658 granic",
+      "wallMs": 33.733600000000024,
+      "cpuMs": 31
+    },
+    {
+      "stage": "Dopasowanie krzywych: 100 / 2658 granic",
+      "wallMs": 1902.4193,
+      "cpuMs": 2173
+    },
+    {
+      "stage": "Dopasowanie krzywych: 200 / 2658 granic",
+      "wallMs": 3857.2947999999997,
+      "cpuMs": 3984
+    },
+    {
+      "stage": "Dopasowanie krzywych: 300 / 2658 granic",
+      "wallMs": 2471.6674999999996,
+      "cpuMs": 2500
+    },
+    {
+      "stage": "Dopasowanie krzywych: 400 / 2658 granic",
+      "wallMs": 1325.3486000000012,
+      "cpuMs": 1375
+    },
+    {
+      "stage": "Dopasowanie krzywych: 500 / 2658 granic",
+      "wallMs": 1011.6144000000004,
+      "cpuMs": 1047
+    },
+    {
+      "stage": "Dopasowanie krzywych: 600 / 2658 granic",
+      "wallMs": 809.0419999999995,
+      "cpuMs": 812
+    },
+    {
+      "stage": "Dopasowanie krzywych: 700 / 2658 granic",
+      "wallMs": 695.9140000000007,
+      "cpuMs": 703
+    },
+    {
+      "stage": "Dopasowanie krzywych: 800 / 2658 granic",
+      "wallMs": 583.0156999999999,
+      "cpuMs": 657
+    },
+    {
+      "stage": "Dopasowanie krzywych: 900 / 2658 granic",
+      "wallMs": 489.65609999999833,
+      "cpuMs": 484
+    },
+    {
+      "stage": "Dopasowanie krzywych: 1000 / 2658 granic",
+      "wallMs": 444.40630000000056,
+      "cpuMs": 438
+    },
+    {
+      "stage": "Dopasowanie krzywych: 1100 / 2658 granic",
+      "wallMs": 379.46000000000095,
+      "cpuMs": 375
+    },
+    {
+      "stage": "Dopasowanie krzywych: 1200 / 2658 granic",
+      "wallMs": 402.0519999999997,
+      "cpuMs": 390
+    },
+    {
+      "stage": "Dopasowanie krzywych: 1300 / 2658 granic",
+      "wallMs": 365.21149999999943,
+      "cpuMs": 390
+    },
+    {
+      "stage": "Dopasowanie krzywych: 1400 / 2658 granic",
+      "wallMs": 284.7973000000002,
+      "cpuMs": 282
+    },
+    {
+      "stage": "Dopasowanie krzywych: 1500 / 2658 granic",
+      "wallMs": 213.78960000000006,
+      "cpuMs": 250
+    },
+    {
+      "stage": "Dopasowanie krzywych: 1600 / 2658 granic",
+      "wallMs": 179.1213000000007,
+      "cpuMs": 171
+    },
+    {
+      "stage": "Dopasowanie krzywych: 1700 / 2658 granic",
+      "wallMs": 172.36709999999948,
+      "cpuMs": 188
+    },
+    {
+      "stage": "Dopasowanie krzywych: 1800 / 2658 granic",
+      "wallMs": 120.79089999999997,
+      "cpuMs": 125
+    },
+    {
+      "stage": "Dopasowanie krzywych: 1900 / 2658 granic",
+      "wallMs": 106.88789999999972,
+      "cpuMs": 125
+    },
+    {
+      "stage": "Dopasowanie krzywych: 2000 / 2658 granic",
+      "wallMs": 87.35759999999937,
+      "cpuMs": 110
+    },
+    {
+      "stage": "Dopasowanie krzywych: 2100 / 2658 granic",
+      "wallMs": 68.39870000000155,
+      "cpuMs": 78
+    },
+    {
+      "stage": "Dopasowanie krzywych: 2200 / 2658 granic",
+      "wallMs": 61.356299999999464,
+      "cpuMs": 62
+    },
+    {
+      "stage": "Dopasowanie krzywych: 2300 / 2658 granic",
+      "wallMs": 42.3099000000002,
+      "cpuMs": 32
+    },
+    {
+      "stage": "Dopasowanie krzywych: 2400 / 2658 granic",
+      "wallMs": 30.697799999998097,
+      "cpuMs": 31
+    },
+    {
+      "stage": "Dopasowanie krzywych: 2500 / 2658 granic",
+      "wallMs": 25.913700000000972,
+      "cpuMs": 31
+    },
+    {
+      "stage": "Dopasowanie krzywych: 2600 / 2658 granic",
+      "wallMs": 20.380199999999604,
+      "cpuMs": 16
+    },
+    {
+      "stage": "Kontrola bezpieczeństwa konturów i numerów",
+      "wallMs": 7.357899999999063,
+      "cpuMs": 15
+    },
+    {
+      "stage": "Kontrola konturów i numerów: 100 / 2658 granic",
+      "wallMs": 4808.053500000002,
+      "cpuMs": 7360
+    },
+    {
+      "stage": "Kontrola konturów i numerów: 200 / 2658 granic",
+      "wallMs": 8912.205600000001,
+      "cpuMs": 11094
+    },
+    {
+      "stage": "Kontrola konturów i numerów: 300 / 2658 granic",
+      "wallMs": 8695.396999999997,
+      "cpuMs": 10062
+    },
+    {
+      "stage": "Kontrola konturów i numerów: 400 / 2658 granic",
+      "wallMs": 2944.470300000001,
+      "cpuMs": 3484
+    },
+    {
+      "stage": "Kontrola konturów i numerów: 500 / 2658 granic",
+      "wallMs": 3384.052100000001,
+      "cpuMs": 4187
+    },
+    {
+      "stage": "Kontrola konturów i numerów: 600 / 2658 granic",
+      "wallMs": 3323.6460000000006,
+      "cpuMs": 3970
+    },
+    {
+      "stage": "Kontrola konturów i numerów: 700 / 2658 granic",
+      "wallMs": 2598.828800000003,
+      "cpuMs": 3453
+    },
+    {
+      "stage": "Kontrola konturów i numerów: 800 / 2658 granic",
+      "wallMs": 1306.4668999999994,
+      "cpuMs": 1468
+    },
+    {
+      "stage": "Kontrola konturów i numerów: 900 / 2658 granic",
+      "wallMs": 2105.2214999999997,
+      "cpuMs": 2547
+    },
+    {
+      "stage": "Kontrola konturów i numerów: 1000 / 2658 granic",
+      "wallMs": 1492.0221999999994,
+      "cpuMs": 1750
+    },
+    {
+      "stage": "Kontrola konturów i numerów: 1100 / 2658 granic",
+      "wallMs": 1788.3894999999975,
+      "cpuMs": 2313
+    },
+    {
+      "stage": "Kontrola konturów i numerów: 1200 / 2658 granic",
+      "wallMs": 1406.5417000000016,
+      "cpuMs": 1859
+    },
+    {
+      "stage": "Kontrola konturów i numerów: 1300 / 2658 granic",
+      "wallMs": 1857.2131000000008,
+      "cpuMs": 2188
+    },
+    {
+      "stage": "Kontrola konturów i numerów: 1400 / 2658 granic",
+      "wallMs": 1392.9127000000008,
+      "cpuMs": 2266
+    },
+    {
+      "stage": "Kontrola konturów i numerów: 1500 / 2658 granic",
+      "wallMs": 1520.2373999999982,
+      "cpuMs": 1702
+    },
+    {
+      "stage": "Kontrola konturów i numerów: 1600 / 2658 granic",
+      "wallMs": 1171.1310999999987,
+      "cpuMs": 1328
+    },
+    {
+      "stage": "Kontrola konturów i numerów: 1700 / 2658 granic",
+      "wallMs": 836.5983999999953,
+      "cpuMs": 969
+    },
+    {
+      "stage": "Kontrola konturów i numerów: 1800 / 2658 granic",
+      "wallMs": 1240.9533999999985,
+      "cpuMs": 1406
+    },
+    {
+      "stage": "Kontrola konturów i numerów: 1900 / 2658 granic",
+      "wallMs": 765.956600000005,
+      "cpuMs": 1359
+    },
+    {
+      "stage": "Kontrola konturów i numerów: 2000 / 2658 granic",
+      "wallMs": 1180.1097000000009,
+      "cpuMs": 1563
+    },
+    {
+      "stage": "Kontrola konturów i numerów: 2100 / 2658 granic",
+      "wallMs": 1311.9049999999988,
+      "cpuMs": 1547
+    },
+    {
+      "stage": "Kontrola konturów i numerów: 2200 / 2658 granic",
+      "wallMs": 1856.7263999999996,
+      "cpuMs": 2454
+    },
+    {
+      "stage": "Kontrola konturów i numerów: 2300 / 2658 granic",
+      "wallMs": 1159.3944000000047,
+      "cpuMs": 1546
+    },
+    {
+      "stage": "Kontrola konturów i numerów: 2400 / 2658 granic",
+      "wallMs": 1423.3006999999925,
+      "cpuMs": 1704
+    },
+    {
+      "stage": "Kontrola konturów i numerów: 2500 / 2658 granic",
+      "wallMs": 1571.4818999999989,
+      "cpuMs": 1937
+    },
+    {
+      "stage": "Kontrola konturów i numerów: 2600 / 2658 granic",
+      "wallMs": 2348.0342999999993,
+      "cpuMs": 2656
+    },
+    {
+      "stage": "Kontrola konturów i numerów: 2658 / 2658 granic",
+      "wallMs": 1669.165100000013,
+      "cpuMs": 2203
+    },
+    {
+      "stage": "Końcowa kontrola konturów i numerów",
+      "wallMs": 0.23960000000079162,
+      "cpuMs": 0
+    },
+    {
+      "stage": "Ocena trudnych fragmentów finalnych konturów",
+      "wallMs": 2731.224099999992,
+      "cpuMs": 3391
+    },
+    {
+      "stage": "Ocena pędzla: 100 / 1034 pól",
+      "wallMs": 2790.872100000008,
+      "cpuMs": 3609
+    },
+    {
+      "stage": "Ocena pędzla: 200 / 1034 pól",
+      "wallMs": 534.0262999999977,
+      "cpuMs": 547
+    },
+    {
+      "stage": "Ocena pędzla: 300 / 1034 pól",
+      "wallMs": 5630.7071,
+      "cpuMs": 5734
+    },
+    {
+      "stage": "Ocena pędzla: 400 / 1034 pól",
+      "wallMs": 6675.584499999997,
+      "cpuMs": 7094
+    },
+    {
+      "stage": "Ocena pędzla: 500 / 1034 pól",
+      "wallMs": 1644.4685999999929,
+      "cpuMs": 1782
+    },
+    {
+      "stage": "Ocena pędzla: 600 / 1034 pól",
+      "wallMs": 528.5898000000016,
+      "cpuMs": 609
+    },
+    {
+      "stage": "Ocena pędzla: 700 / 1034 pól",
+      "wallMs": 454.14620000000286,
+      "cpuMs": 562
+    },
+    {
+      "stage": "Ocena pędzla: 800 / 1034 pól",
+      "wallMs": 510.81050000000687,
+      "cpuMs": 485
+    },
+    {
+      "stage": "Ocena pędzla: 900 / 1034 pól",
+      "wallMs": 212.33289999999397,
+      "cpuMs": 234
+    },
+    {
+      "stage": "Ocena pędzla: 1000 / 1034 pól",
+      "wallMs": 160.13289999999688,
+      "cpuMs": 172
+    },
+    {
+      "stage": "Ocena pędzla: 1034 / 1034 pól",
+      "wallMs": 26.0173000000068,
+      "cpuMs": 32
+    },
+    {
+      "stage": "Dokładniejsza ocena pędzla: 100 / 826 pól",
+      "wallMs": 116.47490000000107,
+      "cpuMs": 155
+    },
+    {
+      "stage": "Dokładniejsza ocena pędzla: 200 / 826 pól",
+      "wallMs": 138.31930000000284,
+      "cpuMs": 141
+    },
+    {
+      "stage": "Dokładniejsza ocena pędzla: 300 / 826 pól",
+      "wallMs": 155.0564999999915,
+      "cpuMs": 156
+    },
+    {
+      "stage": "Dokładniejsza ocena pędzla: 400 / 826 pól",
+      "wallMs": 184.67729999999574,
+      "cpuMs": 188
+    },
+    {
+      "stage": "Dokładniejsza ocena pędzla: 500 / 826 pól",
+      "wallMs": 202.33980000000156,
+      "cpuMs": 203
+    },
+    {
+      "stage": "Dokładniejsza ocena pędzla: 600 / 826 pól",
+      "wallMs": 284.79670000000624,
+      "cpuMs": 281
+    },
+    {
+      "stage": "Dokładniejsza ocena pędzla: 700 / 826 pól",
+      "wallMs": 367.50590000000375,
+      "cpuMs": 375
+    },
+    {
+      "stage": "Dokładniejsza ocena pędzla: 800 / 826 pól",
+      "wallMs": 509.1652999999933,
+      "cpuMs": 515
+    },
+    {
+      "stage": "Dokładniejsza ocena pędzla: 826 / 826 pól",
+      "wallMs": 163.5859999999957,
+      "cpuMs": 172
+    },
+    {
+      "stage": "Przygotowanie wspólnych ścieżek podglądu i eksportu",
+      "wallMs": 1905.7842999999993,
+      "cpuMs": 2095
+    },
+    {
+      "stage": "Kontrola miejsca na pędzel w finalnych krzywych",
+      "wallMs": 991.6943000000028,
+      "cpuMs": 1234
+    }
+  ],
+  "profileEvidence": {
+    "maxSampleGapMs": 57.602,
+    "negativeSampleDeltas": 8,
+    "topExclusive": [
+      {
+        "function": "anonymous",
+        "module": "geometry-measure.cjs",
+        "line": 150,
+        "sampledMs": 12869.782
+      },
+      {
+        "function": "(garbage collector)",
+        "module": "",
+        "line": 0,
+        "sampledMs": 6815.084
+      },
+      {
+        "function": "anonymous",
+        "module": "geometry-measure.cjs",
+        "line": 62,
+        "sampledMs": 3004.005
+      },
+      {
+        "function": "distances",
+        "module": "brush-opening.cjs",
+        "line": 12,
+        "sampledMs": 2085.952
+      },
+      {
+        "function": "measureFace",
+        "module": "brush-opening.cjs",
+        "line": 327,
+        "sampledMs": 1864.645
+      },
+      {
+        "function": "anonymous",
+        "module": "geometry-measure.cjs",
+        "line": 94,
+        "sampledMs": 1455.301
+      },
+      {
+        "function": "validateInternal",
+        "module": "contour-graph.cjs",
+        "line": 361,
+        "sampledMs": 1300.212
+      },
+      {
+        "function": "anonymous",
+        "module": "geometry-measure.cjs",
+        "line": 62,
+        "sampledMs": 1139.648
+      },
+      {
+        "function": "anonymous",
+        "module": "contour-graph.cjs",
+        "line": 273,
+        "sampledMs": 1117.727
+      },
+      {
+        "function": "anonymous",
+        "module": "geometry-measure.cjs",
+        "line": 185,
+        "sampledMs": 903.268
+      }
+    ]
+  },
+  "sourceHashes": {
+    "geometry-measure": "e4aca900b6c5160b838fcdb00ed530aa062929f1a3ba4816f9f69e91fbf6828a",
+    "continuous-guide": "53b581ee780df0351add29fcff38a111f7d103988261f299793947b4a7a37e20",
+    "adaptive-contour": "5663d1f9cf47d594f8a5be693212622d2818ab6e772a185d5c2132865ecf951d",
+    "closed-contour": "d7e2b590acb32dc41d753911378e6728b01bc771504daedd3acd67e67a3bb2db",
+    "contour-spatial-index": "e00b41349fc9f450b992ec9a41ed0d0a49b2b1b1ae7544f46b5e40c0adfb2c70",
+    "contour-transaction-index": "b975234eb53b70a50a5703daff948239bcf0bb125d4a0dc7183e87530f9531af",
+    "contour-ring-index": "c4ee39fb30f12993dbc3bd6877c7b6679687a831376aac0c9baa28b183e0160b",
+    "contour-graph": "0070f0b9d178ea60bec5aaa2dc449279cf68c0bc26ad7acc6c79400bb855c83a",
+    "engine-contour-adapter": "5050d872385f8cb3d2fad44e2710b89ed0bc7f0c12b74b4f146d71f6797b19f1",
+    "brush-core": "3486bb9460faac0c16c36443fcf95e29715b3e0b694f6f927da3244b5b76e6ba",
+    "brush-opening": "a8a63fa84a7f5a5066541e7b8d22f4e9894bda09dd713561d4ca6cb0068e1b1c",
+    "controller": "502d614bc67f30da91b4696dd7eab6fd2c6b49034056065fdb4ee5226af5a17b"
+  }
+}

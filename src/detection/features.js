@@ -76,6 +76,41 @@ function ell(a, W, H, cx, cy, rx, ry, bit) {
     for (let x = Math.max(0, (cx - rx) | 0); x < Math.min(W, cx + rx); x++)
       if (((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 <= 1) a[y * W + x] |= bit;
 }
+// Legacy fallback shares the modern strong-containment/person-support policy.
+// Recompose the mask without mutating detector data or clearing a real face
+// where accepted and rejected ellipses overlap. Forced human scenes stay intact.
+function filterLegacyPetFaces(mask, boxes, animal, W, H, forcedHuman = false) {
+  if (!animal || forcedHuman) return { mask, boxes, rejected: 0 };
+  const rejected = new Set(
+    FaceSearch.petConflicts(
+      boxes.map((box) => ({ box })),
+      animal,
+    ),
+  );
+  if (!rejected.size) return { mask, boxes, rejected: 0 };
+  const kept = boxes.filter((_, i) => !rejected.has(i)),
+    result = mask.slice(),
+    accepted = new Uint8Array(W * H),
+    removed = new Uint8Array(W * H);
+  for (const f of kept)
+    ell(accepted, W, H, f.x + f.w / 2, f.y + f.h / 2, f.w * 0.7, f.h * 0.8, 1);
+  for (const i of rejected) {
+    const f = boxes[i];
+    ell(
+      removed,
+      W,
+      H,
+      f.x + f.w / 2,
+      f.y + f.h / 2,
+      Math.max(2, f.w * 0.82),
+      Math.max(2, f.h * 0.92),
+      1,
+    );
+  }
+  for (let i = 0; i < result.length; i++)
+    if (removed[i] && !accepted[i]) result[i] = 0;
+  return { mask: result, boxes: kept, rejected: rejected.size };
+}
 function rfe(L, W, H, cx, cy, rx, ry) {
   const x0 = cx,
     y0 = cy;

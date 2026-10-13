@@ -84,8 +84,92 @@ const { chromium } = require("playwright"),
       cachedUnchanged: true,
       noConflictSame: true,
     });
+    const legacy = await p.evaluate(() => {
+      const W = 80,
+        H = 50,
+        boxes = [
+          { x: 5, y: 5, w: 30, h: 35 },
+          { x: 30, y: 5, w: 30, h: 35 },
+        ],
+        mask = new Uint8Array(W * H);
+      for (const f of boxes)
+        ell(mask, W, H, f.x + f.w / 2, f.y + f.h / 2, f.w * 0.7, f.h * 0.8, 1);
+      const animal = {
+          animals: [
+            {
+              type: "dog",
+              confidence: 0.7,
+              bbox: { x: 0, y: 0, w: 40, h: 50 },
+            },
+          ],
+          people: [],
+        },
+        filtered = filterLegacyPetFaces(mask, boxes, animal, W, H),
+        kept = boxes[1];
+      const support = new Uint8Array(W * H);
+      ell(
+        support,
+        W,
+        H,
+        kept.x + kept.w / 2,
+        kept.y + kept.h / 2,
+        kept.w * 0.7,
+        kept.h * 0.8,
+        1,
+      );
+      return {
+        rejected: filtered.rejected,
+        kept: filtered.boxes.length,
+        keptPixels: support.every((v, i) => !v || filtered.mask[i] === mask[i]),
+        sharedPixel: filtered.mask[20 * W + 32],
+        removedPixel: filtered.mask[20 * W + 10],
+        original: mask[20 * W + 10],
+        forced:
+          filterLegacyPetFaces(mask, boxes, animal, W, H, true).mask === mask,
+        supported:
+          filterLegacyPetFaces(
+            mask,
+            boxes,
+            { ...animal, people: [{ x: 0, y: 0, w: 80, h: 50 }] },
+            W,
+            H,
+          ).boxes === boxes,
+        weak:
+          filterLegacyPetFaces(
+            mask,
+            boxes,
+            { animals: [{ ...animal.animals[0], confidence: 0.4 }] },
+            W,
+            H,
+          ).mask === mask,
+        partial:
+          filterLegacyPetFaces(
+            mask,
+            boxes,
+            {
+              animals: [
+                { ...animal.animals[0], bbox: { x: 0, y: 0, w: 20, h: 50 } },
+              ],
+            },
+            W,
+            H,
+          ).mask === mask,
+      };
+    });
+    assert.deepEqual(legacy, {
+      rejected: 1,
+      kept: 1,
+      keptPixels: true,
+      sharedPixel: 1,
+      removedPixel: 0,
+      original: 1,
+      forced: true,
+      supported: true,
+      weak: true,
+      partial: true,
+    });
     console.log(
-      "PASS pet conflict mask composition: overlapping accepted human features, untouched raw cache and person support.",
+      "PASS modern/legacy pet conflict policy: accepted overlap retained, forced people/person support, weak/partial evidence and untouched cache.",
     );
   } finally {
     await b.close();

@@ -295,7 +295,8 @@ function fitCandidates(graph, options = {}) {
     options.respectLabels === false ? new Map() : labelConstraints(graph);
   return graph.edges
     .filter((e) => !e.manual && !e.outer)
-    .flatMap((e) => {
+    .flatMap((e, index, all) => {
+      if (index % 100 === 0) options.onFitProgress?.(index, all.length);
       const fitOptions = {
         ...options,
         fixedSeam: e.from === e.to && !e.seamMovable,
@@ -337,6 +338,14 @@ function fitCandidates(graph, options = {}) {
             bound =
               M.boundaryDistance(e.raw, flat, sampleMm, {
                 prepared: options.preparedDistances !== false,
+                ...(options.earlyDistanceReject === false
+                  ? {}
+                  : {
+                      rejectAboveMm: budget,
+                      extraErrorMm: guided.segments.some((s) => s.type === "C")
+                        ? flattenMm
+                        : 0,
+                    }),
               }).upperBoundMm +
               (guided.segments.some((s) => s.type === "C") ? flattenMm : 0);
           if (bound > budget) return false;

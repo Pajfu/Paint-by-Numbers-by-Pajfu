@@ -1,0 +1,37 @@
+{
+  "scope": "Complete frozen transaction queue, actual retries and full baseline/final QA. Exact segment flattening reused only inside read-only validation/owned session, keyed by segment identity and physical precision. Two alternating pairs after warmup; all final geometry, accept/reject/retry decisions identical. Guard-stage CPU/wall only.",
+  "identical": true,
+  "inputHash": "b3629ab12fce9be5444217b87aeb29c6006831763f892e445c6e5539d8323cdf",
+  "candidates": 2658,
+  "samples": [
+    {
+      "segmentFlattenCache": false,
+      "ms": 53936.38089999999,
+      "cpuMs": 65344,
+      "hash": "0f755092aa03657f34f86ce556027b0196206ff55bebb96c5c0c1bd021c6ba18"
+    },
+    {
+      "segmentFlattenCache": true,
+      "ms": 16943.514800000004,
+      "cpuMs": 23250,
+      "hash": "0f755092aa03657f34f86ce556027b0196206ff55bebb96c5c0c1bd021c6ba18"
+    },
+    {
+      "segmentFlattenCache": true,
+      "ms": 15578.473900000012,
+      "cpuMs": 19297,
+      "hash": "0f755092aa03657f34f86ce556027b0196206ff55bebb96c5c0c1bd021c6ba18"
+    },
+    {
+      "segmentFlattenCache": false,
+      "ms": 51829.90299999999,
+      "cpuMs": 61843,
+      "hash": "0f755092aa03657f34f86ce556027b0196206ff55bebb96c5c0c1bd021c6ba18"
+    }
+  ],
+  "meanMs": {
+    "reference": 52883.14194999999,
+    "cached": 16260.994350000008
+  },
+  "sourceHash": "98dd136e6314890d99e28af7791b130ba4dd44e0d4ee3fc024417d3957d79ea4"
+}

@@ -1,0 +1,86 @@
+{
+  "scope": "Same complete frozen final vector graph with unchanged grid, distances, numerical allowances and refinement budget. Reuse only the already computed clearance for the SAME cell in the SAME loop. Two alternating pairs after warmup. Identical complete diagnostics; opening-stage CPU/wall only.",
+  "inputHash": "31df2d3214cbf6cb86a81cbf24b8de889be52aeb308bbe2c67fa50a8ac1ebcc5",
+  "identicalDiagnostics": true,
+  "samples": [
+    {
+      "reuseClearance": false,
+      "ms": 22203.9686,
+      "cpuMs": 23438,
+      "hash": "066ab51ef6a718dbf8de3720a8e4cf0d8edbc04699f99ceb9a21249a96b99a68",
+      "counts": {
+        "measured": 2880,
+        "unknown": 0,
+        "inaccessibleWarnings": 8,
+        "uncertainWarnings": 186,
+        "narrowNecks": 39,
+        "thinFragments": 109
+      }
+    },
+    {
+      "reuseClearance": true,
+      "ms": 20622.445299999996,
+      "cpuMs": 21469,
+      "hash": "066ab51ef6a718dbf8de3720a8e4cf0d8edbc04699f99ceb9a21249a96b99a68",
+      "counts": {
+        "measured": 2880,
+        "unknown": 0,
+        "inaccessibleWarnings": 8,
+        "uncertainWarnings": 186,
+        "narrowNecks": 39,
+        "thinFragments": 109
+      }
+    },
+    {
+      "reuseClearance": true,
+      "ms": 22632.111500000006,
+      "cpuMs": 23609,
+      "hash": "066ab51ef6a718dbf8de3720a8e4cf0d8edbc04699f99ceb9a21249a96b99a68",
+      "counts": {
+        "measured": 2880,
+        "unknown": 0,
+        "inaccessibleWarnings": 8,
+        "uncertainWarnings": 186,
+        "narrowNecks": 39,
+        "thinFragments": 109
+      }
+    },
+    {
+      "reuseClearance": false,
+      "ms": 23636.6137,
+      "cpuMs": 24797,
+      "hash": "066ab51ef6a718dbf8de3720a8e4cf0d8edbc04699f99ceb9a21249a96b99a68",
+      "counts": {
+        "measured": 2880,
+        "unknown": 0,
+        "inaccessibleWarnings": 8,
+        "uncertainWarnings": 186,
+        "narrowNecks": 39,
+        "thinFragments": 109
+      }
+    }
+  ],
+  "meanMs": {
+    "reference": 22920.29115,
+    "reused": 21627.278400000003
+  },
+  "meanCpuMs": {
+    "reference": 24117.5,
+    "reused": 22539
+  },
+  "sourceHashes": {
+    "benchmark/clearance-reuse-probe.cjs": "e9b9e79ca5e849aea520764018bee5b2d53198012b9a98cb602fd07562ea8a65",
+    "src/engine/contours/geometry-measure.cjs": "e4aca900b6c5160b838fcdb00ed530aa062929f1a3ba4816f9f69e91fbf6828a",
+    "src/engine/contours/continuous-guide.cjs": "53b581ee780df0351add29fcff38a111f7d103988261f299793947b4a7a37e20",
+    "src/engine/contours/adaptive-contour.cjs": "5663d1f9cf47d594f8a5be693212622d2818ab6e772a185d5c2132865ecf951d",
+    "src/engine/contours/closed-contour.cjs": "d7e2b590acb32dc41d753911378e6728b01bc771504daedd3acd67e67a3bb2db",
+    "src/engine/contours/contour-spatial-index.cjs": "e00b41349fc9f450b992ec9a41ed0d0a49b2b1b1ae7544f46b5e40c0adfb2c70",
+    "src/engine/contours/contour-transaction-index.cjs": "b975234eb53b70a50a5703daff948239bcf0bb125d4a0dc7183e87530f9531af",
+    "src/engine/contours/contour-ring-index.cjs": "c4ee39fb30f12993dbc3bd6877c7b6679687a831376aac0c9baa28b183e0160b",
+    "src/engine/contours/contour-graph.cjs": "98dd136e6314890d99e28af7791b130ba4dd44e0d4ee3fc024417d3957d79ea4",
+    "src/engine/contours/engine-contour-adapter.cjs": "5050d872385f8cb3d2fad44e2710b89ed0bc7f0c12b74b4f146d71f6797b19f1",
+    "src/engine/contours/brush-core.cjs": "3486bb9460faac0c16c36443fcf95e29715b3e0b694f6f927da3244b5b76e6ba",
+    "src/engine/contours/brush-opening.cjs": "a8a63fa84a7f5a5066541e7b8d22f4e9894bda09dd713561d4ca6cb0068e1b1c",
+    "src/engine/contours/controller.cjs": "502d614bc67f30da91b4696dd7eab6fd2c6b49034056065fdb4ee5226af5a17b"
+  }
+}

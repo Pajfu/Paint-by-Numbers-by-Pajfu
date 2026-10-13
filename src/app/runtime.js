@@ -146,6 +146,7 @@ function runPaintabilityBatch(r, state, phase = "merge") {
       "minFontPt",
       "toleranceMm",
       "fieldBudget",
+      "ordinaryRegionCleanup",
     ];
     engineWorker.postMessage({
       r: Object.fromEntries(fields.map((k) => [k, r[k]])),

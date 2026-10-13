@@ -270,6 +270,12 @@ function exactArea(graph, refs, lookup = null) {
   return sum;
 }
 function rings(graph, face, flatMm, lookup = null) {
+  return buildRings(graph, face, flatMm, lookup, null);
+}
+// Only synchronous read-only QA and owned apply transactions can share this
+// cache. Public rings/validate never accept a caller-provided cache. Precision
+// is part of the key; finer membership certificates remain fully evaluated.
+function buildRings(graph, face, flatMm, lookup, cache) {
   return face.rings.map((refs) => {
     const points = [],
       errors = [],
@@ -285,7 +291,18 @@ function rings(graph, face, flatMm, lookup = null) {
       let ps = [],
         localErrors = [];
       for (const segment of edge.segments) {
-        const flat = F.flatten(segment, flatMm);
+        let byPrecision = cache?.get(segment),
+          flat = byPrecision?.get(flatMm);
+        if (!flat) {
+          flat = F.flatten(segment, flatMm);
+          if (cache) {
+            if (!byPrecision) {
+              byPrecision = new Map();
+              cache.set(segment, byPrecision);
+            }
+            byPrecision.set(flatMm, flat);
+          }
+        }
         ps.push(...(ps.length ? flat.slice(1) : flat));
         for (let i = 1; i < flat.length; i++)
           localErrors.push(segment.type === "C" ? flatMm : 0);
@@ -376,6 +393,7 @@ function validateInternal(
     segmentUncertainty = true,
     refineMembership = true,
     collisionAxes = true,
+    segmentFlattenCache = true,
   } = {},
   changed = null,
 ) {
@@ -389,6 +407,9 @@ function validateInternal(
   // Session-owned segments are read-only; replacements have new identity.
   // Public validation starts a fresh cache so edits cannot reuse old axes.
   const axesCache = collisionAxes ? changed?.axesCache || new WeakMap() : null;
+  const flattenCache = segmentFlattenCache
+    ? changed?.flattenCache || new WeakMap()
+    : null;
   const fail = (reason, detail = {}) => {
     // Diagnostic coordinates may come from flattened cubic endpoints. Never
     // expose an owned curve/node reference to a caller or retry callback.
@@ -417,10 +438,12 @@ function validateInternal(
     if (source)
       for (let level = 0; level < 3; level++) {
         if (!source.finer[level]) {
-          source.finer[level] = rings(
+          source.finer[level] = buildRings(
             source.graph,
             { rings: [source.refs] },
             source.flatMm / 4 ** (level + 1),
+            null,
+            flattenCache,
           )[0];
           stats.membershipRefinements = (stats.membershipRefinements || 0) + 1;
         }
@@ -486,7 +509,7 @@ function validateInternal(
     }
     value = {
       flatMm,
-      rings: rings(baseline, face, flatMm, originalLookup),
+      rings: buildRings(baseline, face, flatMm, originalLookup, flattenCache),
       areas: cache
         ? face.rings.map((refs) => exactArea(baseline, refs, originalLookup))
         : null,
@@ -681,7 +704,13 @@ function validateInternal(
             cached = {
               flatMm,
               edges,
-              current: rings(graph, face, flatMm, currentLookup),
+              current: buildRings(
+                graph,
+                face,
+                flatMm,
+                currentLookup,
+                flattenCache,
+              ),
               original: originalGeometry(before).rings,
               boundaryNodes: new Set(edges.flatMap((e) => [e.from, e.to])),
             };
@@ -710,7 +739,7 @@ function validateInternal(
       return fail("faceChanged");
     let rr, old, original;
     try {
-      rr = rings(graph, face, flatMm, currentLookup);
+      rr = buildRings(graph, face, flatMm, currentLookup, flattenCache);
       original = originalGeometry(before);
       old = original.rings;
     } catch {
@@ -864,6 +893,7 @@ function applyCandidates(baseline, candidates, options = {}) {
   const seamCache = options.localSeams === false ? null : new Map();
   const baselineGeometryCache = new Map();
   const axesCache = new WeakMap();
+  const flattenCache = new WeakMap();
   const index =
     options.transactionIndex !== false &&
     options.pairSearch !== "all" &&
@@ -926,6 +956,7 @@ function applyCandidates(baseline, candidates, options = {}) {
               seamCache,
               baselineGeometryCache,
               axesCache,
+              flattenCache,
               index,
               structure,
             };

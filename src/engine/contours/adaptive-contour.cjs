@@ -242,10 +242,15 @@ function fitSharedChain(input, options = {}) {
   let trials = 0,
     fallbackSegments = 0;
   const sessions = new WeakMap(),
-    measure = (ps, flat) => {
+    measure = (ps, flat, extraErrorMm = 0) => {
+      const rejection =
+        options.earlyDistanceReject === false
+          ? {}
+          : { rejectAboveMm: toleranceMm, extraErrorMm };
       if (!referenceCache)
         return boundaryDistance(ps, flat, sampleMm, {
           prepared: options.preparedDistances !== false,
+          ...rejection,
         });
       if (!sessions.has(ps))
         sessions.set(
@@ -254,7 +259,7 @@ function fitSharedChain(input, options = {}) {
             prepared: options.preparedDistances !== false,
           }),
         );
-      return sessions.get(ps)(flat);
+      return sessions.get(ps)(flat, rejection);
     };
   const rawSegments = (ps) =>
     ps.slice(1).map((p, i) => ({
@@ -277,7 +282,7 @@ function fitSharedChain(input, options = {}) {
     if (candidateAllowed && !candidateAllowed({ segments: [segment] }))
       return false;
     const flat = flatten(segment, flattenMm),
-      d = measure(ps, flat);
+      d = measure(ps, flat, segment.type === "C" ? flattenMm : 0);
     const upper = d.upperBoundMm + (segment.type === "C" ? flattenMm : 0);
     if (upper > toleranceMm) return false;
     segment.errorUpperMm = upper;
@@ -339,7 +344,11 @@ function fitSharedChain(input, options = {}) {
       if (candidateAllowed && !candidateAllowed(candidate)) continue;
       const flat = flattenChain(candidate, flattenMm);
       const bound =
-        measure(span, flat).upperBoundMm +
+        measure(
+          span,
+          flat,
+          candidate.segments.some((s) => s.type === "C") ? flattenMm : 0,
+        ).upperBoundMm +
         (candidate.segments.some((s) => s.type === "C") ? flattenMm : 0);
       if (bound > toleranceMm) continue;
       const score =

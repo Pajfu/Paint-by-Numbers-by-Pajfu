@@ -1,6 +1,42 @@
 const test = require("node:test"),
   assert = require("node:assert/strict");
 const M = require("../src/engine/contours/geometry-measure.cjs");
+test("Prefix rejection cannot accept an unmeasured candidate and preserves every accepted bound", () => {
+  for (const px of [10, 16, 20, 40]) {
+    const a = Array.from({ length: px + 1 }, (_, i) => [(i * 10) / px, 0]);
+    const session = M.boundarySession(a, 0.05);
+    for (const shift of [0, 0.3, 1, 2]) {
+      const b = a.map(([x]) => [x, shift]);
+      const full = M.boundaryDistance(a, b, 0.05);
+      for (const extraErrorMm of [0, 0.005]) {
+        const bound = full.upperBoundMm + extraErrorMm;
+        for (const rejectAboveMm of [bound - 1e-12, bound, bound + 1e-12]) {
+          const opts = { rejectAboveMm, extraErrorMm };
+          for (const actual of [
+            M.boundaryDistance(a, b, 0.05, opts),
+            session(b, opts),
+          ]) {
+            if (bound > rejectAboveMm) {
+              assert.equal(actual.rejectedEarly, true);
+              assert.equal(actual.upperBoundMm, Infinity);
+            } else assert.deepEqual(actual, full);
+          }
+        }
+      }
+    }
+    // A distant candidate-only protrusion needs the reverse sample set.
+    const b = [
+      [0, 0],
+      [5, 0],
+      [5, 5],
+      [5, 0],
+      [10, 0],
+    ];
+    assert.equal(session(b, { rejectAboveMm: 1 }).rejectedEarly, true);
+    a[1][1] = 0.1;
+    assert.deepEqual(session(a), M.boundaryDistance(a, a, 0.05));
+  }
+});
 // Executable original arithmetic, independent of the spatial tree.
 function reference(p, line) {
   let d = Infinity;

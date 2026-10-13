@@ -258,7 +258,15 @@ function boundaryDistance(a, b, step = 0.1, options = {}) {
       false,
       options.prepared !== false,
     );
-    for (const p of samples(from, step)) max = Math.max(max, query(p));
+    for (const p of samples(from, step)) {
+      max = Math.max(max, query(p));
+      if (rejectBound(max, step, options))
+        return {
+          sampledMaxMm: max,
+          upperBoundMm: Infinity,
+          rejectedEarly: true,
+        };
+    }
   }
   // Distance to a closed set is 1-Lipschitz. Every point on either
   // polyline is at most step/2 from a sample along its segment.
@@ -268,6 +276,15 @@ function boundaryDistance(a, b, step = 0.1, options = {}) {
     uncertaintyMm: step / 2,
   };
 }
+// Rejection only: the running maximum cannot decrease. Use exactly the same
+// addition order as the full fitting certificate, including flattening error.
+// Successful candidates still evaluate BOTH complete directed sample sets.
+function rejectBound(max, step, options) {
+  return (
+    max + step / 2 + (options.extraErrorMm || 0) >
+    (options.rejectAboveMm ?? Infinity)
+  );
+}
 // Session-local reference samples/query. Detect source edits on every call;
 // never retain mutable caller points in the index. All arithmetic/order and
 // both directed sample sets stay identical to boundaryDistance's reference.
@@ -276,7 +293,7 @@ function boundarySession(source, step = 0.1, options = {}) {
   let owned = null,
     points = null,
     query = null;
-  return (candidate) => {
+  return (candidate, rejection = {}) => {
     validateLine(candidate);
     if (
       !owned ||
@@ -303,8 +320,24 @@ function boundarySession(source, step = 0.1, options = {}) {
       false,
       options.prepared !== false,
     );
-    for (const p of points) max = Math.max(max, toCandidate(p));
-    for (const p of samples(candidate, step)) max = Math.max(max, query(p));
+    for (const p of points) {
+      max = Math.max(max, toCandidate(p));
+      if (rejectBound(max, step, rejection))
+        return {
+          sampledMaxMm: max,
+          upperBoundMm: Infinity,
+          rejectedEarly: true,
+        };
+    }
+    for (const p of samples(candidate, step)) {
+      max = Math.max(max, query(p));
+      if (rejectBound(max, step, rejection))
+        return {
+          sampledMaxMm: max,
+          upperBoundMm: Infinity,
+          rejectedEarly: true,
+        };
+    }
     return {
       sampledMaxMm: max,
       upperBoundMm: max + step / 2,
