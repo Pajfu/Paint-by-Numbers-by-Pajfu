@@ -3,63 +3,56 @@
 ## Working rules
 - Zachowuj nieznane lokalne zmiany; najpierw sprawdź Git.
 - Edytuj źródła w `src/`, nie wygenerowany HTML.
-- Nie commituj prywatnych zdjęć, projektów, geometrii referencji ani lokalnych ścieżek.
+- Nie commituj prywatnych zdjęć, projektów, geometrii referencji ani lokalnych ścieżek. Prywatne konfiguracje i snapshoty pozostają w ignorowanym `benchmark/outputs/`.
 - Nie merge'uj do main bez wyraźnego polecenia.
-- Po zmianach uruchamiaj właściwy build/testy. Zdjęcia porównuj po istotnych etapach; zapisuj czasy całości i etapów, bez rutynowych dużych galerii.
+- Po zmianach wykonuj właściwy build/testy. Zdjęcia porównuj po istotnych etapach; zapisuj czas całości i faz. Nie twórz rutynowych galerii.
 - Nie twórz HANDOFF/AGENTS ani kolejnych dokumentów statusowych. Stan techniczny aktualizuj tylko tutaj; README opisuje używanie projektu.
 
 ## Verified revision
 - Branch: `region-aware-segmentation`.
-- Zweryfikowany commit kodu: `1d56f51`.
-- Aktualizacja dokumentu: 2026-10-13.
-- `stage-four-results.json` odpowiada aktualnemu buildowi. Inne raporty zachowują hashe kodu faktycznie użytego w swoim pomiarze.
+- Commit kodu: `462f783`.
+- Aktualizacja: 2026-10-13.
+- Raporty zawierają hashe faktycznie uruchomionych wersji. Końcowe zdjęcia zmierzono przed ostatnim rozszerzeniem raportu i usunięciem powtórnych RF; te zmiany mają osobne testy zgodności.
 
 ## Product goal
-Rozpoznawalny, wierny obraz z sensowną liczbą zwartych pól, które można pomalować i oznaczyć czytelnym numerem na docelowym płótnie. Zachować ważne struktury, bez obowiązku zachowywania każdej tonalnej wyspy. Brak krzyżyków i atlasu zastępującego numery.
+Wierny, rozpoznawalny obraz z sensownymi, zwartymi polami i czytelnym numerem w każdym polu na docelowym płótnie. Zachować ważną strukturę, bez obowiązku zachowywania każdej tonalnej wyspy. Bez krzyżyków i atlasu zastępującego numery.
 
 ## Current pipeline
-Kadr/profil → raster/detekcja i uzgodnienie human/pet + sparse eye evidence → ważona paleta/assignment LAB → komponenty/bazowy reducer i ograniczone ordinary thin cleanup → korekta kolorów → semantic noise/microfield cleanup → bazowy budżet pól + alternatywa per-number → kontury/rzeczywista label QA i ostrożny wybór mapy → ograniczone porządkowanie czytelnych, słabych zwykłych pól i konsolidacja blockerów → finalny microfield/local repair → ograniczona naprawa narrow-neck → świeża geometria/etykiety/QA → adaptive contours w anulowalnym Workerze → pełna walidacja grafu/numerów → vector disk-opening i lokalny fallback z ponowną pełną walidacją → vector brush core → świeża semantyka → publikacja bez ponownego przeliczania tej samej geometrii → eksport.
+Kadr/profil → detekcja i uzgodnienie human/pet → sparse evidence zmierzonych kontrastów → ważona paleta/assignment LAB → bazowy reducer z oceną źródła/geometrii/obwiedni numeru → korekta kolorów → semantic noise i smallest-first microfield cleanup → budżet pól i ostrożny wybór per-number → rzeczywista label QA i konsolidacja → finalny microfield/local repair → opcjonalny neck repair oraz jeden ograniczony tail pass → świeża geometria/etykiety/QA → adaptive shared contours w anulowalnym Workerze → pełna walidacja grafu/numerów → vector disk-opening z lokalnym fallback i pełną ponowną walidacją → vector brush core → finalna semantyka/rozliczenie źródła → publikacja/eksport.
 
-Default: adaptive 1,2 mm; stare projekty zachowują ustawienia. Bazowe kontury: RDP/tolerancja w mm i lokalne rounding. Wszystkie formaty używają wspólnych krzywych; smoothing nie naprawia topologii. Rdzeń zachowuje bazową mapę i zwraca opcjonalną alternatywę osobno. Pełny UI przyjmuje ją tylko przy niższym rzeczywistym unresolved, bez nowych ważnych/manual label failures lub eye warnings i bez pogorszenia średniego źródłowego ΔE. Semantic weighted error jest raportowany, nie musi spadać. Brak dodatniego box proof nie jest blockerem. CLI/rekomendacje nie są pełnym UI i nie otrzymują tego samego certyfikatu.
+Source ledger rozlicza dodatni wzrost źródłowego ΔE względem original quantization w bieżącej palecie. Poprawa innych pikseli nie kasuje szkody. Limity opcjonalnych zmian: mean loss 2,4, semantic mean loss 1,2; tag 3 (tekstura/łaty) ma wagę 1,5, tagi ≥4 wagę 4. Odsetek zmienionych pikseli jest diagnostyką, nie samodzielnym veto. Obowiązkowe usuwanie hard microfields może przekroczyć limit i jest nadal rozliczane; późniejszy etap nie dostaje nowego konta. Istniejące lokalne limity napraw pozostają. To kontrola opcjonalnej edycji, nie certyfikat wyglądu ani nowy blocker eksportu. Legacy physical reducer nie otrzymał pełnej nowej polityki bazowego rankingu.
 
 ## Verified working
-- Build i 308 unit PASS. Browser/adaptive/production/exports/semantic-final/manual-contours/neck-repair/lobe-labels/glyph-ink/number-aware-budget/pet-face/final-geometry-reuse/face-search PASS w Edge. Production przechodzi z dotychczasowym limitem 120 s. Regresje obejmują projekty/edycję/anulowanie, 1024/2000, PNG/DPI/PDF, shared curves, manual lock, źródłowe limity, skalowanie oraz świeże publiczne QA po edycji danych.
-- `stage-four-results.json`: grupa / zaakceptowany pudel / koty, standard/30/16, adaptive 1,2, 65×45 / 45×55 / 65×45 cm. 2137/1046/1769 pól, zero unresolved/non-manual singletonów/hard microfields; wszystkie vector cores fit, eksport PASS. Wszystkie trzy finalne SVG identyczne z 3caa252, RGB/pri/paleta i wspólnie ważony ΔE niezmienione; zbliżenia obejrzane. Całość 99,7/52,7/93,8 s; kontury 48,6/42,0/46,1 s. Pojedyncze obserwacje, starsze próbki z częściowym równoległym obciążeniem: nie są kontrolowanym uniwersalnym speedup. Bez galerii.
-- Wczesne porządkowanie czytelnych zwykłych plamek korzysta ze wspólnego evaluatora, rzeczywistego numeru/union QA i pełnej walidacji z rollback. Wymaga słabej granicy źródła, braku pogorszenia inaccessible area i braku ważnych/manual komponentów; limit 0,5% pikseli. Unit oraz native Worker/Canvas potwierdzają scalenie zbędnej plamki i zachowanie mocnej granicy, semantyki, manual recipient oraz braku source evidence. Na trzech zdjęciach pass nic nie zmienił; nie przypisywać mu redukcji późniejszego repair.
-- `flatten-cache-results.json`: odtworzona wcześniejsza mapa pudla, pełna kolejka z retries i baseline/final QA. Dwie naprzemienne pary bez równoległych zadań: guard 52,88→16,26 s (−69,3%), identyczny cały graf/decisions. Profil wskazał powtarzane flattening przy dokładniejszej kontroli relacji otworów. Cache prywatny, po tożsamości niemutowalnego segmentu i dokładności; publiczne QA zaczyna od świeżego cache. `early-reject-results.json`: fit −2,4%, cały wynik identyczny. `clearance-reuse-results.json`: opening −5,6%, wszystkie przedziały/ostrzeżenia identyczne. To pomiary etapów, nie procent całego generowania.
-- Final semantic QA aktualizuje ostrzeżenia po późniejszych naprawach, edycji, imporcie i przed eksportem. Sparse evidence jest walidowane; cache nie jest importowany. Brak evidence pozostaje jawny. Sprawdzenie widocznych oczu w próbach trwało około 0,1 ms na wywołanie, bez ponownej detekcji.
-- `number-aware-results.json`: frozen rasters bez re-detekcji — baseline pozostaje 276/25/513 unresolved; ostrożny wybór daje 276/25/510. Alternatywa grupy odrzucona, pudel poniżej budżetu pomijany. Koci source ΔE spada o 0,00044, ważony wzrasta nieznacznie. Native label QA alternatywy kosztuje około 2,6 s. Odrzucone bezwarunkowe polityki: `number-aware-experiments.json`. To mała poprawa, bez obietnicy wyeliminowania późniejszego repair.
-- Wczesne optional/budget scalenia i recolor/noise korzystają ze wspólnego evaluatora; bazowy reducer nadal ma własny ranking. Budżet odnosi zmiany do original quantization, nie post-cleanup mapy. Wczesny catchlight wymaga pupil evidence i chroni też przed pośrednim zniszczeniem przez przyjęcie jasnej farby sąsiada.
-- Manual raw boundary jest nieruchoma we wszystkich sześciu trybach smoothing; również legacy strip preprocessing blokuje cały komponent i manual recipient.
-- Modern i legacy human/pet używają tej samej reguły silnego containment/person support; wymuszona scena people pomija oba filtry. Regresja native zachowuje maskę prawdziwej twarzy na overlapie i oryginalne dane, ignoruje weak/partial pet evidence. W końcowych zdjęciach grupa nadal ma 7 twarzy, pudel/koty zero false human. `pet-face-results.json` zachowuje wcześniejszą kalibrację 7/8 osób, pudla i portretu; nie jest dowodem wszystkich scen mieszanych.
-- `typography-coverage-results.json`: 456 rzeczywistych SVG glyphs, cyfry 1–38, 4,5/6 pt, sześć kątów, 128/256 px/mm; maksymalna różnica skali 0,01562 mm w obrębie istniejącego marginesu 0,15 mm. Brak pustych/clipped glyphs, kreski obróconych 6/9 w obwiedni. Nie jest to test fizycznego wydruku ani podstawionych fontów.
-- Naprawa narrow-neck może rozdzielić lub poszerzyć korytarz. Kolejka preferuje większe odseparowane rdzenie; pełna walidacja pozostaje wymagana. Opcjonalne powtórzenia numeru zachowują połączenie i wyłączają tylko tę opcjonalną naprawę; nie maskują unresolved. Local neckPath/tail queries zachowują dokładnie wyniki full-grid/full-scan, także po obrocie/translacji/skali.
-- Kontrolowane pary: `local-topology-results.json` — zapytanie 7,81→1,41 ms (−82%); `early-semantic-results.json` — rdzeń 1,759→1,580 s (−10,2%). W tych próbach wyniki identyczne. To zyski etapów określonych hashami, nie całego generowania ani pomiar aktualnej polityki glyph budget.
-- Pełne frozen queues: `guard-axes-results.json` — QA 24,88→24,05 s; `prepared-fit-results.json` — fit 28,62→28,05 s, identyczne grafy/decisions lub candidates/bounds. Zyski niewielkie; nie przenosić procentów na cały generator. Usunięto trzy zbędne RF na ścieżce complete, pozostawiając refresh po mutacjach i pełne baseline/final QA. Test strong/adaptive dowodzi identyczności gotowej geometrii/numerów/QA/SVG z jawnym dodatkowym RF.
-- `vector-brush-verification.json`, `contour-session-results.json`, `brush-distance-results.json` zachowują wcześniejsze dokładne dowody pełnego final graph/opening QA i optymalizacji. Część opening intervals jest niepewna; lokalny warning nie blokuje eksportu. Jedna bezpieczna ścieżka fit różni się między Node/Edge, bez obietnicy bitowej zgodności między środowiskami.
-- UI/projekt/raport zapisują czas całego generowania i etapy; SVG zawiera finalną wektorową diagnostykę. Detekcja grup ma potwierdzenie 7/8 osób na dwóch referencjach, remapping/dedup/cache/anulowanie i szybki close portrait path.
+- Build i 322 unit PASS; dotknięte testy grow/microfield/source/tail ponownie PASS po ostatniej optymalizacji. Native Edge: browser/adaptive/production/exports/semantic-final/region-contract/repair-refresh/manual-contours/neck/lobes/glyph-ink/number-aware/pet-face/final-geometry/face-search PASS. Jedna próba exports przekroczyła 120 s przy generowaniu wariantów; powtórzenie PASS, limit niezmieniony.
+- `region-contract-results.json`: grupa/pudel/koty, standard/30/16, adaptive 1,2 mm. Pola 2137→2057 / 1046→962 / 1769→1694. Wszystkie finalne: 100% label coverage, zero unresolved/non-manual singletonów/hard microfields, wszystkie vector cores fit, eksport PASS. Średni i wspólnie ważony źródłowy ΔE niższy na każdym obrazie. Zero failures zmierzonego kontrastu, 7/0/0 human faces. Sześć prywatnych zbliżeń obejrzanych, bez galerii.
+- Pełny czas tych pojedynczych naprzemiennych prób: 87,1→95,0 / 51,0→45,4 / 94,2→106,9 s. Nie jest to uniwersalny speedup: przygotowanie pól grupy i kotów droższe. Rozliczenie źródła poprawia kontrolę jakości, nie jest dowodem oszczędności czasu.
+- `short-spatial-results.json`: komplet 5877 frozen fit candidates/bounds/fallback/order identyczny; dwie pary, 24,00→19,15 s (−20,2%). `ring-opening-results.json`: pełny frozen opening/fallback w Edge, wszystkie przedziały/ostrzeżenia/graf/QA identyczne; dwie pary, 19,39→10,92 s (−43,7%). Indeksy wykluczają tylko segmenty/pętle, które nie mogą być najbliższe; nie redukują próbkowania ani zakresu QA.
+- Source proposals są prywatne i wersjonowane, sesje posiadają kopie źródła/palety. Testy obejmują późniejsze zużycie wcześniejszego budżetu, brak kompensacji szkody, mandatory exception, multi-paint edits, texture vs anatomy i brak veto drobnych niskostratnych zmian przy >20% pikseli.
+- Evidence v2 sprawdza zmierzony kontrast pupil/iris/sclera, brwi, ust, nosa, zębów/okularów; zwierzęta: zmierzone oko/nos. Nie tworzy sztucznej anatomii. Optional edits nie mogą tworzyć nowej straty zmierzonej cechy; istniejąca niepewność nie staje się hard lock. Import waliduje części, cache nie jest importowany, warnings są świeże po edycji/produkcji. V1 i projekty bez evidence pozostają obsługiwane.
+- Geometria rozróżnia terminal tail, long thin strip i neck. Nowe wskaźniki są advisory. Bounded geodesic tail proposal wymaga poprawy dostępności, pełnego glyph/microfield/semantic QA i manual lock; najwyżej 3 pełne próby i jedna zaakceptowana zmiana w końcowym passie. Native 1 mm oraz syntetyczne 10/16/20/40 px/cm PASS. Na trzech zdjęciach tail pass nic nie zmienił.
+- Tanie budżetowe/kontrastowe odrzucenia poprzedzają pełną grow geometry; przyjęte warianty nadal przechodzą pełne sumy/QA. Repair-loop reuse zachowuje dokładnie mapę/geometrię/numery/QA/decisions/SVG: 8→5 RF; przy istniejącym label override 8→6. Po mutacji wymagany refresh. Publiczne microfield QA nadal przebudowuje dowolnie edytowaną mapę.
+- Potwierdzone wcześniejsze invariants: shared curves/holes/junctions, manual raw boundaries, number indicators, 1024/2000, PNG/DPI/PDF/project/cancellation, powtarzanie numerów w lobes. Starsze kontrolowane dowody zachowują właściwe hashe w JSON-ach; nie przenoś ich procentów na całość.
 
 ## Open P0
-Brak potwierdzonego nowego P0 w trzech końcowych próbach. Nie jest to certyfikacja wszystkich wejść ani ponowny pełny audyt. Pojedynczy wcześniejszy stress input zakończył się odmową eksportu bez pełnego snapshotu QA; jego przyczyna nie została ustalona.
+Brak potwierdzonego nowego blockera produktu na końcowych trzech zdjęciach. Nie jest to certyfikacja wszystkich wejść. Dawny stress input z odmową eksportu bez pełnego snapshotu nadal NOT VERIFIED.
 
 ## Open P1
-- **PARTIALLY FIXED — region objective:** ostrożny per-number wybór i nowy ordinary pass nie eliminują późniejszego repair (nadal 12/0/23 na zdjęciach). Nie ma wspólnego globalnego budżetu straty źródła; obowiązkowy reducer ma własną politykę. Nie twierdzić, że wszystkie problemy znikają u źródła.
-- **PARTIALLY VERIFIED — semantyka/detekcja:** ostrzeżenia mierzą tylko ≥2 RGB w widocznych oczach. Nie potwierdzają każdej sclera/iris/pupil/brwi. Zgodne modern/legacy filtry wymagają szerszej kalibracji ludzi trzymających zwierzęta i false person boxes. Group ROI/confidence/budżet są heurystykami.
-- **PARTIALLY DIAGNOSED — odstające czasy:** hotspot powtarzanego flattening odtworzony i przyspieszony bez zmiany wyników. Dokładnej przyczyny pojedynczego historycznego 1002 s/production timeout nie potwierdzono. `contour-runtime-probe.cjs` zapisuje CPU/wall i fazy; profil pozostaje prywatny. Test production zapisuje status przy timeout. Nie podniesiono limitu ani nie osłabiono QA.
-- **PARTIALLY VERIFIED — geometria:** opening to model referencyjnego dysku z przedziałami błędu, nie spiczastej końcówki. Brak warningu nie dowodzi braku bottleneck. Szersze ukośne/rozgałęzione szyjki, złożone ogony, donorzy i skuteczność rankingu na zdjęciach nadal wymagają kalibracji. `preventNarrowBridges` eksperymentalny, wyłączony.
-- **NOT VERIFIED — druk/odbiór:** fizyczny wydruk, szersza ocena detali i podstawianych fontów/odbiorców SVG. Native glyph tests/getBBox nie są uniwersalnym ground truth. Adaptive 1,2 mm zaakceptowany przez użytkownika/narzeczoną, bez gwarancji każdego wejścia.
+- **PARTIALLY FIXED — region objective:** bazowy ranking uwzględnia źródło i union glyph proof, lecz późniejsze naprawy grupy/kotów wzrosły 12→16 / 23→36. Obwiednia numeru ma za mały wpływ na dobór bazowego scalenia. Nie twierdzić, że problemy znikają u źródła.
+- **PARTIALLY VERIFIED — semantyka:** v2 to sparse contrast evidence, nie pełny certyfikat anatomii. Małe/zasłonięte cechy bez pewnych danych i szersze sceny human/pet wymagają kalibracji; nie każda część zwierzęcego oka jest osobno rozpoznana. Source limits i retencja 25% kontrastowych pikseli są heurystykami.
+- **NOT FULLY DIAGNOSED — runtime outliers:** `region-contract-pre-opening-results.json` zachowuje pojedyncze 1266 s opening na pudlu. Frozen review w Node/Edge tego nie odtworzyło (około 9–19 s). Przyczyna ekstremum niepotwierdzona; nie przypisuj całego ekstremum nowemu indeksowi. Jednorazowy timeout wariantów eksportu także wymaga obserwacji z CPU/wall/phase evidence.
+- **PARTIALLY VERIFIED — geometria:** tail/neck/opening są modelami referencyjnego dysku, nie spiczastej końcówki. Brak warningu nie dowodzi braku bottleneck. Złożone, ukośne i rozgałęzione struktury wymagają dalszej kalibracji. `preventNarrowBridges` testowy/off; repeated lobe numbers opt-in.
+- **NOT VERIFIED — fizyczny odbiór:** użytkownik obecnie nie może drukować; kontynuować prace programowe. Adaptive 1,2 mm zaakceptowany, fonty 4,5 pt nadal bez fizycznej próby.
 
 ## P2 / later
-Dalsze kontrolowane pomiary czasu/RAM bez osłabienia QA. GPU, redesign i automatyzacje poza bieżącym zakresem.
+Dalsze pomiary czasu/RAM i szerszy odbiór detali. GPU, redesign i automatyzacje poza bieżącym zakresem.
 
 ## Important invariants
-- Manual = hard lock całego komponentu/granicy; automatic semantics = soft preservation struktury, nie każdej wyspy.
-- Font minimum 4,5 pt, margines 0,15 mm, reference brush 1 mm. Nie zmniejszać ich dla pozornego sukcesu.
-- Brak zaakceptowanych non-manual singletonów/hard microfields; eksperymentalny hard próg 2,75 mm². Konflikt manual lock pozostaje jawny.
-- Adaptive nie zmienia mapy, palety, numerów, sąsiedztwa ani otworów. Granice dokładnie shared; junctions nieruchome. Dwukierunkowy błąd z niepewnością mieści się w tolerancji mm. Baseline/final QA obowiązkowe także po fallback.
-- Brak numeru/hard microfield, niemalowalność całego pola, niewiarygodny raster pomiaru lub przekroczony jawny budżet blokują eksport. Lokalne tail/brush/neck warnings oraz niepewność dodatkowego vector opening nie wprowadzają nowych blockerów.
-- Zero unresolved nie gwarantuje malowalności/wyglądu. ΔE nie zastępuje oceny cech. Extra labels nie zawyżają coverage.
-- Cache tylko dla aktualnego klucza/sprawdzonych danych; nie importuj cache. Nie ogłaszaj przyspieszenia całej aplikacji na podstawie etapu.
+- Manual = hard lock całego komponentu/granicy; automatic semantics = soft preservation struktury.
+- Font minimum 4,5 pt, margines 0,15 mm, reference brush 1 mm; nie zmniejszaj dla pozornego sukcesu.
+- Zero zaakceptowanych non-manual singletonów/hard microfields; próg 2,75 mm² eksperymentalny. Manual conflict jawny.
+- Adaptive default 1,2 mm nie zmienia mapy/palety/numerów/topologii. Granice dokładnie shared, junctions/manual nieruchome; dwukierunkowa tolerancja w mm z niepewnością. Pełne baseline/final QA także po fallback.
+- Brak numeru/hard microfield, niemalowalność całego pola, niewiarygodny pomiar i jawny konflikt wymagają reakcji. Lokalny brush/tail/neck warning nie wymusza naprawy i nie blokuje eksportu.
+- Zero unresolved/ΔE nie gwarantują wyglądu/malowalności. Extra labels nie zawyżają coverage. Cache tylko prywatny/aktualny; nigdy importowany.
 
 ## Useful test commands
 ```sh
@@ -70,17 +63,18 @@ node tests/adaptive-browser.cjs
 node tests/production-browser.cjs
 node tests/exports.cjs
 node tests/semantic-final-browser.cjs
+node tests/region-contract-browser.cjs
+node tests/repair-refresh-browser.cjs
 node tests/manual-contours-browser.cjs
+node tests/neck-repair-browser.cjs
+node tests/lobe-labels-browser.cjs
 node tests/glyph-ink-browser.cjs
 node tests/number-aware-budget-browser.cjs
 node tests/pet-face-browser.cjs
 node tests/final-geometry-reuse-browser.cjs
 node tests/face-search-browser.cjs
-node tests/neck-repair-browser.cjs
-node tests/lobe-labels-browser.cjs
-node benchmark/number-aware-probe.cjs
 ```
-Frozen probes wymagają ignorowanych lokalnych snapshotów. Pełne trzy zdjęcia: `node benchmark/stage-four-review.cjs` (celowo, po istotnej zmianie); bez rutynowej galerii. Diagnostyka CPU/wall: `node benchmark/contour-runtime-probe.cjs INPUT --profile`. Raporty stosują jedną aktualną mapę pri do obu wyników przy porównaniu ważonego ΔE.
+Frozen probes: `short-spatial-probe.cjs`, `ring-distance-probe.cjs`, `ring-opening-browser.cjs` w `benchmark/`; wymagają prywatnych snapshotów. Zdjęcia: `node benchmark/region-contract-review.cjs`, tylko po istotnej zmianie, z ignorowaną konfiguracją `benchmark/outputs/region-contract-review/cases-private.json` (`inputRoot`, `cases` zawierające id/file/size/land/faces/crop). CPU/wall: `node benchmark/contour-runtime-probe.cjs INPUT --profile`. Nie twórz rutynowych galerii.
 
 ## Next single task
-**P1: fizyczny odbiór zaakceptowanych konturów i numerów.** Punkt 5 kolejności użytkownika: próba w skali 100%, czytelność 4,5 pt, konturów i najmniejszych pól oraz próba pędzlem referencyjnym 1 mm. Nie wykonywać bez dalszej instrukcji — użytkownik polecił zakończyć punkty 1–4 i zatrzymać się przed tym etapem. Testy SVG/PNG/PDF nie zastępują wydruku i malowania.
+**P1: nadać rzeczywistemu dowodowi miejsca na numer pierwszeństwo w bazowym wyborze sąsiada, w obrębie aktualnych limitów źródła i ochrony cech.** Dowód: późniejsze 16/36 napraw na grupie/kotach pomimo niższego ΔE. Miejsce: `core.js` / `reduce()`, `glyphFitsUnion()` i ranking kandydatów. Cel: nie tworzyć cienkich, bezsensownych unionów tylko dla nieznacznej korzyści kolorystycznej. Ukończenie: regresja cienki recipient vs zwarty recipient z prawdziwym glyph proof; manual/semantic/source constraints zachowane; niższe rzeczywiste unresolved przed późniejszym repair i mniej późniejszych napraw na wybranych referencjach, bez nowych końcowych blockerów. Nie zmniejszać fontu, pędzla ani liczby kolorów.
