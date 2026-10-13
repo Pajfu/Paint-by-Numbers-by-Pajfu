@@ -68,7 +68,8 @@ async function gen() {
     R = built;
     hist = [];
     redoStack = [];
-    rf(R);
+    // prepareProduction already refreshed every raster mutation and validated
+    // the final adaptive graph. Publishing it needs no second baseline rebuild.
     R.generationTiming = {
       buildMs,
       preparationMs,

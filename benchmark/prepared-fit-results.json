@@ -1,0 +1,45 @@
+{
+  "scope": "Complete frozen group-image fitting queue 1.2mm. Exact native projection/hypot arithmetic with immutable owned coefficients vs executable unprepared reference. Both use prior reference sessions. Two alternating pairs after warmup; exact entire candidate geometry, bounds, fallback metadata and order. Fit-stage only, not whole generation.",
+  "identical": true,
+  "inputHash": "a2570f6645ceac7a79eb521b973083d023123d15b34560d678714b4a113f33e3",
+  "selected": 5877,
+  "samples": [
+    {
+      "preparedDistances": false,
+      "ms": 32585.6569,
+      "cpuMs": 32999,
+      "hash": "31f7021b95029666bec70e0e616be917a7b4ff4c105af4f2dd1dd4d8fdfb673b",
+      "candidates": 5877
+    },
+    {
+      "preparedDistances": true,
+      "ms": 32305.6832,
+      "cpuMs": 32141,
+      "hash": "31f7021b95029666bec70e0e616be917a7b4ff4c105af4f2dd1dd4d8fdfb673b",
+      "candidates": 5877
+    },
+    {
+      "preparedDistances": true,
+      "ms": 23802.183600000004,
+      "cpuMs": 23750,
+      "hash": "31f7021b95029666bec70e0e616be917a7b4ff4c105af4f2dd1dd4d8fdfb673b",
+      "candidates": 5877
+    },
+    {
+      "preparedDistances": false,
+      "ms": 24662.510899999994,
+      "cpuMs": 24765,
+      "hash": "31f7021b95029666bec70e0e616be917a7b4ff4c105af4f2dd1dd4d8fdfb673b",
+      "candidates": 5877
+    }
+  ],
+  "meanMs": {
+    "reference": 28624.083899999998,
+    "prepared": 28053.9334
+  },
+  "sourceHashes": {
+    "geometry-measure": "9ee932eb9d1c9f32ac5367eba033fa0cde2a32ac08839641c908be29fc76ee8f",
+    "adaptive-contour": "ac5820d2602304e18dc6450aefb858b65d5908aa031002ceccb204810ba1497d",
+    "engine-contour-adapter": "7f945abd8a9d75489a9667806b25a7dcf76b0d0f639c43b42bc9abcdb125f6c4"
+  }
+}

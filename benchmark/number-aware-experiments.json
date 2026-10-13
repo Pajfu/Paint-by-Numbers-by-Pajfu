@@ -1,0 +1,401 @@
+{
+  "scope": "Rejected provisional numbering/budget policies; scalar measurements retained. Frozen allocation degraded actual labels. Pure per-number/tier policies were not enabled without a final actual-glyph/source/manual/semantic guard.",
+  "experiments": [
+    {
+      "experiment": "frozen",
+      "adopted": false,
+      "scope": "Number-aware early budget experiment: source-derived provisional number allocation, actual native Canvas per-number boxes, positive union occupancy proofs. Original guards and final post-core label optimization retained. Same frozen prepared inputs. No final repair/contours; scalar proof only.",
+      "glyphFootprintExperiment": true,
+      "rows": [
+        {
+          "id": "group-standard",
+          "inputHash": "d65640ab4119da65c615794f603f37070e65091abd1b00348bebe808aff104e2",
+          "samples": [
+            {
+              "experimental": false,
+              "glyphChecks": 7704,
+              "earlyThinMerges": 0,
+              "coreMs": 2030.6000000014901,
+              "fields": 2450,
+              "unresolved": 276,
+              "hard": 0,
+              "meanDeltaE": 9.457233870042195,
+              "semanticWarnings": [],
+              "brushFraction": 0.059942549475493656
+            },
+            {
+              "experimental": true,
+              "glyphChecks": 7268,
+              "earlyThinMerges": 0,
+              "coreMs": 2756.5,
+              "fields": 2450,
+              "unresolved": 385,
+              "hard": 0,
+              "meanDeltaE": 9.45816806879154,
+              "semanticWarnings": [],
+              "brushFraction": 0.05994392685560649
+            }
+          ]
+        },
+        {
+          "id": "animal-portrait",
+          "inputHash": "39bc15a84aee8d38e5b8116c1bc2ae02a1a56014a2f96d79a7c35bb904698cc6",
+          "samples": [
+            {
+              "experimental": false,
+              "glyphChecks": 0,
+              "earlyThinMerges": 0,
+              "coreMs": 2926.60000000149,
+              "fields": 1071,
+              "unresolved": 25,
+              "hard": 0,
+              "meanDeltaE": 6.985847928226385,
+              "semanticWarnings": [],
+              "brushFraction": 0.018765789242992964
+            },
+            {
+              "experimental": true,
+              "glyphChecks": 0,
+              "earlyThinMerges": 0,
+              "coreMs": 3036.2999999970198,
+              "fields": 1071,
+              "unresolved": 25,
+              "hard": 0,
+              "meanDeltaE": 6.985847928226385,
+              "semanticWarnings": [],
+              "brushFraction": 0.018765789242992964
+            }
+          ]
+        },
+        {
+          "id": "animal-scene",
+          "inputHash": "bb7046ae3dcc3eafa72e4b04d24212b4708b904db87f45463c07d293a6427004",
+          "samples": [
+            {
+              "experimental": false,
+              "glyphChecks": 7358,
+              "earlyThinMerges": 0,
+              "coreMs": 9072.39999999851,
+              "fields": 2350,
+              "unresolved": 513,
+              "hard": 0,
+              "meanDeltaE": 12.05157788358753,
+              "semanticWarnings": [],
+              "brushFraction": 0.06774368608956277
+            },
+            {
+              "experimental": true,
+              "glyphChecks": 6756,
+              "earlyThinMerges": 0,
+              "coreMs": 7558.0999999940395,
+              "fields": 2349,
+              "unresolved": 542,
+              "hard": 0,
+              "meanDeltaE": 12.05290213484591,
+              "semanticWarnings": [],
+              "brushFraction": 0.06747991779795487
+            }
+          ]
+        }
+      ],
+      "htmlHash": "e9d5ab1bad386f4beccd8ba1d67ae55718533bd6be15244ace57bb552e1b7109"
+    },
+    {
+      "experiment": "initial",
+      "adopted": false,
+      "scope": "Number-aware early budget experiment: provisional number hints with existing post-budget final numbering, actual native Canvas per-number boxes, positive union occupancy proofs. Original guards and final post-core label optimization retained. Same frozen prepared inputs. No final repair/contours; scalar proof only.",
+      "glyphFootprintExperiment": true,
+      "rows": [
+        {
+          "id": "group-standard",
+          "inputHash": "d65640ab4119da65c615794f603f37070e65091abd1b00348bebe808aff104e2",
+          "samples": [
+            {
+              "experimental": false,
+              "glyphChecks": 7704,
+              "earlyThinMerges": 0,
+              "coreMs": 2001.1000000014901,
+              "fields": 2450,
+              "unresolved": 276,
+              "hard": 0,
+              "meanDeltaE": 9.457233870042195,
+              "semanticWarnings": [],
+              "brushFraction": 0.059942549475493656
+            },
+            {
+              "experimental": true,
+              "glyphChecks": 7268,
+              "earlyThinMerges": 0,
+              "coreMs": 2177.7000000029802,
+              "fields": 2450,
+              "unresolved": 313,
+              "hard": 0,
+              "meanDeltaE": 9.45816806879154,
+              "semanticWarnings": [],
+              "brushFraction": 0.05994392685560649
+            }
+          ]
+        },
+        {
+          "id": "animal-portrait",
+          "inputHash": "39bc15a84aee8d38e5b8116c1bc2ae02a1a56014a2f96d79a7c35bb904698cc6",
+          "samples": [
+            {
+              "experimental": false,
+              "glyphChecks": 0,
+              "earlyThinMerges": 0,
+              "coreMs": 2903.9000000059605,
+              "fields": 1071,
+              "unresolved": 25,
+              "hard": 0,
+              "meanDeltaE": 6.985847928226385,
+              "semanticWarnings": [],
+              "brushFraction": 0.018765789242992964
+            },
+            {
+              "experimental": true,
+              "glyphChecks": 0,
+              "earlyThinMerges": 0,
+              "coreMs": 2795.5999999940395,
+              "fields": 1071,
+              "unresolved": 25,
+              "hard": 0,
+              "meanDeltaE": 6.985847928226385,
+              "semanticWarnings": [],
+              "brushFraction": 0.018765789242992964
+            }
+          ]
+        },
+        {
+          "id": "animal-scene",
+          "inputHash": "bb7046ae3dcc3eafa72e4b04d24212b4708b904db87f45463c07d293a6427004",
+          "samples": [
+            {
+              "experimental": false,
+              "glyphChecks": 7358,
+              "earlyThinMerges": 0,
+              "coreMs": 7809.5,
+              "fields": 2350,
+              "unresolved": 513,
+              "hard": 0,
+              "meanDeltaE": 12.05157788358753,
+              "semanticWarnings": [],
+              "brushFraction": 0.06774368608956277
+            },
+            {
+              "experimental": true,
+              "glyphChecks": 6756,
+              "earlyThinMerges": 0,
+              "coreMs": 8255.79999999702,
+              "fields": 2349,
+              "unresolved": 511,
+              "hard": 0,
+              "meanDeltaE": 12.05290213484591,
+              "semanticWarnings": [],
+              "brushFraction": 0.06747991779795487
+            }
+          ]
+        }
+      ],
+      "htmlHash": "e9d5ab1bad386f4beccd8ba1d67ae55718533bd6be15244ace57bb552e1b7109"
+    },
+    {
+      "experiment": "union",
+      "adopted": false,
+      "scope": "Number-aware early budget experiment: provisional number hints with existing post-budget final numbering, actual native Canvas per-number boxes, positive union occupancy proofs. Original guards and final post-core label optimization retained. Same frozen prepared inputs. No final repair/contours; scalar proof only.",
+      "glyphFootprintExperiment": true,
+      "rows": [
+        {
+          "id": "group-standard",
+          "inputHash": "d65640ab4119da65c615794f603f37070e65091abd1b00348bebe808aff104e2",
+          "samples": [
+            {
+              "experimental": false,
+              "glyphChecks": 7704,
+              "earlyThinMerges": 0,
+              "coreMs": 1977.3000000044703,
+              "fields": 2450,
+              "unresolved": 276,
+              "hard": 0,
+              "meanDeltaE": 9.457233870042195,
+              "semanticWarnings": [],
+              "brushFraction": 0.059942549475493656
+            },
+            {
+              "experimental": true,
+              "glyphChecks": 7687,
+              "earlyThinMerges": 0,
+              "coreMs": 2629,
+              "fields": 2449,
+              "unresolved": 279,
+              "hard": 0,
+              "meanDeltaE": 9.459039670030705,
+              "semanticWarnings": [],
+              "brushFraction": 0.05991569056329337
+            }
+          ]
+        },
+        {
+          "id": "animal-portrait",
+          "inputHash": "39bc15a84aee8d38e5b8116c1bc2ae02a1a56014a2f96d79a7c35bb904698cc6",
+          "samples": [
+            {
+              "experimental": false,
+              "glyphChecks": 0,
+              "earlyThinMerges": 0,
+              "coreMs": 2891.5,
+              "fields": 1071,
+              "unresolved": 25,
+              "hard": 0,
+              "meanDeltaE": 6.985847928226385,
+              "semanticWarnings": [],
+              "brushFraction": 0.018765789242992964
+            },
+            {
+              "experimental": true,
+              "glyphChecks": 0,
+              "earlyThinMerges": 0,
+              "coreMs": 2555.10000000149,
+              "fields": 1071,
+              "unresolved": 25,
+              "hard": 0,
+              "meanDeltaE": 6.985847928226385,
+              "semanticWarnings": [],
+              "brushFraction": 0.018765789242992964
+            }
+          ]
+        },
+        {
+          "id": "animal-scene",
+          "inputHash": "bb7046ae3dcc3eafa72e4b04d24212b4708b904db87f45463c07d293a6427004",
+          "samples": [
+            {
+              "experimental": false,
+              "glyphChecks": 7358,
+              "earlyThinMerges": 0,
+              "coreMs": 7833.10000000149,
+              "fields": 2350,
+              "unresolved": 513,
+              "hard": 0,
+              "meanDeltaE": 12.05157788358753,
+              "semanticWarnings": [],
+              "brushFraction": 0.06774368608956277
+            },
+            {
+              "experimental": true,
+              "glyphChecks": 7352,
+              "earlyThinMerges": 0,
+              "coreMs": 7696.29999999702,
+              "fields": 2349,
+              "unresolved": 513,
+              "hard": 0,
+              "meanDeltaE": 12.048550614707542,
+              "semanticWarnings": [],
+              "brushFraction": 0.06750195587976023
+            }
+          ]
+        }
+      ],
+      "htmlHash": "66ba8264f606e38ff6d30f8bf4709fef9cb1cf382e0141fd100724e35630cdbf"
+    },
+    {
+      "experiment": "tier",
+      "adopted": false,
+      "scope": "Number-aware early budget experiment: provisional number hints with existing post-budget final numbering, actual native Canvas per-number boxes, positive union occupancy proofs. Original guards and final post-core label optimization retained. Same frozen prepared inputs. No final repair/contours; scalar proof only.",
+      "glyphFootprintExperiment": true,
+      "rows": [
+        {
+          "id": "group-standard",
+          "inputHash": "d65640ab4119da65c615794f603f37070e65091abd1b00348bebe808aff104e2",
+          "samples": [
+            {
+              "experimental": false,
+              "glyphChecks": 7704,
+              "earlyThinMerges": 0,
+              "coreMs": 1941.5,
+              "fields": 2450,
+              "unresolved": 276,
+              "hard": 0,
+              "meanDeltaE": 9.457233870042195,
+              "semanticWarnings": [],
+              "brushFraction": 0.059942549475493656
+            },
+            {
+              "experimental": true,
+              "glyphChecks": 7689,
+              "earlyThinMerges": 0,
+              "coreMs": 2457,
+              "fields": 2450,
+              "unresolved": 280,
+              "hard": 0,
+              "meanDeltaE": 9.457441456038154,
+              "semanticWarnings": [],
+              "brushFraction": 0.05991018104284203
+            }
+          ]
+        },
+        {
+          "id": "animal-portrait",
+          "inputHash": "39bc15a84aee8d38e5b8116c1bc2ae02a1a56014a2f96d79a7c35bb904698cc6",
+          "samples": [
+            {
+              "experimental": false,
+              "glyphChecks": 0,
+              "earlyThinMerges": 0,
+              "coreMs": 2731.2999999970198,
+              "fields": 1071,
+              "unresolved": 25,
+              "hard": 0,
+              "meanDeltaE": 6.985847928226385,
+              "semanticWarnings": [],
+              "brushFraction": 0.018765789242992964
+            },
+            {
+              "experimental": true,
+              "glyphChecks": 0,
+              "earlyThinMerges": 0,
+              "coreMs": 2599.2000000029802,
+              "fields": 1071,
+              "unresolved": 25,
+              "hard": 0,
+              "meanDeltaE": 6.985847928226385,
+              "semanticWarnings": [],
+              "brushFraction": 0.018765789242992964
+            }
+          ]
+        },
+        {
+          "id": "animal-scene",
+          "inputHash": "bb7046ae3dcc3eafa72e4b04d24212b4708b904db87f45463c07d293a6427004",
+          "samples": [
+            {
+              "experimental": false,
+              "glyphChecks": 7358,
+              "earlyThinMerges": 0,
+              "coreMs": 7475.89999999851,
+              "fields": 2350,
+              "unresolved": 513,
+              "hard": 0,
+              "meanDeltaE": 12.05157788358753,
+              "semanticWarnings": [],
+              "brushFraction": 0.06774368608956277
+            },
+            {
+              "experimental": true,
+              "glyphChecks": 7396,
+              "earlyThinMerges": 0,
+              "coreMs": 7356.79999999702,
+              "fields": 2350,
+              "unresolved": 510,
+              "hard": 0,
+              "meanDeltaE": 12.050690233339246,
+              "semanticWarnings": [],
+              "brushFraction": 0.06738143511988716
+            }
+          ]
+        }
+      ],
+      "htmlHash": "fd1ae846b745743d201e85bc05984c5121e3a853b805c43d87e27e5503aefba1"
+    }
+  ]
+}

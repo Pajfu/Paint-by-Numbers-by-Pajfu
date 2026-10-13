@@ -28,3 +28,6 @@ jobs:
       - run: node tests/semantic-final-browser.cjs && node tests/manual-contours-browser.cjs && node tests/glyph-ink-browser.cjs
         env:
           PBN_BROWSER: chromium
+      - run: node tests/number-aware-budget-browser.cjs && node tests/pet-face-browser.cjs && node tests/final-geometry-reuse-browser.cjs
+        env:
+          PBN_BROWSER: chromium

@@ -78,6 +78,8 @@ async function analyzeFrame(px) {
     petType: "",
     mask: new Uint8Array(N),
   };
+  let human = null,
+    animal = null;
   if (scn().hu) {
     const g = scn().g,
       d = await cancellable(
@@ -90,20 +92,7 @@ async function analyzeFrame(px) {
           g,
         ),
       );
-    if (d) {
-      A.faces = d.faces.length;
-      for (let i = 0; i < N; i++) if (d.faceMask[i]) A.mask[i] = 1;
-      d.faces.forEach((f) => {
-        [f.leftEye, f.rightEye].forEach((e) => {
-          if (e && e.visible) A.feats++;
-          if (e && e.pupil.detected) A.feats++;
-        });
-        if (f.nose.visible) A.feats++;
-        if (f.nose.nostrils.detected) A.feats++;
-        if (f.mouth.visible) A.feats++;
-        if (f.glasses.detected) A.feats++;
-      });
-    }
+    human = d;
   }
   if (scn().a) {
     const d = await cancellable(
@@ -116,6 +105,7 @@ async function analyzeFrame(px) {
       ),
     );
     if (d) {
+      animal = d;
       A.animals = d.animals.length;
       A.petType = d.animals.map((a) => a.type).join("+");
       for (let i = 0; i < N; i++) if (d.mask[i] & ANB.AN) A.mask[i] = 1;
@@ -124,6 +114,22 @@ async function analyzeFrame(px) {
         if (a.markings.detected) A.feats++;
       });
     }
+  }
+  if (human && animal && !scn().sureH)
+    human = filterPetFaceFeatures(human, animal, W, H);
+  if (human) {
+    A.faces = human.faces.length;
+    for (let i = 0; i < N; i++) if (human.faceMask[i]) A.mask[i] = 1;
+    human.faces.forEach((f) => {
+      [f.leftEye, f.rightEye].forEach((e) => {
+        if (e && e.visible) A.feats++;
+        if (e && e.pupil.detected) A.feats++;
+      });
+      if (f.nose.visible) A.feats++;
+      if (f.nose.nostrils.detected) A.feats++;
+      if (f.mouth.visible) A.feats++;
+      if (f.glasses.detected) A.feats++;
+    });
   }
   let bo = 0,
     bn = 0;

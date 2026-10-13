@@ -39,7 +39,21 @@ function split(s) {
     { type: "C", points: [m, e, c, p[3]] },
   ];
 }
-function separated(a, b, allowed) {
+function hullAxes(s, cache) {
+  let axes = cache?.get(s);
+  if (axes) return axes;
+  axes = [];
+  const ps = s.points;
+  for (let i = 0; i < ps.length; i++)
+    for (let j = i + 1; j < ps.length; j++) {
+      const v = sub(ps[j], ps[i]),
+        n = norm(v);
+      if (n > EPS) axes.push([-v[1] / n, v[0] / n]);
+    }
+  cache?.set(s, axes);
+  return axes;
+}
+function separated(a, b, allowed, cache = null) {
   // Every pair of control points supplies an axis; includes every hull edge.
   const axes = [
     [1, 0],
@@ -58,13 +72,7 @@ function separated(a, b, allowed) {
         if (n > EPS) axes.push(axis.map((x) => x / n));
       }
   }
-  for (const ps of [a.points, b.points])
-    for (let i = 0; i < ps.length; i++)
-      for (let j = i + 1; j < ps.length; j++) {
-        const v = sub(ps[j], ps[i]),
-          n = norm(v);
-        if (n > EPS) axes.push([-v[1] / n, v[0] / n]);
-      }
+  axes.push(...hullAxes(a, cache), ...hullAxes(b, cache));
   for (const axis of axes) {
     const aa = a.points.map((p) => dot(p, axis)),
       bb = b.points.map((p) => dot(p, axis));
@@ -113,21 +121,28 @@ function strictBoxApart(a, b) {
   }
   return false;
 }
-function disjoint(a, b, allowed = null, depth = 0, collisionBounds = true) {
+function disjoint(
+  a,
+  b,
+  allowed = null,
+  depth = 0,
+  collisionBounds = true,
+  cache = null,
+) {
   if (collisionBounds && strictBoxApart(a, b)) return true;
-  if (separated(a, b, allowed)) return true;
+  if (separated(a, b, allowed, cache)) return true;
   if (depth >= 16) return false; // uncertain => reject, never claim safe
   const extent = (s) =>
     s.points.slice(1).reduce((n, p, i) => n + norm(sub(p, s.points[i])), 0);
   if (extent(a) >= extent(b))
     return split(a).every((s) =>
-      disjoint(s, b, allowed, depth + 1, collisionBounds),
+      disjoint(s, b, allowed, depth + 1, collisionBounds, cache),
     );
   return split(b).every((s) =>
-    disjoint(a, s, allowed, depth + 1, collisionBounds),
+    disjoint(a, s, allowed, depth + 1, collisionBounds, cache),
   );
 }
-function simple(s, depth = 0, collisionBounds = true) {
+function simple(s, depth = 0, collisionBounds = true, cache = null) {
   if (same(s.points[0], s.points.at(-1))) return false;
   if (s.type === "L") return true;
   if (
@@ -143,9 +158,9 @@ function simple(s, depth = 0, collisionBounds = true) {
   if (depth >= 12) return false;
   const [a, b] = split(s);
   return (
-    simple(a, depth + 1, collisionBounds) &&
-    simple(b, depth + 1, collisionBounds) &&
-    disjoint(a, b, a.points.at(-1), 0, collisionBounds)
+    simple(a, depth + 1, collisionBounds, cache) &&
+    simple(b, depth + 1, collisionBounds, cache) &&
+    disjoint(a, b, a.points.at(-1), 0, collisionBounds, cache)
   );
 }
 function inside(p, ring, ids = null) {
@@ -360,6 +375,7 @@ function validateInternal(
     nodeBounds = true,
     segmentUncertainty = true,
     refineMembership = true,
+    collisionAxes = true,
   } = {},
   changed = null,
 ) {
@@ -370,6 +386,9 @@ function validateInternal(
   if (!(Number.isFinite(flatMm) && flatMm > 0))
     throw Error("Invalid flatten tolerance");
   let context = { stage: "graph" };
+  // Session-owned segments are read-only; replacements have new identity.
+  // Public validation starts a fresh cache so edits cannot reuse old axes.
+  const axesCache = collisionAxes ? changed?.axesCache || new WeakMap() : null;
   const fail = (reason, detail = {}) => {
     // Diagnostic coordinates may come from flattened cubic endpoints. Never
     // expose an owned curve/node reference to a caller or retry callback.
@@ -544,7 +563,7 @@ function validateInternal(
         return fail("invalidSegment");
       if (
         (!changed || changed.edge === edge.id) &&
-        !simple(s, 0, collisionBounds)
+        !simple(s, 0, collisionBounds, axesCache)
       )
         return fail("selfIntersectionOrUncertain");
       if (i && !same(edge.segments[i - 1].points.at(-1), s.points[0]))
@@ -629,7 +648,7 @@ function validateInternal(
       for (const [id, p] of ends(a))
         if (ends(b).some(([bid, q]) => id === bid && same(p, q))) allowed = p;
     }
-    if (!disjoint(a.s, b.s, allowed, 0, collisionBounds))
+    if (!disjoint(a.s, b.s, allowed, 0, collisionBounds, axesCache))
       return fail("intersectionOrUncertain");
   }
   for (const face of graph.faces) {
@@ -802,6 +821,7 @@ function validateInternal(
                   null,
                   0,
                   collisionBounds,
+                  axesCache,
                 )
               )
                 return fail("labelBoundary");
@@ -843,6 +863,7 @@ function applyCandidates(baseline, candidates, options = {}) {
   // localSeams:false retains the pre-optimization executable reference.
   const seamCache = options.localSeams === false ? null : new Map();
   const baselineGeometryCache = new Map();
+  const axesCache = new WeakMap();
   const index =
     options.transactionIndex !== false &&
     options.pairSearch !== "all" &&
@@ -904,6 +925,7 @@ function applyCandidates(baseline, candidates, options = {}) {
               movedNodes,
               seamCache,
               baselineGeometryCache,
+              axesCache,
               index,
               structure,
             };

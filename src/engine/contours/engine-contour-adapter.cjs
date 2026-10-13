@@ -335,7 +335,9 @@ function fitCandidates(graph, options = {}) {
           if (!guided || !usable(guided)) return false;
           const flat = F.flattenChain(guided, flattenMm),
             bound =
-              M.boundaryDistance(e.raw, flat, sampleMm).upperBoundMm +
+              M.boundaryDistance(e.raw, flat, sampleMm, {
+                prepared: options.preparedDistances !== false,
+              }).upperBoundMm +
               (guided.segments.some((s) => s.type === "C") ? flattenMm : 0);
           if (bound > budget) return false;
           fit = {
@@ -358,7 +360,9 @@ function fitCandidates(graph, options = {}) {
         ) {
           const allowance =
             budget -
-            M.boundaryDistance(e.raw, basePoints, sampleMm).upperBoundMm -
+            M.boundaryDistance(e.raw, basePoints, sampleMm, {
+              prepared: options.preparedDistances !== false,
+            }).upperBoundMm -
             flattenMm;
           const smaller =
             allowance > sampleMm / 2 + flattenMm

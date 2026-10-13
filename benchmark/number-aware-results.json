@@ -1,0 +1,119 @@
+{
+  "scope": "Guarded number-aware budget on historical frozen prepared rasters (including historical poodle human mask), not current detector output. Baseline is retained unless a source-safe alternate map improves actual native glyph QA without new important/manual label failures or semantic warnings. No final repair/contours; semantic weighted change measured separately and can increase slightly.",
+  "adopted": true,
+  "glyphFootprintExperiment": true,
+  "rows": [
+    {
+      "id": "group-standard",
+      "inputHash": "d65640ab4119da65c615794f603f37070e65091abd1b00348bebe808aff104e2",
+      "samples": [
+        {
+          "experimental": false,
+          "choice": null,
+          "glyphChecks": 7704,
+          "earlyThinMerges": 0,
+          "coreMs": 1923.0999999940395,
+          "fields": 2450,
+          "unresolved": 276,
+          "hard": 0,
+          "meanDeltaE": 9.457233870042195,
+          "semanticWarnings": [],
+          "brushFraction": 0.059942549475493656
+        },
+        {
+          "experimental": true,
+          "choice": {
+            "candidateMs": 416,
+            "sourceImproved": false,
+            "sourceDeltaE": 0.0009759754799703133,
+            "semanticWeightedErrorDelta": 0.0008718071418020943,
+            "selected": false
+          },
+          "glyphChecks": 7704,
+          "earlyThinMerges": 0,
+          "coreMs": 2866.39999999851,
+          "fields": 2450,
+          "unresolved": 276,
+          "hard": 0,
+          "meanDeltaE": 9.457233870042195,
+          "semanticWarnings": [],
+          "brushFraction": 0.059942549475493656
+        }
+      ]
+    },
+    {
+      "id": "animal-portrait",
+      "inputHash": "39bc15a84aee8d38e5b8116c1bc2ae02a1a56014a2f96d79a7c35bb904698cc6",
+      "samples": [
+        {
+          "experimental": false,
+          "choice": null,
+          "glyphChecks": 0,
+          "earlyThinMerges": 0,
+          "coreMs": 2741.60000000149,
+          "fields": 1071,
+          "unresolved": 25,
+          "hard": 0,
+          "meanDeltaE": 6.985847928226385,
+          "semanticWarnings": [],
+          "brushFraction": 0.018765789242992964
+        },
+        {
+          "experimental": true,
+          "choice": null,
+          "glyphChecks": 0,
+          "earlyThinMerges": 0,
+          "coreMs": 2597.89999999851,
+          "fields": 1071,
+          "unresolved": 25,
+          "hard": 0,
+          "meanDeltaE": 6.985847928226385,
+          "semanticWarnings": [],
+          "brushFraction": 0.018765789242992964
+        }
+      ]
+    },
+    {
+      "id": "animal-scene",
+      "inputHash": "bb7046ae3dcc3eafa72e4b04d24212b4708b904db87f45463c07d293a6427004",
+      "samples": [
+        {
+          "experimental": false,
+          "choice": null,
+          "glyphChecks": 7358,
+          "earlyThinMerges": 0,
+          "coreMs": 7622.39999999851,
+          "fields": 2350,
+          "unresolved": 513,
+          "hard": 0,
+          "meanDeltaE": 12.05157788358753,
+          "semanticWarnings": [],
+          "brushFraction": 0.06774368608956277
+        },
+        {
+          "experimental": true,
+          "choice": {
+            "candidateMs": 427,
+            "sourceImproved": true,
+            "sourceDeltaE": -0.0004391812838000754,
+            "semanticWeightedErrorDelta": 0.0014499623414122,
+            "selected": true,
+            "baselineUnresolved": 513,
+            "candidateUnresolved": 510,
+            "labelCheckMs": 2628.0999999940395
+          },
+          "glyphChecks": 7405,
+          "earlyThinMerges": 0,
+          "coreMs": 8025.80000000447,
+          "fields": 2350,
+          "unresolved": 510,
+          "hard": 0,
+          "meanDeltaE": 12.051138702319719,
+          "semanticWarnings": [],
+          "brushFraction": 0.06738487857016925
+        }
+      ]
+    }
+  ],
+  "htmlHash": "3b895497e5f3d72883660ee6c408ca38b3152565819d9978d5d5a2c70761c647"
+}

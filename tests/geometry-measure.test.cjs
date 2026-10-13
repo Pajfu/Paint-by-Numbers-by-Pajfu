@@ -119,3 +119,31 @@ test("No stale caller-owned geometry survives between distance measurements", ()
     M.boundaryDistance(line, b, 0.1, { spatial: false }),
   );
 });
+test("Prepared coefficients keep exact sampled physical bounds and own their snapshot", () => {
+  for (const n of [2, 48, 49, 81, 257]) {
+    const a = Array.from({ length: n }, (_, i) => [
+        i * 0.13,
+        Math.sin(i * 0.5) * 6,
+      ]),
+      b = a.map(([x, y]) => [x + 0.02, y + 0.12]);
+    assert.deepEqual(
+      M.boundaryDistance(a, b, 0.05),
+      M.boundaryDistance(a, b, 0.05, { prepared: false }),
+    );
+    const measure = M.boundarySession(a, 0.05),
+      reference = M.boundarySession(a, 0.05, { prepared: false });
+    assert.deepEqual(measure(b), reference(b));
+    a[Math.floor(n / 2)][1] += 1;
+    assert.deepEqual(measure(b), reference(b));
+  }
+  const line = [
+      [0, 0],
+      [10, 0],
+    ],
+    q = M.nearest(line, true, false, true);
+  assert.equal(q([5, 2]), 2);
+  line[0][1] = 3;
+  line[1][1] = 3;
+  assert.equal(q([5, 2]), 2);
+  assert.equal(M.toLine([5, 2], line), 1);
+});

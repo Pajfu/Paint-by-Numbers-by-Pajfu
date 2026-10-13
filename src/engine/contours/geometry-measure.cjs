@@ -38,7 +38,36 @@ function squaredDistance(p, a, b) {
 // A fresh, owned segment tree per measurement; no cache of caller-owned arrays.
 // Boxes only reject impossible nearest segments. Leaves use the original
 // projection/hypot arithmetic, so sampling and the certified bound are unchanged.
-function nearest(line, spatial = true, squared = false) {
+function nearest(line, spatial = true, squared = false, prepared = false) {
+  // Only the opt-in prepared kernel owns a point snapshot. Public nearest keeps
+  // its original API; boundary measurements opt in on their private references.
+  prepared =
+    prepared &&
+    !squared &&
+    line.every(
+      (p) =>
+        p.length === 2 &&
+        p.every((v) => Number.isFinite(v) && Math.abs(v) <= 1e6),
+    );
+  if (prepared) line = line.map((p) => p.slice());
+  const coefficients = prepared
+    ? line.slice(1).map((b, i) => {
+        const a = line[i],
+          dx = b[0] - a[0],
+          dy = b[1] - a[1];
+        return { x: a[0], y: a[1], dx, dy, den: dx * dx + dy * dy || 1 };
+      })
+    : null;
+  const exact = prepared
+    ? (p, i) => {
+        const s = coefficients[i],
+          t = Math.max(
+            0,
+            Math.min(1, ((p[0] - s.x) * s.dx + (p[1] - s.y) * s.dy) / s.den),
+          );
+        return Math.hypot(p[0] - s.x - t * s.dx, p[1] - s.y - t * s.dy);
+      }
+    : (p, i) => distance(p, line[i], line[i + 1]);
   if (
     squared &&
     line.some(
@@ -61,7 +90,14 @@ function nearest(line, spatial = true, squared = false) {
             d = Math.min(d, squaredDistance(p, line[i - 1], line[i]));
           return Math.sqrt(d);
         }
-      : (p) => linearDistance(p, line);
+      : prepared
+        ? (p) => {
+            let d = Infinity;
+            for (let i = 0; i < coefficients.length; i++)
+              d = Math.min(d, exact(p, i));
+            return d;
+          }
+        : (p) => linearDistance(p, line);
   let magnitude = 1;
   for (const p of line) {
     if (p.length !== 2 || p.some((v) => !Number.isFinite(v)))
@@ -159,7 +195,7 @@ function nearest(line, spatial = true, squared = false) {
       64 *
       Number.EPSILON *
       Math.max(magnitude, Math.abs(p[0]), Math.abs(p[1]), 1);
-    let d = distance(p, line[hint], line[hint + 1]);
+    let d = exact(p, hint);
     const stack = [root];
     while (stack.length) {
       const node = stack.pop();
@@ -167,7 +203,7 @@ function nearest(line, spatial = true, squared = false) {
       if (node.items) {
         for (const s of node.items) {
           if (apart(p, s) > d + pad) continue;
-          const v = distance(p, line[s.i], line[s.i + 1]);
+          const v = exact(p, s.i);
           if (v < d) {
             d = v;
             hint = s.i;
@@ -216,7 +252,12 @@ function boundaryDistance(a, b, step = 0.1, options = {}) {
     [a, b],
     [b, a],
   ]) {
-    const query = nearest(to, options.spatial !== false);
+    const query = nearest(
+      to,
+      options.spatial !== false,
+      false,
+      options.prepared !== false,
+    );
     for (const p of samples(from, step)) max = Math.max(max, query(p));
   }
   // Distance to a closed set is 1-Lipschitz. Every point on either
@@ -248,10 +289,20 @@ function boundarySession(source, step = 0.1, options = {}) {
       validateLine(source);
       owned = source.map((p) => p.slice());
       points = samples(owned, step);
-      query = nearest(owned, options.spatial !== false);
+      query = nearest(
+        owned,
+        options.spatial !== false,
+        false,
+        options.prepared !== false,
+      );
     }
     let max = 0;
-    const toCandidate = nearest(candidate, options.spatial !== false);
+    const toCandidate = nearest(
+      candidate,
+      options.spatial !== false,
+      false,
+      options.prepared !== false,
+    );
     for (const p of points) max = Math.max(max, toCandidate(p));
     for (const p of samples(candidate, step)) max = Math.max(max, query(p));
     return {

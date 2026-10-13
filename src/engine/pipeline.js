@@ -1,4 +1,70 @@
-function captureGlyphFootprint(colors, minFontPt, px) {
+function selectBudgetCandidate(r, candidate) {
+  if (candidate) {
+    if (
+      !(candidate.cm instanceof Uint8Array) ||
+      candidate.cm.length !== r.cm.length
+    )
+      throw Error("Invalid budget candidate map");
+    const started = performance.now(),
+      trial = {
+        ...r,
+        cm: candidate.cm,
+        numberById: undefined,
+        num: undefined,
+        fieldBudget: structuredClone(r.fieldBudget),
+      };
+    rf(trial);
+    refreshSemanticWarnings(r);
+    refreshSemanticWarnings(trial);
+    const readable = new Set(
+        r.labels.filter((l) => !l.unresolved).map((l) => l.r),
+      ),
+      missing = new Set(
+        trial.labels.filter((l) => l.unresolved).map((l) => l.r),
+      );
+    let importantLost = false;
+    const locked = new Set(),
+      lockedTrial = new Set();
+    for (let p = 0; p < r.cm.length; p++)
+      if (r.protect?.[p]) {
+        locked.add(r.a.id[p]);
+        lockedTrial.add(trial.a.id[p]);
+      }
+    let manualConflict = false;
+    for (let p = 0; p < r.cm.length && !manualConflict; p++)
+      if (
+        (locked.has(r.a.id[p]) && r.cm[p] !== trial.cm[p]) ||
+        (lockedTrial.has(trial.a.id[p]) && !locked.has(r.a.id[p]))
+      )
+        manualConflict = true;
+    for (let p = 0; p < r.cm.length && !importantLost; p++)
+      if (
+        (r.pri[p] >= 3 || r.protect?.[p]) &&
+        readable.has(r.a.id[p]) &&
+        missing.has(trial.a.id[p])
+      )
+        importantLost = true;
+    const accepted =
+      !importantLost &&
+      !manualConflict &&
+      trial.a.n <= r.a.n &&
+      trial.quality.unresolvedLabels < r.quality.unresolvedLabels &&
+      trial.semanticWarnings.every((w) => r.semanticWarnings.includes(w));
+    const report = {
+      ...r.fieldBudget.numberAware,
+      baselineUnresolved: r.quality.unresolvedLabels,
+      candidateUnresolved: trial.quality.unresolvedLabels,
+      labelCheckMs: performance.now() - started,
+      selected: accepted,
+    };
+    if (accepted) {
+      trial.fieldBudget.reduced = candidate.reduced;
+      Object.assign(r, trial);
+    }
+    r.fieldBudget.numberAware = report;
+  }
+}
+function captureGlyphFootprints(colors, minFontPt, px) {
   if (
     !Number.isInteger(colors) ||
     colors < 1 ||
@@ -21,18 +87,23 @@ function captureGlyphFootprint(colors, minFontPt, px) {
       ),
     };
   };
-  let width = 0,
-    height = font;
+  const footprints = [],
+    pad = (0.3 * px) / 10;
   for (let n = 1; n <= colors; n++) {
     // Include the indicator needed by rotated 6/9 in the universal box.
     const m = PBN.labelMetrics(String(n), font, measure, 90);
-    width = Math.max(width, m.width);
-    height = Math.max(height, m.height);
+    footprints.push({
+      width: Math.ceil(m.width + pad + 1e-7),
+      height: Math.ceil(m.height + pad + 1e-7),
+    });
   }
-  const pad = (0.3 * px) / 10;
+  return footprints;
+}
+function captureGlyphFootprint(colors, minFontPt, px) {
+  const boxes = captureGlyphFootprints(colors, minFontPt, px);
   return {
-    width: Math.ceil(width + pad + 1e-7),
-    height: Math.ceil(height + pad + 1e-7),
+    width: Math.max(...boxes.map((b) => b.width)),
+    height: Math.max(...boxes.map((b) => b.height)),
   };
 }
 async function build(seed, px, ov) {
@@ -99,6 +170,13 @@ async function build(seed, px, ov) {
         imgSeq + "|" + crKey() + "|" + px + "|an" + anSure(),
       ),
     );
+  if (det && animal && !S0.sureH) {
+    det = filterPetFaceFeatures(det, animal, W, H);
+    petFaceGuard = det.petFaceRejected || 0;
+    fm = fd ? det.faceMask : new Uint8Array(N);
+    nf = det.faces.length;
+    bx = det.faces.map((f) => f.box);
+  }
   if (!det && animal && animal.animals.length && bx.length) {
     const pets = animal.animals
       .filter((a) => a.type === "cat" || a.type === "dog")
@@ -238,6 +316,9 @@ async function build(seed, px, ov) {
       +$("min-font-pt").value || 4.5,
       px,
     ),
+    glyphFootprints: ov
+      ? undefined
+      : captureGlyphFootprints(nc0, +$("min-font-pt").value || 4.5, px),
     maxFacets: 100000,
     fieldBudgetMode: $("field-budget-mode").value,
     fieldBudgetLimit: +$("max-facets").value,
@@ -319,6 +400,7 @@ async function build(seed, px, ov) {
   // production certificates; final preparation still validates their output.
   if (!ov) {
     rf(output);
+    selectBudgetCandidate(output, result.budgetCandidate);
     const worked = await runPaintabilityBatch(output, {}, "consolidate");
     checkOperation(token);
     output.cm.set(worked.cm);

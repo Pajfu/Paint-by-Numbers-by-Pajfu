@@ -22,20 +22,7 @@ function rf(r) {
   if (!r.numberById) {
     // Allocate short numbers to paints that occur in small, important details.
     // Existing project numbers are never changed by this initial assignment.
-    const demand = new Map();
-    for (const f of r.a.fields) {
-      const id = r.pal[f.color].id;
-      demand.set(
-        id,
-        (demand.get(id) || 0) +
-          (f.priority >= 3 ? 20 : 1) / (1 + r.a.best[f.id] ** 2),
-      );
-    }
-    const ids = [...new Set(r.pal.map((p) => p.id))].sort(
-      (a, b) =>
-        (demand.get(b) || 0) - (demand.get(a) || 0) || a.localeCompare(b),
-    );
-    r.numberById = Object.fromEntries(ids.map((id, i) => [id, i + 1]));
+    r.numberById = PBN.initialPaintNumbers(r.a, r.pal);
   }
   r.numberById = PBN.stableNumbers(r.pal, r.numberById);
   r.num = {};
@@ -248,7 +235,7 @@ async function prepareProduction(r) {
         r.repairReferenceCM = worked.repairReferenceCM;
       if (worked.step.repairState) r.repairState = worked.step.repairState;
       const result = await prepareProduction(r);
-      rf(r);
+      // The inner preparation ends with fresh geometry after all mutations.
       r.finalMicrofields = Paintability.microfieldMetrics(r);
       await prepareAdaptiveContours(r, token);
       refreshSemanticWarnings(r);
@@ -329,7 +316,7 @@ async function prepareProduction(r) {
       r.repairBlocked = {};
       r.repairCandidateRejections = {};
     }
-    rf(r);
+    if (!["complete", "unknownBrush"].includes(stopReason)) rf(r);
     const neckStarted = performance.now();
     r.neckRepair = {
       accepted: [],
