@@ -16,6 +16,8 @@ Otwórz `malowanie-po-numerach.html` w Edge lub Chrome. Serwer nie jest potrzebn
 
 Detekcja grupowa sprawdza do 25 powiększonych fragmentów, przenosi cechy do pełnego kadru i usuwa duplikaty. Nowe wykrycie z fragmentów wymaga potwierdzenia w dwóch widokach oraz ostrzejszego progu modelu. Bliski pojedynczy portret zachowuje szybką ścieżkę. Modele są pobierane raz na sesję; analiza nadal odbywa się lokalnie. Po aktualizacji odśwież aplikację i wygeneruj obraz ponownie, aby przeliczyć maski.
 
+W trybie automatycznym program porównuje ludzkie siatki twarzy z wykrytymi psami/kotami. Może odrzucić siatkę silnie zawartą w obszarze zwierzęcia, jeśli detektor nie potwierdza tam osoby. Wskazanie sceny z ludźmi zachowuje ludzkie wykrycia. To heurystyka; mieszane sceny z ludźmi i zwierzętami nadal wymagają oceny.
+
 Ręczna ochrona dotyczy całego połączonego pola. Przy ponownym generowaniu wymaga tego samego kadru i rozdzielczości. Automatyczne rozpoznawanie cech jest pomocą, nie gwarancją poprawności każdej twarzy/zwierzęcia.
 
 Ostrzeżenia o utracie rozróżnienia kolorów oka są odświeżane po końcowych naprawach oraz po edycji i wczytaniu projektu, bez ponownej detekcji. To ograniczona kontrola widocznych oczu, nie potwierdzenie zachowania wszystkich ich części. Starszy projekt bez zapisanych danych detekcji nie otrzymuje takiego potwierdzenia.
@@ -33,6 +35,8 @@ Domyślnie używana jest **Picarta — 117 unikalnych RGB** z 118 wpisów źród
 W zaawansowanych ustawieniach **Automatyczny limit pól** uwzględnia powierzchnię płótna i kadr. **Własny limit** przyjmuje 1–10000. Zmiana limitu działa przy ponownym generowaniu. Jeżeli limitu nie da się osiągnąć w dopuszczalnych granicach jakości/ochrony, program pokazuje konflikt i blokuje eksport. Stare projekty bez zapisanego budżetu zachowują istniejące mapy.
 
 Przy ograniczaniu liczby pól program uwzględnia również miejsce na numer: mierzy cyfry dla wybranego minimum fontu i rozmiaru płótna, a następnie preferuje usuwanie pól bez potwierdzonego miejsca na taką obwiednię. Uwzględnia też różnicę względem obrazu źródłowego, geometrię i ważne cechy. Ta wczesna ocena pomaga wybrać scalenie; ostateczną czytelność nadal sprawdza kontrola rzeczywistych numerów w końcowych konturach.
+
+Przy przekroczeniu budżetu może też sprawdzić wariant wykorzystujący obwiednie konkretnych numerów farb. Wybiera go tylko po potwierdzeniu mniejszej liczby brakujących numerów, bez zwiększenia średniego błędu koloru względem źródła, nowych ostrzeżeń semantycznych ani utraty czytelności ważnych/ręcznie chronionych pól. W przeciwnym razie zachowuje dotychczasowy wynik. Ten dodatkowy wybór kosztuje czas; nie jest gwarancją usunięcia potrzeby późniejszych napraw.
 
 ## Kontury, numery i eksport
 
@@ -66,6 +70,9 @@ node tests/face-search-browser.cjs
 node tests/semantic-final-browser.cjs
 node tests/manual-contours-browser.cjs
 node tests/glyph-ink-browser.cjs
+node tests/number-aware-budget-browser.cjs
+node tests/pet-face-browser.cjs
+node tests/final-geometry-reuse-browser.cjs
 ```
 
 Testy przeglądarkowe korzystają z lokalnego Edge; główne testy CI obsługują `PBN_BROWSER=chromium` po `pnpm exec playwright install chromium`. Testy detekcji wymagają dostępnych modeli. Bieżące ograniczenia, invariants i jeden następny task: [PROJECT-STATE.md](PROJECT-STATE.md).
