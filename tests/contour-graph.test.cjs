@@ -14,6 +14,7 @@ for (const name of ["validate", "applyCandidates"])
       incremental: false,
       distanceSearch: "linear",
       candidateCopy: "full",
+      collisionAxes: false,
     };
     assert.deepEqual(result, guard[name](...reference));
     return result;

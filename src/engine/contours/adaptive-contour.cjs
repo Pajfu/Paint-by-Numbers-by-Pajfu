@@ -243,8 +243,17 @@ function fitSharedChain(input, options = {}) {
     fallbackSegments = 0;
   const sessions = new WeakMap(),
     measure = (ps, flat) => {
-      if (!referenceCache) return boundaryDistance(ps, flat, sampleMm);
-      if (!sessions.has(ps)) sessions.set(ps, boundarySession(ps, sampleMm));
+      if (!referenceCache)
+        return boundaryDistance(ps, flat, sampleMm, {
+          prepared: options.preparedDistances !== false,
+        });
+      if (!sessions.has(ps))
+        sessions.set(
+          ps,
+          boundarySession(ps, sampleMm, {
+            prepared: options.preparedDistances !== false,
+          }),
+        );
       return sessions.get(ps)(flat);
     };
   const rawSegments = (ps) =>

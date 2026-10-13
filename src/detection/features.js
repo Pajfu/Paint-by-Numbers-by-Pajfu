@@ -1312,6 +1312,7 @@ async function detectFaceFeatures(cv, W, H, dat, key, gl, token = operation) {
     // The landmark model can return the same face twice (especially infants).
     // Suppress near-identical boxes before painting any feature masks.
     if (fl.some((f) => sameFaceBox(f.box, box))) continue;
+    const localParts = new Uint16Array(W * H);
     fillPoly(faceMask, W, H, ov, 1);
     const fc = {
       box,
@@ -1322,7 +1323,7 @@ async function detectFaceFeatures(cv, W, H, dat, key, gl, token = operation) {
         PB.LE,
         PB.LI,
         PB.LP,
-        parts,
+        localParts,
         W,
         H,
         dat,
@@ -1334,18 +1335,29 @@ async function detectFaceFeatures(cv, W, H, dat, key, gl, token = operation) {
         PB.RE,
         PB.RI,
         PB.RP,
-        parts,
+        localParts,
         W,
         H,
         dat,
       ),
     };
-    fc.extra = extraFaceFeatures(P, parts, W, H, dat);
-    fc.nose = noseGeo(P, box, parts, W, H, dat);
-    fc.mouth = mouthGeo(P, box, parts, W, H, dat);
+    fc.extra = extraFaceFeatures(P, localParts, W, H, dat);
+    fc.nose = noseGeo(P, box, localParts, W, H, dat);
+    fc.mouth = mouthGeo(P, box, localParts, W, H, dat);
     fc.glasses = gl
-      ? glassesGeo(fc, dat, W, H, parts)
+      ? glassesGeo(fc, dat, W, H, localParts)
       : { detected: false, confidence: 0 };
+    fc.contour = ov;
+    const pixels = [],
+      bits = [];
+    for (let p = 0; p < localParts.length; p++)
+      if (localParts[p]) {
+        pixels.push(p);
+        bits.push(localParts[p]);
+        parts[p] |= localParts[p];
+      }
+    fc.featurePixels = Int32Array.from(pixels);
+    fc.featureBits = Uint16Array.from(bits);
     fl.push(fc);
   }
   if (!fl.length) {
@@ -1366,6 +1378,31 @@ async function detectFaceFeatures(cv, W, H, dat, key, gl, token = operation) {
   checkOperation(token);
   if (!res.stats.errors.length && !res.stats.invalid) fcache = { k: key, v };
   return v;
+}
+// Compose accepted meshes from their own sparse feature pixels. Never clear a
+// shared mask in place: another real human face can overlap the rejected mesh.
+function filterPetFaceFeatures(det, animal, W, H) {
+  if (!det || !animal) return det;
+  const rejected = new Set(FaceSearch.petConflicts(det.faces, animal));
+  if (!rejected.size) return det;
+  const faces = det.faces.filter((_, i) => !rejected.has(i)),
+    faceMask = new Uint8Array(W * H),
+    parts = new Uint16Array(W * H);
+  for (const f of faces) {
+    if (!f.contour || !f.featurePixels || !f.featureBits) return det;
+    fillPoly(faceMask, W, H, f.contour, 1);
+    for (let j = 0; j < f.featurePixels.length; j++)
+      parts[f.featurePixels[j]] |= f.featureBits[j];
+  }
+  return {
+    ...det,
+    faces,
+    faceMask,
+    parts,
+    petFaceRejected: rejected.size,
+    mode:
+      det.mode + ` · odrzucono ${rejected.size} ludzkich siatek na zwierzęciu`,
+  };
 }
 // ---- ZWIERZĘTA (ładowane leniwie po zaznaczeniu): MediaPipe ObjectDetector (EfficientDet-Lite0, klasy COCO) + lokalna analiza pikseli w ROI. Bez sztucznych landmarków.
 const ANB = {
@@ -2028,20 +2065,23 @@ function analyzeAnimal(dat, W, H, bb, type, conf, mask, name) {
 async function detectAnimals(cv, W, H, dat, key) {
   if (acache.k === key) return acache.v;
   anFail = "";
-  let dt;
+  let dt, loadTimer;
   try {
     dt = await Promise.race([
       anLoad(),
-      new Promise((_, j) =>
-        setTimeout(
-          () => j(new Error("timeout ładowania detektora zwierząt (45 s)")),
-          45000,
-        ),
+      new Promise(
+        (_, j) =>
+          (loadTimer = setTimeout(
+            () => j(new Error("timeout ładowania detektora zwierząt (45 s)")),
+            45000,
+          )),
       ),
     ]);
   } catch (e) {
     anFail = String(e.message || e);
     return null;
+  } finally {
+    clearTimeout(loadTimer);
   }
   const k = Math.min(1, 1024 / Math.max(W, H)),
     dv = document.createElement("canvas");
@@ -2094,6 +2134,18 @@ async function detectAnimals(cv, W, H, dat, key) {
         mode: "MediaPipe Object Detector (EfficientDet-Lite0)",
         animals: out,
         mask,
+        people: (res.detections || [])
+          .filter(
+            (d) =>
+              d.categories?.[0]?.categoryName === "person" &&
+              d.categories[0].score >= 0.35,
+          )
+          .map((d) => ({
+            x: d.boundingBox.originX / k,
+            y: d.boundingBox.originY / k,
+            w: d.boundingBox.width / k,
+            h: d.boundingBox.height / k,
+          })),
       }
     : null;
   acache = { k: key, v };

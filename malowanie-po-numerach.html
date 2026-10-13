@@ -950,7 +950,36 @@ function squaredDistance(p, a, b) {
 // A fresh, owned segment tree per measurement; no cache of caller-owned arrays.
 // Boxes only reject impossible nearest segments. Leaves use the original
 // projection/hypot arithmetic, so sampling and the certified bound are unchanged.
-function nearest(line, spatial = true, squared = false) {
+function nearest(line, spatial = true, squared = false, prepared = false) {
+  // Only the opt-in prepared kernel owns a point snapshot. Public nearest keeps
+  // its original API; boundary measurements opt in on their private references.
+  prepared =
+    prepared &&
+    !squared &&
+    line.every(
+      (p) =>
+        p.length === 2 &&
+        p.every((v) => Number.isFinite(v) && Math.abs(v) <= 1e6),
+    );
+  if (prepared) line = line.map((p) => p.slice());
+  const coefficients = prepared
+    ? line.slice(1).map((b, i) => {
+        const a = line[i],
+          dx = b[0] - a[0],
+          dy = b[1] - a[1];
+        return { x: a[0], y: a[1], dx, dy, den: dx * dx + dy * dy || 1 };
+      })
+    : null;
+  const exact = prepared
+    ? (p, i) => {
+        const s = coefficients[i],
+          t = Math.max(
+            0,
+            Math.min(1, ((p[0] - s.x) * s.dx + (p[1] - s.y) * s.dy) / s.den),
+          );
+        return Math.hypot(p[0] - s.x - t * s.dx, p[1] - s.y - t * s.dy);
+      }
+    : (p, i) => distance(p, line[i], line[i + 1]);
   if (
     squared &&
     line.some(
@@ -973,7 +1002,14 @@ function nearest(line, spatial = true, squared = false) {
             d = Math.min(d, squaredDistance(p, line[i - 1], line[i]));
           return Math.sqrt(d);
         }
-      : (p) => linearDistance(p, line);
+      : prepared
+        ? (p) => {
+            let d = Infinity;
+            for (let i = 0; i < coefficients.length; i++)
+              d = Math.min(d, exact(p, i));
+            return d;
+          }
+        : (p) => linearDistance(p, line);
   let magnitude = 1;
   for (const p of line) {
     if (p.length !== 2 || p.some((v) => !Number.isFinite(v)))
@@ -1071,7 +1107,7 @@ function nearest(line, spatial = true, squared = false) {
       64 *
       Number.EPSILON *
       Math.max(magnitude, Math.abs(p[0]), Math.abs(p[1]), 1);
-    let d = distance(p, line[hint], line[hint + 1]);
+    let d = exact(p, hint);
     const stack = [root];
     while (stack.length) {
       const node = stack.pop();
@@ -1079,7 +1115,7 @@ function nearest(line, spatial = true, squared = false) {
       if (node.items) {
         for (const s of node.items) {
           if (apart(p, s) > d + pad) continue;
-          const v = distance(p, line[s.i], line[s.i + 1]);
+          const v = exact(p, s.i);
           if (v < d) {
             d = v;
             hint = s.i;
@@ -1128,7 +1164,12 @@ function boundaryDistance(a, b, step = 0.1, options = {}) {
     [a, b],
     [b, a],
   ]) {
-    const query = nearest(to, options.spatial !== false);
+    const query = nearest(
+      to,
+      options.spatial !== false,
+      false,
+      options.prepared !== false,
+    );
     for (const p of samples(from, step)) max = Math.max(max, query(p));
   }
   // Distance to a closed set is 1-Lipschitz. Every point on either
@@ -1160,10 +1201,20 @@ function boundarySession(source, step = 0.1, options = {}) {
       validateLine(source);
       owned = source.map((p) => p.slice());
       points = samples(owned, step);
-      query = nearest(owned, options.spatial !== false);
+      query = nearest(
+        owned,
+        options.spatial !== false,
+        false,
+        options.prepared !== false,
+      );
     }
     let max = 0;
-    const toCandidate = nearest(candidate, options.spatial !== false);
+    const toCandidate = nearest(
+      candidate,
+      options.spatial !== false,
+      false,
+      options.prepared !== false,
+    );
     for (const p of points) max = Math.max(max, toCandidate(p));
     for (const p of samples(candidate, step)) max = Math.max(max, query(p));
     return {
@@ -1539,8 +1590,17 @@ function fitSharedChain(input, options = {}) {
     fallbackSegments = 0;
   const sessions = new WeakMap(),
     measure = (ps, flat) => {
-      if (!referenceCache) return boundaryDistance(ps, flat, sampleMm);
-      if (!sessions.has(ps)) sessions.set(ps, boundarySession(ps, sampleMm));
+      if (!referenceCache)
+        return boundaryDistance(ps, flat, sampleMm, {
+          prepared: options.preparedDistances !== false,
+        });
+      if (!sessions.has(ps))
+        sessions.set(
+          ps,
+          boundarySession(ps, sampleMm, {
+            prepared: options.preparedDistances !== false,
+          }),
+        );
       return sessions.get(ps)(flat);
     };
   const rawSegments = (ps) =>
@@ -2232,7 +2292,21 @@ function split(s) {
     { type: "C", points: [m, e, c, p[3]] },
   ];
 }
-function separated(a, b, allowed) {
+function hullAxes(s, cache) {
+  let axes = cache?.get(s);
+  if (axes) return axes;
+  axes = [];
+  const ps = s.points;
+  for (let i = 0; i < ps.length; i++)
+    for (let j = i + 1; j < ps.length; j++) {
+      const v = sub(ps[j], ps[i]),
+        n = norm(v);
+      if (n > EPS) axes.push([-v[1] / n, v[0] / n]);
+    }
+  cache?.set(s, axes);
+  return axes;
+}
+function separated(a, b, allowed, cache = null) {
   // Every pair of control points supplies an axis; includes every hull edge.
   const axes = [
     [1, 0],
@@ -2251,13 +2325,7 @@ function separated(a, b, allowed) {
         if (n > EPS) axes.push(axis.map((x) => x / n));
       }
   }
-  for (const ps of [a.points, b.points])
-    for (let i = 0; i < ps.length; i++)
-      for (let j = i + 1; j < ps.length; j++) {
-        const v = sub(ps[j], ps[i]),
-          n = norm(v);
-        if (n > EPS) axes.push([-v[1] / n, v[0] / n]);
-      }
+  axes.push(...hullAxes(a, cache), ...hullAxes(b, cache));
   for (const axis of axes) {
     const aa = a.points.map((p) => dot(p, axis)),
       bb = b.points.map((p) => dot(p, axis));
@@ -2306,21 +2374,28 @@ function strictBoxApart(a, b) {
   }
   return false;
 }
-function disjoint(a, b, allowed = null, depth = 0, collisionBounds = true) {
+function disjoint(
+  a,
+  b,
+  allowed = null,
+  depth = 0,
+  collisionBounds = true,
+  cache = null,
+) {
   if (collisionBounds && strictBoxApart(a, b)) return true;
-  if (separated(a, b, allowed)) return true;
+  if (separated(a, b, allowed, cache)) return true;
   if (depth >= 16) return false; // uncertain => reject, never claim safe
   const extent = (s) =>
     s.points.slice(1).reduce((n, p, i) => n + norm(sub(p, s.points[i])), 0);
   if (extent(a) >= extent(b))
     return split(a).every((s) =>
-      disjoint(s, b, allowed, depth + 1, collisionBounds),
+      disjoint(s, b, allowed, depth + 1, collisionBounds, cache),
     );
   return split(b).every((s) =>
-    disjoint(a, s, allowed, depth + 1, collisionBounds),
+    disjoint(a, s, allowed, depth + 1, collisionBounds, cache),
   );
 }
-function simple(s, depth = 0, collisionBounds = true) {
+function simple(s, depth = 0, collisionBounds = true, cache = null) {
   if (same(s.points[0], s.points.at(-1))) return false;
   if (s.type === "L") return true;
   if (
@@ -2336,9 +2411,9 @@ function simple(s, depth = 0, collisionBounds = true) {
   if (depth >= 12) return false;
   const [a, b] = split(s);
   return (
-    simple(a, depth + 1, collisionBounds) &&
-    simple(b, depth + 1, collisionBounds) &&
-    disjoint(a, b, a.points.at(-1), 0, collisionBounds)
+    simple(a, depth + 1, collisionBounds, cache) &&
+    simple(b, depth + 1, collisionBounds, cache) &&
+    disjoint(a, b, a.points.at(-1), 0, collisionBounds, cache)
   );
 }
 function inside(p, ring, ids = null) {
@@ -2553,6 +2628,7 @@ function validateInternal(
     nodeBounds = true,
     segmentUncertainty = true,
     refineMembership = true,
+    collisionAxes = true,
   } = {},
   changed = null,
 ) {
@@ -2563,6 +2639,9 @@ function validateInternal(
   if (!(Number.isFinite(flatMm) && flatMm > 0))
     throw Error("Invalid flatten tolerance");
   let context = { stage: "graph" };
+  // Session-owned segments are read-only; replacements have new identity.
+  // Public validation starts a fresh cache so edits cannot reuse old axes.
+  const axesCache = collisionAxes ? changed?.axesCache || new WeakMap() : null;
   const fail = (reason, detail = {}) => {
     // Diagnostic coordinates may come from flattened cubic endpoints. Never
     // expose an owned curve/node reference to a caller or retry callback.
@@ -2737,7 +2816,7 @@ function validateInternal(
         return fail("invalidSegment");
       if (
         (!changed || changed.edge === edge.id) &&
-        !simple(s, 0, collisionBounds)
+        !simple(s, 0, collisionBounds, axesCache)
       )
         return fail("selfIntersectionOrUncertain");
       if (i && !same(edge.segments[i - 1].points.at(-1), s.points[0]))
@@ -2822,7 +2901,7 @@ function validateInternal(
       for (const [id, p] of ends(a))
         if (ends(b).some(([bid, q]) => id === bid && same(p, q))) allowed = p;
     }
-    if (!disjoint(a.s, b.s, allowed, 0, collisionBounds))
+    if (!disjoint(a.s, b.s, allowed, 0, collisionBounds, axesCache))
       return fail("intersectionOrUncertain");
   }
   for (const face of graph.faces) {
@@ -2995,6 +3074,7 @@ function validateInternal(
                   null,
                   0,
                   collisionBounds,
+                  axesCache,
                 )
               )
                 return fail("labelBoundary");
@@ -3036,6 +3116,7 @@ function applyCandidates(baseline, candidates, options = {}) {
   // localSeams:false retains the pre-optimization executable reference.
   const seamCache = options.localSeams === false ? null : new Map();
   const baselineGeometryCache = new Map();
+  const axesCache = new WeakMap();
   const index =
     options.transactionIndex !== false &&
     options.pairSearch !== "all" &&
@@ -3097,6 +3178,7 @@ function applyCandidates(baseline, candidates, options = {}) {
               movedNodes,
               seamCache,
               baselineGeometryCache,
+              axesCache,
               index,
               structure,
             };
@@ -3486,7 +3568,9 @@ function fitCandidates(graph, options = {}) {
           if (!guided || !usable(guided)) return false;
           const flat = F.flattenChain(guided, flattenMm),
             bound =
-              M.boundaryDistance(e.raw, flat, sampleMm).upperBoundMm +
+              M.boundaryDistance(e.raw, flat, sampleMm, {
+                prepared: options.preparedDistances !== false,
+              }).upperBoundMm +
               (guided.segments.some((s) => s.type === "C") ? flattenMm : 0);
           if (bound > budget) return false;
           fit = {
@@ -3509,7 +3593,9 @@ function fitCandidates(graph, options = {}) {
         ) {
           const allowance =
             budget -
-            M.boundaryDistance(e.raw, basePoints, sampleMm).upperBoundMm -
+            M.boundaryDistance(e.raw, basePoints, sampleMm, {
+              prepared: options.preparedDistances !== false,
+            }).upperBoundMm -
             flattenMm;
           const smaller =
             allowance > sampleMm / 2 + flattenMm
@@ -5637,7 +5723,8 @@ function createPBN() {
       bridgeMeasuredPixels = 0,
       bridgeCacheHits = 0,
       glyphChecks = 0;
-    const footprint = opts.budgetOnly ? opts.glyphFootprint : null;
+    const footprint = opts.budgetOnly ? opts.glyphFootprint : null,
+      footprints = opts.budgetOnly ? opts.glyphFootprintsByColor : null;
     if (
       footprint &&
       ![footprint.width, footprint.height].every(
@@ -5645,6 +5732,16 @@ function createPBN() {
       )
     )
       throw Error("Invalid glyph footprint");
+    if (
+      footprints &&
+      (footprints.length !== palette.length ||
+        !footprints.every((b) =>
+          [b?.width, b?.height].every(
+            (v) => Number.isInteger(v) && v >= 1 && v <= 1024,
+          ),
+        ))
+    )
+      throw Error("Invalid paint glyph footprints");
     // Incremental region graph: every merge immediately repairs neighbor contacts.
     // Pixel linked lists avoid per-region JS pixel arrays and full-image rebuilds per edit.
     for (let pass = 0; pass < 3; pass++) {
@@ -5660,19 +5757,26 @@ function createPBN() {
       // Positive evidence only: a complete integer rectangle contains the
       // measured widest glyph + margin. Failure is unknown, never a blocker.
       // Existing recipient pixels only grow, so a true certificate survives.
-      const certifyGlyph = (f) => {
-        if (!footprint || f.glyphKnown || f.glyphVersion === f.version) return;
-        f.glyphVersion = f.version;
-        glyphChecks++;
-        const [x0, y0, x1, y1] = f.bbox,
+      const glyphFitsUnion = (f, extra = null, paintSpecific = false) => {
+        const box =
+          (paintSpecific && footprints?.[f.color]) ||
+          footprint ||
+          footprints?.[f.color];
+        if (!box) return false;
+        const [x0, y0, x1, y1] = extra
+            ? f.bbox.map((v, k) =>
+                k < 2 ? Math.min(v, extra.bbox[k]) : Math.max(v, extra.bbox[k]),
+              )
+            : f.bbox,
           seeds = [
             a.pos[f.id],
             f.glyphSeed,
+            extra && a.pos[extra.id],
             Math.floor((y0 + y1) / 2) * W + Math.floor((x0 + x1) / 2),
           ].filter(Number.isInteger);
         for (const [w, h] of [
-          [footprint.width, footprint.height],
-          [footprint.height, footprint.width],
+          [box.width, box.height],
+          [box.height, box.width],
         ]) {
           if (w > x1 - x0 + 1 || h > y1 - y0 + 1) continue;
           for (const seed of seeds)
@@ -5684,17 +5788,29 @@ function createPBN() {
                   continue;
                 let fits = true;
                 for (let yy = y; yy < y + h && fits; yy++)
-                  for (let xx = x; xx < x + w; xx++)
-                    if (a.id[yy * W + xx] !== f.id) {
+                  for (let xx = x; xx < x + w; xx++) {
+                    const id = a.id[yy * W + xx];
+                    if (id !== f.id && (!extra || id !== extra.id)) {
                       fits = false;
                       break;
                     }
-                if (fits) {
-                  f.glyphKnown = true;
-                  return;
-                }
+                  }
+                if (fits) return true;
               }
         }
+        return false;
+      };
+      const certifyGlyph = (f) => {
+        if (
+          (!footprint && !footprints) ||
+          f.glyphKnown ||
+          f.glyphVersion === f.version
+        )
+          return;
+        f.glyphVersion = f.version;
+        glyphChecks++;
+        f.glyphKnown = glyphFitsUnion(f);
+        f.paintGlyphKnown = footprints ? glyphFitsUnion(f, null, true) : false;
       };
       const compare = (a, b) => a.rank - b.rank || a.area - b.area;
       const push = (f) => {
@@ -5711,7 +5827,13 @@ function createPBN() {
           : 0;
         const entry = {
           id: f.id,
-          rank: footprint && !f.glyphKnown ? 0 : 1,
+          rank: f.glyphKnown
+            ? 2
+            : f.paintGlyphKnown
+              ? 1
+              : footprint || footprints
+                ? 0
+                : 2,
           area: opts.budgetOnly
             ? f.area * (0.25 + nearest) * (1 + f.priority / 2)
             : f.area,
@@ -5770,7 +5892,8 @@ function createPBN() {
         next[target.tail] = source.head;
         target.tail = source.tail;
         target.area += source.area;
-        target.glyphKnown ||= source.glyphKnown;
+        // A proof for a different paint number cannot be inherited blindly.
+        if (footprint || !footprints) target.glyphKnown ||= source.glyphKnown;
         target.glyphSeed = source.glyphSeed ?? a.pos[source.id];
         // An old maximum is not the radius of the union. In area-only mode
         // no radius is consumed; otherwise measure lazily before its next use.
@@ -5945,6 +6068,7 @@ function createPBN() {
         }
         let target = null,
           targetLoss = 0,
+          targetGlyphRank = -1,
           best = -Infinity;
         const highlight = isEyeHighlight(
           semanticState,
@@ -6021,7 +6145,8 @@ function createPBN() {
               contact / (1 + (color * (f.priority >= 3 ? 2 : 1)) / 10) +
               compact * 2;
           let score = legacyScore;
-          let lossForTarget = 0;
+          let lossForTarget = 0,
+            glyphRank = 0;
           if (opts.budgetOnly) {
             if (
               !opts.sourceLabs ||
@@ -6065,7 +6190,15 @@ function createPBN() {
                 advisoryCleanup: true,
                 geometryGain: contact,
                 shapeReward: compact * 2,
-                labelReward: footprint && n.glyphKnown && !f.glyphKnown ? 1 : 0,
+                labelReward:
+                  (footprint || footprints) &&
+                  !f.glyphKnown &&
+                  (n.glyphKnown ||
+                    (footprints &&
+                      f.priority < 3 &&
+                      glyphFitsUnion(n, f, true)))
+                    ? 1
+                    : 0,
                 semanticPenalty: (visualLoss * f.priority) / 3,
                 sourceEvidence: {
                   available: true,
@@ -6079,6 +6212,14 @@ function createPBN() {
                 },
               });
             if (!decision.admissible) continue;
+            if (footprints && !f.glyphKnown && f.priority < 3)
+              glyphRank =
+                n.glyphKnown || glyphFitsUnion(n, f)
+                  ? 2
+                  : glyphFitsUnion(n, f, true)
+                    ? 1
+                    : 0;
+
             score = -decision.score + contact / f.perimeter;
             lossForTarget = loss;
           }
@@ -6141,7 +6282,10 @@ function createPBN() {
             if (!decision.admissible) continue;
             score = -decision.score + contact / f.perimeter;
           }
-          if (score > best) {
+          if (
+            glyphRank > targetGlyphRank ||
+            (glyphRank === targetGlyphRank && score > best)
+          ) {
             if (
               opts.budgetOnly &&
               opts.preventNarrowBridges === true &&
@@ -6149,6 +6293,7 @@ function createPBN() {
             )
               continue;
             best = score;
+            targetGlyphRank = glyphRank;
             target = n;
             targetLoss = lossForTarget;
           }
@@ -7144,8 +7289,14 @@ function createPBN() {
     trace("microfields", q.cm);
     const budgetStart = clock();
     const fieldBudget = sceneFieldBudget(W, H, options, L);
+    let numberHintById, budgetCandidate;
     if (fieldBudget) {
-      const before = facets(q.cm, W, H, options.pri).n;
+      const budgetFacets = facets(q.cm, W, H, options.pri),
+        before = budgetFacets.n;
+      if (before > fieldBudget.limit && options.glyphFootprints) {
+        numberHintById = initialPaintNumbers(budgetFacets, q.pal);
+      }
+      const candidateCM = numberHintById ? q.cm.slice() : null;
       const reduced =
         before > fieldBudget.limit
           ? reduce(q.cm, W, H, q.pal, {
@@ -7160,6 +7311,50 @@ function createPBN() {
               originalCM,
             })
           : { merged: 0, budgetPixels: 0, budgetLoss: 0 };
+      if (candidateCM) {
+        const candidateStart = clock();
+        const candidateReduced = reduce(candidateCM, W, H, q.pal, {
+          ...options,
+          minAreaMm2: undefined,
+          fieldsPerDm2: undefined,
+          minFacetPixels: 0,
+          maxFacets: fieldBudget.limit,
+          budgetOnly: true,
+          regionAwareReduction: false,
+          sourceLabs: L,
+          originalCM,
+          glyphFootprintsByColor: q.pal.map(
+            (p) => options.glyphFootprints[numberHintById[paintId(p)] - 1],
+          ),
+        });
+        const error = (cm) => {
+          let total = 0,
+            semantic = 0;
+          for (let p = 0; p < cm.length; p++) {
+            const d = Math.sqrt(
+              delta2(L.subarray(p * 3, p * 3 + 3), q.pal[cm[p]].l),
+            );
+            total += d;
+            semantic +=
+              d * (options.pri?.[p] >= 3 ? 4 : options.pri?.[p] > 0 ? 1.5 : 1);
+          }
+          return { total, semantic };
+        };
+        const baselineError = error(q.cm),
+          candidateError = error(candidateCM);
+        const safe = candidateError.total <= baselineError.total;
+        fieldBudget.numberAware = {
+          candidateMs: clock() - candidateStart,
+          sourceImproved: safe,
+          sourceDeltaE:
+            (candidateError.total - baselineError.total) / q.cm.length,
+          semanticWeightedErrorDelta:
+            (candidateError.semantic - baselineError.semantic) / q.cm.length,
+          selected: false,
+        };
+        if (safe && !candidateCM.every((v, i) => v === q.cm[i]))
+          budgetCandidate = { cm: candidateCM, reduced: candidateReduced };
+      }
       Object.assign(fieldBudget, {
         before,
         actual: facets(q.cm, W, H, options.pri).n,
@@ -7187,6 +7382,7 @@ function createPBN() {
     }
     progress("Gotowe");
     return {
+      budgetCandidate,
       ...q,
       W,
       H,
@@ -8029,6 +8225,28 @@ function createPBN() {
     }
     return { merged, pixels };
   }
+  function paintId(p) {
+    return (
+      p.id ||
+      "paint-" + p.c.map((v) => v.toString(16).padStart(2, "0")).join("")
+    );
+  }
+  function initialPaintNumbers(a, palette) {
+    const demand = new Map();
+    for (const f of a.fields) {
+      const id = paintId(palette[f.color]);
+      demand.set(
+        id,
+        (demand.get(id) || 0) +
+          (f.priority >= 3 ? 20 : 1) / (1 + a.best[f.id] ** 2),
+      );
+    }
+    const ids = [...new Set(palette.map(paintId))].sort(
+      (a, b) =>
+        (demand.get(b) || 0) - (demand.get(a) || 0) || a.localeCompare(b),
+    );
+    return Object.fromEntries(ids.map((id, i) => [id, i + 1]));
+  }
   function stableNumbers(palette, previous = {}) {
     const result = Object.assign(
       Object.create(null),
@@ -8502,6 +8720,7 @@ function createPBN() {
     labels,
     mergeUnreadable,
     stableNumbers,
+    initialPaintNumbers,
     pathData,
     quality,
   };
@@ -11113,7 +11332,26 @@ function createFaceSearch() {
     });
     return { landmarks: accepted.map((g) => medoid(g.hits, W, H)), stats };
   }
-  return { plan, project, box, same, search };
+  function petConflicts(faces, animal) {
+    const fraction = (a, b) =>
+      (Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)) *
+        Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y))) /
+      Math.max(1, a.w * a.h);
+    return faces
+      .map((f, i) => ({ f, i }))
+      .filter(
+        ({ f }) =>
+          !(animal.people || []).some((p) => fraction(f.box, p) >= 0.5) &&
+          animal.animals.some(
+            (a) =>
+              ["dog", "cat"].includes(a.type) &&
+              a.confidence >= 0.5 &&
+              fraction(f.box, a.bbox) >= 0.85,
+          ),
+      )
+      .map(({ i }) => i);
+  }
+  return { plan, project, box, same, search, petConflicts };
 }
 const FaceSearch = createFaceSearch();
 if (typeof module === "object" && module.exports)
@@ -12435,6 +12673,7 @@ async function detectFaceFeatures(cv, W, H, dat, key, gl, token = operation) {
     // The landmark model can return the same face twice (especially infants).
     // Suppress near-identical boxes before painting any feature masks.
     if (fl.some((f) => sameFaceBox(f.box, box))) continue;
+    const localParts = new Uint16Array(W * H);
     fillPoly(faceMask, W, H, ov, 1);
     const fc = {
       box,
@@ -12445,7 +12684,7 @@ async function detectFaceFeatures(cv, W, H, dat, key, gl, token = operation) {
         PB.LE,
         PB.LI,
         PB.LP,
-        parts,
+        localParts,
         W,
         H,
         dat,
@@ -12457,18 +12696,29 @@ async function detectFaceFeatures(cv, W, H, dat, key, gl, token = operation) {
         PB.RE,
         PB.RI,
         PB.RP,
-        parts,
+        localParts,
         W,
         H,
         dat,
       ),
     };
-    fc.extra = extraFaceFeatures(P, parts, W, H, dat);
-    fc.nose = noseGeo(P, box, parts, W, H, dat);
-    fc.mouth = mouthGeo(P, box, parts, W, H, dat);
+    fc.extra = extraFaceFeatures(P, localParts, W, H, dat);
+    fc.nose = noseGeo(P, box, localParts, W, H, dat);
+    fc.mouth = mouthGeo(P, box, localParts, W, H, dat);
     fc.glasses = gl
-      ? glassesGeo(fc, dat, W, H, parts)
+      ? glassesGeo(fc, dat, W, H, localParts)
       : { detected: false, confidence: 0 };
+    fc.contour = ov;
+    const pixels = [],
+      bits = [];
+    for (let p = 0; p < localParts.length; p++)
+      if (localParts[p]) {
+        pixels.push(p);
+        bits.push(localParts[p]);
+        parts[p] |= localParts[p];
+      }
+    fc.featurePixels = Int32Array.from(pixels);
+    fc.featureBits = Uint16Array.from(bits);
     fl.push(fc);
   }
   if (!fl.length) {
@@ -12489,6 +12739,31 @@ async function detectFaceFeatures(cv, W, H, dat, key, gl, token = operation) {
   checkOperation(token);
   if (!res.stats.errors.length && !res.stats.invalid) fcache = { k: key, v };
   return v;
+}
+// Compose accepted meshes from their own sparse feature pixels. Never clear a
+// shared mask in place: another real human face can overlap the rejected mesh.
+function filterPetFaceFeatures(det, animal, W, H) {
+  if (!det || !animal) return det;
+  const rejected = new Set(FaceSearch.petConflicts(det.faces, animal));
+  if (!rejected.size) return det;
+  const faces = det.faces.filter((_, i) => !rejected.has(i)),
+    faceMask = new Uint8Array(W * H),
+    parts = new Uint16Array(W * H);
+  for (const f of faces) {
+    if (!f.contour || !f.featurePixels || !f.featureBits) return det;
+    fillPoly(faceMask, W, H, f.contour, 1);
+    for (let j = 0; j < f.featurePixels.length; j++)
+      parts[f.featurePixels[j]] |= f.featureBits[j];
+  }
+  return {
+    ...det,
+    faces,
+    faceMask,
+    parts,
+    petFaceRejected: rejected.size,
+    mode:
+      det.mode + ` · odrzucono ${rejected.size} ludzkich siatek na zwierzęciu`,
+  };
 }
 // ---- ZWIERZĘTA (ładowane leniwie po zaznaczeniu): MediaPipe ObjectDetector (EfficientDet-Lite0, klasy COCO) + lokalna analiza pikseli w ROI. Bez sztucznych landmarków.
 const ANB = {
@@ -13151,20 +13426,23 @@ function analyzeAnimal(dat, W, H, bb, type, conf, mask, name) {
 async function detectAnimals(cv, W, H, dat, key) {
   if (acache.k === key) return acache.v;
   anFail = "";
-  let dt;
+  let dt, loadTimer;
   try {
     dt = await Promise.race([
       anLoad(),
-      new Promise((_, j) =>
-        setTimeout(
-          () => j(new Error("timeout ładowania detektora zwierząt (45 s)")),
-          45000,
-        ),
+      new Promise(
+        (_, j) =>
+          (loadTimer = setTimeout(
+            () => j(new Error("timeout ładowania detektora zwierząt (45 s)")),
+            45000,
+          )),
       ),
     ]);
   } catch (e) {
     anFail = String(e.message || e);
     return null;
+  } finally {
+    clearTimeout(loadTimer);
   }
   const k = Math.min(1, 1024 / Math.max(W, H)),
     dv = document.createElement("canvas");
@@ -13217,6 +13495,18 @@ async function detectAnimals(cv, W, H, dat, key) {
         mode: "MediaPipe Object Detector (EfficientDet-Lite0)",
         animals: out,
         mask,
+        people: (res.detections || [])
+          .filter(
+            (d) =>
+              d.categories?.[0]?.categoryName === "person" &&
+              d.categories[0].score >= 0.35,
+          )
+          .map((d) => ({
+            x: d.boundingBox.originX / k,
+            y: d.boundingBox.originY / k,
+            w: d.boundingBox.width / k,
+            h: d.boundingBox.height / k,
+          })),
       }
     : null;
   acache = { k: key, v };
@@ -13947,7 +14237,73 @@ function refreshSemanticWarnings(r) {
 
 
 // Source: engine/pipeline.js
-function captureGlyphFootprint(colors, minFontPt, px) {
+function selectBudgetCandidate(r, candidate) {
+  if (candidate) {
+    if (
+      !(candidate.cm instanceof Uint8Array) ||
+      candidate.cm.length !== r.cm.length
+    )
+      throw Error("Invalid budget candidate map");
+    const started = performance.now(),
+      trial = {
+        ...r,
+        cm: candidate.cm,
+        numberById: undefined,
+        num: undefined,
+        fieldBudget: structuredClone(r.fieldBudget),
+      };
+    rf(trial);
+    refreshSemanticWarnings(r);
+    refreshSemanticWarnings(trial);
+    const readable = new Set(
+        r.labels.filter((l) => !l.unresolved).map((l) => l.r),
+      ),
+      missing = new Set(
+        trial.labels.filter((l) => l.unresolved).map((l) => l.r),
+      );
+    let importantLost = false;
+    const locked = new Set(),
+      lockedTrial = new Set();
+    for (let p = 0; p < r.cm.length; p++)
+      if (r.protect?.[p]) {
+        locked.add(r.a.id[p]);
+        lockedTrial.add(trial.a.id[p]);
+      }
+    let manualConflict = false;
+    for (let p = 0; p < r.cm.length && !manualConflict; p++)
+      if (
+        (locked.has(r.a.id[p]) && r.cm[p] !== trial.cm[p]) ||
+        (lockedTrial.has(trial.a.id[p]) && !locked.has(r.a.id[p]))
+      )
+        manualConflict = true;
+    for (let p = 0; p < r.cm.length && !importantLost; p++)
+      if (
+        (r.pri[p] >= 3 || r.protect?.[p]) &&
+        readable.has(r.a.id[p]) &&
+        missing.has(trial.a.id[p])
+      )
+        importantLost = true;
+    const accepted =
+      !importantLost &&
+      !manualConflict &&
+      trial.a.n <= r.a.n &&
+      trial.quality.unresolvedLabels < r.quality.unresolvedLabels &&
+      trial.semanticWarnings.every((w) => r.semanticWarnings.includes(w));
+    const report = {
+      ...r.fieldBudget.numberAware,
+      baselineUnresolved: r.quality.unresolvedLabels,
+      candidateUnresolved: trial.quality.unresolvedLabels,
+      labelCheckMs: performance.now() - started,
+      selected: accepted,
+    };
+    if (accepted) {
+      trial.fieldBudget.reduced = candidate.reduced;
+      Object.assign(r, trial);
+    }
+    r.fieldBudget.numberAware = report;
+  }
+}
+function captureGlyphFootprints(colors, minFontPt, px) {
   if (
     !Number.isInteger(colors) ||
     colors < 1 ||
@@ -13970,18 +14326,23 @@ function captureGlyphFootprint(colors, minFontPt, px) {
       ),
     };
   };
-  let width = 0,
-    height = font;
+  const footprints = [],
+    pad = (0.3 * px) / 10;
   for (let n = 1; n <= colors; n++) {
     // Include the indicator needed by rotated 6/9 in the universal box.
     const m = PBN.labelMetrics(String(n), font, measure, 90);
-    width = Math.max(width, m.width);
-    height = Math.max(height, m.height);
+    footprints.push({
+      width: Math.ceil(m.width + pad + 1e-7),
+      height: Math.ceil(m.height + pad + 1e-7),
+    });
   }
-  const pad = (0.3 * px) / 10;
+  return footprints;
+}
+function captureGlyphFootprint(colors, minFontPt, px) {
+  const boxes = captureGlyphFootprints(colors, minFontPt, px);
   return {
-    width: Math.ceil(width + pad + 1e-7),
-    height: Math.ceil(height + pad + 1e-7),
+    width: Math.max(...boxes.map((b) => b.width)),
+    height: Math.max(...boxes.map((b) => b.height)),
   };
 }
 async function build(seed, px, ov) {
@@ -14048,6 +14409,13 @@ async function build(seed, px, ov) {
         imgSeq + "|" + crKey() + "|" + px + "|an" + anSure(),
       ),
     );
+  if (det && animal && !S0.sureH) {
+    det = filterPetFaceFeatures(det, animal, W, H);
+    petFaceGuard = det.petFaceRejected || 0;
+    fm = fd ? det.faceMask : new Uint8Array(N);
+    nf = det.faces.length;
+    bx = det.faces.map((f) => f.box);
+  }
   if (!det && animal && animal.animals.length && bx.length) {
     const pets = animal.animals
       .filter((a) => a.type === "cat" || a.type === "dog")
@@ -14187,6 +14555,9 @@ async function build(seed, px, ov) {
       +$("min-font-pt").value || 4.5,
       px,
     ),
+    glyphFootprints: ov
+      ? undefined
+      : captureGlyphFootprints(nc0, +$("min-font-pt").value || 4.5, px),
     maxFacets: 100000,
     fieldBudgetMode: $("field-budget-mode").value,
     fieldBudgetLimit: +$("max-facets").value,
@@ -14268,6 +14639,7 @@ async function build(seed, px, ov) {
   // production certificates; final preparation still validates their output.
   if (!ov) {
     rf(output);
+    selectBudgetCandidate(output, result.budgetCandidate);
     const worked = await runPaintabilityBatch(output, {}, "consolidate");
     checkOperation(token);
     output.cm.set(worked.cm);
@@ -14362,6 +14734,8 @@ async function analyzeFrame(px) {
     petType: "",
     mask: new Uint8Array(N),
   };
+  let human = null,
+    animal = null;
   if (scn().hu) {
     const g = scn().g,
       d = await cancellable(
@@ -14374,20 +14748,7 @@ async function analyzeFrame(px) {
           g,
         ),
       );
-    if (d) {
-      A.faces = d.faces.length;
-      for (let i = 0; i < N; i++) if (d.faceMask[i]) A.mask[i] = 1;
-      d.faces.forEach((f) => {
-        [f.leftEye, f.rightEye].forEach((e) => {
-          if (e && e.visible) A.feats++;
-          if (e && e.pupil.detected) A.feats++;
-        });
-        if (f.nose.visible) A.feats++;
-        if (f.nose.nostrils.detected) A.feats++;
-        if (f.mouth.visible) A.feats++;
-        if (f.glasses.detected) A.feats++;
-      });
-    }
+    human = d;
   }
   if (scn().a) {
     const d = await cancellable(
@@ -14400,6 +14761,7 @@ async function analyzeFrame(px) {
       ),
     );
     if (d) {
+      animal = d;
       A.animals = d.animals.length;
       A.petType = d.animals.map((a) => a.type).join("+");
       for (let i = 0; i < N; i++) if (d.mask[i] & ANB.AN) A.mask[i] = 1;
@@ -14408,6 +14770,22 @@ async function analyzeFrame(px) {
         if (a.markings.detected) A.feats++;
       });
     }
+  }
+  if (human && animal && !scn().sureH)
+    human = filterPetFaceFeatures(human, animal, W, H);
+  if (human) {
+    A.faces = human.faces.length;
+    for (let i = 0; i < N; i++) if (human.faceMask[i]) A.mask[i] = 1;
+    human.faces.forEach((f) => {
+      [f.leftEye, f.rightEye].forEach((e) => {
+        if (e && e.visible) A.feats++;
+        if (e && e.pupil.detected) A.feats++;
+      });
+      if (f.nose.visible) A.feats++;
+      if (f.nose.nostrils.detected) A.feats++;
+      if (f.mouth.visible) A.feats++;
+      if (f.glasses.detected) A.feats++;
+    });
   }
   let bo = 0,
     bn = 0;
@@ -14774,20 +15152,7 @@ function rf(r) {
   if (!r.numberById) {
     // Allocate short numbers to paints that occur in small, important details.
     // Existing project numbers are never changed by this initial assignment.
-    const demand = new Map();
-    for (const f of r.a.fields) {
-      const id = r.pal[f.color].id;
-      demand.set(
-        id,
-        (demand.get(id) || 0) +
-          (f.priority >= 3 ? 20 : 1) / (1 + r.a.best[f.id] ** 2),
-      );
-    }
-    const ids = [...new Set(r.pal.map((p) => p.id))].sort(
-      (a, b) =>
-        (demand.get(b) || 0) - (demand.get(a) || 0) || a.localeCompare(b),
-    );
-    r.numberById = Object.fromEntries(ids.map((id, i) => [id, i + 1]));
+    r.numberById = PBN.initialPaintNumbers(r.a, r.pal);
   }
   r.numberById = PBN.stableNumbers(r.pal, r.numberById);
   r.num = {};
@@ -15000,7 +15365,7 @@ async function prepareProduction(r) {
         r.repairReferenceCM = worked.repairReferenceCM;
       if (worked.step.repairState) r.repairState = worked.step.repairState;
       const result = await prepareProduction(r);
-      rf(r);
+      // The inner preparation ends with fresh geometry after all mutations.
       r.finalMicrofields = Paintability.microfieldMetrics(r);
       await prepareAdaptiveContours(r, token);
       refreshSemanticWarnings(r);
@@ -15081,7 +15446,7 @@ async function prepareProduction(r) {
       r.repairBlocked = {};
       r.repairCandidateRejections = {};
     }
-    rf(r);
+    if (!["complete", "unknownBrush"].includes(stopReason)) rf(r);
     const neckStarted = performance.now();
     r.neckRepair = {
       accepted: [],
@@ -15967,7 +16332,8 @@ async function gen() {
     R = built;
     hist = [];
     redoStack = [];
-    rf(R);
+    // prepareProduction already refreshed every raster mutation and validated
+    // the final adaptive graph. Publishing it needs no second baseline rebuild.
     R.generationTiming = {
       buildMs,
       preparationMs,

@@ -728,7 +728,8 @@ function createPBN() {
       bridgeMeasuredPixels = 0,
       bridgeCacheHits = 0,
       glyphChecks = 0;
-    const footprint = opts.budgetOnly ? opts.glyphFootprint : null;
+    const footprint = opts.budgetOnly ? opts.glyphFootprint : null,
+      footprints = opts.budgetOnly ? opts.glyphFootprintsByColor : null;
     if (
       footprint &&
       ![footprint.width, footprint.height].every(
@@ -736,6 +737,16 @@ function createPBN() {
       )
     )
       throw Error("Invalid glyph footprint");
+    if (
+      footprints &&
+      (footprints.length !== palette.length ||
+        !footprints.every((b) =>
+          [b?.width, b?.height].every(
+            (v) => Number.isInteger(v) && v >= 1 && v <= 1024,
+          ),
+        ))
+    )
+      throw Error("Invalid paint glyph footprints");
     // Incremental region graph: every merge immediately repairs neighbor contacts.
     // Pixel linked lists avoid per-region JS pixel arrays and full-image rebuilds per edit.
     for (let pass = 0; pass < 3; pass++) {
@@ -751,19 +762,26 @@ function createPBN() {
       // Positive evidence only: a complete integer rectangle contains the
       // measured widest glyph + margin. Failure is unknown, never a blocker.
       // Existing recipient pixels only grow, so a true certificate survives.
-      const certifyGlyph = (f) => {
-        if (!footprint || f.glyphKnown || f.glyphVersion === f.version) return;
-        f.glyphVersion = f.version;
-        glyphChecks++;
-        const [x0, y0, x1, y1] = f.bbox,
+      const glyphFitsUnion = (f, extra = null, paintSpecific = false) => {
+        const box =
+          (paintSpecific && footprints?.[f.color]) ||
+          footprint ||
+          footprints?.[f.color];
+        if (!box) return false;
+        const [x0, y0, x1, y1] = extra
+            ? f.bbox.map((v, k) =>
+                k < 2 ? Math.min(v, extra.bbox[k]) : Math.max(v, extra.bbox[k]),
+              )
+            : f.bbox,
           seeds = [
             a.pos[f.id],
             f.glyphSeed,
+            extra && a.pos[extra.id],
             Math.floor((y0 + y1) / 2) * W + Math.floor((x0 + x1) / 2),
           ].filter(Number.isInteger);
         for (const [w, h] of [
-          [footprint.width, footprint.height],
-          [footprint.height, footprint.width],
+          [box.width, box.height],
+          [box.height, box.width],
         ]) {
           if (w > x1 - x0 + 1 || h > y1 - y0 + 1) continue;
           for (const seed of seeds)
@@ -775,17 +793,29 @@ function createPBN() {
                   continue;
                 let fits = true;
                 for (let yy = y; yy < y + h && fits; yy++)
-                  for (let xx = x; xx < x + w; xx++)
-                    if (a.id[yy * W + xx] !== f.id) {
+                  for (let xx = x; xx < x + w; xx++) {
+                    const id = a.id[yy * W + xx];
+                    if (id !== f.id && (!extra || id !== extra.id)) {
                       fits = false;
                       break;
                     }
-                if (fits) {
-                  f.glyphKnown = true;
-                  return;
-                }
+                  }
+                if (fits) return true;
               }
         }
+        return false;
+      };
+      const certifyGlyph = (f) => {
+        if (
+          (!footprint && !footprints) ||
+          f.glyphKnown ||
+          f.glyphVersion === f.version
+        )
+          return;
+        f.glyphVersion = f.version;
+        glyphChecks++;
+        f.glyphKnown = glyphFitsUnion(f);
+        f.paintGlyphKnown = footprints ? glyphFitsUnion(f, null, true) : false;
       };
       const compare = (a, b) => a.rank - b.rank || a.area - b.area;
       const push = (f) => {
@@ -802,7 +832,13 @@ function createPBN() {
           : 0;
         const entry = {
           id: f.id,
-          rank: footprint && !f.glyphKnown ? 0 : 1,
+          rank: f.glyphKnown
+            ? 2
+            : f.paintGlyphKnown
+              ? 1
+              : footprint || footprints
+                ? 0
+                : 2,
           area: opts.budgetOnly
             ? f.area * (0.25 + nearest) * (1 + f.priority / 2)
             : f.area,
@@ -861,7 +897,8 @@ function createPBN() {
         next[target.tail] = source.head;
         target.tail = source.tail;
         target.area += source.area;
-        target.glyphKnown ||= source.glyphKnown;
+        // A proof for a different paint number cannot be inherited blindly.
+        if (footprint || !footprints) target.glyphKnown ||= source.glyphKnown;
         target.glyphSeed = source.glyphSeed ?? a.pos[source.id];
         // An old maximum is not the radius of the union. In area-only mode
         // no radius is consumed; otherwise measure lazily before its next use.
@@ -1036,6 +1073,7 @@ function createPBN() {
         }
         let target = null,
           targetLoss = 0,
+          targetGlyphRank = -1,
           best = -Infinity;
         const highlight = isEyeHighlight(
           semanticState,
@@ -1112,7 +1150,8 @@ function createPBN() {
               contact / (1 + (color * (f.priority >= 3 ? 2 : 1)) / 10) +
               compact * 2;
           let score = legacyScore;
-          let lossForTarget = 0;
+          let lossForTarget = 0,
+            glyphRank = 0;
           if (opts.budgetOnly) {
             if (
               !opts.sourceLabs ||
@@ -1156,7 +1195,15 @@ function createPBN() {
                 advisoryCleanup: true,
                 geometryGain: contact,
                 shapeReward: compact * 2,
-                labelReward: footprint && n.glyphKnown && !f.glyphKnown ? 1 : 0,
+                labelReward:
+                  (footprint || footprints) &&
+                  !f.glyphKnown &&
+                  (n.glyphKnown ||
+                    (footprints &&
+                      f.priority < 3 &&
+                      glyphFitsUnion(n, f, true)))
+                    ? 1
+                    : 0,
                 semanticPenalty: (visualLoss * f.priority) / 3,
                 sourceEvidence: {
                   available: true,
@@ -1170,6 +1217,14 @@ function createPBN() {
                 },
               });
             if (!decision.admissible) continue;
+            if (footprints && !f.glyphKnown && f.priority < 3)
+              glyphRank =
+                n.glyphKnown || glyphFitsUnion(n, f)
+                  ? 2
+                  : glyphFitsUnion(n, f, true)
+                    ? 1
+                    : 0;
+
             score = -decision.score + contact / f.perimeter;
             lossForTarget = loss;
           }
@@ -1232,7 +1287,10 @@ function createPBN() {
             if (!decision.admissible) continue;
             score = -decision.score + contact / f.perimeter;
           }
-          if (score > best) {
+          if (
+            glyphRank > targetGlyphRank ||
+            (glyphRank === targetGlyphRank && score > best)
+          ) {
             if (
               opts.budgetOnly &&
               opts.preventNarrowBridges === true &&
@@ -1240,6 +1298,7 @@ function createPBN() {
             )
               continue;
             best = score;
+            targetGlyphRank = glyphRank;
             target = n;
             targetLoss = lossForTarget;
           }
@@ -2235,8 +2294,14 @@ function createPBN() {
     trace("microfields", q.cm);
     const budgetStart = clock();
     const fieldBudget = sceneFieldBudget(W, H, options, L);
+    let numberHintById, budgetCandidate;
     if (fieldBudget) {
-      const before = facets(q.cm, W, H, options.pri).n;
+      const budgetFacets = facets(q.cm, W, H, options.pri),
+        before = budgetFacets.n;
+      if (before > fieldBudget.limit && options.glyphFootprints) {
+        numberHintById = initialPaintNumbers(budgetFacets, q.pal);
+      }
+      const candidateCM = numberHintById ? q.cm.slice() : null;
       const reduced =
         before > fieldBudget.limit
           ? reduce(q.cm, W, H, q.pal, {
@@ -2251,6 +2316,50 @@ function createPBN() {
               originalCM,
             })
           : { merged: 0, budgetPixels: 0, budgetLoss: 0 };
+      if (candidateCM) {
+        const candidateStart = clock();
+        const candidateReduced = reduce(candidateCM, W, H, q.pal, {
+          ...options,
+          minAreaMm2: undefined,
+          fieldsPerDm2: undefined,
+          minFacetPixels: 0,
+          maxFacets: fieldBudget.limit,
+          budgetOnly: true,
+          regionAwareReduction: false,
+          sourceLabs: L,
+          originalCM,
+          glyphFootprintsByColor: q.pal.map(
+            (p) => options.glyphFootprints[numberHintById[paintId(p)] - 1],
+          ),
+        });
+        const error = (cm) => {
+          let total = 0,
+            semantic = 0;
+          for (let p = 0; p < cm.length; p++) {
+            const d = Math.sqrt(
+              delta2(L.subarray(p * 3, p * 3 + 3), q.pal[cm[p]].l),
+            );
+            total += d;
+            semantic +=
+              d * (options.pri?.[p] >= 3 ? 4 : options.pri?.[p] > 0 ? 1.5 : 1);
+          }
+          return { total, semantic };
+        };
+        const baselineError = error(q.cm),
+          candidateError = error(candidateCM);
+        const safe = candidateError.total <= baselineError.total;
+        fieldBudget.numberAware = {
+          candidateMs: clock() - candidateStart,
+          sourceImproved: safe,
+          sourceDeltaE:
+            (candidateError.total - baselineError.total) / q.cm.length,
+          semanticWeightedErrorDelta:
+            (candidateError.semantic - baselineError.semantic) / q.cm.length,
+          selected: false,
+        };
+        if (safe && !candidateCM.every((v, i) => v === q.cm[i]))
+          budgetCandidate = { cm: candidateCM, reduced: candidateReduced };
+      }
       Object.assign(fieldBudget, {
         before,
         actual: facets(q.cm, W, H, options.pri).n,
@@ -2278,6 +2387,7 @@ function createPBN() {
     }
     progress("Gotowe");
     return {
+      budgetCandidate,
       ...q,
       W,
       H,
@@ -3120,6 +3230,28 @@ function createPBN() {
     }
     return { merged, pixels };
   }
+  function paintId(p) {
+    return (
+      p.id ||
+      "paint-" + p.c.map((v) => v.toString(16).padStart(2, "0")).join("")
+    );
+  }
+  function initialPaintNumbers(a, palette) {
+    const demand = new Map();
+    for (const f of a.fields) {
+      const id = paintId(palette[f.color]);
+      demand.set(
+        id,
+        (demand.get(id) || 0) +
+          (f.priority >= 3 ? 20 : 1) / (1 + a.best[f.id] ** 2),
+      );
+    }
+    const ids = [...new Set(palette.map(paintId))].sort(
+      (a, b) =>
+        (demand.get(b) || 0) - (demand.get(a) || 0) || a.localeCompare(b),
+    );
+    return Object.fromEntries(ids.map((id, i) => [id, i + 1]));
+  }
   function stableNumbers(palette, previous = {}) {
     const result = Object.assign(
       Object.create(null),
@@ -3593,6 +3725,7 @@ function createPBN() {
     labels,
     mergeUnreadable,
     stableNumbers,
+    initialPaintNumbers,
     pathData,
     quality,
   };

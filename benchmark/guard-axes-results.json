@@ -1,0 +1,37 @@
+{
+  "scope": "Complete frozen 1.2mm group contour transaction queue with actual retries, baseline and final full QA. Two alternating pairs after warmup. Hull axes computed once per immutable session-owned segment, same arithmetic/order and collision rules. Exact final graph and decisions. Guard-stage only, not whole generation.",
+  "identical": true,
+  "inputHash": "a2570f6645ceac7a79eb521b973083d023123d15b34560d678714b4a113f33e3",
+  "candidates": 5877,
+  "samples": [
+    {
+      "collisionAxes": false,
+      "ms": 26142.586900000002,
+      "cpuMs": 31422,
+      "hash": "303113dfc1ab792f941e7c13f90739476e2130d626f443b9f262318c088a3467"
+    },
+    {
+      "collisionAxes": true,
+      "ms": 24229.9401,
+      "cpuMs": 28687,
+      "hash": "303113dfc1ab792f941e7c13f90739476e2130d626f443b9f262318c088a3467"
+    },
+    {
+      "collisionAxes": true,
+      "ms": 23878.329599999997,
+      "cpuMs": 28626,
+      "hash": "303113dfc1ab792f941e7c13f90739476e2130d626f443b9f262318c088a3467"
+    },
+    {
+      "collisionAxes": false,
+      "ms": 23609.760800000004,
+      "cpuMs": 27625,
+      "hash": "303113dfc1ab792f941e7c13f90739476e2130d626f443b9f262318c088a3467"
+    }
+  ],
+  "meanMs": {
+    "reference": 24876.173850000003,
+    "cached": 24054.13485
+  },
+  "sourceHash": "0070f0b9d178ea60bec5aaa2dc449279cf68c0bc26ad7acc6c79400bb855c83a"
+}

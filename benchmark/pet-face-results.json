@@ -1,0 +1,100 @@
+{
+  "scope": "Real MediaPipe meshes and object classes in current app. Five 1024-long-side references. Person-supported boxes are retained, only strongly contained pet conflicts removed. No new inference inside filtering, no gallery. Heuristic calibration, not proof for all mixed human/pet scenes.",
+  "records": [
+    {
+      "id": "group-small",
+      "inputHash": "44b1b3f310cee3b83b75defac0de1f95fd01b2d556bbc8b82308124960782b7c",
+      "rawFaces": 7,
+      "faces": 7,
+      "rejected": 0,
+      "animals": [],
+      "people": 0,
+      "totalMs": 19534.70000000298,
+      "filterMs": 0,
+      "rawUnchanged": true,
+      "animalUnchanged": true,
+      "features": 3063,
+      "rawFeaturePixels": 3063,
+      "same": true
+    },
+    {
+      "id": "group-large",
+      "inputHash": "5e401aca42f2cdaafc72e2a27835634c332a6a54448db246a3899425ec770095",
+      "rawFaces": 8,
+      "faces": 8,
+      "rejected": 0,
+      "animals": [],
+      "people": 0,
+      "totalMs": 1025.5,
+      "filterMs": 0,
+      "rawUnchanged": true,
+      "animalUnchanged": true,
+      "features": 10375,
+      "rawFeaturePixels": 10375,
+      "same": true
+    },
+    {
+      "id": "poodle",
+      "inputHash": "d347c3edf03ffbb962c314ccd5b038dd889e586d907208360564e004b5be830d",
+      "rawFaces": 1,
+      "faces": 0,
+      "rejected": 1,
+      "animals": [
+        {
+          "type": "dog",
+          "confidence": 0.69
+        }
+      ],
+      "people": 0,
+      "totalMs": 457.69999999552965,
+      "filterMs": 0.10000000149011612,
+      "rawUnchanged": true,
+      "animalUnchanged": true,
+      "features": 0,
+      "rawFeaturePixels": 9673,
+      "same": false
+    },
+    {
+      "id": "cats",
+      "inputHash": "fb62d90bad18f0d997ceecaca75240f48585d59ae8e73dbe70a7fdfbe2bfa35d",
+      "rawFaces": 0,
+      "faces": 0,
+      "rejected": 0,
+      "animals": [
+        {
+          "type": "cat",
+          "confidence": 0.76
+        },
+        {
+          "type": "dog",
+          "confidence": 0.53
+        }
+      ],
+      "people": 0,
+      "totalMs": 545.8000000044703,
+      "filterMs": 0,
+      "rawUnchanged": true,
+      "animalUnchanged": true,
+      "features": 0,
+      "rawFeaturePixels": 0,
+      "same": true
+    },
+    {
+      "id": "portrait",
+      "inputHash": "0b26966cfd3250c9a5d4b9054dfb14d926261393ad91e3a9936c67c1d16e6bfa",
+      "rawFaces": 1,
+      "faces": 1,
+      "rejected": 0,
+      "animals": [],
+      "people": 0,
+      "totalMs": 197.09999999403954,
+      "filterMs": 0,
+      "rawUnchanged": true,
+      "animalUnchanged": true,
+      "features": 78559,
+      "rawFeaturePixels": 78559,
+      "same": true
+    }
+  ],
+  "htmlHash": "3a040c902a569d3f7c084567342c75d0cc4028b8c5d36fc6df59c20a1dbfec69"
+}

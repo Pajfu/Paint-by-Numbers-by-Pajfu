@@ -174,7 +174,26 @@ function createFaceSearch() {
     });
     return { landmarks: accepted.map((g) => medoid(g.hits, W, H)), stats };
   }
-  return { plan, project, box, same, search };
+  function petConflicts(faces, animal) {
+    const fraction = (a, b) =>
+      (Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)) *
+        Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y))) /
+      Math.max(1, a.w * a.h);
+    return faces
+      .map((f, i) => ({ f, i }))
+      .filter(
+        ({ f }) =>
+          !(animal.people || []).some((p) => fraction(f.box, p) >= 0.5) &&
+          animal.animals.some(
+            (a) =>
+              ["dog", "cat"].includes(a.type) &&
+              a.confidence >= 0.5 &&
+              fraction(f.box, a.bbox) >= 0.85,
+          ),
+      )
+      .map(({ i }) => i);
+  }
+  return { plan, project, box, same, search, petConflicts };
 }
 const FaceSearch = createFaceSearch();
 if (typeof module === "object" && module.exports)

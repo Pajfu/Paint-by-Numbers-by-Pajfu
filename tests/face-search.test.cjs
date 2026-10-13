@@ -39,6 +39,27 @@ test("Two search scales have bounded integer ROIs with complete image coverage",
     assert.equal(p.at(-1).y + p.at(-1).h, h);
   }
 });
+test("Pet conflict filtering requires strong containment and keeps people-supported or weakly detected cases", () => {
+  const f = [
+      { box: { x: 20, y: 20, w: 20, h: 20 } },
+      { box: { x: 60, y: 10, w: 20, h: 20 } },
+    ],
+    a = {
+      animals: [
+        { type: "dog", confidence: 0.7, bbox: { x: 0, y: 0, w: 50, h: 60 } },
+      ],
+      people: [],
+    };
+  assert.deepEqual(S.petConflicts(f, a), [0]);
+  a.people = [{ x: 10, y: 10, w: 35, h: 60 }];
+  assert.deepEqual(S.petConflicts(f, a), []);
+  a.people = [];
+  a.animals[0].confidence = 0.4;
+  assert.deepEqual(S.petConflicts(f, a), []);
+  a.animals[0].confidence = 0.7;
+  a.animals[0].bbox.w = 30;
+  assert.deepEqual(S.petConflicts(f, a), []);
+});
 test("ROI landmarks map back exactly to the complete image including depth scale", () => {
   const L = mesh(),
     r = S.plan(W, H)[4],

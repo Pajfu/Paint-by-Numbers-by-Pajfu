@@ -20,7 +20,12 @@ const root = path.join(__dirname, "..");
   });
   try {
     const p = await b.newPage(),
-      errors = [];
+      errors = [],
+      phases = [];
+    p.on("console", (m) => {
+      if (m.text().startsWith("PRODUCTION_PHASE "))
+        phases.push({ at: Date.now(), stage: m.text().slice(17) });
+    });
     p.on("pageerror", (e) => errors.push(e.message));
     const load = async () => {
       await p.goto(
@@ -30,14 +35,40 @@ const root = path.join(__dirname, "..");
       await p.locator("#fi").setInputFiles(fixture);
       await p.waitForFunction(() => !!img);
       await p.selectOption("#sc", "none");
+      await p.evaluate(() => {
+        new MutationObserver(() =>
+          console.log(
+            "PRODUCTION_PHASE " + document.querySelector("#st").textContent,
+          ),
+        ).observe(document.querySelector("#st"), {
+          childList: true,
+          subtree: true,
+          characterData: true,
+        });
+      });
     };
     const generate = async () => {
       await p.click("#go");
-      await p.waitForFunction(
-        () => !!R && !operationBusy,
-        {},
-        { timeout: 120000 },
-      );
+      try {
+        await p.waitForFunction(
+          () => !!R && !operationBusy,
+          {},
+          { timeout: 120000 },
+        );
+      } catch (error) {
+        const status = await p.evaluate(() => ({
+          stage: $("st").textContent,
+          busy: operationBusy,
+          profile: $("production-profile").value,
+          hasWorker: !!engineWorker,
+          hasResult: !!R,
+        }));
+        fs.writeFileSync(
+          path.join(root, "benchmark/outputs/production-timeout.json"),
+          JSON.stringify({ status, phases }, null, 2),
+        );
+        throw error;
+      }
       return p.evaluate(() => ({
         W: R.W,
         H: R.H,
