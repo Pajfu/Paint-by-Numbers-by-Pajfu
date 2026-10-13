@@ -83,11 +83,17 @@ function run(snapshot, options = {}, progress = () => {}) {
     endpointWeight: 2,
     cornerWindowMm: 6,
     referenceCache: options.referenceCache !== false,
+    earlyDistanceReject: options.earlyDistanceReject !== false,
+    onFitProgress: (done, total) =>
+      progress(`Dopasowanie krzywych: ${done} / ${total} granic`),
   };
   t = performance.now();
   const candidates = A.fitCandidates({ ...graph, edges: selected }, fitOptions);
   timings.fitMs = performance.now() - t;
-  const retry = A.retryFactory(graph, fitOptions),
+  const retry = A.retryFactory(graph, {
+      ...fitOptions,
+      onFitProgress: undefined,
+    }),
     guardTimings = {},
     stats = {};
   let retryFitMs = 0;

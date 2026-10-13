@@ -93,6 +93,12 @@ test("Run components and flood reference produce identical evidence for holes, d
       B.measureFace([r], { convexShortcut: false }),
       B.measureFace([r], { convexShortcut: false, runComponents: false }),
     );
+  for (const r of shapes)
+    assert.deepEqual(
+      B.measureFace([r], { convexShortcut: false }),
+      B.measureFace([r], { convexShortcut: false, reuseClearance: false }),
+      "Reusing clearance cannot change disk witnesses, bounds or fragments",
+    );
   assert.deepEqual(
     B.measureFace([rect(6, 6), rect(2, 2, 2, 2)]),
     B.measureFace([rect(6, 6), rect(2, 2, 2, 2)], { runComponents: false }),

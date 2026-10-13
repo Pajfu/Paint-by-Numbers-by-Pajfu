@@ -15,6 +15,7 @@ for (const name of ["validate", "applyCandidates"])
       distanceSearch: "linear",
       candidateCopy: "full",
       collisionAxes: false,
+      segmentFlattenCache: false,
     };
     assert.deepEqual(result, guard[name](...reference));
     return result;
@@ -89,6 +90,47 @@ function fixture() {
   ];
   return { nodes, edges, faces };
 }
+test("Private flatten reuse preserves exact output, precision and fresh public validation after caller edits", () => {
+  const base = fixture(),
+    input = [curve(10.5), curve(10.7)],
+    flatten = F.flatten;
+  let calls = 0;
+  F.flatten = (...args) => {
+    calls++;
+    return flatten(...args);
+  };
+  try {
+    const reference = guard.applyCandidates(base, input, {
+      segmentFlattenCache: false,
+    });
+    const before = calls;
+    calls = 0;
+    const current = guard.applyCandidates(base, input);
+    assert.deepEqual(current, reference);
+    assert(
+      calls < before,
+      JSON.stringify({ reference: before, cached: calls }),
+    );
+    for (const flatMm of [0.002, 0.0005])
+      assert.deepEqual(
+        guard.validate(current.graph, base, { flatMm }),
+        guard.validate(current.graph, base, {
+          flatMm,
+          segmentFlattenCache: false,
+        }),
+      );
+    current.graph.edges.find((e) => e.id === "mid").segments[0].points[1][0] =
+      -50;
+    const edited = guard.validate(current.graph, base);
+    assert.equal(edited.ok, false);
+    assert.deepEqual(
+      edited,
+      guard.validate(current.graph, base, { segmentFlattenCache: false }),
+    );
+  } finally {
+    F.flatten = flatten;
+  }
+});
 test("Lazy retries stop at first safe candidate and preserve earlier accepted edits", () => {
   const base = fixture(),
     calls = [];

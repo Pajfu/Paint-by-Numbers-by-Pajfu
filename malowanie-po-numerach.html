@@ -1170,7 +1170,15 @@ function boundaryDistance(a, b, step = 0.1, options = {}) {
       false,
       options.prepared !== false,
     );
-    for (const p of samples(from, step)) max = Math.max(max, query(p));
+    for (const p of samples(from, step)) {
+      max = Math.max(max, query(p));
+      if (rejectBound(max, step, options))
+        return {
+          sampledMaxMm: max,
+          upperBoundMm: Infinity,
+          rejectedEarly: true,
+        };
+    }
   }
   // Distance to a closed set is 1-Lipschitz. Every point on either
   // polyline is at most step/2 from a sample along its segment.
@@ -1180,6 +1188,15 @@ function boundaryDistance(a, b, step = 0.1, options = {}) {
     uncertaintyMm: step / 2,
   };
 }
+// Rejection only: the running maximum cannot decrease. Use exactly the same
+// addition order as the full fitting certificate, including flattening error.
+// Successful candidates still evaluate BOTH complete directed sample sets.
+function rejectBound(max, step, options) {
+  return (
+    max + step / 2 + (options.extraErrorMm || 0) >
+    (options.rejectAboveMm ?? Infinity)
+  );
+}
 // Session-local reference samples/query. Detect source edits on every call;
 // never retain mutable caller points in the index. All arithmetic/order and
 // both directed sample sets stay identical to boundaryDistance's reference.
@@ -1188,7 +1205,7 @@ function boundarySession(source, step = 0.1, options = {}) {
   let owned = null,
     points = null,
     query = null;
-  return (candidate) => {
+  return (candidate, rejection = {}) => {
     validateLine(candidate);
     if (
       !owned ||
@@ -1215,8 +1232,24 @@ function boundarySession(source, step = 0.1, options = {}) {
       false,
       options.prepared !== false,
     );
-    for (const p of points) max = Math.max(max, toCandidate(p));
-    for (const p of samples(candidate, step)) max = Math.max(max, query(p));
+    for (const p of points) {
+      max = Math.max(max, toCandidate(p));
+      if (rejectBound(max, step, rejection))
+        return {
+          sampledMaxMm: max,
+          upperBoundMm: Infinity,
+          rejectedEarly: true,
+        };
+    }
+    for (const p of samples(candidate, step)) {
+      max = Math.max(max, query(p));
+      if (rejectBound(max, step, rejection))
+        return {
+          sampledMaxMm: max,
+          upperBoundMm: Infinity,
+          rejectedEarly: true,
+        };
+    }
     return {
       sampledMaxMm: max,
       upperBoundMm: max + step / 2,
@@ -1589,10 +1622,15 @@ function fitSharedChain(input, options = {}) {
   let trials = 0,
     fallbackSegments = 0;
   const sessions = new WeakMap(),
-    measure = (ps, flat) => {
+    measure = (ps, flat, extraErrorMm = 0) => {
+      const rejection =
+        options.earlyDistanceReject === false
+          ? {}
+          : { rejectAboveMm: toleranceMm, extraErrorMm };
       if (!referenceCache)
         return boundaryDistance(ps, flat, sampleMm, {
           prepared: options.preparedDistances !== false,
+          ...rejection,
         });
       if (!sessions.has(ps))
         sessions.set(
@@ -1601,7 +1639,7 @@ function fitSharedChain(input, options = {}) {
             prepared: options.preparedDistances !== false,
           }),
         );
-      return sessions.get(ps)(flat);
+      return sessions.get(ps)(flat, rejection);
     };
   const rawSegments = (ps) =>
     ps.slice(1).map((p, i) => ({
@@ -1624,7 +1662,7 @@ function fitSharedChain(input, options = {}) {
     if (candidateAllowed && !candidateAllowed({ segments: [segment] }))
       return false;
     const flat = flatten(segment, flattenMm),
-      d = measure(ps, flat);
+      d = measure(ps, flat, segment.type === "C" ? flattenMm : 0);
     const upper = d.upperBoundMm + (segment.type === "C" ? flattenMm : 0);
     if (upper > toleranceMm) return false;
     segment.errorUpperMm = upper;
@@ -1686,7 +1724,11 @@ function fitSharedChain(input, options = {}) {
       if (candidateAllowed && !candidateAllowed(candidate)) continue;
       const flat = flattenChain(candidate, flattenMm);
       const bound =
-        measure(span, flat).upperBoundMm +
+        measure(
+          span,
+          flat,
+          candidate.segments.some((s) => s.type === "C") ? flattenMm : 0,
+        ).upperBoundMm +
         (candidate.segments.some((s) => s.type === "C") ? flattenMm : 0);
       if (bound > toleranceMm) continue;
       const score =
@@ -2523,6 +2565,12 @@ function exactArea(graph, refs, lookup = null) {
   return sum;
 }
 function rings(graph, face, flatMm, lookup = null) {
+  return buildRings(graph, face, flatMm, lookup, null);
+}
+// Only synchronous read-only QA and owned apply transactions can share this
+// cache. Public rings/validate never accept a caller-provided cache. Precision
+// is part of the key; finer membership certificates remain fully evaluated.
+function buildRings(graph, face, flatMm, lookup, cache) {
   return face.rings.map((refs) => {
     const points = [],
       errors = [],
@@ -2538,7 +2586,18 @@ function rings(graph, face, flatMm, lookup = null) {
       let ps = [],
         localErrors = [];
       for (const segment of edge.segments) {
-        const flat = F.flatten(segment, flatMm);
+        let byPrecision = cache?.get(segment),
+          flat = byPrecision?.get(flatMm);
+        if (!flat) {
+          flat = F.flatten(segment, flatMm);
+          if (cache) {
+            if (!byPrecision) {
+              byPrecision = new Map();
+              cache.set(segment, byPrecision);
+            }
+            byPrecision.set(flatMm, flat);
+          }
+        }
         ps.push(...(ps.length ? flat.slice(1) : flat));
         for (let i = 1; i < flat.length; i++)
           localErrors.push(segment.type === "C" ? flatMm : 0);
@@ -2629,6 +2688,7 @@ function validateInternal(
     segmentUncertainty = true,
     refineMembership = true,
     collisionAxes = true,
+    segmentFlattenCache = true,
   } = {},
   changed = null,
 ) {
@@ -2642,6 +2702,9 @@ function validateInternal(
   // Session-owned segments are read-only; replacements have new identity.
   // Public validation starts a fresh cache so edits cannot reuse old axes.
   const axesCache = collisionAxes ? changed?.axesCache || new WeakMap() : null;
+  const flattenCache = segmentFlattenCache
+    ? changed?.flattenCache || new WeakMap()
+    : null;
   const fail = (reason, detail = {}) => {
     // Diagnostic coordinates may come from flattened cubic endpoints. Never
     // expose an owned curve/node reference to a caller or retry callback.
@@ -2670,10 +2733,12 @@ function validateInternal(
     if (source)
       for (let level = 0; level < 3; level++) {
         if (!source.finer[level]) {
-          source.finer[level] = rings(
+          source.finer[level] = buildRings(
             source.graph,
             { rings: [source.refs] },
             source.flatMm / 4 ** (level + 1),
+            null,
+            flattenCache,
           )[0];
           stats.membershipRefinements = (stats.membershipRefinements || 0) + 1;
         }
@@ -2739,7 +2804,7 @@ function validateInternal(
     }
     value = {
       flatMm,
-      rings: rings(baseline, face, flatMm, originalLookup),
+      rings: buildRings(baseline, face, flatMm, originalLookup, flattenCache),
       areas: cache
         ? face.rings.map((refs) => exactArea(baseline, refs, originalLookup))
         : null,
@@ -2934,7 +2999,13 @@ function validateInternal(
             cached = {
               flatMm,
               edges,
-              current: rings(graph, face, flatMm, currentLookup),
+              current: buildRings(
+                graph,
+                face,
+                flatMm,
+                currentLookup,
+                flattenCache,
+              ),
               original: originalGeometry(before).rings,
               boundaryNodes: new Set(edges.flatMap((e) => [e.from, e.to])),
             };
@@ -2963,7 +3034,7 @@ function validateInternal(
       return fail("faceChanged");
     let rr, old, original;
     try {
-      rr = rings(graph, face, flatMm, currentLookup);
+      rr = buildRings(graph, face, flatMm, currentLookup, flattenCache);
       original = originalGeometry(before);
       old = original.rings;
     } catch {
@@ -3117,6 +3188,7 @@ function applyCandidates(baseline, candidates, options = {}) {
   const seamCache = options.localSeams === false ? null : new Map();
   const baselineGeometryCache = new Map();
   const axesCache = new WeakMap();
+  const flattenCache = new WeakMap();
   const index =
     options.transactionIndex !== false &&
     options.pairSearch !== "all" &&
@@ -3179,6 +3251,7 @@ function applyCandidates(baseline, candidates, options = {}) {
               seamCache,
               baselineGeometryCache,
               axesCache,
+              flattenCache,
               index,
               structure,
             };
@@ -3528,7 +3601,8 @@ function fitCandidates(graph, options = {}) {
     options.respectLabels === false ? new Map() : labelConstraints(graph);
   return graph.edges
     .filter((e) => !e.manual && !e.outer)
-    .flatMap((e) => {
+    .flatMap((e, index, all) => {
+      if (index % 100 === 0) options.onFitProgress?.(index, all.length);
       const fitOptions = {
         ...options,
         fixedSeam: e.from === e.to && !e.seamMovable,
@@ -3570,6 +3644,14 @@ function fitCandidates(graph, options = {}) {
             bound =
               M.boundaryDistance(e.raw, flat, sampleMm, {
                 prepared: options.preparedDistances !== false,
+                ...(options.earlyDistanceReject === false
+                  ? {}
+                  : {
+                      rejectAboveMm: budget,
+                      extraErrorMm: guided.segments.some((s) => s.type === "C")
+                        ? flattenMm
+                        : 0,
+                    }),
               }).upperBoundMm +
               (guided.segments.some((s) => s.type === "C") ? flattenMm : 0);
           if (bound > budget) return false;
@@ -4372,12 +4454,14 @@ function measureFace(rings, options = {}) {
       return inside[i] ? d : -d;
     };
   for (let i = 0; i < cells; i++) {
+    let knownClearance;
     if (safe[i]) possible[i] = 1;
     else if (
       outer[i] &&
       (inner[i] || 2 * extent + 2 * error + 2 * pad >= radius)
     ) {
       const d = clearance(i);
+      knownClearance = d;
       safe[i] = d - error - pad >= radius;
       possible[i] = d + error + pad >= radius - extent;
     }
@@ -4401,7 +4485,12 @@ function measureFace(rings, options = {}) {
         ridge(i - W - 1, i + W + 1) ||
         ridge(i - W + 1, i + W - 1))
     ) {
-      const r = clearance(i) - error - pad;
+      const r =
+        (options.reuseClearance === false || knownClearance === undefined
+          ? clearance(i)
+          : knownClearance) -
+        error -
+        pad;
       if (r >= radius) {
         radii[i] = r / h;
         costs[i] = -(radii[i] ** 2);
@@ -4915,11 +5004,17 @@ function run(snapshot, options = {}, progress = () => {}) {
     endpointWeight: 2,
     cornerWindowMm: 6,
     referenceCache: options.referenceCache !== false,
+    earlyDistanceReject: options.earlyDistanceReject !== false,
+    onFitProgress: (done, total) =>
+      progress(`Dopasowanie krzywych: ${done} / ${total} granic`),
   };
   t = performance.now();
   const candidates = A.fitCandidates({ ...graph, edges: selected }, fitOptions);
   timings.fitMs = performance.now() - t;
-  const retry = A.retryFactory(graph, fitOptions),
+  const retry = A.retryFactory(graph, {
+      ...fitOptions,
+      onFitProgress: undefined,
+    }),
     guardTimings = {},
     stats = {};
   let retryFitMs = 0;
@@ -9584,7 +9679,11 @@ function createPaintability(P) {
       semanticPenalty: cost / 100 + semanticCost / Math.max(1, r.cm.length),
       labelReward: 0.5 * Math.max(0, labelFitMarginAfter),
       shapeReward: 0.2 * geometryGain,
-      requireResolvedUnion: !policy.consolidation,
+      advisoryCleanup: !!policy.ordinaryCleanup && brushGain >= -1e-7,
+      sourceLimits: policy.ordinaryCleanup
+        ? { maxMeanLoss: 1, maxBoundaryMean: 5 }
+        : undefined,
+      requireResolvedUnion: policy.ordinaryCleanup || !policy.consolidation,
     });
   }
   function repairBatch(r, measure, state = {}, policy = {}) {
@@ -9627,7 +9726,11 @@ function createPaintability(P) {
     for (const issue of diagnosis.fields
       .filter(
         (f) =>
-          f.blocking.length &&
+          (policy.ordinaryCleanup
+            ? !f.blocking.length &&
+              r.quality.fields[f.id].belowMinArea &&
+              r.a.fields[f.id].priority < 3
+            : f.blocking.length) &&
           (!policy.consolidation ||
             f.blocking.includes("unresolvedLabel") ||
             f.blocking.includes("hardMicrofield")),
@@ -9640,6 +9743,12 @@ function createPaintability(P) {
             : 0) || r.a.fields[a.id].area - r.a.fields[b.id].area,
       )) {
       const f = r.a.fields[issue.id];
+      if (
+        policy.ordinaryCleanup &&
+        (!r.sourceRGB ||
+          (state.ordinaryPixels || 0) + f.area > r.cm.length * 0.005)
+      )
+        continue;
       if (touched.has(f.id)) continue;
       if (state.rejectedSeeds?.some((i) => r.a.id[i] === f.id)) {
         reject(f.id, "noSafeMerge");
@@ -9664,6 +9773,12 @@ function createPaintability(P) {
             (id) => r.a.fields[id].color === color,
           ),
         ];
+        if (
+          policy.ordinaryCleanup &&
+          (ids.some((id) => r.a.fields[id].priority >= 3) ||
+            Math.sqrt(P.delta2(labs[f.color], labs[color])) > 6)
+        )
+          continue;
         if (ids.some((id) => touched.has(id))) continue;
         let cost = 0,
           semanticCost = 0,
@@ -9710,7 +9825,11 @@ function createPaintability(P) {
             sourceLossSquared += (sourceLoss / (tag ? 24 : 64)) ** 2;
             sourcePeakLoss = Math.max(sourcePeakLoss, sourceLoss);
           }
-          if (hasSource ? sourceLoss > 64 : d > (tag ? 24 : 64)) {
+          if (
+            hasSource
+              ? sourceLoss > (policy.ordinaryCleanup ? 1 : 64)
+              : d > (tag ? 24 : 64)
+          ) {
             reject(f.id, "fidelityExceeded", {
               basis: hasSource ? "sourcePeakLoss" : "paletteDistance",
               loss: hasSource ? sourceLoss : d,
@@ -9792,6 +9911,8 @@ function createPaintability(P) {
       state.pixels += winner.changedPixelDelta;
       state.cost += winner.cost;
       state.semanticCost += winner.semanticCost;
+      if (policy.ordinaryCleanup)
+        state.ordinaryPixels = (state.ordinaryPixels || 0) + f.area;
       accepted.push({
         field: f.id,
         affectedFields: [
@@ -9803,6 +9924,7 @@ function createPaintability(P) {
           ),
         ],
         operation: "merge",
+        ordinaryCleanup: !!policy.ordinaryCleanup,
         color: winner.color,
         labelFitMarginBefore: winner.labelFitMarginBefore,
         labelFitMarginAfter: winner.labelFitMarginAfter,
@@ -9876,6 +9998,7 @@ function createPaintability(P) {
       step.state.pixels -= change.changedPixelDelta ?? change.pixels;
       step.state.cost -= change.fidelityCost;
       step.state.semanticCost -= change.semanticCost;
+      if (change.ordinaryCleanup) step.state.ordinaryPixels -= change.pixels;
       (step.state.rejectedCandidates ||= []).push({
         seed: saved.a.pos[change.field],
         color: change.color,
@@ -9897,7 +10020,9 @@ function createPaintability(P) {
     if (
       createsBlocker ||
       !invariant ||
-      after.blockingTotal >= old.blockingTotal
+      (policy.ordinaryCleanup
+        ? after.blockingTotal > old.blockingTotal || r.a.n >= saved.a.n
+        : after.blockingTotal >= old.blockingTotal)
     ) {
       r.cm.set(saved.cm);
       const rejectedCandidates = step.state.rejectedCandidates;
@@ -10524,12 +10649,48 @@ function createPaintability(P) {
       firstDiagnosis = diagnose(r),
       initial = firstDiagnosis.blockingTotal;
     timings.initializationMs = clock() - started;
+    // A bounded pass for already readable but visually redundant ordinary
+    // specks. It uses actual glyph/union/brush QA, strict source evidence and
+    // full rollback validation, rather than turning a warning into a blocker.
+    let ordinaryMerged = 0;
+    if (r.ordinaryRegionCleanup !== false) {
+      for (const k of ["pixels", "cost", "semanticCost"]) state[k] ||= 0;
+      const saved = {
+          ...r,
+          cm: r.cm.slice(),
+          repairState: structuredClone(state),
+        },
+        optionalPolicy = { ordinaryCleanup: true },
+        candidateStart = clock(),
+        step = repairBatchWithDiagnosis(
+          r,
+          measure,
+          state,
+          optionalPolicy,
+          firstDiagnosis,
+        );
+      timings.candidateMs += clock() - candidateStart;
+      if (step.accepted.length) {
+        const validationStart = clock(),
+          validated = validateBatchWithDiagnosis(
+            r,
+            saved,
+            step,
+            refresh,
+            optionalPolicy,
+            firstDiagnosis,
+          );
+        timings.validationMs += clock() - validationStart;
+        ordinaryMerged = validated.accepted.length;
+      }
+    }
     let accepted = 0,
       passes = 0,
       stopReason = "emergencyCap";
     for (let pass = 0; pass < 512; pass++) {
       passes = pass + 1;
-      const before = pass === 0 ? firstDiagnosis : diagnose(r);
+      const before =
+        pass === 0 && !ordinaryMerged ? firstDiagnosis : diagnose(r);
       if (!before.blockingTotal || !before.brushKnown) {
         stopReason = before.blockingTotal ? "unknownBrush" : "complete";
         break;
@@ -10583,6 +10744,7 @@ function createPaintability(P) {
       finalBlockers,
       timings,
       accepted,
+      ordinaryMerged,
       passes,
       stopReason,
       micro,
@@ -11436,6 +11598,41 @@ function ell(a, W, H, cx, cy, rx, ry, bit) {
   for (let y = Math.max(0, (cy - ry) | 0); y < Math.min(H, cy + ry); y++)
     for (let x = Math.max(0, (cx - rx) | 0); x < Math.min(W, cx + rx); x++)
       if (((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 <= 1) a[y * W + x] |= bit;
+}
+// Legacy fallback shares the modern strong-containment/person-support policy.
+// Recompose the mask without mutating detector data or clearing a real face
+// where accepted and rejected ellipses overlap. Forced human scenes stay intact.
+function filterLegacyPetFaces(mask, boxes, animal, W, H, forcedHuman = false) {
+  if (!animal || forcedHuman) return { mask, boxes, rejected: 0 };
+  const rejected = new Set(
+    FaceSearch.petConflicts(
+      boxes.map((box) => ({ box })),
+      animal,
+    ),
+  );
+  if (!rejected.size) return { mask, boxes, rejected: 0 };
+  const kept = boxes.filter((_, i) => !rejected.has(i)),
+    result = mask.slice(),
+    accepted = new Uint8Array(W * H),
+    removed = new Uint8Array(W * H);
+  for (const f of kept)
+    ell(accepted, W, H, f.x + f.w / 2, f.y + f.h / 2, f.w * 0.7, f.h * 0.8, 1);
+  for (const i of rejected) {
+    const f = boxes[i];
+    ell(
+      removed,
+      W,
+      H,
+      f.x + f.w / 2,
+      f.y + f.h / 2,
+      Math.max(2, f.w * 0.82),
+      Math.max(2, f.h * 0.92),
+      1,
+    );
+  }
+  for (let i = 0; i < result.length; i++)
+    if (removed[i] && !accepted[i]) result[i] = 0;
+  return { mask: result, boxes: kept, rejected: rejected.size };
 }
 function rfe(L, W, H, cx, cy, rx, ry) {
   const x0 = cx,
@@ -13919,6 +14116,7 @@ function runPaintabilityBatch(r, state, phase = "merge") {
       "minFontPt",
       "toleranceMm",
       "fieldBudget",
+      "ordinaryRegionCleanup",
     ];
     engineWorker.postMessage({
       r: Object.fromEntries(fields.map((k) => [k, r[k]])),
@@ -14416,51 +14614,12 @@ async function build(seed, px, ov) {
     nf = det.faces.length;
     bx = det.faces.map((f) => f.box);
   }
-  if (!det && animal && animal.animals.length && bx.length) {
-    const pets = animal.animals
-      .filter((a) => a.type === "cat" || a.type === "dog")
-      .map((a) => a.bbox);
-    const inter = (a, b) => {
-      const x0 = Math.max(a.x, b.x),
-        y0 = Math.max(a.y, b.y),
-        x1 = Math.min(a.x + a.w, b.x + b.w),
-        y1 = Math.min(a.y + a.h, b.y + b.h);
-      return Math.max(0, x1 - x0) * Math.max(0, y1 - y0);
-    };
-    const rejected = [],
-      kept = [];
-    for (const f of bx) {
-      const fa = Math.max(1, f.w * f.h),
-        cx = f.x + f.w / 2,
-        cy = f.y + f.h / 2;
-      const bad = pets.some((p) => {
-        const ov = inter(f, p) / fa,
-          inside = cx >= p.x && cx <= p.x + p.w && cy >= p.y && cy <= p.y + p.h;
-        return ov > 0.32 || inside;
-      });
-      (bad ? rejected : kept).push(f);
-    }
-    if (rejected.length) {
-      petFaceGuard = rejected.length;
-      // Usuń legacy face-maskę z obszarów odrzuconych fałszywych twarzy.
-      // Czyścimy nieco większą elipsę niż legacy FaceDetector, żeby nie został jej brzeg.
-      for (const f of rejected) {
-        const cx = f.x + f.w / 2,
-          cy = f.y + f.h / 2,
-          rx = Math.max(2, f.w * 0.82),
-          ry = Math.max(2, f.h * 0.92);
-        const x0 = Math.max(0, Math.floor(cx - rx)),
-          x1 = Math.min(W - 1, Math.ceil(cx + rx));
-        const y0 = Math.max(0, Math.floor(cy - ry)),
-          y1 = Math.min(H - 1, Math.ceil(cy + ry));
-        for (let y = y0; y <= y1; y++)
-          for (let x = x0; x <= x1; x++)
-            if (((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 <= 1)
-              fm[y * W + x] = 0;
-      }
-      bx = kept;
-      if (nf > 0) nf = kept.length;
-    }
+  if (!det && animal && bx.length) {
+    const filtered = filterLegacyPetFaces(fm, bx, animal, W, H, S0.sureH);
+    fm = filtered.mask;
+    bx = filtered.boxes;
+    petFaceGuard = filtered.rejected;
+    if (nf > 0) nf = bx.length;
   }
   const on = [];
   pal.forEach((p, i) => p.on && !excl.has(hex(p.c)) && on.push(i));

@@ -3,6 +3,61 @@ const test = require("node:test"),
   P = require("../src/engine/core.js"),
   Q = require("../src/engine/paintability.js");
 const measure = (t, f) => ({ width: t.length * f * 0.7, height: f });
+test("Readable ordinary specks are consolidated early only with weak source boundaries and full glyph QA", () => {
+  for (const mode of [
+    "weak",
+    "sourceEdge",
+    "semantic",
+    "manual",
+    "noSource",
+    "off",
+  ]) {
+    const W = 80,
+      H = 80,
+      cm = new Uint8Array(W * H),
+      pri = new Uint8Array(W * H),
+      protect = new Uint8Array(W * H);
+    for (let y = 30; y < 35; y++)
+      for (let x = 30; x < 35; x++) {
+        cm[y * W + x] = 1;
+        if (mode === "semantic") pri[y * W + x] = 3;
+      }
+    if (mode === "manual") protect[0] = 1;
+    const pal = [100, 103].map((v) => ({ c: [v, v, v], l: P.lab([v, v, v]) })),
+      sourceRGB = new Uint8Array(W * H * 3).fill(100);
+    if (mode === "sourceEdge")
+      for (let p = 0; p < cm.length; p++)
+        if (cm[p]) sourceRGB.set([255, 255, 255], p * 3);
+    const r = {
+      W,
+      H,
+      cm,
+      pri,
+      protect,
+      pal,
+      sourceRGB: mode === "noSource" ? undefined : sourceRGB,
+      num: { 0: 1, 1: 2 },
+      px: 20,
+      brushMm: 1,
+      minFontPt: 4.5,
+      toleranceMm: 0,
+      ordinaryRegionCleanup: mode !== "off",
+    };
+    refresh(r);
+    assert.equal(Q.diagnose(r).blockingTotal, 0, mode);
+    const before = cm.slice(),
+      result = Q.consolidateRegions(r, measure, refresh);
+    assert.equal(result.finalBlockers, 0);
+    if (mode === "weak") {
+      assert.equal(result.ordinaryMerged, 1);
+      assert.equal(r.a.n, 1);
+      assert.equal(Q.microfieldMetrics(r).remainingHardMicrofields, 0);
+    } else {
+      assert.equal(result.ordinaryMerged, 0, mode);
+      assert.deepEqual(r.cm, before, mode);
+    }
+  }
+});
 function refresh(r) {
   r.a = P.facets(r.cm, r.W, r.H, r.pri);
   r.geometry = P.geometry(r.a, r.W, r.H, 0);

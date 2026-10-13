@@ -384,12 +384,14 @@ function measureFace(rings, options = {}) {
       return inside[i] ? d : -d;
     };
   for (let i = 0; i < cells; i++) {
+    let knownClearance;
     if (safe[i]) possible[i] = 1;
     else if (
       outer[i] &&
       (inner[i] || 2 * extent + 2 * error + 2 * pad >= radius)
     ) {
       const d = clearance(i);
+      knownClearance = d;
       safe[i] = d - error - pad >= radius;
       possible[i] = d + error + pad >= radius - extent;
     }
@@ -413,7 +415,12 @@ function measureFace(rings, options = {}) {
         ridge(i - W - 1, i + W + 1) ||
         ridge(i - W + 1, i + W - 1))
     ) {
-      const r = clearance(i) - error - pad;
+      const r =
+        (options.reuseClearance === false || knownClearance === undefined
+          ? clearance(i)
+          : knownClearance) -
+        error -
+        pad;
       if (r >= radius) {
         radii[i] = r / h;
         costs[i] = -(radii[i] ** 2);

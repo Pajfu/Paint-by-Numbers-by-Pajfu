@@ -65,6 +65,45 @@ const { chromium } = require("playwright"),
       const row = r.find((x) => x.mode === mode);
       assert(!row.selected && row.unchanged, mode);
     }
+    const early = await p.evaluate(async () => {
+      const W = 80,
+        H = 80,
+        cm = new Uint8Array(W * H);
+      for (let y = 30; y < 35; y++)
+        for (let x = 30; x < 35; x++) cm[y * W + x] = 1;
+      const r = {
+        W,
+        H,
+        cm,
+        pri: new Uint8Array(W * H),
+        sourceRGB: new Uint8Array(W * H * 3).fill(100),
+        pal: [100, 103].map((v) => ({ c: [v, v, v] })),
+        px: 20,
+        minFontPt: 4.5,
+        brushMm: 1,
+        smoothing: "strong",
+        toleranceMm: 0,
+      };
+      rf(r);
+      const before = r.quality.unresolvedLabels,
+        step = await runPaintabilityBatch(r, {}, "consolidate");
+      r.cm = step.cm;
+      rf(r);
+      return {
+        before,
+        after: r.quality.unresolvedLabels,
+        fields: r.a.n,
+        ordinary: step.step.ordinaryMerged,
+        hard: Paintability.microfieldMetrics(r).remainingHardMicrofields,
+      };
+    });
+    assert.deepEqual(early, {
+      before: 0,
+      after: 0,
+      fields: 1,
+      ordinary: 1,
+      hard: 0,
+    });
     console.log(
       "PASS number-aware choice: actual glyph improvement, unchanged fallback, whole manual recipient and new eye-warning rejection.",
     );

@@ -177,51 +177,12 @@ async function build(seed, px, ov) {
     nf = det.faces.length;
     bx = det.faces.map((f) => f.box);
   }
-  if (!det && animal && animal.animals.length && bx.length) {
-    const pets = animal.animals
-      .filter((a) => a.type === "cat" || a.type === "dog")
-      .map((a) => a.bbox);
-    const inter = (a, b) => {
-      const x0 = Math.max(a.x, b.x),
-        y0 = Math.max(a.y, b.y),
-        x1 = Math.min(a.x + a.w, b.x + b.w),
-        y1 = Math.min(a.y + a.h, b.y + b.h);
-      return Math.max(0, x1 - x0) * Math.max(0, y1 - y0);
-    };
-    const rejected = [],
-      kept = [];
-    for (const f of bx) {
-      const fa = Math.max(1, f.w * f.h),
-        cx = f.x + f.w / 2,
-        cy = f.y + f.h / 2;
-      const bad = pets.some((p) => {
-        const ov = inter(f, p) / fa,
-          inside = cx >= p.x && cx <= p.x + p.w && cy >= p.y && cy <= p.y + p.h;
-        return ov > 0.32 || inside;
-      });
-      (bad ? rejected : kept).push(f);
-    }
-    if (rejected.length) {
-      petFaceGuard = rejected.length;
-      // Usuń legacy face-maskę z obszarów odrzuconych fałszywych twarzy.
-      // Czyścimy nieco większą elipsę niż legacy FaceDetector, żeby nie został jej brzeg.
-      for (const f of rejected) {
-        const cx = f.x + f.w / 2,
-          cy = f.y + f.h / 2,
-          rx = Math.max(2, f.w * 0.82),
-          ry = Math.max(2, f.h * 0.92);
-        const x0 = Math.max(0, Math.floor(cx - rx)),
-          x1 = Math.min(W - 1, Math.ceil(cx + rx));
-        const y0 = Math.max(0, Math.floor(cy - ry)),
-          y1 = Math.min(H - 1, Math.ceil(cy + ry));
-        for (let y = y0; y <= y1; y++)
-          for (let x = x0; x <= x1; x++)
-            if (((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 <= 1)
-              fm[y * W + x] = 0;
-      }
-      bx = kept;
-      if (nf > 0) nf = kept.length;
-    }
+  if (!det && animal && bx.length) {
+    const filtered = filterLegacyPetFaces(fm, bx, animal, W, H, S0.sureH);
+    fm = filtered.mask;
+    bx = filtered.boxes;
+    petFaceGuard = filtered.rejected;
+    if (nf > 0) nf = bx.length;
   }
   const on = [];
   pal.forEach((p, i) => p.on && !excl.has(hex(p.c)) && on.push(i));

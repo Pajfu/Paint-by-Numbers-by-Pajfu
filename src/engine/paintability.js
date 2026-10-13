@@ -852,7 +852,11 @@ function createPaintability(P) {
       semanticPenalty: cost / 100 + semanticCost / Math.max(1, r.cm.length),
       labelReward: 0.5 * Math.max(0, labelFitMarginAfter),
       shapeReward: 0.2 * geometryGain,
-      requireResolvedUnion: !policy.consolidation,
+      advisoryCleanup: !!policy.ordinaryCleanup && brushGain >= -1e-7,
+      sourceLimits: policy.ordinaryCleanup
+        ? { maxMeanLoss: 1, maxBoundaryMean: 5 }
+        : undefined,
+      requireResolvedUnion: policy.ordinaryCleanup || !policy.consolidation,
     });
   }
   function repairBatch(r, measure, state = {}, policy = {}) {
@@ -895,7 +899,11 @@ function createPaintability(P) {
     for (const issue of diagnosis.fields
       .filter(
         (f) =>
-          f.blocking.length &&
+          (policy.ordinaryCleanup
+            ? !f.blocking.length &&
+              r.quality.fields[f.id].belowMinArea &&
+              r.a.fields[f.id].priority < 3
+            : f.blocking.length) &&
           (!policy.consolidation ||
             f.blocking.includes("unresolvedLabel") ||
             f.blocking.includes("hardMicrofield")),
@@ -908,6 +916,12 @@ function createPaintability(P) {
             : 0) || r.a.fields[a.id].area - r.a.fields[b.id].area,
       )) {
       const f = r.a.fields[issue.id];
+      if (
+        policy.ordinaryCleanup &&
+        (!r.sourceRGB ||
+          (state.ordinaryPixels || 0) + f.area > r.cm.length * 0.005)
+      )
+        continue;
       if (touched.has(f.id)) continue;
       if (state.rejectedSeeds?.some((i) => r.a.id[i] === f.id)) {
         reject(f.id, "noSafeMerge");
@@ -932,6 +946,12 @@ function createPaintability(P) {
             (id) => r.a.fields[id].color === color,
           ),
         ];
+        if (
+          policy.ordinaryCleanup &&
+          (ids.some((id) => r.a.fields[id].priority >= 3) ||
+            Math.sqrt(P.delta2(labs[f.color], labs[color])) > 6)
+        )
+          continue;
         if (ids.some((id) => touched.has(id))) continue;
         let cost = 0,
           semanticCost = 0,
@@ -978,7 +998,11 @@ function createPaintability(P) {
             sourceLossSquared += (sourceLoss / (tag ? 24 : 64)) ** 2;
             sourcePeakLoss = Math.max(sourcePeakLoss, sourceLoss);
           }
-          if (hasSource ? sourceLoss > 64 : d > (tag ? 24 : 64)) {
+          if (
+            hasSource
+              ? sourceLoss > (policy.ordinaryCleanup ? 1 : 64)
+              : d > (tag ? 24 : 64)
+          ) {
             reject(f.id, "fidelityExceeded", {
               basis: hasSource ? "sourcePeakLoss" : "paletteDistance",
               loss: hasSource ? sourceLoss : d,
@@ -1060,6 +1084,8 @@ function createPaintability(P) {
       state.pixels += winner.changedPixelDelta;
       state.cost += winner.cost;
       state.semanticCost += winner.semanticCost;
+      if (policy.ordinaryCleanup)
+        state.ordinaryPixels = (state.ordinaryPixels || 0) + f.area;
       accepted.push({
         field: f.id,
         affectedFields: [
@@ -1071,6 +1097,7 @@ function createPaintability(P) {
           ),
         ],
         operation: "merge",
+        ordinaryCleanup: !!policy.ordinaryCleanup,
         color: winner.color,
         labelFitMarginBefore: winner.labelFitMarginBefore,
         labelFitMarginAfter: winner.labelFitMarginAfter,
@@ -1144,6 +1171,7 @@ function createPaintability(P) {
       step.state.pixels -= change.changedPixelDelta ?? change.pixels;
       step.state.cost -= change.fidelityCost;
       step.state.semanticCost -= change.semanticCost;
+      if (change.ordinaryCleanup) step.state.ordinaryPixels -= change.pixels;
       (step.state.rejectedCandidates ||= []).push({
         seed: saved.a.pos[change.field],
         color: change.color,
@@ -1165,7 +1193,9 @@ function createPaintability(P) {
     if (
       createsBlocker ||
       !invariant ||
-      after.blockingTotal >= old.blockingTotal
+      (policy.ordinaryCleanup
+        ? after.blockingTotal > old.blockingTotal || r.a.n >= saved.a.n
+        : after.blockingTotal >= old.blockingTotal)
     ) {
       r.cm.set(saved.cm);
       const rejectedCandidates = step.state.rejectedCandidates;
@@ -1792,12 +1822,48 @@ function createPaintability(P) {
       firstDiagnosis = diagnose(r),
       initial = firstDiagnosis.blockingTotal;
     timings.initializationMs = clock() - started;
+    // A bounded pass for already readable but visually redundant ordinary
+    // specks. It uses actual glyph/union/brush QA, strict source evidence and
+    // full rollback validation, rather than turning a warning into a blocker.
+    let ordinaryMerged = 0;
+    if (r.ordinaryRegionCleanup !== false) {
+      for (const k of ["pixels", "cost", "semanticCost"]) state[k] ||= 0;
+      const saved = {
+          ...r,
+          cm: r.cm.slice(),
+          repairState: structuredClone(state),
+        },
+        optionalPolicy = { ordinaryCleanup: true },
+        candidateStart = clock(),
+        step = repairBatchWithDiagnosis(
+          r,
+          measure,
+          state,
+          optionalPolicy,
+          firstDiagnosis,
+        );
+      timings.candidateMs += clock() - candidateStart;
+      if (step.accepted.length) {
+        const validationStart = clock(),
+          validated = validateBatchWithDiagnosis(
+            r,
+            saved,
+            step,
+            refresh,
+            optionalPolicy,
+            firstDiagnosis,
+          );
+        timings.validationMs += clock() - validationStart;
+        ordinaryMerged = validated.accepted.length;
+      }
+    }
     let accepted = 0,
       passes = 0,
       stopReason = "emergencyCap";
     for (let pass = 0; pass < 512; pass++) {
       passes = pass + 1;
-      const before = pass === 0 ? firstDiagnosis : diagnose(r);
+      const before =
+        pass === 0 && !ordinaryMerged ? firstDiagnosis : diagnose(r);
       if (!before.blockingTotal || !before.brushKnown) {
         stopReason = before.blockingTotal ? "unknownBrush" : "complete";
         break;
@@ -1851,6 +1917,7 @@ function createPaintability(P) {
       finalBlockers,
       timings,
       accepted,
+      ordinaryMerged,
       passes,
       stopReason,
       micro,
