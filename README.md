@@ -18,6 +18,8 @@ Detekcja grupowa sprawdza do 25 powiększonych fragmentów, przenosi cechy do pe
 
 W trybie automatycznym program porównuje ludzkie siatki twarzy z wykrytymi psami/kotami. Może odrzucić siatkę silnie zawartą w obszarze zwierzęcia, jeśli detektor nie potwierdza tam osoby. Wskazanie sceny z ludźmi zachowuje ludzkie wykrycia. To heurystyka; mieszane sceny z ludźmi i zwierzętami nadal wymagają oceny.
 
+Ta sama ostrożna reguła działa w awaryjnej detekcji twarzy. Odrzucenie fałszywego wykrycia nie usuwa maski zachowanej twarzy w nakładającym się obszarze.
+
 Ręczna ochrona dotyczy całego połączonego pola. Przy ponownym generowaniu wymaga tego samego kadru i rozdzielczości. Automatyczne rozpoznawanie cech jest pomocą, nie gwarancją poprawności każdej twarzy/zwierzęcia.
 
 Ostrzeżenia o utracie rozróżnienia kolorów oka są odświeżane po końcowych naprawach oraz po edycji i wczytaniu projektu, bez ponownej detekcji. To ograniczona kontrola widocznych oczu, nie potwierdzenie zachowania wszystkich ich części. Starszy projekt bez zapisanych danych detekcji nie otrzymuje takiego potwierdzenia.
@@ -29,6 +31,8 @@ Ostrzeżenia o utracie rozróżnienia kolorów oka są odświeżane po końcowyc
 - **Własny:** rozdzielczość robocza w px/cm i szczegółowość; DPI eksportu jest niezależne od siatki roboczej.
 
 Progi pól są etapem segmentacji, nie gwarancją malowalności. Końcowe przygotowanie dodatkowo sprawdza mikropola, numery i geometrię.
+
+Przed końcowymi naprawami program może również scalić drobne, mało kontrastowe zwykłe pola, które już mieszczą numer. Wymaga małej zmiany względem zdjęcia i słabej granicy źródłowej; ponownie sprawdza numer i geometrię scalenia. Ważne cechy i ręcznie chronione pola są wyłączone z tego dodatkowego porządkowania. Samo ostrzeżenie o małej powierzchni nie wymusza scalenia.
 
 Domyślnie używana jest **Picarta — 117 unikalnych RGB** z 118 wpisów źródłowych (`palettes/picarta.json`). Kolory nie są kodami katalogowymi producenta. Program dobiera kolory w LAB, z domyślnym limitem 30; wynik może użyć mniej. Lista kolorów jest początkowo zwinięta. Można importować/eksportować paletę JSON z nazwami i kodami albo świadomie włączyć kolory swobodne. Numery farb pozostają stabilne w zapisanym projekcie.
 
