@@ -1,6 +1,7 @@
 // Calibration on a frozen private prepared raster, native glyph QA, no gallery
 // or detection/contour reruns. Writes scalar evidence only outside outputs.
 const fs = require("node:fs"),
+  os = require("node:os"),
   path = require("node:path"),
   assert = require("node:assert/strict"),
   crypto = require("node:crypto"),
@@ -15,7 +16,9 @@ const loadedHtmlHash = hash(fs.readFileSync("malowanie-po-numerach.html"));
 const tradeoff = process.argv.includes("--budget-tradeoff");
 const groups = process.argv.includes("--group-glyph");
 const accounts = process.argv.includes("--source-account");
-if ([tradeoff, groups, accounts].filter(Boolean).length > 1)
+const texture = process.argv.includes("--texture");
+const anchors = process.argv.includes("--feature-anchor");
+if ([tradeoff, groups, accounts, texture, anchors].filter(Boolean).length > 1)
   throw Error("Choose one calibration policy");
 (async () => {
   const b = await chromium.launch({
@@ -33,8 +36,17 @@ if ([tradeoff, groups, accounts].filter(Boolean).length > 1)
     if (!weights.every((v) => Number.isInteger(v) && v >= 1 && v <= 8))
       throw Error("Invalid calibration weights");
     for (const weight of weights) {
+      const hostFreeMemoryBefore = os.freemem();
       const r = await p.evaluate(
-        async ({ saved, weight, tradeoff, groups, accounts }) => {
+        async ({
+          saved,
+          weight,
+          tradeoff,
+          groups,
+          accounts,
+          texture,
+          anchors,
+        }) => {
           const original = decodeResult(saved),
             { W, H, px, pri, sourceRGB } = original,
             data = new Uint8ClampedArray(W * H * 4);
@@ -44,8 +56,15 @@ if ([tradeoff, groups, accounts].filter(Boolean).length > 1)
           }
           const code = createPBN.toString(),
             pattern = /(opts.baseGlyphPriority !== false\s*\? )\d+(\s*: 1)/,
-            factory =
-              tradeoff || groups || accounts
+            anchorPattern = "if (!feature.supported) continue;",
+            factory = anchors
+              ? weight === 1
+                ? code.replace(
+                    anchorPattern,
+                    "if (!feature.supported || !feature.pixels.some(p => r.a.id[p] === source)) continue;",
+                  )
+                : code
+              : tradeoff || groups || accounts || texture
                 ? code
                 : code.replace(
                     pattern,
@@ -53,6 +72,8 @@ if ([tradeoff, groups, accounts].filter(Boolean).length > 1)
                   );
           if (!pattern.test(code))
             throw Error("Calibration substitution failed");
+          if (anchors && code.split(anchorPattern).length !== 2)
+            throw Error("Anchor calibration substitution failed");
           const engine = new Function("return (" + factory + ")()")(),
             start = performance.now(),
             core = engine.process(data, W, H, {
@@ -85,6 +106,7 @@ if ([tradeoff, groups, accounts].filter(Boolean).length > 1)
               minFacetPixels: 16,
               numberBudgetTradeoff: tradeoff ? weight !== 1 : undefined,
               groupGlyphObjective: groups ? weight !== 1 : undefined,
+              textureRegionCleanup: texture ? weight !== 1 : undefined,
             });
           const coreMs = performance.now() - start;
           if (!core.originalCM.every((c, i) => c === original.originalCM[i]))
@@ -161,16 +183,22 @@ if ([tradeoff, groups, accounts].filter(Boolean).length > 1)
             budgetCleanup: core.fieldBudget.reduced,
             groupGlyphChecks: core.stats.groupGlyphChecks,
             groupGlyphProofs: core.stats.groupGlyphProofs,
+            textureCleanup: core.stats.textureCleanup,
             numberAware: r.fieldBudget.numberAware,
           };
         },
-        { saved, weight, tradeoff, groups, accounts },
+        { saved, weight, tradeoff, groups, accounts, texture, anchors },
       );
-      if (accounts && records.length)
+      r.hostFreeMemory = {
+        beforeBytes: hostFreeMemoryBefore,
+        afterBytes: os.freemem(),
+        totalBytes: os.totalmem(),
+      };
+      if ((accounts || anchors) && records.length)
         assert.equal(
           r.consolidatedHash,
           records[0].consolidatedHash,
-          "Source account reuse must preserve the entire map, primary labels and QA",
+          "Equivalent optimization must preserve the entire map, primary labels and QA",
         );
       records.push(r);
       console.log(JSON.stringify(r));
@@ -184,13 +212,17 @@ if ([tradeoff, groups, accounts].filter(Boolean).length > 1)
             htmlHash: loadedHtmlHash,
             idleSleepRequested:
               process.env.PBN_BENCHMARK_IDLE_SLEEP_REQUEST === "1",
-            policy: accounts
-              ? "Source account reuse within synchronous consolidation: 1 rebuilds each batch; others reuse with rollback invalidation; full map/labels/QA digest"
-              : groups
-                ? "Actual three-field same-paint glyph proof: 1 pair-only, others grouped; same source/manual/semantic gates"
-                : tradeoff
-                  ? "Number budget candidate: weight 1 requires source improvement, others permit cumulative bounded source tradeoff before actual glyph QA"
-                  : "Base glyph preference",
+            policy: anchors
+              ? "Semantic live-anchor preflight in core: 1 scans full feature pixels before anchors; others check anchors directly. Consolidation uses the same current factory in both; full map/labels/QA digest must match."
+              : texture
+                ? "Weak texture cleanup: 1 off; others on, same supported texture instance, source/manual/measured guards and proven glyph union"
+                : accounts
+                  ? "Source account reuse within synchronous consolidation: 1 rebuilds each batch; others reuse with rollback invalidation; full map/labels/QA digest"
+                  : groups
+                    ? "Actual three-field same-paint glyph proof: 1 pair-only, others grouped; same source/manual/semantic gates"
+                    : tradeoff
+                      ? "Number budget candidate: weight 1 requires source improvement, others permit cumulative bounded source tradeoff before actual glyph QA"
+                      : "Base glyph preference",
             records,
           },
           null,

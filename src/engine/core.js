@@ -818,11 +818,11 @@ function createPBN() {
   function preservesFeature(r, source, color, features) {
     const next = (p) => (r.a.id[p] === source ? color : r.cm[p]);
     for (const feature of features) {
-      if (
-        !feature.supported ||
-        !feature.pixels.some((p) => r.a.id[p] === source)
-      )
-        continue;
+      // Only a part whose live anchor belongs to source can veto this edit.
+      // Each anchor was selected from feature.pixels. Testing all those pixels
+      // for every tiny source is redundant; the per-part check below is exact
+      // even after incremental absorption changes the anchor's component id.
+      if (!feature.supported) continue;
       for (const part of feature.parts) {
         if (r.a.id[part.seed] !== source) continue;
         const originalColor = r.cm[part.seed];
@@ -930,7 +930,8 @@ function createPBN() {
       opts.minAreaMm2 !== undefined || opts.fieldsPerDm2 !== undefined
         ? physicalBudget(W, H, opts)
         : null;
-    const pri = opts.pri,
+    const textureMode = opts.textureMode === true,
+      pri = opts.pri,
       measuredPreservation = measuredFeatureGuard({
         cm,
         pal: palette,
@@ -966,6 +967,17 @@ function createPBN() {
       glyphChecks = 0,
       groupGlyphChecks = 0,
       groupGlyphProofs = 0;
+    const textureChecks = textureMode
+      ? {
+          neighbors: 0,
+          instanceRejected: 0,
+          shapeRejected: 0,
+          sourceRejected: 0,
+          evaluated: 0,
+          meanLossMin: null,
+          boundaryMeanMin: null,
+        }
+      : null;
     const footprint =
         opts.regionObjective === false && !opts.budgetOnly
           ? null
@@ -1009,6 +1021,20 @@ function createPBN() {
         bridgeCache = new Map();
       const semanticState = { a, cm, W, H, pri, px, pal: palette },
         features = featureInstances(semanticState);
+      const texturePixels = textureMode ? new Int32Array(cm.length) : null;
+      if (texturePixels)
+        for (const feature of features)
+          if (feature.kind === 3 && feature.supported)
+            for (const p of feature.pixels) texturePixels[p] = feature.id;
+      const textureOwner = (f) => {
+        if (!texturePixels || f.priority !== 3) return 0;
+        if (f.textureVersion === f.version) return f.textureOwner;
+        let owner = texturePixels[f.head];
+        for (let p = f.head; owner && p >= 0; p = next[p])
+          if (texturePixels[p] !== owner) owner = 0;
+        f.textureVersion = f.version;
+        return (f.textureOwner = owner);
+      };
       let count = a.n,
         changed = 0;
       // Positive evidence only: a complete integer rectangle contains the
@@ -1302,6 +1328,7 @@ function createPBN() {
         const entry = pop(),
           f = nodes[entry.id];
         if (!f.active || entry.version !== f.version) continue;
+        if (textureMode && !textureOwner(f)) continue;
         if (opts.budgetOnly && count <= max) break;
         if (!pixelMode) refreshRadius(f);
         const threshold = pixelMode
@@ -1320,23 +1347,31 @@ function createPBN() {
             f.area < threshold ||
             (!pixelMode && f.radius < Math.max(width / 2, labelRadius));
         // Width is a candidate hint, never an unconditional physical minimum.
-        // Only low-contrast ordinary strands may take this early path; exact
-        // rotated glyph QA remains in consolidation and production repair.
+        // Only low-contrast strands may take this early path; texture mode
+        // additionally requires the same supported instance and a glyph proof.
+        // Palette centroid distance is not source boundary strength: texture
+        // proposals use measured positive source loss and removed edge contrast.
+        // Exact rotated glyph QA remains in consolidation and production repair.
         const advisory = !small && count <= max;
         if (advisory) {
           if (
             !pixelMode ||
             opts.regionAwareReduction !== true ||
             !opts.sourceLabs ||
-            f.priority >= 3 ||
+            (textureMode ? f.glyphKnown : f.priority >= 3) ||
             f.locked ||
-            f.area > Math.max(64, minArea * 32) ||
+            f.area >
+              (textureMode
+                ? (opts.textureAreaMm2 || 12) * (px / 10) ** 2
+                : Math.max(64, minArea * 32)) ||
             earlyThinPixels + f.area > cm.length * 0.005
           )
             continue;
-          refreshRadius(f);
-          const font = ((opts.minFontPt || 4.5) / 72) * 2.54 * px;
-          if (f.radius >= font * 0.25 + (0.15 * px) / 10) continue;
+          if (!textureMode) {
+            refreshRadius(f);
+            const font = ((opts.minFontPt || 4.5) / 72) * 2.54 * px;
+            if (f.radius >= font * 0.25 + (0.15 * px) / 10) continue;
+          }
           earlyThinCandidates++;
         }
         if (f.locked) {
@@ -1417,7 +1452,18 @@ function createPBN() {
           );
           // Reject obviously unsuitable optional targets before scanning feature
           // anchors or component pixels; those checks can dominate runtime.
-          if (advisory && (color > 6 || n.priority >= 3)) continue;
+          if (textureChecks && advisory) {
+            textureChecks.neighbors++;
+            if (textureOwner(n) !== textureOwner(f))
+              textureChecks.instanceRejected++;
+          }
+          if (
+            advisory &&
+            (textureMode
+              ? textureOwner(n) !== textureOwner(f)
+              : color > 6 || n.priority >= 3)
+          )
+            continue;
           if (
             opts.semanticScanReference !== true &&
             opts.budgetOnly &&
@@ -1621,15 +1667,51 @@ function createPBN() {
             lossForTarget = loss;
           }
           if (advisory) {
+            let advisoryCompactness = compact;
             if (
               [...f.neighbors.keys()].some(
                 (id) =>
                   nodes[id].active &&
                   nodes[id].color === n.color &&
-                  nodes[id].priority >= 3,
+                  (textureMode
+                    ? textureOwner(nodes[id]) !== textureOwner(f)
+                    : nodes[id].priority >= 3),
               )
             )
               continue;
+            if (textureMode) {
+              const recipients = [...f.neighbors.keys()]
+                  .map((id) => nodes[id])
+                  .filter((v) => v.active && v.color === n.color),
+                group = [f, ...recipients],
+                area = group.reduce((sum, v) => sum + v.area, 0),
+                perimeter =
+                  group.reduce((sum, v) => sum + v.perimeter, 0) -
+                  2 *
+                    recipients.reduce(
+                      (sum, v) => sum + f.neighbors.get(v.id),
+                      0,
+                    ),
+                compactness = (4 * Math.PI * area) / (perimeter * perimeter);
+              advisoryCompactness = compactness;
+              if (
+                // Do not create a new connection between separate recipients.
+                // An island may slightly reduce its recipient's isoperimetric
+                // compactness while removing a whole unreadable field; that
+                // ratio alone is not evidence of worse paintability.
+                recipients.length !== 1 ||
+                !(
+                  recipients.some((v) => v.glyphKnown) ||
+                  glyphFitsUnion(n, [
+                    f,
+                    ...recipients.filter((v) => v.id !== n.id),
+                  ])
+                )
+              ) {
+                textureChecks.shapeRejected++;
+                continue;
+              }
+            }
             const L = opts.sourceLabs;
             let loss = 0,
               boundary = 0,
@@ -1653,7 +1735,11 @@ function createPBN() {
                 p - W,
                 p + W,
               ])
-                if (q >= 0 && q < cm.length && a.id[q] === n.id) {
+                if (
+                  q >= 0 &&
+                  q < cm.length &&
+                  (textureMode ? cm[q] === n.color : a.id[q] === n.id)
+                ) {
                   boundary += Math.sqrt(
                     delta2(source, L.subarray(q * 3, q * 3 + 3)),
                   );
@@ -1661,6 +1747,19 @@ function createPBN() {
                 }
             }
             if (!edges) continue;
+            if (textureChecks) {
+              textureChecks.evaluated++;
+              textureChecks.meanLossMin = Math.min(
+                textureChecks.meanLossMin ?? Infinity,
+                loss / f.area,
+              );
+              textureChecks.boundaryMeanMin = Math.min(
+                textureChecks.boundaryMeanMin ?? Infinity,
+                boundary / edges,
+              );
+              if (loss / f.area > 3 || boundary / edges > 5)
+                textureChecks.sourceRejected++;
+            }
             const decision = evaluateRegionChange({
               manualConflict: false,
               featurePreserved: true,
@@ -1668,13 +1767,18 @@ function createPBN() {
               blockingAfter: [],
               advisoryCleanup: true,
               geometryGain: contact,
-              shapeReward: compact * 2,
+              shapeReward: advisoryCompactness * 2,
               sourceEvidence: {
                 available: true,
                 meanErrorDelta: loss / f.area,
                 removedBoundaryMean: boundary / edges,
               },
-              sourceLimits: { maxMeanLoss: 1, maxBoundaryMean: 5 },
+              // Same local loss cap as semantic budget edits, with a stricter
+              // measured edge cap and the shared cumulative source account.
+              sourceLimits: {
+                maxMeanLoss: textureMode ? 3 : 1,
+                maxBoundaryMean: 5,
+              },
             });
             if (!decision.admissible) continue;
             score = -decision.score + contact / f.perimeter;
@@ -1738,6 +1842,7 @@ function createPBN() {
       glyphChecks,
       groupGlyphChecks,
       groupGlyphProofs,
+      ...(textureChecks ? { textureChecks } : {}),
       sourceBudget: ledger?.report() || null,
     };
   }
@@ -2745,6 +2850,25 @@ function createPBN() {
             sourceRGB,
           });
     trace("microfields", q.cm);
+    const textureStart = clock();
+    const textureCleanup =
+      options.textureRegionCleanup !== false &&
+      options.glyphFootprint &&
+      options.pri?.some((t) => t === 3)
+        ? reduce(q.cm, W, H, q.pal, {
+            ...options,
+            textureMode: true,
+            regionAwareReduction: true,
+            budgetOnly: false,
+            minAreaMm2: undefined,
+            fieldsPerDm2: undefined,
+            minFacetPixels: 0,
+            maxFacets: W * H + 1,
+            originalCM,
+            sourceLabs: L,
+          })
+        : null;
+    trace("textureCleanup", q.cm);
     const budgetStart = clock();
     const fieldBudget = sceneFieldBudget(W, H, options, L);
     let numberHintById, budgetCandidate;
@@ -2879,7 +3003,8 @@ function createPBN() {
           reductionMs: refinementStart - reductionStart,
           refinementMs: noiseStart - refinementStart,
           semanticNoiseMs: microStart - noiseStart,
-          microfieldMs: budgetStart - microStart,
+          microfieldMs: textureStart - microStart,
+          textureCleanupMs: budgetStart - textureStart,
           fieldBudgetMs: fieldBudget?.elapsedMs || 0,
           sourceAccountMs,
         },
@@ -2888,6 +3013,7 @@ function createPBN() {
         strips,
         microfields,
         semanticNoise,
+        textureCleanup,
         ...reduction,
         ...refinement,
         sourceBudget,
