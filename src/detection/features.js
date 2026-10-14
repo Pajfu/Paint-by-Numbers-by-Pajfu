@@ -1222,6 +1222,28 @@ function eyeGeo(c, iv, box, bE, bI, bP, parts, W, H, dat) {
   return e;
 }
 // Główny moduł (niezależny od reszty): zwraca {mode,faces:[{box,leftEye,rightEye}],faceMask,parts} albo null (=> fallback do faces()/feat()/rfe()). Wynik jest cache'owany po kluczu obrazu/kadru.
+// Inference reuse requires identical detector pixels and the same model. Masks
+// and pixel-dependent feature measurements are ALWAYS rebuilt at target scale.
+let faceInference = null,
+  animalInference = null;
+function detectorPixels(canvas) {
+  return {
+    W: canvas.width,
+    H: canvas.height,
+    data: canvas
+      .getContext("2d")
+      .getImageData(0, 0, canvas.width, canvas.height).data,
+  };
+}
+function sameDetectorPixels(a, b) {
+  return (
+    a &&
+    a.W === b.W &&
+    a.H === b.H &&
+    a.data.length === b.data.length &&
+    a.data.every((v, i) => v === b.data[i])
+  );
+}
 async function detectFaceFeatures(cv, W, H, dat, key, gl, token = operation) {
   key = key + "|" + W + "x" + H + "|" + !!gl + "|multi-scale-v1";
   checkOperation(token);
@@ -1271,28 +1293,49 @@ async function detectFaceFeatures(cv, W, H, dat, key, gl, token = operation) {
   try {
     mpInfo.stage = "detect";
     mpInfo.search = null;
-    res = await FaceSearch.search({
-      W: dv.width,
-      H: dv.height,
-      oval: LMI.oval,
-      check: () => checkOperation(token),
-      yieldControl: tick,
-      detect: async (roi) => {
-        mpInfo.stage = roi.id ? "detect-crops" : "detect";
-        if (!roi.id) return lm.detect(dv).faceLandmarks || [];
-        // Separate lazy instance: stricter crop thresholds cannot alter the
-        // original portrait mesh or race with a canceled previous operation.
-        cropLm ||= await loadModel(true);
-        checkOperation(token);
-        const tile = document.createElement("canvas");
-        tile.width = roi.w;
-        tile.height = roi.h;
-        tile
-          .getContext("2d")
-          .drawImage(dv, roi.x, roi.y, roi.w, roi.h, 0, 0, roi.w, roi.h);
-        return cropLm.detect(tile).faceLandmarks || [];
-      },
-    });
+    const input = detectorPixels(dv);
+    if (
+      faceInference?.model === lm &&
+      faceInference.cropSource === mpCropP &&
+      faceInference.search === FaceSearch.search &&
+      sameDetectorPixels(faceInference.input, input)
+    ) {
+      res = structuredClone(faceInference.result);
+      await tick();
+      checkOperation(token);
+    } else {
+      res = await FaceSearch.search({
+        W: dv.width,
+        H: dv.height,
+        oval: LMI.oval,
+        check: () => checkOperation(token),
+        yieldControl: tick,
+        detect: async (roi) => {
+          mpInfo.stage = roi.id ? "detect-crops" : "detect";
+          if (!roi.id) return lm.detect(dv).faceLandmarks || [];
+          // Separate lazy instance: stricter crop thresholds cannot alter the
+          // original portrait mesh or race with a canceled previous operation.
+          cropLm ||= await loadModel(true);
+          checkOperation(token);
+          const tile = document.createElement("canvas");
+          tile.width = roi.w;
+          tile.height = roi.h;
+          tile
+            .getContext("2d")
+            .drawImage(dv, roi.x, roi.y, roi.w, roi.h, 0, 0, roi.w, roi.h);
+          return cropLm.detect(tile).faceLandmarks || [];
+        },
+      });
+      checkOperation(token);
+      if (!res.stats.errors.length && !res.stats.invalid)
+        faceInference = {
+          input,
+          model: lm,
+          cropSource: mpCropP,
+          search: FaceSearch.search,
+          result: structuredClone(res),
+        };
+    }
   } catch (e) {
     checkOperation(token);
     mpFail = String(e.message || e);
@@ -1394,6 +1437,8 @@ async function detectFaceFeatures(cv, W, H, dat, key, gl, token = operation) {
     fc.featurePixels = Int32Array.from(pixels);
     fc.featureBits = Uint16Array.from(bits);
     fl.push(fc);
+    await tick();
+    checkOperation(token);
   }
   if (!fl.length) {
     mpInfo.stage = "bad-landmarks";
@@ -2097,7 +2142,8 @@ function analyzeAnimal(dat, W, H, bb, type, conf, mask, name) {
   }
   return A;
 }
-async function detectAnimals(cv, W, H, dat, key) {
+async function detectAnimals(cv, W, H, dat, key, token = operation) {
+  checkOperation(token);
   if (acache.k === key) return acache.v;
   anFail = "";
   let dt, loadTimer;
@@ -2113,11 +2159,13 @@ async function detectAnimals(cv, W, H, dat, key) {
       ),
     ]);
   } catch (e) {
+    checkOperation(token);
     anFail = String(e.message || e);
     return null;
   } finally {
     clearTimeout(loadTimer);
   }
+  checkOperation(token);
   const k = Math.min(1, 1024 / Math.max(W, H)),
     dv = document.createElement("canvas");
   dv.width = Math.max(1, Math.round(W * k));
@@ -2125,11 +2173,25 @@ async function detectAnimals(cv, W, H, dat, key) {
   dv.getContext("2d").drawImage(cv, 0, 0, dv.width, dv.height);
   let res;
   try {
-    res = dt.detect(dv);
+    const input = detectorPixels(dv);
+    await tick();
+    checkOperation(token);
+    if (
+      animalInference?.model === dt &&
+      sameDetectorPixels(animalInference.input, input)
+    )
+      res = structuredClone(animalInference.result);
+    else {
+      res = dt.detect(dv);
+      checkOperation(token);
+      animalInference = { model: dt, input, result: structuredClone(res) };
+    }
   } catch (e) {
+    checkOperation(token);
     anFail = String(e.message || e);
     return null;
   }
+  checkOperation(token);
   const out = [],
     mask = new Uint16Array(W * H),
     ds = (res.detections || [])
@@ -2146,7 +2208,9 @@ async function detectAnimals(cv, W, H, dat, key) {
           b.c.score - a.c.score,
       )
       .slice(0, 4);
-  for (const d of ds)
+  for (const d of ds) {
+    await tick();
+    checkOperation(token);
     out.push(
       analyzeAnimal(
         dat,
@@ -2164,6 +2228,7 @@ async function detectAnimals(cv, W, H, dat, key) {
         d.c.categoryName,
       ),
     );
+  }
   const v = out.length
     ? {
         mode: "MediaPipe Object Detector (EfficientDet-Lite0)",
@@ -2183,6 +2248,7 @@ async function detectAnimals(cv, W, H, dat, key) {
           })),
       }
     : null;
+  checkOperation(token);
   acache = { k: key, v };
   if (!v) anFail = "Detektor nie znalazł zwierząt";
   return v;

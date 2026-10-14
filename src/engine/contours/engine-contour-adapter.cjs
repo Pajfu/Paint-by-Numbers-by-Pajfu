@@ -457,7 +457,11 @@ function facePath(graph, face, lookup = null) {
 // Lazily refit only a rejected edge, with smaller physical error budgets.
 // A smaller budget is not itself a safety proof: the graph guard checks each.
 function retryFactory(graph, options = {}) {
-  const tolerance = options.toleranceMm ?? 0.4;
+  const tolerance = options.toleranceMm ?? 0.4,
+    edges = new Map();
+  // Own one retry session; retain Array.find's first match even on invalid IDs.
+  for (const edge of graph.edges)
+    if (!edges.has(edge.id)) edges.set(edge.id, edge);
   return (original, attempt, failure) => {
     if (
       ![
@@ -470,7 +474,7 @@ function retryFactory(graph, options = {}) {
     )
       return null;
     if (attempt !== 1 && attempt !== 2) return null;
-    const edge = graph.edges.find((e) => e.id === original.id);
+    const edge = edges.get(original.id);
     if (!edge) return null;
     return (
       fitCandidates(

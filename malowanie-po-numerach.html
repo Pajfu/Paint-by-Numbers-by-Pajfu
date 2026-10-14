@@ -1847,8 +1847,21 @@ function candidates(
   if (!total) return [];
   const at = (t) => {
     if (closed) t = ((t % total) + total) % total;
+    // Lower bound preserves the first equal knot, including zero-length spans.
+    // Use the original comparison direction also for non-finite queries.
     let i = 1;
-    while (i < arc.length - 1 && arc[i] < t) i++;
+    // Native A/B: a short linear scan is cheaper than binary-search overhead.
+    // This is a lookup-cost crossover, not a geometry or tolerance threshold.
+    if (arc.length < 128) {
+      while (i < arc.length - 1 && arc[i] < t) i++;
+    } else {
+      let end = arc.length - 1;
+      while (i < end) {
+        const mid = Math.floor((i + end) / 2);
+        if (arc[mid] < t) i = mid + 1;
+        else end = mid;
+      }
+    }
     const u = (t - arc[i - 1]) / (arc[i] - arc[i - 1] || 1);
     return raw[i].map((v, k) => raw[i - 1][k] + u * (v - raw[i - 1][k]));
   };
@@ -3150,7 +3163,7 @@ function buildRings(graph, face, flatMm, lookup, cache) {
             byPrecision.set(flatMm, flat);
           }
         }
-        ps.push(...(ps.length ? flat.slice(1) : flat));
+        for (let i = ps.length ? 1 : 0; i < flat.length; i++) ps.push(flat[i]);
         for (let i = 1; i < flat.length; i++)
           localErrors.push(segment.type === "C" ? flatMm : 0);
       }
@@ -3161,7 +3174,8 @@ function buildRings(graph, face, flatMm, lookup, cache) {
       errors.push(...localErrors);
       if (points.length && !same(points.at(-1), ps[0]))
         throw Error("Open face ring");
-      points.push(...(points.length ? ps.slice(1) : ps));
+      for (let i = points.length ? 1 : 0; i < ps.length; i++)
+        points.push(ps[i]);
     }
     if (!points.length || !same(points[0], points.at(-1)))
       throw Error("Open face ring");
@@ -4315,7 +4329,11 @@ function facePath(graph, face, lookup = null) {
 // Lazily refit only a rejected edge, with smaller physical error budgets.
 // A smaller budget is not itself a safety proof: the graph guard checks each.
 function retryFactory(graph, options = {}) {
-  const tolerance = options.toleranceMm ?? 0.4;
+  const tolerance = options.toleranceMm ?? 0.4,
+    edges = new Map();
+  // Own one retry session; retain Array.find's first match even on invalid IDs.
+  for (const edge of graph.edges)
+    if (!edges.has(edge.id)) edges.set(edge.id, edge);
   return (original, attempt, failure) => {
     if (
       ![
@@ -4328,7 +4346,7 @@ function retryFactory(graph, options = {}) {
     )
       return null;
     if (attempt !== 1 && attempt !== 2) return null;
-    const edge = graph.edges.find((e) => e.id === original.id);
+    const edge = edges.get(original.id);
     if (!edge) return null;
     return (
       fitCandidates(
@@ -4635,16 +4653,24 @@ const G = require("./contour-graph.cjs"),
 
 // Exact squared Euclidean distance to a seed on a finite regular lattice.
 // Infinite entries are skipped, rather than subtracting two invented huge costs.
-function distances(seeds, W, H, options = {}) {
+function distances(seeds, W, H, options = {}, scratch = {}) {
+  // Scratch belongs to this synchronous measurement, never to returned values.
+  const buffer = (key, Type, length) => {
+    if (!scratch[key] || scratch[key].length < length)
+      scratch[key] = new Type(length);
+    return scratch[key];
+  };
   const out = new Float64Array(W * H),
-    temp = new Float64Array(W * H),
+    temp = buffer("temp", Float64Array, W * H),
     size = Math.max(W, H),
-    f = new Float64Array(size),
-    d = new Float64Array(size),
-    v = new Int32Array(size),
-    z = new Float64Array(size + 1),
-    chosen = options.nearest ? new Int32Array(size) : null,
-    horizontal = options.nearest ? new Int32Array(W * H) : null,
+    f = buffer("f", Float64Array, size),
+    d = buffer("d", Float64Array, size),
+    v = buffer("v", Int32Array, size),
+    z = buffer("z", Float64Array, size + 1),
+    chosen = options.nearest ? buffer("chosen", Int32Array, size) : null,
+    horizontal = options.nearest
+      ? buffer("horizontal", Int32Array, W * H)
+      : null,
     ids = options.nearest ? new Int32Array(W * H).fill(-1) : null;
   function line(n) {
     let k = -1;
@@ -4950,7 +4976,7 @@ function components(mask, W, H, weights = null, minArea = 0, cellArea = 1) {
   return groups;
 }
 
-function measureFace(rings, options = {}) {
+function measureFace(rings, options = {}, scratch = {}) {
   const brush = options.brushMm ?? 1,
     h = options.stepMm ?? brush / 4,
     error = options.flattenErrorMm ?? 0,
@@ -4989,7 +5015,7 @@ function measureFace(rings, options = {}) {
     safe = new Uint8Array(cells),
     possible = new Uint8Array(cells),
     outside = Uint8Array.from(inner, (v) => !v),
-    innerDistance = distances(outside, W, H);
+    innerDistance = distances(outside, W, H, {}, scratch);
   // Outside inner-union cells contain the true complement. Removing half a
   // diagonal from nearest outside-center distance guarantees a disk witness.
   const safeThreshold = ((radius + extent + pad) / h) ** 2;
@@ -5050,9 +5076,9 @@ function measureFace(rings, options = {}) {
       }
     }
   }
-  const reachSafe = distances(safe, W, H),
-    reachPossible = distances(possible, W, H),
-    power = distances(costs, W, H, { costs: true, nearest: true }),
+  const reachSafe = distances(safe, W, H, {}, scratch),
+    reachPossible = distances(possible, W, H, {}, scratch),
+    power = distances(costs, W, H, { costs: true, nearest: true }, scratch),
     lowerThreshold = (Math.max(0, radius - extent - pad) / h) ** 2,
     upperThreshold = ((radius + 2 * extent + pad) / h) ** 2,
     difficult = new Uint8Array(cells);
@@ -5358,6 +5384,48 @@ function convexOpening(rings, radius, error) {
 }
 
 function graphOpening(graph, options = {}) {
+  return graphOpeningSession(graph, options, openingSession());
+}
+function openingSession() {
+  const scratch = {},
+    cache = new Map();
+  let retained = 0;
+  return (rings, options) => {
+    // Include every measureFace option. No cache survives the read-only review;
+    // geometry is compared by value, not a caller's mutable identity or hash.
+    const key = JSON.stringify(
+      [
+        rings,
+        ...[
+          "brushMm",
+          "stepMm",
+          "flattenErrorMm",
+          "maxCells",
+          "convexShortcut",
+          "runComponents",
+          "ringDistanceIndex",
+          "squaredDistances",
+          "reuseClearance",
+        ].map((k) => options[k]),
+      ],
+      (_, v) =>
+        Object.is(v, -0)
+          ? "-0"
+          : typeof v === "number" && !Number.isFinite(v)
+            ? String(v)
+            : v,
+    );
+    if (cache.has(key)) return cache.get(key);
+    const value = measureFace(rings, options, scratch);
+    // Bound retained key storage (UTF-16). Large one-off faces still get QA.
+    if (retained + key.length * 2 <= 8 * 1024 * 1024) {
+      cache.set(key, value);
+      retained += key.length * 2;
+    }
+    return value;
+  };
+}
+function graphOpeningSession(graph, options, measure) {
   const edges = new Map(graph.edges.map((e) => [e.id, e])),
     brush = options.brushMm ?? 1,
     flatMm = options.flattenMm ?? G.DEFAULT_FLAT_MM,
@@ -5386,9 +5454,9 @@ function graphOpening(graph, options = {}) {
         flattenErrorMm: curved ? flatMm : 0,
         maxCells: Math.min(options.maxCells ?? 2000000, maxWork - work),
       };
-    let q = measureFace(rings, base);
+    let q = measure(rings, base);
     if (q.status !== "measured")
-      q = measureFace(rings, { ...base, stepMm: brush / 2 });
+      q = measure(rings, { ...base, stepMm: brush / 2 });
     work += q.status === "measured" ? q.cells : 0;
     plans.push({ index, rings, base, q });
     if (
@@ -5413,7 +5481,7 @@ function graphOpening(graph, options = {}) {
       .sort((a, b) => a.q.cells - b.q.cells)
       .entries()) {
       if (maxWork - work < 1) break;
-      const next = measureFace(plan.rings, {
+      const next = measure(plan.rings, {
         ...plan.base,
         stepMm: brush / 8,
         maxCells: Math.min(plan.base.maxCells, maxWork - work),
@@ -5475,9 +5543,11 @@ function aggregate(fields) {
 // the accepted baseline triggers contour fallback, never a map/label repair.
 // Manual edges have already been locked by the mandatory graph validator.
 function review(baseline, final, options = {}, progress = () => {}) {
+  const measure = openingSession(),
+    openingFor = (graph, opts) => graphOpeningSession(graph, opts, measure);
   progress("Ocena trudnych fragmentów finalnych konturów");
   const began = performance.now(),
-    opening = graphOpening(final, {
+    opening = openingFor(final, {
       ...options,
       onProgress: (stage, done, total) =>
         progress(`${stage}: ${done} / ${total} pól`),
@@ -5485,7 +5555,7 @@ function review(baseline, final, options = {}, progress = () => {}) {
     targets = opening.fields.filter(
       (f) => f.warning || f.narrowNeckWarning || f.thinFragmentCount,
     ),
-    previous = graphOpening(baseline, {
+    previous = openingFor(baseline, {
       ...options,
       fieldIds: targets.map((f) => f.id),
     }),
@@ -5538,13 +5608,13 @@ function review(baseline, final, options = {}, progress = () => {}) {
       report.rollbackReason = checked.reason;
       checked = G.validate(graph, baseline);
       if (!checked.ok) throw Error("Invalid vector brush fallback baseline");
-      report.opening = graphOpening(graph, options);
+      report.opening = openingFor(graph, options);
     } else {
       report.fallbackEdges = [...edgeIds];
       const changedFaces = final.faces
           .filter((f) => f.rings.flat().some((r) => edgeIds.has(r.id)))
           .map((f) => f.id),
-        refreshed = graphOpening(graph, { ...options, fieldIds: changedFaces }),
+        refreshed = openingFor(graph, { ...options, fieldIds: changedFaces }),
         byId = new Map(refreshed.fields.map((f) => [f.id, f]));
       report.opening.fields = opening.fields.map((f) => byId.get(f.id) || f);
       report.opening.counts = counts(report.opening.fields);
@@ -5634,12 +5704,14 @@ function run(snapshot, options = {}, progress = () => {}) {
   progress("Dopasowanie wspólnych krzywych");
   const selected = graph.edges
     .filter((e) => !e.manual && !e.outer)
+    .map((edge) => ({ edge, length: M.length(edge.raw) }))
     .sort(
       (a, b) =>
-        Number(b.from === b.to) - Number(a.from === a.to) ||
-        M.length(b.raw) - M.length(a.raw) ||
-        a.id - b.id,
-    );
+        Number(b.edge.from === b.edge.to) - Number(a.edge.from === a.edge.to) ||
+        b.length - a.length ||
+        a.edge.id - b.edge.id,
+    )
+    .map(({ edge }) => edge);
   const fitOptions = {
     toleranceMm,
     endpointWeight: 2,
@@ -5985,14 +6057,41 @@ function createPBN() {
       p.name = p.name || "";
     });
     const cm = new Uint8Array(N);
+    // A single assignment owns this exact cache. Verify LAB as well as RGB:
+    // callers can supply prepared LAB values, so RGB alone is not a proof.
+    const assigned = new Map(),
+      assignmentDistance = (l0, l1, l2, p) =>
+        (l0 - p[0]) ** 2 + (l1 - p[1]) ** 2 + (l2 - p[2]) ** 2;
     let error = 0;
     for (let i = 0; i < N; i++) {
-      const l = L.subarray(i * 3, i * 3 + 3);
-      let b = 0;
-      for (let j = 1; j < palette.length; j++)
-        if (delta2(l, palette[j].l) < delta2(l, palette[b].l)) b = j;
+      const l0 = L[i * 3],
+        l1 = L[i * 3 + 1],
+        l2 = L[i * 3 + 2],
+        key = (data[i * 4] << 16) | (data[i * 4 + 1] << 8) | data[i * 4 + 2],
+        previous = assigned.get(key);
+      let b, best;
+      if (
+        previous &&
+        previous[0] === l0 &&
+        previous[1] === l1 &&
+        previous[2] === l2
+      ) {
+        b = previous[3];
+        best = previous[4];
+      } else {
+        b = 0;
+        best = assignmentDistance(l0, l1, l2, palette[0].l);
+        for (let j = 1; j < palette.length; j++) {
+          const d = assignmentDistance(l0, l1, l2, palette[j].l);
+          if (d < best) {
+            b = j;
+            best = d;
+          }
+        }
+        if (assigned.size < 32768) assigned.set(key, [l0, l1, l2, b, best]);
+      }
       cm[i] = b;
-      error += Math.sqrt(delta2(l, palette[b].l));
+      error += Math.sqrt(best);
     }
     return {
       cm,
@@ -8474,7 +8573,14 @@ function createPBN() {
     }
     return { recoloredFields: changed, colorErrorGain: gain / cm.length };
   }
-  function process(data, W, H, options, progress = () => {}) {
+  function process(
+    data,
+    W,
+    H,
+    options,
+    progress = () => {},
+    preparedLabs = null,
+  ) {
     options = { regionAwareReduction: true, ...options };
     if (
       !Number.isInteger(W) ||
@@ -8527,7 +8633,7 @@ function createPBN() {
         "Minimalna powierzchnia pola musi być nieujemną liczbą całkowitą pikseli.",
       );
     progress("Dobór kolorów");
-    const L = imageLabs(data, W * H),
+    const L = preparedLabs || imageLabs(data, W * H),
       q = quantize(data, W, H, options, L),
       qt = clock();
     trace("quantization", q.cm);
@@ -9211,6 +9317,40 @@ function createPBN() {
     );
     return `<g transform="translate(${l.x} ${l.y}) rotate(${l.angle || 0})" fill="${color}"><text x="0" y="0" font-size="${l.font}">${text}</text>${mark ? `<rect data-number-indicator="true" x="${mark.x}" y="${mark.y}" width="${mark.width}" height="${mark.height}"/>` : ""}</g>`;
   }
+  function* rankedLabelPixels(points, distances) {
+    // Enumerate exactly the stable descending sort, but stop as soon as the
+    // placement has enough separated candidates. Ordinals preserve original
+    // traversal order on ties (which is not necessarily pixel index order).
+    if (
+      points.length < 256 ||
+      points.some((p) => !Number.isFinite(distances[p]))
+    ) {
+      yield* points.sort((p, q) => distances[q] - distances[p]);
+      return;
+    }
+    const heap = Uint32Array.from(points, (_, i) => i),
+      higher = (a, b) =>
+        distances[points[a]] > distances[points[b]] ||
+        (distances[points[a]] === distances[points[b]] && a < b),
+      down = (from, size) => {
+        const value = heap[from];
+        let i = from;
+        for (let child = i * 2 + 1; child < size; child = i * 2 + 1) {
+          if (child + 1 < size && higher(heap[child + 1], heap[child])) child++;
+          if (!higher(heap[child], value)) break;
+          heap[i] = heap[child];
+          i = child;
+        }
+        heap[i] = value;
+      };
+    for (let i = Math.floor(heap.length / 2) - 1; i >= 0; i--)
+      down(i, heap.length);
+    for (let size = heap.length; size;) {
+      yield points[heap[0]];
+      heap[0] = heap[--size];
+      if (size) down(0, size);
+    }
+  }
   function labels(
     a,
     g,
@@ -9222,6 +9362,16 @@ function createPBN() {
     minFontPt = 6,
     selected = null,
   ) {
+    // Font metrics depend on text/font within one synchronous placement, not
+    // on candidate coordinates or rotation. Never reuse across calls/fonts.
+    const originalMeasure = measure,
+      metrics = new Map();
+    measure = (text, font) => {
+      let sizes = metrics.get(text);
+      if (!sizes) metrics.set(text, (sizes = new Map()));
+      if (!sizes.has(font)) sizes.set(font, originalMeasure(text, font));
+      return sizes.get(font);
+    };
     const result = [];
     for (let r = 0; r < a.n; r++) {
       if (selected && !selected.has(r)) continue;
@@ -9240,8 +9390,7 @@ function createPBN() {
           const i = a.od[q];
           if (a.D[i] >= fontMin * 0.5) best.push(i);
         }
-        best.sort((p, q) => a.D[q] - a.D[p]);
-        for (const i of best) {
+        for (const i of rankedLabelPixels(best, a.D)) {
           const x = (i % a.W) + 0.5,
             y = Math.floor(i / a.W) + 0.5;
           if (
@@ -9331,9 +9480,8 @@ function createPBN() {
           if (a.D[i] >= Math.min(size.width, size.height) / 2 - Math.SQRT1_2)
             points.push(i);
         }
-        points.sort((p, q) => a.D[q] - a.D[p]);
         const centres = [];
-        for (const i of points) {
+        for (const i of rankedLabelPixels(points, a.D)) {
           const x = (i % a.W) + 0.5,
             y = Math.floor(i / a.W) + 0.5;
           if (
@@ -12514,7 +12662,6 @@ let img,
   crop = { x: 0.5, y: 0.5, z: 1 },
   lv = 2,
   tab = "crop",
-  hd,
   hv = -1;
 const MINF = (px) => (6 / 72) * 2.54 * px,
   hex = (c) => "#" + c.map((v) => v.toString(16).padStart(2, "0")).join(""),
@@ -12809,6 +12956,7 @@ $("dk").onclick = () => {
   if (img) wk(40, 1).toBlob((b) => dl(b, `kadr-${$("size").value}.png`));
 };
 function lf(f) {
+  if (operationBusy) return;
   if (!f) return;
   if (!/^image\//.test(f.type)) {
     msg("To nie jest plik obrazu.");
@@ -12822,6 +12970,8 @@ function lf(f) {
   };
   i.onload = () => {
     URL.revokeObjectURL(u);
+    // Decoding may finish after a generation was started on the current image.
+    if (operationBusy) return;
     orig0 = orig = i;
     rot = 0;
     fx = 0;
@@ -14427,6 +14577,28 @@ function eyeGeo(c, iv, box, bE, bI, bP, parts, W, H, dat) {
   return e;
 }
 // Główny moduł (niezależny od reszty): zwraca {mode,faces:[{box,leftEye,rightEye}],faceMask,parts} albo null (=> fallback do faces()/feat()/rfe()). Wynik jest cache'owany po kluczu obrazu/kadru.
+// Inference reuse requires identical detector pixels and the same model. Masks
+// and pixel-dependent feature measurements are ALWAYS rebuilt at target scale.
+let faceInference = null,
+  animalInference = null;
+function detectorPixels(canvas) {
+  return {
+    W: canvas.width,
+    H: canvas.height,
+    data: canvas
+      .getContext("2d")
+      .getImageData(0, 0, canvas.width, canvas.height).data,
+  };
+}
+function sameDetectorPixels(a, b) {
+  return (
+    a &&
+    a.W === b.W &&
+    a.H === b.H &&
+    a.data.length === b.data.length &&
+    a.data.every((v, i) => v === b.data[i])
+  );
+}
 async function detectFaceFeatures(cv, W, H, dat, key, gl, token = operation) {
   key = key + "|" + W + "x" + H + "|" + !!gl + "|multi-scale-v1";
   checkOperation(token);
@@ -14476,28 +14648,49 @@ async function detectFaceFeatures(cv, W, H, dat, key, gl, token = operation) {
   try {
     mpInfo.stage = "detect";
     mpInfo.search = null;
-    res = await FaceSearch.search({
-      W: dv.width,
-      H: dv.height,
-      oval: LMI.oval,
-      check: () => checkOperation(token),
-      yieldControl: tick,
-      detect: async (roi) => {
-        mpInfo.stage = roi.id ? "detect-crops" : "detect";
-        if (!roi.id) return lm.detect(dv).faceLandmarks || [];
-        // Separate lazy instance: stricter crop thresholds cannot alter the
-        // original portrait mesh or race with a canceled previous operation.
-        cropLm ||= await loadModel(true);
-        checkOperation(token);
-        const tile = document.createElement("canvas");
-        tile.width = roi.w;
-        tile.height = roi.h;
-        tile
-          .getContext("2d")
-          .drawImage(dv, roi.x, roi.y, roi.w, roi.h, 0, 0, roi.w, roi.h);
-        return cropLm.detect(tile).faceLandmarks || [];
-      },
-    });
+    const input = detectorPixels(dv);
+    if (
+      faceInference?.model === lm &&
+      faceInference.cropSource === mpCropP &&
+      faceInference.search === FaceSearch.search &&
+      sameDetectorPixels(faceInference.input, input)
+    ) {
+      res = structuredClone(faceInference.result);
+      await tick();
+      checkOperation(token);
+    } else {
+      res = await FaceSearch.search({
+        W: dv.width,
+        H: dv.height,
+        oval: LMI.oval,
+        check: () => checkOperation(token),
+        yieldControl: tick,
+        detect: async (roi) => {
+          mpInfo.stage = roi.id ? "detect-crops" : "detect";
+          if (!roi.id) return lm.detect(dv).faceLandmarks || [];
+          // Separate lazy instance: stricter crop thresholds cannot alter the
+          // original portrait mesh or race with a canceled previous operation.
+          cropLm ||= await loadModel(true);
+          checkOperation(token);
+          const tile = document.createElement("canvas");
+          tile.width = roi.w;
+          tile.height = roi.h;
+          tile
+            .getContext("2d")
+            .drawImage(dv, roi.x, roi.y, roi.w, roi.h, 0, 0, roi.w, roi.h);
+          return cropLm.detect(tile).faceLandmarks || [];
+        },
+      });
+      checkOperation(token);
+      if (!res.stats.errors.length && !res.stats.invalid)
+        faceInference = {
+          input,
+          model: lm,
+          cropSource: mpCropP,
+          search: FaceSearch.search,
+          result: structuredClone(res),
+        };
+    }
   } catch (e) {
     checkOperation(token);
     mpFail = String(e.message || e);
@@ -14599,6 +14792,8 @@ async function detectFaceFeatures(cv, W, H, dat, key, gl, token = operation) {
     fc.featurePixels = Int32Array.from(pixels);
     fc.featureBits = Uint16Array.from(bits);
     fl.push(fc);
+    await tick();
+    checkOperation(token);
   }
   if (!fl.length) {
     mpInfo.stage = "bad-landmarks";
@@ -15302,7 +15497,8 @@ function analyzeAnimal(dat, W, H, bb, type, conf, mask, name) {
   }
   return A;
 }
-async function detectAnimals(cv, W, H, dat, key) {
+async function detectAnimals(cv, W, H, dat, key, token = operation) {
+  checkOperation(token);
   if (acache.k === key) return acache.v;
   anFail = "";
   let dt, loadTimer;
@@ -15318,11 +15514,13 @@ async function detectAnimals(cv, W, H, dat, key) {
       ),
     ]);
   } catch (e) {
+    checkOperation(token);
     anFail = String(e.message || e);
     return null;
   } finally {
     clearTimeout(loadTimer);
   }
+  checkOperation(token);
   const k = Math.min(1, 1024 / Math.max(W, H)),
     dv = document.createElement("canvas");
   dv.width = Math.max(1, Math.round(W * k));
@@ -15330,11 +15528,25 @@ async function detectAnimals(cv, W, H, dat, key) {
   dv.getContext("2d").drawImage(cv, 0, 0, dv.width, dv.height);
   let res;
   try {
-    res = dt.detect(dv);
+    const input = detectorPixels(dv);
+    await tick();
+    checkOperation(token);
+    if (
+      animalInference?.model === dt &&
+      sameDetectorPixels(animalInference.input, input)
+    )
+      res = structuredClone(animalInference.result);
+    else {
+      res = dt.detect(dv);
+      checkOperation(token);
+      animalInference = { model: dt, input, result: structuredClone(res) };
+    }
   } catch (e) {
+    checkOperation(token);
     anFail = String(e.message || e);
     return null;
   }
+  checkOperation(token);
   const out = [],
     mask = new Uint16Array(W * H),
     ds = (res.detections || [])
@@ -15351,7 +15563,9 @@ async function detectAnimals(cv, W, H, dat, key) {
           b.c.score - a.c.score,
       )
       .slice(0, 4);
-  for (const d of ds)
+  for (const d of ds) {
+    await tick();
+    checkOperation(token);
     out.push(
       analyzeAnimal(
         dat,
@@ -15369,6 +15583,7 @@ async function detectAnimals(cv, W, H, dat, key) {
         d.c.categoryName,
       ),
     );
+  }
   const v = out.length
     ? {
         mode: "MediaPipe Object Detector (EfficientDet-Lite0)",
@@ -15388,6 +15603,7 @@ async function detectAnimals(cv, W, H, dat, key) {
           })),
       }
     : null;
+  checkOperation(token);
   acache = { k: key, v };
   if (!v) anFail = "Detektor nie znalazł zwierząt";
   return v;
@@ -15657,16 +15873,105 @@ let engineWorker = null,
   backgroundRevision = 0,
   redoStack = [];
 const cancellationListeners = new Set();
+const idleWorkers = new Map();
+function discardWorker(worker) {
+  if (!worker) return;
+  clearTimeout(worker.idleTimer);
+  worker.terminate();
+  for (const [kind, entry] of idleWorkers)
+    if (entry === worker) idleWorkers.delete(kind);
+  if (engineWorker === worker) {
+    engineWorker = null;
+    pendingEngine = null;
+  }
+}
+// One owned job at a time; idle instances retain compiled code for the next
+// variant/repair pass, then release their memory after a short inactivity.
+function workerJob(kind, source, payload, transfer = []) {
+  return new Promise((resolve, reject) => {
+    if (pendingEngine) return reject(Error("Silnik jest już zajęty."));
+    let worker = idleWorkers.get(kind);
+    // Retaining multiple large Worker heaps can cost more than compilation.
+    // Consecutive jobs of one kind reuse code; switching stages releases others.
+    for (const entry of [...idleWorkers.values()])
+      if (entry !== worker) discardWorker(entry);
+    try {
+      if (!worker) {
+        const url = URL.createObjectURL(
+          new Blob([source()], { type: "text/javascript" }),
+        );
+        try {
+          worker = new Worker(url);
+        } finally {
+          URL.revokeObjectURL(url);
+        }
+        idleWorkers.set(kind, worker);
+      }
+      clearTimeout(worker.idleTimer);
+      engineWorker = worker;
+      pendingEngine = reject;
+      worker.onmessage = (e) => {
+        if (engineWorker !== worker) return;
+        if (e.data.stage) return msg(e.data.stage + "…");
+        engineWorker = null;
+        pendingEngine = null;
+        if (e.data.error) {
+          discardWorker(worker);
+          reject(Error(e.data.error));
+        } else {
+          // Contour jobs own very large temporary graphs; release them promptly.
+          if (kind === "adaptive" || kind === "labs") discardWorker(worker);
+          else
+            worker.idleTimer = setTimeout(() => discardWorker(worker), 30000);
+          resolve(e.data);
+        }
+      };
+      worker.onerror = (e) => {
+        discardWorker(worker);
+        reject(Error(e.message || "Błąd silnika Worker"));
+      };
+      worker.postMessage(
+        typeof payload === "function" ? payload(worker) : payload,
+        transfer,
+      );
+    } catch (e) {
+      discardWorker(worker);
+      reject(e);
+    }
+  });
+}
+addEventListener("pagehide", () => {
+  operation++;
+  for (const cancel of [...cancellationListeners]) cancel();
+  const reject = pendingEngine;
+  for (const worker of [...idleWorkers.values()]) discardWorker(worker);
+  reject?.(Error("Przerwano zadanie przy opuszczaniu strony."));
+});
 let preparedFrame = null;
-function prepareFrame(px, key) {
+async function prepareFrame(px, key, token = operation) {
+  checkOperation(token);
   if (preparedFrame?.key === key) return preparedFrame;
   const cv = wk(px),
     W = cv.width,
     H = cv.height,
-    data = cv.getContext("2d").getImageData(0, 0, W, H).data,
+    data = cv.getContext("2d").getImageData(0, 0, W, H).data;
+  let labs;
+  if (W * H >= 65536) {
+    // Own only a cloned RGBA input; return LAB by transfer. Never detach the
+    // live frame used for detection. This short-lived helper retains no frame.
+    const response = await workerJob(
+      "labs",
+      () =>
+        `const lab=(${PBN.lab.toString()});onmessage=e=>{try{const data=e.data.data,N=data.length/4,labs=new Float32Array(N*3);for(let i=0;i<N;i++)labs.set(lab([data[i*4],data[i*4+1],data[i*4+2]]),i*3);postMessage({labs},[labs.buffer]);}catch(error){postMessage({error:error.message});}}`,
+      { data },
+    );
+    labs = response.labs;
+  } else {
     labs = new Float32Array(W * H * 3);
-  for (let i = 0; i < W * H; i++)
-    labs.set(PBN.lab([data[i * 4], data[i * 4 + 1], data[i * 4 + 2]]), i * 3);
+    for (let i = 0; i < W * H; i++)
+      labs.set(PBN.lab([data[i * 4], data[i * 4 + 1], data[i * 4 + 2]]), i * 3);
+  }
+  checkOperation(token);
   // Only one frame is retained: variant seeds reuse it without multiplying RAM.
   return (preparedFrame = { key, cv, data, labs });
 }
@@ -15704,41 +16009,57 @@ function captureInput() {
 function checkOperation(token) {
   if (token !== operation) throw new Error("Anulowano zadanie.");
 }
-function runEngine(data, W, H, options) {
-  return new Promise((resolve, reject) => {
-    const code =
+async function runEngine(data, W, H, options, prepared = null) {
+  const response = await workerJob(
+    "engine",
+    () =>
       "const PBN=(" +
       createPBN.toString() +
-      ")();onmessage=e=>{try{const {data,W,H,options}=e.data;const result=PBN.process(data,W,H,options,stage=>postMessage({stage}));postMessage({result});}catch(e){postMessage({error:e.message});}}";
-    const url = URL.createObjectURL(
-      new Blob([code], { type: "text/javascript" }),
-    );
-    engineWorker = new Worker(url);
-    URL.revokeObjectURL(url);
-    pendingEngine = reject;
-    engineWorker.onmessage = (e) => {
-      if (e.data.stage) {
-        msg(e.data.stage + "…");
-        return;
-      }
-      engineWorker.terminate();
-      engineWorker = null;
-      pendingEngine = null;
-      if (e.data.error) reject(Error(e.data.error));
-      else resolve(e.data.result);
-    };
-    engineWorker.onerror = (e) => {
-      engineWorker?.terminate();
-      engineWorker = null;
-      pendingEngine = null;
-      reject(Error(e.message || "Błąd silnika Worker"));
-    };
-    engineWorker.postMessage({ data, W, H, options });
-  });
+      ")();let frame=null;onmessage=e=>{try{const {data,labs,W,H,options,key}=e.data;if(data)frame={data,labs,W,H,key};if(!frame||frame.W!==W||frame.H!==H||frame.key!==key)throw Error('Brak przygotowanego kadru');const result=PBN.process(frame.data,W,H,options,stage=>postMessage({stage}),frame.labs);const transfers=[...new Set([result.cm,result.pri,result.protect,result.originalCM,result.sourceRGB,result.budgetCandidate?.cm].filter(Boolean).map(a=>a.buffer))];postMessage({result},transfers);}catch(e){postMessage({error:e.message});}}",
+    (worker) => {
+      const key = prepared?.key || null,
+        reuse = key !== null && worker.frameKey === key;
+      worker.frameKey = key;
+      return {
+        data: reuse ? null : data,
+        labs: reuse ? null : prepared?.labs,
+        W,
+        H,
+        options,
+        key,
+      };
+    },
+  );
+  return response.result;
 }
 function runPaintabilityBatch(r, state, phase = "merge", options = {}) {
-  return new Promise((resolve, reject) => {
-    const code = `const PBN=(${createPBN.toString()})();
+  const fields = [
+    "W",
+    "H",
+    "cm",
+    "pri",
+    "protect",
+    "originalCM",
+    "sourceRGB",
+    "repairReferenceCM",
+    "repairState",
+    "a",
+    "quality",
+    "labels",
+    "pal",
+    "num",
+    "px",
+    "brushMm",
+    "minFontPt",
+    "toleranceMm",
+    "fieldBudget",
+    "ordinaryRegionCleanup",
+    "semanticEvidence",
+  ];
+
+  return workerJob(
+    "paintability",
+    () => `const PBN=(${createPBN.toString()})();
       const Q=(${createPaintability.toString()})(PBN);
       onmessage=e=>{try {
         const {r,state,phase,options}=e.data, context=new OffscreenCanvas(1,1).getContext('2d');
@@ -15753,61 +16074,14 @@ function runPaintabilityBatch(r, state, phase = "merge", options = {}) {
         };
         const step=phase==='consolidate'?Q.consolidateRegions(r,measure,refresh,state,(remaining,pass)=>postMessage({stage:'Konsolidacja pól: '+remaining+' problemów, przebieg '+pass}),options):phase==='shape'?Q.repairUnreadableFields(r,measure,refresh):phase==='micro'?Q.resolveMicrofields(r,measure,refresh):phase==='neck'?Q.repairNarrowNecks(r,refresh,state):phase==='tip'?Q.repairTip(r,refresh,state,{physicalOnly:true,maxTrials:3}):Q.repairBatch(r,measure,state);
         postMessage({step,cm:r.cm,...(['consolidate','micro'].includes(phase)?{repairReferenceCM:r.repairReferenceCM}:{})},[r.cm.buffer]);
-      }catch(error){postMessage({error:error.message});}}`;
-    const url = URL.createObjectURL(
-      new Blob([code], { type: "text/javascript" }),
-    );
-    engineWorker = new Worker(url);
-    URL.revokeObjectURL(url);
-    pendingEngine = reject;
-    engineWorker.onmessage = (e) => {
-      if (e.data.stage) {
-        msg(e.data.stage + "…");
-        return;
-      }
-      engineWorker.terminate();
-      engineWorker = null;
-      pendingEngine = null;
-      if (e.data.error) reject(Error(e.data.error));
-      else resolve(e.data);
-    };
-    engineWorker.onerror = (e) => {
-      engineWorker?.terminate();
-      engineWorker = null;
-      pendingEngine = null;
-      reject(Error(e.message || "Błąd lokalnej naprawy"));
-    };
-    // Do not clone canvas/debug UI objects or transfer the caller's live buffers.
-    const fields = [
-      "W",
-      "H",
-      "cm",
-      "pri",
-      "protect",
-      "originalCM",
-      "sourceRGB",
-      "repairReferenceCM",
-      "repairState",
-      "a",
-      "quality",
-      "labels",
-      "pal",
-      "num",
-      "px",
-      "brushMm",
-      "minFontPt",
-      "toleranceMm",
-      "fieldBudget",
-      "ordinaryRegionCleanup",
-      "semanticEvidence",
-    ];
-    engineWorker.postMessage({
+      }catch(error){postMessage({error:error.message});}}`,
+    {
       r: Object.fromEntries(fields.map((k) => [k, r[k]])),
       state,
       phase,
       options,
-    });
-  });
+    },
+  );
 }
 async function exclusive(fn) {
   if (operationBusy) return;
@@ -15844,9 +16118,9 @@ async function exclusive(fn) {
 function cancelOperation() {
   operation++;
   for (const cancel of [...cancellationListeners]) cancel();
-  engineWorker?.terminate();
-  engineWorker = null;
   const reject = pendingEngine;
+  discardWorker(engineWorker);
+  engineWorker = null;
   pendingEngine = null;
   reject?.(Error("Anulowano zadanie."));
   msg("Anulowanie…");
@@ -15865,14 +16139,78 @@ function encodeRuns(a) {
 }
 function decodeRuns(runs, length) {
   if (!runs) return null;
+  if (runs.length % 2) throw Error("Nieprawidłowy zapis mapy");
   const a = new Uint8Array(length);
   let offset = 0;
   for (let i = 0; i < runs.length; i += 2) {
+    if (
+      !Number.isInteger(runs[i]) ||
+      runs[i] < 0 ||
+      runs[i] > 255 ||
+      !Number.isInteger(runs[i + 1]) ||
+      runs[i + 1] < 1 ||
+      runs[i + 1] > length - offset
+    )
+      throw Error("Nieprawidłowy zapis mapy");
     a.fill(runs[i], offset, offset + runs[i + 1]);
     offset += runs[i + 1];
   }
   if (offset !== length) throw Error("Nieprawidłowy zapis mapy");
   return a;
+}
+function packByteMap(a) {
+  if (!a) return null;
+  let count = 0;
+  for (let i = 0; i < a.length; i++) if (!i || a[i] !== a[i - 1]) count++;
+  // Two uint32s per run: never enlarge a noisy byte map.
+  if (count * 8 >= a.length) return a.slice();
+  const runs = new Uint32Array(count * 2);
+  for (let i = 0, j = 0; i < a.length;) {
+    const from = i,
+      value = a[i++];
+    while (i < a.length && a[i] === value) i++;
+    runs[j++] = value;
+    runs[j++] = i - from;
+  }
+  return { length: a.length, runs };
+}
+function unpackByteMap(a) {
+  return a?.runs ? decodeRuns(a.runs, a.length) : a?.slice();
+}
+function byteMapJSON(a) {
+  if (!a) return null;
+  const packed = a.runs ? a : packByteMap(a);
+  if (packed.runs)
+    return {
+      encoding: "rle8",
+      length: packed.length,
+      data: Array.from(packed.runs),
+    };
+  let binary = "";
+  for (let i = 0; i < packed.length; i += 32768)
+    binary += String.fromCharCode(...packed.subarray(i, i + 32768));
+  return { encoding: "base64-8", length: packed.length, data: btoa(binary) };
+}
+function projectByteMap(p, length) {
+  if (!p) return null;
+  if (p.length !== length) throw Error("Nieprawidłowe wymiary mapy projektu.");
+  if (
+    p.encoding === "rle8" &&
+    Array.isArray(p.data) &&
+    p.data.length <= length * 2
+  )
+    return decodeRuns(p.data, length);
+  if (
+    p.encoding !== "base64-8" ||
+    typeof p.data !== "string" ||
+    p.data.length !== Math.ceil(length / 3) * 4 ||
+    !/^[A-Za-z0-9+/]*={0,2}$/.test(p.data)
+  )
+    throw Error("Nieprawidłowy zapis mapy projektu.");
+  const binary = atob(p.data);
+  if (binary.length !== length)
+    throw Error("Nieprawidłowa długość mapy projektu.");
+  return Uint8Array.from(binary, (c) => c.charCodeAt(0));
 }
 
 
@@ -16511,7 +16849,7 @@ async function build(seed, px, ov) {
     S0 = scn(),
     fd = S0.fd,
     ff = S0.ff,
-    prepared = prepareFrame(px, frameKey + "|" + px),
+    prepared = await prepareFrame(px, frameKey + "|" + px, token),
     cv = prepared.cv,
     dat = prepared.data;
   let fm = new Uint8Array(N),
@@ -16648,38 +16986,44 @@ async function build(seed, px, ov) {
   } // oczy z konturów MediaPipe; nos/usta nadal przez feat()
   checkOperation(token);
   const semanticEvidence = createSemanticEvidence(det, animal, W, H, dat);
-  const result = await runEngine(dat, W, H, {
-    seed,
-    colors: nc0,
-    detail: d,
-    px,
-    pri,
-    semanticEvidence,
-    faceDetails: ff,
-    protect:
-      R?.frameKey === frameKey && R.W === W && R.H === H ? R.protect : null,
-    palette: free ? null : pal,
-    excluded: [...excl],
-    brushMm: +$("brush-mm").value,
-    minFontPt: +$("min-font-pt").value || 4.5,
-    glyphFootprint: captureGlyphFootprint(
-      nc0,
-      +$("min-font-pt").value || 4.5,
+  const result = await runEngine(
+    dat,
+    W,
+    H,
+    {
+      seed,
+      colors: nc0,
+      detail: d,
       px,
-    ),
-    glyphFootprints: ov
-      ? undefined
-      : captureGlyphFootprints(nc0, +$("min-font-pt").value || 4.5, px),
-    maxFacets: 100000,
-    fieldBudgetMode: $("field-budget-mode").value,
-    fieldBudgetLimit: +$("max-facets").value,
-    sceneFaces: nf,
-    sceneAnimals: animal?.animals?.length || 0,
-    minFacetPixels:
-      $("production-profile").value === "physical"
+      pri,
+      semanticEvidence,
+      faceDetails: ff,
+      protect:
+        R?.frameKey === frameKey && R.W === W && R.H === H ? R.protect : null,
+      palette: free ? null : pal,
+      excluded: [...excl],
+      brushMm: +$("brush-mm").value,
+      minFontPt: +$("min-font-pt").value || 4.5,
+      glyphFootprint: captureGlyphFootprint(
+        nc0,
+        +$("min-font-pt").value || 4.5,
+        px,
+      ),
+      glyphFootprints: ov
         ? undefined
-        : +$("min-facet-pixels").value,
-  });
+        : captureGlyphFootprints(nc0, +$("min-font-pt").value || 4.5, px),
+      maxFacets: 100000,
+      fieldBudgetMode: $("field-budget-mode").value,
+      fieldBudgetLimit: +$("max-facets").value,
+      sceneFaces: nf,
+      sceneAnimals: animal?.animals?.length || 0,
+      minFacetPixels:
+        $("production-profile").value === "physical"
+          ? undefined
+          : +$("min-facet-pixels").value,
+    },
+    prepared,
+  );
   checkOperation(token);
   const cm = result.cm,
     P = result.pal;
@@ -16772,18 +17116,13 @@ async function build(seed, px, ov) {
 let sugCache = { k: null, v: null };
 const c01 = (v) => Math.max(0, Math.min(1, v));
 async function analyzeFrame(px) {
-  const c = wk(px),
+  const prepared = await prepareFrame(px, imgSeq + "|" + crKey() + "|" + px),
+    c = prepared.cv,
     W = c.width,
     H = c.height,
     N = W * H,
-    dat = c.getContext("2d").getImageData(0, 0, W, H).data,
-    Lo = new Float32Array(N * 3);
-  for (let i = 0; i < N; i++) {
-    const l = lab(dat[i * 4], dat[i * 4 + 1], dat[i * 4 + 2]);
-    Lo[i * 3] = l[0];
-    Lo[i * 3 + 1] = l[1];
-    Lo[i * 3 + 2] = l[2];
-  }
+    dat = prepared.data,
+    Lo = prepared.labs;
   const st = Math.max(1, Math.floor(N / 1500)),
     cen = [],
     cn = [];
@@ -17007,25 +17346,33 @@ async function suggestSettings() {
     msg("Najpierw wgraj obraz.");
     return;
   }
-  const free = $("free").checked,
+  const snapshot = captureInput(),
+    free = $("free").checked,
     on = pal.filter((p) => p.on && !excl.has(hex(p.c))).length,
     lim = free ? 38 : Math.max(2, Math.min(38, on)),
     key = [
       imgSeq,
       crKey(),
-      captureInput().controls["brush-mm"].value,
-      captureInput().controls["max-facets"].value,
-      captureInput().controls["field-budget-mode"].value,
-      captureInput().controls["min-facet-pixels"].value,
-      captureInput().controls["tolerance-mm"].value,
-      captureInput().controls["min-area-mm2"].value,
-      captureInput().controls["fields-per-dm2"].value,
+      snapshot.controls["brush-mm"].value,
+      snapshot.controls["max-facets"].value,
+      snapshot.controls["field-budget-mode"].value,
+      snapshot.controls["min-facet-pixels"].value,
+      snapshot.controls["tolerance-mm"].value,
+      snapshot.controls["min-area-mm2"].value,
+      snapshot.controls["fields-per-dm2"].value,
+      snapshot.controls["min-font-pt"].value,
+      snapshot.controls["smoothing"].value,
+      snapshot.controls["repeat-lobe-numbers"].checked,
+      R?.frameKey === imgSeq + "|" + crKey() && R.protect
+        ? Array.from(R.protect).join(",")
+        : "",
       scn().v,
       $("gl").checked,
       $("ff").checked,
       free,
       on,
       PBN.paletteKey(pal) + "/" + [...excl].join(),
+      JSON.stringify(snapshot.pal.map((paint) => paint.id || null)),
       +$("seed").value,
     ].join("|");
   if (sugCache.k === key) {
@@ -17422,15 +17769,45 @@ function rf(r) {
   }
   applyCachedAdaptive(r);
 }
+// Only synchronous view rendering may share this review. It never survives a
+// render call, await, edit or project import, and is not serialized on a result.
+let previewReview = null;
+function withPreviewReview(r, render) {
+  const previous = previewReview;
+  if (previous?.result === r) return render();
+  previewReview = { result: r };
+  try {
+    return render();
+  } finally {
+    previewReview = previous;
+  }
+}
+function refreshProductionSemantics(r) {
+  const review = previewReview?.result === r ? previewReview : null;
+  if (review?.semantics) return;
+  refreshSemanticWarnings(r);
+  if (review) review.semantics = true;
+}
 function productionProblems(r) {
-  r.paintabilityDiagnostic = Paintability.diagnose(r, r.repairBlocked);
-  return r.paintabilityDiagnostic.fields
+  const review = previewReview?.result === r ? previewReview : null;
+  const diagnostic =
+    review?.diagnostic || Paintability.diagnose(r, r.repairBlocked);
+  r.paintabilityDiagnostic = diagnostic;
+  if (review?.problems) return review.problems;
+  const problems = diagnostic.fields
     .filter((f) => f.blocking.length)
     .map((f) => f.id);
+  if (review) Object.assign(review, { diagnostic, problems });
+  return problems;
 }
 function productionReady(r, silent = false) {
-  refreshSemanticWarnings(r);
+  // Export always gets independent fresh checks, even if invoked while a view
+  // is rendering. No preview evidence may authorize an export.
+  return withPreviewReview(null, () => productionReadiness(r, silent));
+}
+function productionReadiness(r, silent = false) {
   if (!r) return false;
+  refreshProductionSemantics(r);
   if (!r.geometry) rf(r);
   if (r.fieldBudget && r.a.n > r.fieldBudget.limit) {
     if (!silent)
@@ -17441,7 +17818,9 @@ function productionReady(r, silent = false) {
   }
   // Also enforce the invariant for loaded/edited projects that have not just
   // passed through prepareProduction. Automatic priority never bypasses it.
-  const microfields = Paintability.microfieldMetrics(r);
+  const review = previewReview?.result === r ? previewReview : null;
+  const microfields = review?.microfields || Paintability.microfieldMetrics(r);
+  if (review) review.microfields = microfields;
   if (microfields.remainingHardMicrofields) {
     if (!silent)
       msg(
@@ -17854,7 +18233,17 @@ async function pngDensity(blob, dpi) {
   }
   return new Blob(parts, { type: "image/png" });
 }
+let pngExportPending = false;
 async function exportPNG(mode, name) {
+  if (pngExportPending) return false;
+  pngExportPending = true;
+  try {
+    return await writePNG(mode, name);
+  } finally {
+    pngExportPending = false;
+  }
+}
+async function writePNG(mode, name) {
   if (!productionReady(R)) return false;
   const r = R,
     dpi = +$("dpi").value,
@@ -17902,8 +18291,12 @@ async function exportPNG(mode, name) {
 
 function updateQuality() {
   if (!R) return;
-  refreshSemanticWarnings(R);
+  return withPreviewReview(R, renderQualityDetails);
+}
+function renderQualityDetails() {
+  refreshProductionSemantics(R);
   const q = R.quality;
+  const problems = productionProblems(R);
   const vector = R.geometry.adaptive
     ? R.adaptiveState?.report.brushOpening?.opening
     : null;
@@ -17911,7 +18304,7 @@ function updateQuality() {
     (R.fieldBudget
       ? `Limit ${R.fieldBudget.mode === "auto" ? "automatyczny" : "własny"}: ${R.fieldBudget.limit} · ${R.a.n > R.fieldBudget.limit ? "PRZEKROCZONY — eksport zablokowany" : "osiągnięty"}${R.fieldBudget.mode === "auto" ? ` (${R.fieldBudget.areaDm2.toFixed(1)} dm², rozpoznane obiekty: ${R.fieldBudget.subjects})` : ""} · `
       : "") +
-    `Pola: ${q.facets} · numery w polach: ${(q.labelCoverage * 100).toFixed(1)}% · ${productionProblems(R).length ? productionProblems(R).length + " pól do poprawy (czerwone w edytorze); eksport zablokowany" : "numery mieszczą się w polach; sprawdź ocenę pędzla"}${R.generationTiming?.totalMs ? ` · ostatnie generowanie: ${(R.generationTiming.totalMs / 1000).toFixed(1)} s (całość)` : ` · ${R.stats?.totalMs || 0} ms (rdzeń)`}` +
+    `Pola: ${q.facets} · numery w polach: ${(q.labelCoverage * 100).toFixed(1)}% · ${problems.length ? problems.length + " pól do poprawy (czerwone w edytorze); eksport zablokowany" : "numery mieszczą się w polach; sprawdź ocenę pędzla"}${R.generationTiming?.totalMs ? ` · ostatnie generowanie: ${(R.generationTiming.totalMs / 1000).toFixed(1)} s (całość)` : ` · ${R.stats?.totalMs || 0} ms (rdzeń)`}` +
     (R.smoothing === "adaptive"
       ? R.smoothingStatus === "adaptive"
         ? ` · adaptacyjne kontury: ${R.adaptiveState.report.accepted} nowych granic, ${R.adaptiveState.report.fallback} zachowanych; ${Math.round(R.adaptiveState.report.timings.applicationMs)} ms · miejsce na pędzel ${R.adaptiveState.report.brushCores.brushMm} mm w finalnym konturze: ${R.adaptiveState.report.brushCores.counts.fits} / ${R.adaptiveState.report.brushCores.fields.length} pól; bez potwierdzonego miejsca: ${R.adaptiveState.report.brushCores.counts.tooNarrow}, pomiar niepewny: ${R.adaptiveState.report.brushCores.counts.uncertain}`
@@ -18016,45 +18409,14 @@ function applyCachedAdaptive(r) {
     r.smoothingStatus = "adaptivePending";
   }
 }
-function runAdaptiveWorker(snapshot, toleranceMm) {
-  return new Promise((resolve, reject) => {
-    const code = `const C=(${createAdaptiveContours.toString()})();onmessage=e=>{
-      try{const result=C.run(e.data.snapshot,e.data.options,stage=>postMessage({stage}));postMessage({result});}
-      catch(error){postMessage({error:error.message});}}`;
-    const url = URL.createObjectURL(
-        new Blob([code], { type: "text/javascript" }),
-      ),
-      worker = new Worker(url);
-    URL.revokeObjectURL(url);
-    engineWorker = worker;
-    pendingEngine = reject;
-    const clear = () => {
-      worker.terminate();
-      if (engineWorker === worker) {
-        engineWorker = null;
-        pendingEngine = null;
-      }
-    };
-    worker.onmessage = (e) => {
-      if (e.data.stage) {
-        msg(e.data.stage + "…");
-        return;
-      }
-      clear();
-      if (e.data.error) reject(Error(e.data.error));
-      else resolve(e.data.result);
-    };
-    worker.onerror = (e) => {
-      clear();
-      reject(Error(e.message || "Błąd wygładzania konturów"));
-    };
-    try {
-      worker.postMessage({ snapshot, options: { toleranceMm } });
-    } catch (error) {
-      clear();
-      reject(error);
-    }
-  });
+async function runAdaptiveWorker(snapshot, toleranceMm) {
+  const response = await workerJob(
+    "adaptive",
+    () =>
+      `const C=(${createAdaptiveContours.toString()})();onmessage=e=>{try{const result=C.run(e.data.snapshot,e.data.options,stage=>postMessage({stage}));postMessage({result});}catch(error){postMessage({error:error.message});}}`,
+    { snapshot, options: { toleranceMm } },
+  );
+  return response.result;
 }
 async function prepareAdaptiveContours(r, token = operation) {
   if (
@@ -18624,6 +18986,26 @@ function finishTaskProgress(error = null) {
     error?.message || $("st").textContent || "Gotowe";
   $("task-count").textContent = `${elapsed.toFixed(1)} s`;
 }
+function editorBase(r) {
+  return Math.max(
+    1,
+    Math.min(
+      $("editor-viewport").clientWidth - 2,
+      ((innerHeight * 0.72 - 2) * r.W) / r.H,
+    ),
+  );
+}
+function editorRenderScale(r) {
+  const zoom = editorView.source === r ? editorView.zoom : 1;
+  return Math.min(
+    Math.max(
+      Math.min(3, 1600 / Math.max(r.W, r.H)),
+      (editorBase(r) * zoom * Math.max(1, devicePixelRatio)) / r.W,
+    ),
+    4000 / Math.max(r.W, r.H),
+    Math.sqrt(8000000 / (r.W * r.H)),
+  );
+}
 function syncEditorView() {
   if (!R || !$("pv")) return;
   const viewport = $("editor-viewport");
@@ -18632,10 +19014,7 @@ function syncEditorView() {
     editorView.zoom = 1;
     viewport.scrollLeft = viewport.scrollTop = 0;
   }
-  editorView.base = Math.max(
-    1,
-    Math.min(viewport.clientWidth - 2, ((innerHeight * 0.72 - 2) * R.W) / R.H),
-  );
+  editorView.base = editorBase(R);
   $("stk").style.width = Math.round(editorView.base * editorView.zoom) + "px";
   $("zoom-level").textContent = Math.round(editorView.zoom * 100) + "%";
   $("zoom-out").disabled = editorView.zoom <= 0.5;
@@ -18658,15 +19037,14 @@ function setEditorZoom(next, clientX, clientY) {
   viewport.scrollTop = sy * zoom - y;
   // Render vectors at higher display density, with a bounded canvas allocation.
   const current = $("pv"),
-    desired = Math.min(
-      (editorView.base * zoom) / R.W,
-      4000 / Math.max(R.W, R.H),
-      Math.sqrt(8000000 / (R.W * R.H)),
-    );
+    desired = editorRenderScale(R);
   if (current && desired * R.W > current.width * 1.25) {
     const c = paint(R, desired, "pv", $("fr").checked);
     c.id = "pv";
     current.replaceWith(c);
+    $("ov").width = c.width;
+    $("ov").height = c.height;
+    drawFieldHover(hv);
   }
 }
 $("zoom-in").onclick = () => setEditorZoom(editorView.zoom * 1.4);
@@ -18760,7 +19138,7 @@ document.querySelectorAll("[data-workflow]").forEach(
     }),
 );
 function renderQualitySummary(r) {
-  const ready = productionReady(r, true),
+  const ready = productionReadiness(r, true),
     d = r.paintabilityDiagnostic,
     vector = r.geometry.adaptive
       ? r.adaptiveState?.report.brushOpening?.opening
@@ -18816,20 +19194,17 @@ function msg(t) {
 }
 const pn = (m, n) => exportPNG(m, n);
 function rpv() {
+  return withPreviewReview(R, renderPreview);
+}
+function renderPreview() {
   updateQuality();
-  const c = paint(
-    R,
-    Math.min(3, 1600 / Math.max(R.W, R.H)),
-    "pv",
-    $("fr").checked,
-  );
+  const c = paint(R, editorRenderScale(R), "pv", $("fr").checked);
   c.id = "pv";
   const o = $("ov");
-  o.width = R.W;
-  o.height = R.H;
+  o.width = c.width;
+  o.height = c.height;
   $("stk").replaceChildren(c, o);
   syncEditorView();
-  hd = null;
   hv = -1;
   refreshColorPanel();
   ruc();
@@ -18868,6 +19243,8 @@ async function gen() {
       "Brak dostępnych kolorów: włącz kolor w palecie lub przywróć wykluczone.",
     );
   $("go").disabled = $("go2").disabled = true;
+  const token = operation,
+    frameKey = imgSeq + "|" + crKey();
   const generationStart = performance.now();
   msg("Generowanie…");
   await tick();
@@ -18877,6 +19254,11 @@ async function gen() {
     const buildMs = performance.now() - buildStart,
       preparationStart = performance.now();
     await prepareProduction(built);
+    checkOperation(token);
+    if (imgSeq + "|" + crKey() !== frameKey || built.frameKey !== frameKey)
+      throw Error(
+        "Zdjęcie lub kadr zmieniły się podczas generowania. Wygeneruj wzór ponownie.",
+      );
     const preparationMs = performance.now() - preparationStart,
       finalStart = performance.now();
     R = built;
@@ -18905,34 +19287,131 @@ async function gen() {
         (R.mode ? ` · ${R.mode}` : ""),
     );
     const previewStart = performance.now();
-    tabTo("pv");
-    R.generationTiming.previewMs = performance.now() - previewStart;
-    R.generationTiming.totalMs = performance.now() - generationStart;
-    updateQuality();
+    withPreviewReview(R, () => {
+      tabTo("pv");
+      R.generationTiming.previewMs = performance.now() - previewStart;
+      R.generationTiming.totalMs = performance.now() - generationStart;
+      updateQuality();
+    });
   } catch (e) {
     msg("Błąd: " + e.message);
   }
   $("go").disabled = $("go2").disabled = false;
 }
+// View-only cache, owned by the immutable geometry object. It never enters a
+// project or the engine's QA. rf/adaptive replacement produces a new geometry.
+const fieldSelectionCache = new WeakMap();
+function fieldSelection(r) {
+  const geometry = r.geometry;
+  let cached = fieldSelectionCache.get(geometry);
+  if (cached?.W === r.W && cached.H === r.H && cached.px === r.px)
+    return cached;
+  const paths = new Array(geometry.paths.length),
+    context = document.createElement("canvas").getContext("2d"),
+    // Adaptive paths are bounded by their flattened polygons plus this error.
+    // pathData also rounds polygon coordinates to three decimal places.
+    pad = ((geometry.flattenErrorMm || 0) * r.px) / 10 + 0.001;
+  const entries = geometry.paths.map((loops, id) => {
+    const box = [Infinity, Infinity, -Infinity, -Infinity];
+    for (const ring of loops)
+      for (const [x, y] of ring) {
+        box[0] = Math.min(box[0], x - pad);
+        box[1] = Math.min(box[1], y - pad);
+        box[2] = Math.max(box[2], x + pad);
+        box[3] = Math.max(box[3], y + pad);
+      }
+    return { id, box };
+  });
+  function tree(items) {
+    if (!items.length) return null;
+    const box = [Infinity, Infinity, -Infinity, -Infinity];
+    let maxId = -1;
+    for (const entry of items) {
+      maxId = Math.max(maxId, entry.id);
+      box[0] = Math.min(box[0], entry.box[0]);
+      box[1] = Math.min(box[1], entry.box[1]);
+      box[2] = Math.max(box[2], entry.box[2]);
+      box[3] = Math.max(box[3], entry.box[3]);
+    }
+    if (items.length <= 8) return { box, maxId, items };
+    const axis = box[2] - box[0] >= box[3] - box[1] ? 0 : 1;
+    items.sort(
+      (a, b) =>
+        a.box[axis] + a.box[axis + 2] - (b.box[axis] + b.box[axis + 2]) ||
+        a.id - b.id,
+    );
+    const middle = items.length >> 1;
+    return {
+      box,
+      maxId,
+      left: tree(items.slice(0, middle)),
+      right: tree(items.slice(middle)),
+    };
+  }
+  const root = tree(entries.slice()),
+    contains = (box, x, y) =>
+      x >= box[0] && y >= box[1] && x <= box[2] && y <= box[3],
+    path = (id) =>
+      (paths[id] ||= new Path2D(
+        geometry.faceData?.[id] || PBN.pathData(geometry.paths[id]),
+      ));
+  cached = {
+    W: r.W,
+    H: r.H,
+    px: r.px,
+    path,
+    hit(x, y) {
+      if (!(x >= 0 && y >= 0 && x < r.W && y < r.H)) return -1;
+      let found = -1;
+      function visit(node) {
+        if (!node || node.maxId <= found || !contains(node.box, x, y)) return;
+        if (node.items) {
+          for (const entry of node.items)
+            if (
+              entry.id > found &&
+              contains(entry.box, x, y) &&
+              context.isPointInPath(path(entry.id), x, y, "evenodd")
+            )
+              found = entry.id;
+        } else {
+          visit(node.right);
+          visit(node.left);
+        }
+      }
+      // On an exact shared boundary the last painted (highest ID) face wins.
+      visit(root);
+      return found;
+    },
+  };
+  fieldSelectionCache.set(geometry, cached);
+  return cached;
+}
 function at(e) {
   const b = $("pv").getBoundingClientRect(),
-    x = Math.floor(((e.clientX - b.left) / b.width) * R.W),
-    y = Math.floor(((e.clientY - b.top) / b.height) * R.H);
-  return x < 0 || y < 0 || x >= R.W || y >= R.H ? -1 : R.a.id[y * R.W + x];
+    x = ((e.clientX - b.left) / b.width) * R.W,
+    y = ((e.clientY - b.top) / b.height) * R.H;
+  return fieldSelection(R).hit(x, y);
+}
+function drawFieldHover(id) {
+  const overlay = $("ov"),
+    context = overlay.getContext("2d");
+  context.setTransform(overlay.width / R.W, 0, 0, overlay.height / R.H, 0, 0);
+  context.clearRect(0, 0, R.W, R.H);
+  hv = id;
+  if (id >= 0) {
+    context.fillStyle = "rgba(232,197,71,0.627)";
+    context.fill(fieldSelection(R).path(id), "evenodd");
+  }
 }
 const stk = $("stk");
 stk.onpointermove = (e) => {
   if (!R || tab !== "pv") return;
   const r = at(e);
   if (r === hv) return;
-  const a = R.a;
-  if (!hd) hd = new ImageData(R.W, R.H);
-  const d = new Uint32Array(hd.data.buffer);
-  if (hv >= 0) for (let q = a.off[hv]; q < a.off[hv + 1]; q++) d[a.od[q]] = 0;
-  hv = r;
-  if (r >= 0)
-    for (let q = a.off[r]; q < a.off[r + 1]; q++) d[a.od[q]] = 0xa047c5e8;
-  $("ov").getContext("2d").putImageData(hd, 0, 0);
+  drawFieldHover(r);
+};
+stk.onpointerleave = () => {
+  if (R && hv >= 0) drawFieldHover(-1);
 };
 stk.onclick = (e) => {
   if (!R) return;
@@ -18944,6 +19423,7 @@ stk.onclick = (e) => {
   }
 };
 function apply(r, c) {
+  if (R.a.fields[r].color === c) return;
   rememberEdit();
   const a = R.a;
   for (let q = a.off[r]; q < a.off[r + 1]; q++) R.cm[a.od[q]] = c;
@@ -19108,15 +19588,7 @@ function lens(c) {
 }
 function thumb(r) {
   if (!r.a) rf(r);
-  const c = paint(r, 1, "done"),
-    k = Math.min(1, 900 / Math.max(c.width, c.height)),
-    t = document.createElement("canvas");
-  t.width = Math.round(c.width * k);
-  t.height = Math.round(c.height * k);
-  const x = t.getContext("2d");
-  x.imageSmoothingQuality = "high";
-  x.drawImage(c, 0, 0, t.width, t.height);
-  return t;
+  return paint(r, Math.min(1, 900 / Math.max(r.W, r.H)), "done");
 }
 $("vb").onclick = () =>
   exclusive(async () => {
@@ -19132,6 +19604,7 @@ $("vb").onclick = () =>
       sd = +$("vd").value || 0,
       id = Math.max(1, +$("vdi").value || 1);
     t.innerHTML = "";
+    let sharedSource = null;
     for (let i = 0; i < n; i++) {
       msg(`Wariant ${i + 1}/${n} (pełna dokładność)…`);
       await tick();
@@ -19140,13 +19613,20 @@ $("vb").onclick = () =>
         dt: Math.min(5, Math.round(bd + Math.floor(i / id) * sd)),
       });
       await prepareProduction(r);
+      if (
+        sharedSource &&
+        r.sourceRGB?.length === sharedSource.length &&
+        r.sourceRGB.every((v, p) => v === sharedSource[p])
+      )
+        r.sourceRGB = sharedSource;
+      else sharedSource = r.sourceRGB;
       const c = thumb(r),
         u = new Set(r.cm).size,
-        runs = encodeRuns(r.cm),
-        priorityRuns = encodeRuns(r.pri),
-        originalRuns = encodeRuns(r.originalCM || r.cm),
+        runs = packByteMap(r.cm),
+        priorityRuns = packByteMap(r.pri),
+        originalRuns = packByteMap(r.originalCM || r.cm),
         repairRuns = r.repairReferenceCM
-          ? encodeRuns(r.repairReferenceCM)
+          ? packByteMap(r.repairReferenceCM)
           : null;
       r.fm = null;
       r.cm = null;
@@ -19167,12 +19647,10 @@ $("vb").onclick = () =>
         upd();
         R = {
           ...r,
-          cm: decodeRuns(runs, r.W * r.H),
-          pri: decodeRuns(priorityRuns, r.W * r.H),
-          originalCM: decodeRuns(originalRuns, r.W * r.H),
-          repairReferenceCM: repairRuns
-            ? decodeRuns(repairRuns, r.W * r.H)
-            : null,
+          cm: unpackByteMap(runs),
+          pri: unpackByteMap(priorityRuns),
+          originalCM: unpackByteMap(originalRuns),
+          repairReferenceCM: repairRuns ? unpackByteMap(repairRuns) : null,
         };
         hist = [];
         redoStack = [];
@@ -19356,7 +19834,22 @@ Object.keys(SZ).forEach((k) =>
   ["PNG: wzornik", () => pn("tpl", "wzornik")],
   [
     "PNG: wzornik kolorów",
-    () => sheet(R).toBlob((b) => dl(b, `${R.size}-wzornik-kolorow.png`)),
+    async () => {
+      const canvas = sheet(R),
+        name = `${R.size}-wzornik-kolorow.png`;
+      try {
+        const blob = await new Promise((resolve) =>
+          canvas.toBlob(resolve, "image/png"),
+        );
+        if (!blob)
+          throw Error(
+            "Nie udało się zapisać wzornika kolorów PNG. Spróbuj ponownie.",
+          );
+        dl(blob, name);
+      } finally {
+        canvas.width = canvas.height = 1;
+      }
+    },
   ],
   [
     "SVG: z kolorami",
@@ -19374,8 +19867,12 @@ Object.keys(SZ).forEach((k) =>
 ].forEach(([n, f]) => {
   const b = document.createElement("button");
   b.textContent = n;
-  b.onclick = () => {
-    if (n === "Cofnij zmianę" || productionReady(R)) return f();
+  b.onclick = async () => {
+    try {
+      if (n === "Cofnij zmianę" || productionReady(R)) return await f();
+    } catch (error) {
+      msg(error.message);
+    }
   };
   (n === "Cofnij zmianę" ? $("bar") : $("export-options")).append(b);
 });
@@ -19392,8 +19889,8 @@ tabTo("crop");
 // Source: app/project.js
 function editSnapshot() {
   return {
-    cm: R.cm.slice(),
-    protect: R.protect?.slice(),
+    cm: packByteMap(R.cm),
+    protect: packByteMap(R.protect),
     pal: structuredClone(R.pal),
     numberById: { ...R.numberById },
     labelOverrides: structuredClone(R.labelOverrides || {}),
@@ -19403,7 +19900,7 @@ function editSnapshot() {
     toleranceMm: R.toleranceMm,
     productionRepair: structuredClone(R.productionRepair || null),
     repairState: structuredClone(R.repairState || null),
-    repairReferenceCM: R.repairReferenceCM?.slice(),
+    repairReferenceCM: packByteMap(R.repairReferenceCM),
     repairBlocked: structuredClone(R.repairBlocked || {}),
     settings: structuredClone(R.settings || {}),
   };
@@ -19414,7 +19911,18 @@ function rememberEdit() {
   redoStack = [];
 }
 function restoreEdit(s) {
-  Object.assign(R, s);
+  Object.assign(R, s, {
+    cm: unpackByteMap(s.cm),
+    protect: unpackByteMap(s.protect),
+    repairReferenceCM: unpackByteMap(s.repairReferenceCM),
+  });
+  for (const [id, key] of [
+    ["smoothing", "smoothing"],
+    ["tolerance-mm", "toleranceMm"],
+    ["min-font-pt", "minFontPt"],
+    ["brush-mm", "brushMm"],
+  ])
+    if (R[key] !== undefined) $(id).value = R[key];
   rf(R);
   rpv();
 }
@@ -19437,7 +19945,7 @@ function loadDataImage(url) {
     i.src = url;
   });
 }
-function resultData(r) {
+function resultData(r, packed = false) {
   if (!r) return null;
   refreshSemanticWarnings(r);
   const keys = [
@@ -19481,17 +19989,25 @@ function resultData(r) {
     o.sourceRGB64 = btoa(binary);
   }
   for (const k of ["cm", "pri", "protect", "originalCM", "repairReferenceCM"])
-    if (r[k]) o[k] = Array.from(r[k]);
+    if (r[k]) o[k] = packed ? byteMapJSON(r[k]) : Array.from(r[k]);
   return o;
 }
 function projectData() {
+  const source = imageURL(orig),
+    original = orig === orig0 ? source : imageURL(orig0),
+    snapshotJSON = (s) => ({
+      ...s,
+      cm: byteMapJSON(s.cm),
+      protect: byteMapJSON(s.protect),
+      repairReferenceCM: byteMapJSON(s.repairReferenceCM),
+    });
   return {
     format: "pbn-project",
-    version: 2,
+    version: 3,
     engine: "2.0.0-dev",
     controls: captureInput().controls,
-    source: imageURL(orig),
-    original: imageURL(orig0),
+    source,
+    original: original === source ? null : original,
     background: imageURL(bgimg),
     crop: { ...crop },
     rot,
@@ -19500,23 +20016,9 @@ function projectData() {
     palettes: lists,
     activePalette: li,
     excluded: [...excl],
-    result: resultData(R),
-    history: hist.map((s) => ({
-      ...s,
-      cm: Array.from(s.cm),
-      protect: s.protect ? Array.from(s.protect) : null,
-      repairReferenceCM: s.repairReferenceCM
-        ? Array.from(s.repairReferenceCM)
-        : null,
-    })),
-    redo: redoStack.map((s) => ({
-      ...s,
-      cm: Array.from(s.cm),
-      protect: s.protect ? Array.from(s.protect) : null,
-      repairReferenceCM: s.repairReferenceCM
-        ? Array.from(s.repairReferenceCM)
-        : null,
-    })),
+    result: resultData(R, true),
+    history: hist.map(snapshotJSON),
+    redo: redoStack.map(snapshotJSON),
   };
 }
 function validatePalette(p) {
@@ -19524,11 +20026,27 @@ function validatePalette(p) {
     throw Error("Paleta musi zawierać maksymalnie 250 kolorów.");
   for (const c of p)
     if (
+      !c ||
       !Array.isArray(c.c) ||
       c.c.length !== 3 ||
       c.c.some((v) => !Number.isInteger(v) || v < 0 || v > 255)
     )
       throw Error("Nieprawidłowy RGB palety.");
+  const paintIds = new Map();
+  for (const color of p) {
+    if (
+      color.id != null &&
+      (typeof color.id !== "string" || color.id.length > 200)
+    )
+      throw Error("Nieprawidłowy identyfikator farby.");
+    const id = color.id || "paint-" + hex(color.c).slice(1),
+      rgb = hex(color.c);
+    if (paintIds.has(id) && paintIds.get(id) !== rgb)
+      throw Error(
+        "Ten sam identyfikator farby ma różne kolory RGB. Popraw paletę.",
+      );
+    paintIds.set(id, rgb);
+  }
   return p.map((c) => ({
     ...c,
     l: lab(...c.c),
@@ -19609,7 +20127,7 @@ function decodeResult(r) {
   )
     throw Error("Nieprawidłowy obraz źródłowy projektu.");
   if (
-    !Array.isArray(r.cm) ||
+    !(Array.isArray(r.cm) || r.cm instanceof Uint8Array) ||
     r.cm.length !== n ||
     r.cm.some((v) => !Number.isInteger(v) || v < 0 || v >= r.pal.length)
   )
@@ -19638,44 +20156,82 @@ function decodeResult(r) {
   }
   return r;
 }
-async function openProject(file) {
+async function openProject(file, token = operation) {
   if (!file) return;
+  checkOperation(token);
   if (file.size > 250e6) throw Error("Projekt przekracza limit 250 MB.");
-  const p = JSON.parse(await file.text());
-  if (p.format !== "pbn-project" || p.version !== 2)
+  const text = await cancellable(file.text());
+  checkOperation(token);
+  const p = JSON.parse(text);
+  if (p.format !== "pbn-project" || p.version !== 3)
     throw Error("Nieobsługiwana wersja projektu.");
+  const expandMaps = (entry, W, H) => {
+    if (!entry) return;
+    const length = W * H;
+    if (!Number.isSafeInteger(length) || length < 1 || length > 10000000)
+      throw Error("Nieprawidłowe wymiary projektu.");
+    for (const key of [
+      "cm",
+      "pri",
+      "protect",
+      "originalCM",
+      "repairReferenceCM",
+    ])
+      if (entry[key]) entry[key] = projectByteMap(entry[key], length);
+  };
+  if (p.result) expandMaps(p.result, p.result.W, p.result.H);
   const result = decodeResult(p.result),
     newLists = p.palettes.map((l) => ({
       n: String(l.n).slice(0, 100),
       p: validatePalette(l.p),
     }));
   if (!newLists.length) throw Error("Brak list kolorów.");
-  const [source, original, background] = await Promise.all([
-    loadDataImage(p.source),
-    loadDataImage(p.original),
-    loadDataImage(p.background),
-  ]);
+  const [source, original, background] = await cancellable(
+    Promise.all([
+      loadDataImage(p.source),
+      loadDataImage(p.original),
+      loadDataImage(p.background),
+    ]),
+  );
+  checkOperation(token);
   if (!source) throw Error("Brak obrazu źródłowego.");
-  const restoreHistory = (items) =>
-    (items || []).slice(-20).map((s) => {
-      const h = decodeResult({ ...result, ...s, pri: null });
+  const restoreHistory = (items = []) => {
+    if (!Array.isArray(items)) throw Error("Nieprawidłowa historia projektu.");
+    return items.slice(-20).map((s) => {
+      if (!s || typeof s !== "object" || !s.cm)
+        throw Error("Nieprawidłowa historia projektu.");
+      // Decode one entry at a time, then compact it before decoding the next.
+      // Expanding all snapshots into JSON number arrays would defeat compression.
+      const owned = { ...s };
+      expandMaps(owned, result.W, result.H);
+      const h = decodeResult({ ...result, ...owned, pri: null });
       return {
-        cm: h.cm,
-        protect: h.protect,
+        cm: packByteMap(h.cm),
+        protect: packByteMap(h.protect),
         pal: h.pal,
         numberById: h.numberById,
         labelOverrides: h.labelOverrides || {},
         minFontPt: h.minFontPt,
         brushMm: h.brushMm,
+        smoothing: h.smoothing,
+        toleranceMm: h.toleranceMm,
         productionRepair: h.productionRepair,
-        repairReferenceCM: h.repairReferenceCM,
+        repairReferenceCM: packByteMap(h.repairReferenceCM),
         repairState: h.repairState,
         repairBlocked: {},
         settings: h.settings,
       };
     });
+  };
   const newHistory = result ? restoreHistory(p.history) : [];
   const newRedo = result ? restoreHistory(p.redo) : [];
+  // Prepare owned data before publishing any project/global/control changes.
+  // Cancellation (including during adaptive fitting) leaves the old project live.
+  if (result) {
+    rf(result);
+    await prepareAdaptiveContours(result, token);
+  }
+  checkOperation(token);
   // Projects saved before production profiles retain their original processing.
   if (!p.controls?.["production-profile"])
     $("production-profile").value = "physical";
@@ -19725,8 +20281,6 @@ async function openProject(file) {
   dc();
   if (R) {
     R.frameKey = imgSeq + "|" + crKey();
-    rf(R);
-    await prepareAdaptiveContours(R);
     tabTo("pv");
   } else tabTo("crop");
   msg("Projekt odtworzony wraz z paletą i poprawkami.");
@@ -19858,6 +20412,7 @@ $("global-color").onclick = () => {
   const target = prompt("Nowy kolor RGB w formacie #RRGGBB", selCol);
   if (!/^#[0-9a-f]{6}$/i.test(target || "")) return;
   const c = [1, 3, 5].map((i) => parseInt(target.slice(i, i + 2), 16));
+  if (hex(c) === selCol) return;
   const inventory = R.availablePalette || [],
     paint = inventory.find((p) => hex(p.c) === hex(c));
   if (inventory.length && !paint) {
@@ -19930,14 +20485,18 @@ function printTiles(format) {
     mm = 10 / r.px,
     cols = Math.ceil((r.W * mm) / pw),
     rows = Math.ceil((r.H * mm) / ph),
-    base = svg(false);
-  let pages = "";
+    base = svg(false),
+    body = base
+      .slice(base.indexOf(">") + 1, base.lastIndexOf("</svg>"))
+      .replace(
+        '<rect width="100%" height="100%"',
+        `<rect width="${r.W}" height="${r.H}"`,
+      );
+  // One shared drawing; each physical page clips a different viewBox.
+  let pages = `<svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute"><defs><g id="pbn-print-pattern">${body}</g></defs></svg>`;
   for (let y = 0; y < rows; y++)
     for (let x = 0; x < cols; x++) {
-      const svg = base.replace(
-        /width="[^"]+" height="[^"]+" viewBox="[^"]+"/,
-        `width="${pw}mm" height="${ph}mm" viewBox="${(x * pw) / mm} ${(y * ph) / mm} ${pw / mm} ${ph / mm}"`,
-      );
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${pw}mm" height="${ph}mm" viewBox="${(x * pw) / mm} ${(y * ph) / mm} ${pw / mm} ${ph / mm}"><use href="#pbn-print-pattern"/></svg>`;
       pages += `<section>${svg}<footer>${x + 1}/${cols}, ${y + 1}/${rows} · ${format} · skala 100%, wyłącz dopasowanie</footer></section>`;
     }
   pages += `<article><h1>Legenda i kontrola wydruku</h1><p>Drukuj w skali 100%. Odcinek poniżej ma 50 mm. Każde pole ma numer wewnątrz konturu.</p><div style="width:50mm;border-top:1px solid black">50 mm</div>`;

@@ -9,16 +9,24 @@ const G = require("./contour-graph.cjs"),
 
 // Exact squared Euclidean distance to a seed on a finite regular lattice.
 // Infinite entries are skipped, rather than subtracting two invented huge costs.
-function distances(seeds, W, H, options = {}) {
+function distances(seeds, W, H, options = {}, scratch = {}) {
+  // Scratch belongs to this synchronous measurement, never to returned values.
+  const buffer = (key, Type, length) => {
+    if (!scratch[key] || scratch[key].length < length)
+      scratch[key] = new Type(length);
+    return scratch[key];
+  };
   const out = new Float64Array(W * H),
-    temp = new Float64Array(W * H),
+    temp = buffer("temp", Float64Array, W * H),
     size = Math.max(W, H),
-    f = new Float64Array(size),
-    d = new Float64Array(size),
-    v = new Int32Array(size),
-    z = new Float64Array(size + 1),
-    chosen = options.nearest ? new Int32Array(size) : null,
-    horizontal = options.nearest ? new Int32Array(W * H) : null,
+    f = buffer("f", Float64Array, size),
+    d = buffer("d", Float64Array, size),
+    v = buffer("v", Int32Array, size),
+    z = buffer("z", Float64Array, size + 1),
+    chosen = options.nearest ? buffer("chosen", Int32Array, size) : null,
+    horizontal = options.nearest
+      ? buffer("horizontal", Int32Array, W * H)
+      : null,
     ids = options.nearest ? new Int32Array(W * H).fill(-1) : null;
   function line(n) {
     let k = -1;
@@ -324,7 +332,7 @@ function components(mask, W, H, weights = null, minArea = 0, cellArea = 1) {
   return groups;
 }
 
-function measureFace(rings, options = {}) {
+function measureFace(rings, options = {}, scratch = {}) {
   const brush = options.brushMm ?? 1,
     h = options.stepMm ?? brush / 4,
     error = options.flattenErrorMm ?? 0,
@@ -363,7 +371,7 @@ function measureFace(rings, options = {}) {
     safe = new Uint8Array(cells),
     possible = new Uint8Array(cells),
     outside = Uint8Array.from(inner, (v) => !v),
-    innerDistance = distances(outside, W, H);
+    innerDistance = distances(outside, W, H, {}, scratch);
   // Outside inner-union cells contain the true complement. Removing half a
   // diagonal from nearest outside-center distance guarantees a disk witness.
   const safeThreshold = ((radius + extent + pad) / h) ** 2;
@@ -424,9 +432,9 @@ function measureFace(rings, options = {}) {
       }
     }
   }
-  const reachSafe = distances(safe, W, H),
-    reachPossible = distances(possible, W, H),
-    power = distances(costs, W, H, { costs: true, nearest: true }),
+  const reachSafe = distances(safe, W, H, {}, scratch),
+    reachPossible = distances(possible, W, H, {}, scratch),
+    power = distances(costs, W, H, { costs: true, nearest: true }, scratch),
     lowerThreshold = (Math.max(0, radius - extent - pad) / h) ** 2,
     upperThreshold = ((radius + 2 * extent + pad) / h) ** 2,
     difficult = new Uint8Array(cells);
@@ -732,6 +740,48 @@ function convexOpening(rings, radius, error) {
 }
 
 function graphOpening(graph, options = {}) {
+  return graphOpeningSession(graph, options, openingSession());
+}
+function openingSession() {
+  const scratch = {},
+    cache = new Map();
+  let retained = 0;
+  return (rings, options) => {
+    // Include every measureFace option. No cache survives the read-only review;
+    // geometry is compared by value, not a caller's mutable identity or hash.
+    const key = JSON.stringify(
+      [
+        rings,
+        ...[
+          "brushMm",
+          "stepMm",
+          "flattenErrorMm",
+          "maxCells",
+          "convexShortcut",
+          "runComponents",
+          "ringDistanceIndex",
+          "squaredDistances",
+          "reuseClearance",
+        ].map((k) => options[k]),
+      ],
+      (_, v) =>
+        Object.is(v, -0)
+          ? "-0"
+          : typeof v === "number" && !Number.isFinite(v)
+            ? String(v)
+            : v,
+    );
+    if (cache.has(key)) return cache.get(key);
+    const value = measureFace(rings, options, scratch);
+    // Bound retained key storage (UTF-16). Large one-off faces still get QA.
+    if (retained + key.length * 2 <= 8 * 1024 * 1024) {
+      cache.set(key, value);
+      retained += key.length * 2;
+    }
+    return value;
+  };
+}
+function graphOpeningSession(graph, options, measure) {
   const edges = new Map(graph.edges.map((e) => [e.id, e])),
     brush = options.brushMm ?? 1,
     flatMm = options.flattenMm ?? G.DEFAULT_FLAT_MM,
@@ -760,9 +810,9 @@ function graphOpening(graph, options = {}) {
         flattenErrorMm: curved ? flatMm : 0,
         maxCells: Math.min(options.maxCells ?? 2000000, maxWork - work),
       };
-    let q = measureFace(rings, base);
+    let q = measure(rings, base);
     if (q.status !== "measured")
-      q = measureFace(rings, { ...base, stepMm: brush / 2 });
+      q = measure(rings, { ...base, stepMm: brush / 2 });
     work += q.status === "measured" ? q.cells : 0;
     plans.push({ index, rings, base, q });
     if (
@@ -787,7 +837,7 @@ function graphOpening(graph, options = {}) {
       .sort((a, b) => a.q.cells - b.q.cells)
       .entries()) {
       if (maxWork - work < 1) break;
-      const next = measureFace(plan.rings, {
+      const next = measure(plan.rings, {
         ...plan.base,
         stepMm: brush / 8,
         maxCells: Math.min(plan.base.maxCells, maxWork - work),
@@ -849,9 +899,11 @@ function aggregate(fields) {
 // the accepted baseline triggers contour fallback, never a map/label repair.
 // Manual edges have already been locked by the mandatory graph validator.
 function review(baseline, final, options = {}, progress = () => {}) {
+  const measure = openingSession(),
+    openingFor = (graph, opts) => graphOpeningSession(graph, opts, measure);
   progress("Ocena trudnych fragmentów finalnych konturów");
   const began = performance.now(),
-    opening = graphOpening(final, {
+    opening = openingFor(final, {
       ...options,
       onProgress: (stage, done, total) =>
         progress(`${stage}: ${done} / ${total} pól`),
@@ -859,7 +911,7 @@ function review(baseline, final, options = {}, progress = () => {}) {
     targets = opening.fields.filter(
       (f) => f.warning || f.narrowNeckWarning || f.thinFragmentCount,
     ),
-    previous = graphOpening(baseline, {
+    previous = openingFor(baseline, {
       ...options,
       fieldIds: targets.map((f) => f.id),
     }),
@@ -912,13 +964,13 @@ function review(baseline, final, options = {}, progress = () => {}) {
       report.rollbackReason = checked.reason;
       checked = G.validate(graph, baseline);
       if (!checked.ok) throw Error("Invalid vector brush fallback baseline");
-      report.opening = graphOpening(graph, options);
+      report.opening = openingFor(graph, options);
     } else {
       report.fallbackEdges = [...edgeIds];
       const changedFaces = final.faces
           .filter((f) => f.rings.flat().some((r) => edgeIds.has(r.id)))
           .map((f) => f.id),
-        refreshed = graphOpening(graph, { ...options, fieldIds: changedFaces }),
+        refreshed = openingFor(graph, { ...options, fieldIds: changedFaces }),
         byId = new Map(refreshed.fields.map((f) => [f.id, f]));
       report.opening.fields = opening.fields.map((f) => byId.get(f.id) || f);
       report.opening.counts = counts(report.opening.fields);

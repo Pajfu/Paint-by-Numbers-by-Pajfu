@@ -44,7 +44,7 @@ Przed końcowymi naprawami program może również scalić drobne, mało kontras
 
 Domyślnie używana jest **Picarta — 117 unikalnych RGB** z 118 wpisów źródłowych (`palettes/picarta.json`). Kolory nie są kodami katalogowymi producenta. Program dobiera kolory w LAB, z domyślnym limitem 30; wynik może użyć mniej. Lista kolorów jest początkowo zwinięta. Można importować/eksportować paletę JSON z nazwami i kodami albo świadomie włączyć kolory swobodne. Numery farb pozostają stabilne w zapisanym projekcie.
 
-W zaawansowanych ustawieniach **Automatyczny limit pól** uwzględnia powierzchnię płótna i kadr. **Własny limit** przyjmuje 1–10000. Zmiana limitu działa przy ponownym generowaniu. Jeżeli limitu nie da się osiągnąć w dopuszczalnych granicach jakości/ochrony, program pokazuje konflikt i blokuje eksport. Stare projekty bez zapisanego budżetu zachowują istniejące mapy.
+W zaawansowanych ustawieniach **Automatyczny limit pól** uwzględnia powierzchnię płótna i kadr. **Własny limit** przyjmuje 1–10000. Zmiana limitu działa przy ponownym generowaniu. Jeżeli limitu nie da się osiągnąć w dopuszczalnych granicach jakości/ochrony, program pokazuje konflikt i blokuje eksport.
 
 Przy ograniczaniu liczby pól program uwzględnia również miejsce na numer: mierzy cyfry dla wybranego minimum fontu i rozmiaru płótna, a następnie preferuje usuwanie pól bez potwierdzonego miejsca na taką obwiednię. Uwzględnia też różnicę względem obrazu źródłowego, geometrię i ważne cechy. Ta wczesna ocena pomaga wybrać scalenie; ostateczną czytelność nadal sprawdza kontrola rzeczywistych numerów w końcowych konturach.
 
@@ -70,7 +70,7 @@ Po adaptacyjnym wygładzeniu program dodatkowo sprawdza **miejsce na pędzel w f
 
 SVG ma fizyczne wymiary. PNG to jeden pełny plik z metadanymi DPI, z limitem 100 mln pikseli i 32767 px na bok; dostępna pamięć może dodatkowo ograniczać eksport. Program nie obniża po cichu DPI. Druk A4/A3 zawiera legendę i skalę 50 mm: drukuj w 100%, bez nagłówków/stopki przeglądarki.
 
-Projekt `.pbn` przechowuje obrazy, kadr, ustawienia, palety, mapy pól, numery, ochronę i historię edycji. Eksport PNG/SVG nie zastępuje projektu. Plik projektu zawiera prywatne zdjęcia — nie dodawaj go do Git. Podsumowanie pokazuje czas ostatniego pełnego generowania; projekt i raport pól zachowują też czasy przygotowania, konturów i podglądu. Sam czas rdzenia nie oznacza czasu całego procesu.
+Projekt `.pbn` przechowuje obrazy, kadr, ustawienia, palety, mapy pól, numery, ochronę i historię edycji. Aktualny format **v3** kompresuje mapy i historię oraz zapisuje identyczny obraz roboczy i oryginał tylko raz. Starsze wersje projektu nie są obsługiwane; próba ich otwarcia pozostawia bieżący projekt bez zmian. Eksport PNG/SVG nie zastępuje projektu. Plik projektu zawiera prywatne zdjęcia — nie dodawaj go do Git. Podsumowanie pokazuje czas ostatniego pełnego generowania; projekt i raport pól zachowują też czasy przygotowania, konturów i podglądu. Sam czas rdzenia nie oznacza czasu całego procesu.
 
 ## Build i testy
 

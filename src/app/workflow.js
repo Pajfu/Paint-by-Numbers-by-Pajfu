@@ -177,6 +177,26 @@ function finishTaskProgress(error = null) {
     error?.message || $("st").textContent || "Gotowe";
   $("task-count").textContent = `${elapsed.toFixed(1)} s`;
 }
+function editorBase(r) {
+  return Math.max(
+    1,
+    Math.min(
+      $("editor-viewport").clientWidth - 2,
+      ((innerHeight * 0.72 - 2) * r.W) / r.H,
+    ),
+  );
+}
+function editorRenderScale(r) {
+  const zoom = editorView.source === r ? editorView.zoom : 1;
+  return Math.min(
+    Math.max(
+      Math.min(3, 1600 / Math.max(r.W, r.H)),
+      (editorBase(r) * zoom * Math.max(1, devicePixelRatio)) / r.W,
+    ),
+    4000 / Math.max(r.W, r.H),
+    Math.sqrt(8000000 / (r.W * r.H)),
+  );
+}
 function syncEditorView() {
   if (!R || !$("pv")) return;
   const viewport = $("editor-viewport");
@@ -185,10 +205,7 @@ function syncEditorView() {
     editorView.zoom = 1;
     viewport.scrollLeft = viewport.scrollTop = 0;
   }
-  editorView.base = Math.max(
-    1,
-    Math.min(viewport.clientWidth - 2, ((innerHeight * 0.72 - 2) * R.W) / R.H),
-  );
+  editorView.base = editorBase(R);
   $("stk").style.width = Math.round(editorView.base * editorView.zoom) + "px";
   $("zoom-level").textContent = Math.round(editorView.zoom * 100) + "%";
   $("zoom-out").disabled = editorView.zoom <= 0.5;
@@ -211,15 +228,14 @@ function setEditorZoom(next, clientX, clientY) {
   viewport.scrollTop = sy * zoom - y;
   // Render vectors at higher display density, with a bounded canvas allocation.
   const current = $("pv"),
-    desired = Math.min(
-      (editorView.base * zoom) / R.W,
-      4000 / Math.max(R.W, R.H),
-      Math.sqrt(8000000 / (R.W * R.H)),
-    );
+    desired = editorRenderScale(R);
   if (current && desired * R.W > current.width * 1.25) {
     const c = paint(R, desired, "pv", $("fr").checked);
     c.id = "pv";
     current.replaceWith(c);
+    $("ov").width = c.width;
+    $("ov").height = c.height;
+    drawFieldHover(hv);
   }
 }
 $("zoom-in").onclick = () => setEditorZoom(editorView.zoom * 1.4);
@@ -313,7 +329,7 @@ document.querySelectorAll("[data-workflow]").forEach(
     }),
 );
 function renderQualitySummary(r) {
-  const ready = productionReady(r, true),
+  const ready = productionReadiness(r, true),
     d = r.paintabilityDiagnostic,
     vector = r.geometry.adaptive
       ? r.adaptiveState?.report.brushOpening?.opening

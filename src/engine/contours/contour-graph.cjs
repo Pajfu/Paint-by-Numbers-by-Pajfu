@@ -303,7 +303,7 @@ function buildRings(graph, face, flatMm, lookup, cache) {
             byPrecision.set(flatMm, flat);
           }
         }
-        ps.push(...(ps.length ? flat.slice(1) : flat));
+        for (let i = ps.length ? 1 : 0; i < flat.length; i++) ps.push(flat[i]);
         for (let i = 1; i < flat.length; i++)
           localErrors.push(segment.type === "C" ? flatMm : 0);
       }
@@ -314,7 +314,8 @@ function buildRings(graph, face, flatMm, lookup, cache) {
       errors.push(...localErrors);
       if (points.length && !same(points.at(-1), ps[0]))
         throw Error("Open face ring");
-      points.push(...(points.length ? ps.slice(1) : ps));
+      for (let i = points.length ? 1 : 0; i < ps.length; i++)
+        points.push(ps[i]);
     }
     if (!points.length || !same(points[0], points.at(-1)))
       throw Error("Open face ring");

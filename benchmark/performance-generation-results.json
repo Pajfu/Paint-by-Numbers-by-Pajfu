@@ -1,0 +1,158 @@
+{
+  "scope": "Complete UI generation on one synthetic 1024/20/adaptive1.2 fixture (not representative photo speedup), warm A/B/B/A, exact final SVG; excludes user file selection and SVG export time",
+  "htmlHashes": {
+    "before": "904a2bfc65133d07d1bfd9152ee6d0f2e99dcdb2b97007e011915b8f17a91a09",
+    "after": "ccd4dce8b115beee0d82b51f326a7d497e0c455b5abe2f4a577e902f23ba790f"
+  },
+  "inputHash": "0fa9d300d141ad55c18e2acabdfc839786733c35a3b5fb5c832d169a3e0e0e61",
+  "rows": [
+    {
+      "mode": "before",
+      "totalMs": 9553.5,
+      "timing": {
+        "buildMs": 4374.5999999940395,
+        "preparationMs": 5127.600000023842,
+        "finalizeMs": 0,
+        "previewMs": 48.19999998807907,
+        "totalMs": 9552.199999988079,
+        "contours": {
+          "adapterMs": 2.899999976158142,
+          "fitMs": 1294.0999999940395,
+          "guardMs": 59.80000001192093,
+          "retryFitMs": 0,
+          "vectorBrushOpeningMs": 679.6000000238419,
+          "renderGeometryMs": 7.799999982118607,
+          "vectorBrushCoreMs": 0.4000000059604645,
+          "totalMs": 2045.199999988079,
+          "applicationMs": 2058.4000000059605
+        }
+      },
+      "core": {
+        "quantizationMs": 274,
+        "stripCleanupMs": 3,
+        "reductionMs": 277,
+        "refinementMs": 139,
+        "semanticNoiseMs": 208,
+        "microfieldMs": 142,
+        "textureCleanupMs": 5,
+        "fieldBudgetMs": 94,
+        "sourceAccountMs": 46
+      },
+      "fields": 3,
+      "unresolved": 0,
+      "canvasPixels": 858112,
+      "svgHash": "420be0f40f70d9e6ef34ddb4cfe44c417da66a09b576f55b6d8110dd1dcef045"
+    },
+    {
+      "mode": "after",
+      "totalMs": 8180.300000011921,
+      "timing": {
+        "buildMs": 3898.5999999940395,
+        "preparationMs": 4227.4000000059605,
+        "finalizeMs": 0,
+        "previewMs": 50.69999998807907,
+        "totalMs": 8178.9000000059605,
+        "contours": {
+          "adapterMs": 2.5,
+          "fitMs": 496.2999999821186,
+          "guardMs": 81.19999998807907,
+          "retryFitMs": 0,
+          "vectorBrushOpeningMs": 767.8999999761581,
+          "renderGeometryMs": 11.100000023841858,
+          "vectorBrushCoreMs": 0.29999998211860657,
+          "totalMs": 1360,
+          "applicationMs": 1375.199999988079
+        }
+      },
+      "core": {
+        "quantizationMs": 34,
+        "stripCleanupMs": 4,
+        "reductionMs": 281,
+        "refinementMs": 139,
+        "semanticNoiseMs": 219,
+        "microfieldMs": 175,
+        "textureCleanupMs": 4,
+        "fieldBudgetMs": 97,
+        "sourceAccountMs": 46
+      },
+      "fields": 3,
+      "unresolved": 0,
+      "canvasPixels": 858112,
+      "svgHash": "420be0f40f70d9e6ef34ddb4cfe44c417da66a09b576f55b6d8110dd1dcef045"
+    },
+    {
+      "mode": "after",
+      "totalMs": 7707.200000017881,
+      "timing": {
+        "buildMs": 4038.800000011921,
+        "preparationMs": 3616.5999999940395,
+        "finalizeMs": 0,
+        "previewMs": 48.900000005960464,
+        "totalMs": 7706,
+        "contours": {
+          "adapterMs": 2.5,
+          "fitMs": 404.90000000596046,
+          "guardMs": 59.099999994039536,
+          "retryFitMs": 0,
+          "vectorBrushOpeningMs": 682.3000000119209,
+          "renderGeometryMs": 8.300000011920929,
+          "vectorBrushCoreMs": 0.8999999761581421,
+          "totalMs": 1158.5,
+          "applicationMs": 1172.8999999761581
+        }
+      },
+      "core": {
+        "quantizationMs": 36,
+        "stripCleanupMs": 5,
+        "reductionMs": 334,
+        "refinementMs": 191,
+        "semanticNoiseMs": 237,
+        "microfieldMs": 176,
+        "textureCleanupMs": 5,
+        "fieldBudgetMs": 109,
+        "sourceAccountMs": 56
+      },
+      "fields": 3,
+      "unresolved": 0,
+      "canvasPixels": 858112,
+      "svgHash": "420be0f40f70d9e6ef34ddb4cfe44c417da66a09b576f55b6d8110dd1dcef045"
+    },
+    {
+      "mode": "before",
+      "totalMs": 9867.799999982119,
+      "timing": {
+        "buildMs": 4476.4000000059605,
+        "preparationMs": 5332.399999976158,
+        "finalizeMs": 0,
+        "previewMs": 55.89999997615814,
+        "totalMs": 9866.5,
+        "contours": {
+          "adapterMs": 2.0999999940395355,
+          "fitMs": 1324,
+          "guardMs": 62.099999994039536,
+          "retryFitMs": 0,
+          "vectorBrushOpeningMs": 701.5,
+          "renderGeometryMs": 10.599999994039536,
+          "vectorBrushCoreMs": 0.4000000059604645,
+          "totalMs": 2101.2000000178814,
+          "applicationMs": 2115.100000023842
+        }
+      },
+      "core": {
+        "quantizationMs": 274,
+        "stripCleanupMs": 4,
+        "reductionMs": 283,
+        "refinementMs": 150,
+        "semanticNoiseMs": 219,
+        "microfieldMs": 145,
+        "textureCleanupMs": 4,
+        "fieldBudgetMs": 96,
+        "sourceAccountMs": 47
+      },
+      "fields": 3,
+      "unresolved": 0,
+      "canvasPixels": 858112,
+      "svgHash": "420be0f40f70d9e6ef34ddb4cfe44c417da66a09b576f55b6d8110dd1dcef045"
+    }
+  ]
+}

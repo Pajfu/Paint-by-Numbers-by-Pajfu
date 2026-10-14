@@ -1,7 +1,7 @@
 function editSnapshot() {
   return {
-    cm: R.cm.slice(),
-    protect: R.protect?.slice(),
+    cm: packByteMap(R.cm),
+    protect: packByteMap(R.protect),
     pal: structuredClone(R.pal),
     numberById: { ...R.numberById },
     labelOverrides: structuredClone(R.labelOverrides || {}),
@@ -11,7 +11,7 @@ function editSnapshot() {
     toleranceMm: R.toleranceMm,
     productionRepair: structuredClone(R.productionRepair || null),
     repairState: structuredClone(R.repairState || null),
-    repairReferenceCM: R.repairReferenceCM?.slice(),
+    repairReferenceCM: packByteMap(R.repairReferenceCM),
     repairBlocked: structuredClone(R.repairBlocked || {}),
     settings: structuredClone(R.settings || {}),
   };
@@ -22,7 +22,18 @@ function rememberEdit() {
   redoStack = [];
 }
 function restoreEdit(s) {
-  Object.assign(R, s);
+  Object.assign(R, s, {
+    cm: unpackByteMap(s.cm),
+    protect: unpackByteMap(s.protect),
+    repairReferenceCM: unpackByteMap(s.repairReferenceCM),
+  });
+  for (const [id, key] of [
+    ["smoothing", "smoothing"],
+    ["tolerance-mm", "toleranceMm"],
+    ["min-font-pt", "minFontPt"],
+    ["brush-mm", "brushMm"],
+  ])
+    if (R[key] !== undefined) $(id).value = R[key];
   rf(R);
   rpv();
 }
@@ -45,7 +56,7 @@ function loadDataImage(url) {
     i.src = url;
   });
 }
-function resultData(r) {
+function resultData(r, packed = false) {
   if (!r) return null;
   refreshSemanticWarnings(r);
   const keys = [
@@ -89,17 +100,25 @@ function resultData(r) {
     o.sourceRGB64 = btoa(binary);
   }
   for (const k of ["cm", "pri", "protect", "originalCM", "repairReferenceCM"])
-    if (r[k]) o[k] = Array.from(r[k]);
+    if (r[k]) o[k] = packed ? byteMapJSON(r[k]) : Array.from(r[k]);
   return o;
 }
 function projectData() {
+  const source = imageURL(orig),
+    original = orig === orig0 ? source : imageURL(orig0),
+    snapshotJSON = (s) => ({
+      ...s,
+      cm: byteMapJSON(s.cm),
+      protect: byteMapJSON(s.protect),
+      repairReferenceCM: byteMapJSON(s.repairReferenceCM),
+    });
   return {
     format: "pbn-project",
-    version: 2,
+    version: 3,
     engine: "2.0.0-dev",
     controls: captureInput().controls,
-    source: imageURL(orig),
-    original: imageURL(orig0),
+    source,
+    original: original === source ? null : original,
     background: imageURL(bgimg),
     crop: { ...crop },
     rot,
@@ -108,23 +127,9 @@ function projectData() {
     palettes: lists,
     activePalette: li,
     excluded: [...excl],
-    result: resultData(R),
-    history: hist.map((s) => ({
-      ...s,
-      cm: Array.from(s.cm),
-      protect: s.protect ? Array.from(s.protect) : null,
-      repairReferenceCM: s.repairReferenceCM
-        ? Array.from(s.repairReferenceCM)
-        : null,
-    })),
-    redo: redoStack.map((s) => ({
-      ...s,
-      cm: Array.from(s.cm),
-      protect: s.protect ? Array.from(s.protect) : null,
-      repairReferenceCM: s.repairReferenceCM
-        ? Array.from(s.repairReferenceCM)
-        : null,
-    })),
+    result: resultData(R, true),
+    history: hist.map(snapshotJSON),
+    redo: redoStack.map(snapshotJSON),
   };
 }
 function validatePalette(p) {
@@ -132,11 +137,27 @@ function validatePalette(p) {
     throw Error("Paleta musi zawierać maksymalnie 250 kolorów.");
   for (const c of p)
     if (
+      !c ||
       !Array.isArray(c.c) ||
       c.c.length !== 3 ||
       c.c.some((v) => !Number.isInteger(v) || v < 0 || v > 255)
     )
       throw Error("Nieprawidłowy RGB palety.");
+  const paintIds = new Map();
+  for (const color of p) {
+    if (
+      color.id != null &&
+      (typeof color.id !== "string" || color.id.length > 200)
+    )
+      throw Error("Nieprawidłowy identyfikator farby.");
+    const id = color.id || "paint-" + hex(color.c).slice(1),
+      rgb = hex(color.c);
+    if (paintIds.has(id) && paintIds.get(id) !== rgb)
+      throw Error(
+        "Ten sam identyfikator farby ma różne kolory RGB. Popraw paletę.",
+      );
+    paintIds.set(id, rgb);
+  }
   return p.map((c) => ({
     ...c,
     l: lab(...c.c),
@@ -217,7 +238,7 @@ function decodeResult(r) {
   )
     throw Error("Nieprawidłowy obraz źródłowy projektu.");
   if (
-    !Array.isArray(r.cm) ||
+    !(Array.isArray(r.cm) || r.cm instanceof Uint8Array) ||
     r.cm.length !== n ||
     r.cm.some((v) => !Number.isInteger(v) || v < 0 || v >= r.pal.length)
   )
@@ -246,44 +267,82 @@ function decodeResult(r) {
   }
   return r;
 }
-async function openProject(file) {
+async function openProject(file, token = operation) {
   if (!file) return;
+  checkOperation(token);
   if (file.size > 250e6) throw Error("Projekt przekracza limit 250 MB.");
-  const p = JSON.parse(await file.text());
-  if (p.format !== "pbn-project" || p.version !== 2)
+  const text = await cancellable(file.text());
+  checkOperation(token);
+  const p = JSON.parse(text);
+  if (p.format !== "pbn-project" || p.version !== 3)
     throw Error("Nieobsługiwana wersja projektu.");
+  const expandMaps = (entry, W, H) => {
+    if (!entry) return;
+    const length = W * H;
+    if (!Number.isSafeInteger(length) || length < 1 || length > 10000000)
+      throw Error("Nieprawidłowe wymiary projektu.");
+    for (const key of [
+      "cm",
+      "pri",
+      "protect",
+      "originalCM",
+      "repairReferenceCM",
+    ])
+      if (entry[key]) entry[key] = projectByteMap(entry[key], length);
+  };
+  if (p.result) expandMaps(p.result, p.result.W, p.result.H);
   const result = decodeResult(p.result),
     newLists = p.palettes.map((l) => ({
       n: String(l.n).slice(0, 100),
       p: validatePalette(l.p),
     }));
   if (!newLists.length) throw Error("Brak list kolorów.");
-  const [source, original, background] = await Promise.all([
-    loadDataImage(p.source),
-    loadDataImage(p.original),
-    loadDataImage(p.background),
-  ]);
+  const [source, original, background] = await cancellable(
+    Promise.all([
+      loadDataImage(p.source),
+      loadDataImage(p.original),
+      loadDataImage(p.background),
+    ]),
+  );
+  checkOperation(token);
   if (!source) throw Error("Brak obrazu źródłowego.");
-  const restoreHistory = (items) =>
-    (items || []).slice(-20).map((s) => {
-      const h = decodeResult({ ...result, ...s, pri: null });
+  const restoreHistory = (items = []) => {
+    if (!Array.isArray(items)) throw Error("Nieprawidłowa historia projektu.");
+    return items.slice(-20).map((s) => {
+      if (!s || typeof s !== "object" || !s.cm)
+        throw Error("Nieprawidłowa historia projektu.");
+      // Decode one entry at a time, then compact it before decoding the next.
+      // Expanding all snapshots into JSON number arrays would defeat compression.
+      const owned = { ...s };
+      expandMaps(owned, result.W, result.H);
+      const h = decodeResult({ ...result, ...owned, pri: null });
       return {
-        cm: h.cm,
-        protect: h.protect,
+        cm: packByteMap(h.cm),
+        protect: packByteMap(h.protect),
         pal: h.pal,
         numberById: h.numberById,
         labelOverrides: h.labelOverrides || {},
         minFontPt: h.minFontPt,
         brushMm: h.brushMm,
+        smoothing: h.smoothing,
+        toleranceMm: h.toleranceMm,
         productionRepair: h.productionRepair,
-        repairReferenceCM: h.repairReferenceCM,
+        repairReferenceCM: packByteMap(h.repairReferenceCM),
         repairState: h.repairState,
         repairBlocked: {},
         settings: h.settings,
       };
     });
+  };
   const newHistory = result ? restoreHistory(p.history) : [];
   const newRedo = result ? restoreHistory(p.redo) : [];
+  // Prepare owned data before publishing any project/global/control changes.
+  // Cancellation (including during adaptive fitting) leaves the old project live.
+  if (result) {
+    rf(result);
+    await prepareAdaptiveContours(result, token);
+  }
+  checkOperation(token);
   // Projects saved before production profiles retain their original processing.
   if (!p.controls?.["production-profile"])
     $("production-profile").value = "physical";
@@ -333,8 +392,6 @@ async function openProject(file) {
   dc();
   if (R) {
     R.frameKey = imgSeq + "|" + crKey();
-    rf(R);
-    await prepareAdaptiveContours(R);
     tabTo("pv");
   } else tabTo("crop");
   msg("Projekt odtworzony wraz z paletą i poprawkami.");
@@ -466,6 +523,7 @@ $("global-color").onclick = () => {
   const target = prompt("Nowy kolor RGB w formacie #RRGGBB", selCol);
   if (!/^#[0-9a-f]{6}$/i.test(target || "")) return;
   const c = [1, 3, 5].map((i) => parseInt(target.slice(i, i + 2), 16));
+  if (hex(c) === selCol) return;
   const inventory = R.availablePalette || [],
     paint = inventory.find((p) => hex(p.c) === hex(c));
   if (inventory.length && !paint) {
@@ -538,14 +596,18 @@ function printTiles(format) {
     mm = 10 / r.px,
     cols = Math.ceil((r.W * mm) / pw),
     rows = Math.ceil((r.H * mm) / ph),
-    base = svg(false);
-  let pages = "";
+    base = svg(false),
+    body = base
+      .slice(base.indexOf(">") + 1, base.lastIndexOf("</svg>"))
+      .replace(
+        '<rect width="100%" height="100%"',
+        `<rect width="${r.W}" height="${r.H}"`,
+      );
+  // One shared drawing; each physical page clips a different viewBox.
+  let pages = `<svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute"><defs><g id="pbn-print-pattern">${body}</g></defs></svg>`;
   for (let y = 0; y < rows; y++)
     for (let x = 0; x < cols; x++) {
-      const svg = base.replace(
-        /width="[^"]+" height="[^"]+" viewBox="[^"]+"/,
-        `width="${pw}mm" height="${ph}mm" viewBox="${(x * pw) / mm} ${(y * ph) / mm} ${pw / mm} ${ph / mm}"`,
-      );
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${pw}mm" height="${ph}mm" viewBox="${(x * pw) / mm} ${(y * ph) / mm} ${pw / mm} ${ph / mm}"><use href="#pbn-print-pattern"/></svg>`;
       pages += `<section>${svg}<footer>${x + 1}/${cols}, ${y + 1}/${rows} · ${format} · skala 100%, wyłącz dopasowanie</footer></section>`;
     }
   pages += `<article><h1>Legenda i kontrola wydruku</h1><p>Drukuj w skali 100%. Odcinek poniżej ma 50 mm. Każde pole ma numer wewnątrz konturu.</p><div style="width:50mm;border-top:1px solid black">50 mm</div>`;

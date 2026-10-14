@@ -1,0 +1,113 @@
+{
+  "htmlHash": "ccd4dce8b115beee0d82b51f326a7d497e0c455b5abe2f4a577e902f23ba790f",
+  "workers": {
+    "reused": true,
+    "exact": true,
+    "live": true,
+    "canceled": true,
+    "recreated": true,
+    "resumed": true,
+    "eviction": true,
+    "invalidation": true,
+    "failureRecovery": true,
+    "boundedIdle": true,
+    "releasedAdaptive": true,
+    "navigationCanceled": true,
+    "frameCanceled": true,
+    "frameResumed": true,
+    "messages": [
+      {
+        "data": 16128,
+        "labs": 12096
+      },
+      {
+        "data": 0,
+        "labs": 0
+      },
+      {
+        "data": 0,
+        "labs": 0
+      },
+      {
+        "data": 16128,
+        "labs": 12096
+      },
+      {
+        "data": 16128,
+        "labs": 12096
+      },
+      {
+        "data": 16128,
+        "labs": 12096
+      },
+      {
+        "data": 0,
+        "labs": 0
+      },
+      {
+        "data": 0,
+        "labs": 0
+      },
+      {
+        "data": 0,
+        "labs": 0
+      },
+      {
+        "data": 0,
+        "labs": 0
+      },
+      {
+        "data": 0,
+        "labs": 0
+      },
+      {
+        "data": 360000,
+        "labs": 0
+      },
+      {
+        "data": 360000,
+        "labs": 0
+      }
+    ],
+    "created": 10
+  },
+  "maps": {
+    "rows": [
+      {
+        "rawBytes": 100000,
+        "packedBytes": 8,
+        "jsonBytes": 53,
+        "oldJSONBytes": 200001
+      },
+      {
+        "rawBytes": 100000,
+        "packedBytes": 100000,
+        "jsonBytes": 133385,
+        "oldJSONBytes": 356111
+      },
+      {
+        "rawBytes": 100000,
+        "packedBytes": 8000,
+        "jsonBytes": 6044,
+        "oldJSONBytes": 200001
+      }
+    ],
+    "invalid": 6,
+    "roundtrip": true,
+    "version": 3,
+    "deduplicated": true,
+    "unsupported": true
+  },
+  "detection": {
+    "reused": true,
+    "rebuilt": true,
+    "invalidated": true,
+    "canceled": true
+  },
+  "print": {
+    "sections": 9,
+    "identicalPixels": true,
+    "sharedBytes": 6875,
+    "expandedBytes": 33659
+  }
+}

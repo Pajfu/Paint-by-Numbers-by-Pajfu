@@ -72,12 +72,14 @@ function run(snapshot, options = {}, progress = () => {}) {
   progress("Dopasowanie wspólnych krzywych");
   const selected = graph.edges
     .filter((e) => !e.manual && !e.outer)
+    .map((edge) => ({ edge, length: M.length(edge.raw) }))
     .sort(
       (a, b) =>
-        Number(b.from === b.to) - Number(a.from === a.to) ||
-        M.length(b.raw) - M.length(a.raw) ||
-        a.id - b.id,
-    );
+        Number(b.edge.from === b.edge.to) - Number(a.edge.from === a.edge.to) ||
+        b.length - a.length ||
+        a.edge.id - b.edge.id,
+    )
+    .map(({ edge }) => edge);
   const fitOptions = {
     toleranceMm,
     endpointWeight: 2,
