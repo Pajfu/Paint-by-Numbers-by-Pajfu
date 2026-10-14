@@ -1,0 +1,696 @@
+{
+  "scope": "Native Worker frozen-input A/B. Exact map/labels/source and accepted edits; complete QA on accepted trials retained. Phase wall only, excludes image detection and later contours. No gallery or full-generation speedup claim.",
+  "baselineHtmlHash": "346ed1a4dede62abbe9e1951f4e0214d4f9d654fe5a71d3bfa3e118fc71cdc82",
+  "htmlHash": "e7a696459dc084cf2470fbadb5a2d5b66f7dd988cb7ee49c38ba91cc60a54124",
+  "host": {
+    "cpu": "AMD Ryzen 9 8945HX with Radeon Graphics        ",
+    "ramBytes": 31994703872
+  },
+  "rows": [
+    {
+      "id": "eye-micro",
+      "variant": "baseline",
+      "inputHash": "2fd533a31c3f64050f17b4773c558eefcf3ad6c32e807d5e3a8c6d3f26abfeb0",
+      "ms": 106031.09999999404,
+      "fields": 1526,
+      "unresolved": 3,
+      "hardMicrofields": 0,
+      "step": {
+        "accepted": 670,
+        "stopReason": "noAdmissibleConsolidation",
+        "timings": {
+          "initializationMs": 90017.19999998808,
+          "candidateMs": 2550.3000000715256,
+          "validationMs": 12066.899999946356,
+          "featureRepairMs": 779.1999999880791,
+          "totalMs": 105894.69999998808
+        },
+        "profile": {
+          "facets": {
+            "calls": 1278,
+            "ms": 20564.49999946356
+          },
+          "geometry": {
+            "calls": 1104,
+            "ms": 12621.600000202656
+          },
+          "labels": {
+            "calls": 1104,
+            "ms": 54705.39999976754
+          },
+          "quality": {
+            "calls": 1104,
+            "ms": 9933.100000053644
+          },
+          "microfieldCleanup": {
+            "calls": 13,
+            "ms": 4468.999999940395
+          },
+          "sourceLedger": {
+            "calls": 3,
+            "ms": 479
+          }
+        }
+      },
+      "source": {
+        "available": true,
+        "basis": "original quantization in current palette",
+        "meanPositiveLoss": 1.2230892808045624,
+        "semanticMeanPositiveLoss": 0.0803349421592732,
+        "changedFraction": 0.19743728637695312,
+        "limits": {
+          "meanLoss": 2.4,
+          "semanticMeanLoss": 1.2
+        }
+      },
+      "mapHash": "e5af63aaaa9a3e903a607b1f7bcd794f9d86a91d86bfdc978d3c9c0df5500605",
+      "labelsHash": "5cbbfb6c34d8d2351ddaad6e464eddab2e2fa31ed167cb2fc5cd4dd7531f939e"
+    },
+    {
+      "id": "eye-micro",
+      "variant": "current",
+      "inputHash": "2fd533a31c3f64050f17b4773c558eefcf3ad6c32e807d5e3a8c6d3f26abfeb0",
+      "ms": 40659.59999999404,
+      "fields": 1526,
+      "unresolved": 3,
+      "hardMicrofields": 0,
+      "step": {
+        "accepted": 670,
+        "stopReason": "noAdmissibleConsolidation",
+        "timings": {
+          "initializationMs": 24659.09999999404,
+          "candidateMs": 2589.400000065565,
+          "validationMs": 12090.999999910593,
+          "featureRepairMs": 700.7000000178814,
+          "totalMs": 40518.90000000596
+        },
+        "profile": {
+          "facets": {
+            "calls": 1117,
+            "ms": 9781.399999946356
+          },
+          "geometry": {
+            "calls": 1104,
+            "ms": 12398.899999648333
+          },
+          "labels": {
+            "calls": 1101,
+            "ms": 8217.200000077486
+          },
+          "quality": {
+            "calls": 1020,
+            "ms": 3082.9999999701977
+          },
+          "microfieldCleanup": {
+            "calls": 13,
+            "ms": 4458.399999976158
+          },
+          "sourceLedger": {
+            "calls": 3,
+            "ms": 485.60000002384186
+          }
+        }
+      },
+      "source": {
+        "available": true,
+        "basis": "original quantization in current palette",
+        "meanPositiveLoss": 1.2230892808045624,
+        "semanticMeanPositiveLoss": 0.0803349421592732,
+        "changedFraction": 0.19743728637695312,
+        "limits": {
+          "meanLoss": 2.4,
+          "semanticMeanLoss": 1.2
+        }
+      },
+      "mapHash": "e5af63aaaa9a3e903a607b1f7bcd794f9d86a91d86bfdc978d3c9c0df5500605",
+      "labelsHash": "5cbbfb6c34d8d2351ddaad6e464eddab2e2fa31ed167cb2fc5cd4dd7531f939e"
+    },
+    {
+      "id": "eye-micro",
+      "variant": "current",
+      "inputHash": "2fd533a31c3f64050f17b4773c558eefcf3ad6c32e807d5e3a8c6d3f26abfeb0",
+      "ms": 40387.90000000596,
+      "fields": 1526,
+      "unresolved": 3,
+      "hardMicrofields": 0,
+      "step": {
+        "accepted": 670,
+        "stopReason": "noAdmissibleConsolidation",
+        "timings": {
+          "initializationMs": 24437.09999999404,
+          "candidateMs": 2634.7999999523163,
+          "validationMs": 12018.300000041723,
+          "featureRepairMs": 685.5,
+          "totalMs": 40251.70000001788
+        },
+        "profile": {
+          "facets": {
+            "calls": 1117,
+            "ms": 9618.09999960661
+          },
+          "geometry": {
+            "calls": 1104,
+            "ms": 12363.200000613928
+          },
+          "labels": {
+            "calls": 1101,
+            "ms": 8248.7000002563
+          },
+          "quality": {
+            "calls": 1020,
+            "ms": 3064.600000143051
+          },
+          "microfieldCleanup": {
+            "calls": 13,
+            "ms": 4399.900000065565
+          },
+          "sourceLedger": {
+            "calls": 3,
+            "ms": 499.5000000298023
+          }
+        }
+      },
+      "source": {
+        "available": true,
+        "basis": "original quantization in current palette",
+        "meanPositiveLoss": 1.2230892808045624,
+        "semanticMeanPositiveLoss": 0.0803349421592732,
+        "changedFraction": 0.19743728637695312,
+        "limits": {
+          "meanLoss": 2.4,
+          "semanticMeanLoss": 1.2
+        }
+      },
+      "mapHash": "e5af63aaaa9a3e903a607b1f7bcd794f9d86a91d86bfdc978d3c9c0df5500605",
+      "labelsHash": "5cbbfb6c34d8d2351ddaad6e464eddab2e2fa31ed167cb2fc5cd4dd7531f939e"
+    },
+    {
+      "id": "eye-micro",
+      "variant": "baseline",
+      "inputHash": "2fd533a31c3f64050f17b4773c558eefcf3ad6c32e807d5e3a8c6d3f26abfeb0",
+      "ms": 106933.09999999404,
+      "fields": 1526,
+      "unresolved": 3,
+      "hardMicrofields": 0,
+      "step": {
+        "accepted": 670,
+        "stopReason": "noAdmissibleConsolidation",
+        "timings": {
+          "initializationMs": 90699.20000001788,
+          "candidateMs": 2607.7999999821186,
+          "validationMs": 12251.200000047684,
+          "featureRepairMs": 757.4000000059605,
+          "totalMs": 106798
+        },
+        "profile": {
+          "facets": {
+            "calls": 1278,
+            "ms": 20894.199999511242
+          },
+          "geometry": {
+            "calls": 1104,
+            "ms": 12764.39999973774
+          },
+          "labels": {
+            "calls": 1104,
+            "ms": 54361.60000041127
+          },
+          "quality": {
+            "calls": 1104,
+            "ms": 10653.600000143051
+          },
+          "microfieldCleanup": {
+            "calls": 13,
+            "ms": 4416.9000000059605
+          },
+          "sourceLedger": {
+            "calls": 3,
+            "ms": 476.80000001192093
+          }
+        }
+      },
+      "source": {
+        "available": true,
+        "basis": "original quantization in current palette",
+        "meanPositiveLoss": 1.2230892808045624,
+        "semanticMeanPositiveLoss": 0.0803349421592732,
+        "changedFraction": 0.19743728637695312,
+        "limits": {
+          "meanLoss": 2.4,
+          "semanticMeanLoss": 1.2
+        }
+      },
+      "mapHash": "e5af63aaaa9a3e903a607b1f7bcd794f9d86a91d86bfdc978d3c9c0df5500605",
+      "labelsHash": "5cbbfb6c34d8d2351ddaad6e464eddab2e2fa31ed167cb2fc5cd4dd7531f939e"
+    },
+    {
+      "id": "shape-many",
+      "variant": "baseline",
+      "inputHash": "f857a7c746e509ea20ec68c26f53d3c48fc43406c14f8d8276e5f9ac55966f87",
+      "ms": 31921,
+      "fields": 1700,
+      "unresolved": 0,
+      "hardMicrofields": 0,
+      "step": {
+        "accepted": 20,
+        "trials": 33,
+        "stopReason": "complete",
+        "profile": {
+          "facets": {
+            "calls": 100,
+            "ms": 5930.599999755621
+          },
+          "geometry": {
+            "calls": 34,
+            "ms": 3473.200000077486
+          },
+          "labels": {
+            "calls": 34,
+            "ms": 5762.099999934435
+          },
+          "quality": {
+            "calls": 34,
+            "ms": 12347.199999988079
+          },
+          "sourceLedger": {
+            "calls": 20,
+            "ms": 2732.800000011921
+          }
+        }
+      },
+      "source": {
+        "available": true,
+        "basis": "original quantization in current palette",
+        "meanPositiveLoss": 1.4780372013847962,
+        "semanticMeanPositiveLoss": 0.4396327779316833,
+        "changedFraction": 0.2412843544898568,
+        "limits": {
+          "meanLoss": 2.4,
+          "semanticMeanLoss": 1.2
+        }
+      },
+      "mapHash": "01891dc0ad974eb73225bba59d7641dc50a7b21e450fd8f9282f7b5863c82064",
+      "labelsHash": "9fd502aaa48da89626bf2b0e2cf6c5c6c375759884a3054d6fc45a037e6c1132"
+    },
+    {
+      "id": "shape-many",
+      "variant": "current",
+      "inputHash": "f857a7c746e509ea20ec68c26f53d3c48fc43406c14f8d8276e5f9ac55966f87",
+      "ms": 21446.09999999404,
+      "fields": 1700,
+      "unresolved": 0,
+      "hardMicrofields": 0,
+      "step": {
+        "accepted": 20,
+        "trials": 33,
+        "stopReason": "complete",
+        "profile": {
+          "facets": {
+            "calls": 34,
+            "ms": 2078.299999922514
+          },
+          "geometry": {
+            "calls": 34,
+            "ms": 3393.2000000476837
+          },
+          "labels": {
+            "calls": 49,
+            "ms": 3670.2000001072884
+          },
+          "quality": {
+            "calls": 21,
+            "ms": 8038.9000000059605
+          },
+          "sourceLedger": {
+            "calls": 20,
+            "ms": 2716.8000000417233
+          }
+        }
+      },
+      "source": {
+        "available": true,
+        "basis": "original quantization in current palette",
+        "meanPositiveLoss": 1.4780372013847962,
+        "semanticMeanPositiveLoss": 0.4396327779316833,
+        "changedFraction": 0.2412843544898568,
+        "limits": {
+          "meanLoss": 2.4,
+          "semanticMeanLoss": 1.2
+        }
+      },
+      "mapHash": "01891dc0ad974eb73225bba59d7641dc50a7b21e450fd8f9282f7b5863c82064",
+      "labelsHash": "9fd502aaa48da89626bf2b0e2cf6c5c6c375759884a3054d6fc45a037e6c1132"
+    },
+    {
+      "id": "shape-many",
+      "variant": "current",
+      "inputHash": "f857a7c746e509ea20ec68c26f53d3c48fc43406c14f8d8276e5f9ac55966f87",
+      "ms": 21268.59999999404,
+      "fields": 1700,
+      "unresolved": 0,
+      "hardMicrofields": 0,
+      "step": {
+        "accepted": 20,
+        "trials": 33,
+        "stopReason": "complete",
+        "profile": {
+          "facets": {
+            "calls": 34,
+            "ms": 2094.100000053644
+          },
+          "geometry": {
+            "calls": 34,
+            "ms": 3404.3000000417233
+          },
+          "labels": {
+            "calls": 49,
+            "ms": 3622.099999934435
+          },
+          "quality": {
+            "calls": 21,
+            "ms": 7869.6000000834465
+          },
+          "sourceLedger": {
+            "calls": 20,
+            "ms": 2756.4000000953674
+          }
+        }
+      },
+      "source": {
+        "available": true,
+        "basis": "original quantization in current palette",
+        "meanPositiveLoss": 1.4780372013847962,
+        "semanticMeanPositiveLoss": 0.4396327779316833,
+        "changedFraction": 0.2412843544898568,
+        "limits": {
+          "meanLoss": 2.4,
+          "semanticMeanLoss": 1.2
+        }
+      },
+      "mapHash": "01891dc0ad974eb73225bba59d7641dc50a7b21e450fd8f9282f7b5863c82064",
+      "labelsHash": "9fd502aaa48da89626bf2b0e2cf6c5c6c375759884a3054d6fc45a037e6c1132"
+    },
+    {
+      "id": "shape-many",
+      "variant": "baseline",
+      "inputHash": "f857a7c746e509ea20ec68c26f53d3c48fc43406c14f8d8276e5f9ac55966f87",
+      "ms": 32982.19999998808,
+      "fields": 1700,
+      "unresolved": 0,
+      "hardMicrofields": 0,
+      "step": {
+        "accepted": 20,
+        "trials": 33,
+        "stopReason": "complete",
+        "profile": {
+          "facets": {
+            "calls": 100,
+            "ms": 6784.5999999940395
+          },
+          "geometry": {
+            "calls": 34,
+            "ms": 3618.2000000476837
+          },
+          "labels": {
+            "calls": 34,
+            "ms": 5914.9000000059605
+          },
+          "quality": {
+            "calls": 34,
+            "ms": 12283.90000000596
+          },
+          "sourceLedger": {
+            "calls": 20,
+            "ms": 2784.100000053644
+          }
+        }
+      },
+      "source": {
+        "available": true,
+        "basis": "original quantization in current palette",
+        "meanPositiveLoss": 1.4780372013847962,
+        "semanticMeanPositiveLoss": 0.4396327779316833,
+        "changedFraction": 0.2412843544898568,
+        "limits": {
+          "meanLoss": 2.4,
+          "semanticMeanLoss": 1.2
+        }
+      },
+      "mapHash": "01891dc0ad974eb73225bba59d7641dc50a7b21e450fd8f9282f7b5863c82064",
+      "labelsHash": "9fd502aaa48da89626bf2b0e2cf6c5c6c375759884a3054d6fc45a037e6c1132"
+    },
+    {
+      "id": "shape-lips",
+      "variant": "baseline",
+      "inputHash": "afbcbfea7f986acb94c4c3d291beb50e062472cbee22ebc7623261774564647d",
+      "ms": 36149,
+      "fields": 1241,
+      "unresolved": 0,
+      "hardMicrofields": 0,
+      "step": {
+        "accepted": 36,
+        "trials": 39,
+        "stopReason": "complete",
+        "profile": {
+          "facets": {
+            "calls": 118,
+            "ms": 6824.400000035763
+          },
+          "geometry": {
+            "calls": 40,
+            "ms": 3672.8000000417233
+          },
+          "labels": {
+            "calls": 40,
+            "ms": 5669.800000011921
+          },
+          "quality": {
+            "calls": 40,
+            "ms": 14877.000000029802
+          },
+          "sourceLedger": {
+            "calls": 36,
+            "ms": 2903.7000000476837
+          },
+          "microfieldCleanup": {
+            "calls": 1,
+            "ms": 223.09999999403954
+          }
+        }
+      },
+      "source": {
+        "available": true,
+        "basis": "original quantization in current palette",
+        "meanPositiveLoss": 0.4280787634514495,
+        "semanticMeanPositiveLoss": 0.026422589555642424,
+        "changedFraction": 0.0982913652297136,
+        "limits": {
+          "meanLoss": 2.4,
+          "semanticMeanLoss": 1.2
+        }
+      },
+      "mapHash": "b195e948ff4a2125aa320f9499c9df0e153e1dcd0a9ed161daef9f3fbc7f1e94",
+      "labelsHash": "7ddf41340318d91b47727524adcf77b3cd3d98af6ca21182400ca08019d29332"
+    },
+    {
+      "id": "shape-lips",
+      "variant": "current",
+      "inputHash": "afbcbfea7f986acb94c4c3d291beb50e062472cbee22ebc7623261774564647d",
+      "ms": 30525.40000000596,
+      "fields": 1241,
+      "unresolved": 0,
+      "hardMicrofields": 0,
+      "step": {
+        "accepted": 36,
+        "trials": 39,
+        "stopReason": "complete",
+        "profile": {
+          "facets": {
+            "calls": 41,
+            "ms": 2481.3000001609325
+          },
+          "geometry": {
+            "calls": 40,
+            "ms": 3802.400000035763
+          },
+          "labels": {
+            "calls": 76,
+            "ms": 5343.499999940395
+          },
+          "quality": {
+            "calls": 37,
+            "ms": 13787.900000095367
+          },
+          "sourceLedger": {
+            "calls": 36,
+            "ms": 2923.100000023842
+          },
+          "microfieldCleanup": {
+            "calls": 1,
+            "ms": 225
+          }
+        }
+      },
+      "source": {
+        "available": true,
+        "basis": "original quantization in current palette",
+        "meanPositiveLoss": 0.4280787634514495,
+        "semanticMeanPositiveLoss": 0.026422589555642424,
+        "changedFraction": 0.0982913652297136,
+        "limits": {
+          "meanLoss": 2.4,
+          "semanticMeanLoss": 1.2
+        }
+      },
+      "mapHash": "b195e948ff4a2125aa320f9499c9df0e153e1dcd0a9ed161daef9f3fbc7f1e94",
+      "labelsHash": "7ddf41340318d91b47727524adcf77b3cd3d98af6ca21182400ca08019d29332"
+    },
+    {
+      "id": "shape-lips",
+      "variant": "current",
+      "inputHash": "afbcbfea7f986acb94c4c3d291beb50e062472cbee22ebc7623261774564647d",
+      "ms": 30610.79999998212,
+      "fields": 1241,
+      "unresolved": 0,
+      "hardMicrofields": 0,
+      "step": {
+        "accepted": 36,
+        "trials": 39,
+        "stopReason": "complete",
+        "profile": {
+          "facets": {
+            "calls": 41,
+            "ms": 2490.0999999940395
+          },
+          "geometry": {
+            "calls": 40,
+            "ms": 3754.5000000596046
+          },
+          "labels": {
+            "calls": 76,
+            "ms": 5343.699999928474
+          },
+          "quality": {
+            "calls": 37,
+            "ms": 13888.40000000596
+          },
+          "sourceLedger": {
+            "calls": 36,
+            "ms": 2974.19999986887
+          },
+          "microfieldCleanup": {
+            "calls": 1,
+            "ms": 220.09999999403954
+          }
+        }
+      },
+      "source": {
+        "available": true,
+        "basis": "original quantization in current palette",
+        "meanPositiveLoss": 0.4280787634514495,
+        "semanticMeanPositiveLoss": 0.026422589555642424,
+        "changedFraction": 0.0982913652297136,
+        "limits": {
+          "meanLoss": 2.4,
+          "semanticMeanLoss": 1.2
+        }
+      },
+      "mapHash": "b195e948ff4a2125aa320f9499c9df0e153e1dcd0a9ed161daef9f3fbc7f1e94",
+      "labelsHash": "7ddf41340318d91b47727524adcf77b3cd3d98af6ca21182400ca08019d29332"
+    },
+    {
+      "id": "shape-lips",
+      "variant": "baseline",
+      "inputHash": "afbcbfea7f986acb94c4c3d291beb50e062472cbee22ebc7623261774564647d",
+      "ms": 35560.19999998808,
+      "fields": 1241,
+      "unresolved": 0,
+      "hardMicrofields": 0,
+      "step": {
+        "accepted": 36,
+        "trials": 39,
+        "stopReason": "complete",
+        "profile": {
+          "facets": {
+            "calls": 118,
+            "ms": 6829.599999845028
+          },
+          "geometry": {
+            "calls": 40,
+            "ms": 3670.700000166893
+          },
+          "labels": {
+            "calls": 40,
+            "ms": 5697.299999862909
+          },
+          "quality": {
+            "calls": 40,
+            "ms": 14335.000000029802
+          },
+          "sourceLedger": {
+            "calls": 36,
+            "ms": 2842.900000035763
+          },
+          "microfieldCleanup": {
+            "calls": 1,
+            "ms": 227.60000002384186
+          }
+        }
+      },
+      "source": {
+        "available": true,
+        "basis": "original quantization in current palette",
+        "meanPositiveLoss": 0.4280787634514495,
+        "semanticMeanPositiveLoss": 0.026422589555642424,
+        "changedFraction": 0.0982913652297136,
+        "limits": {
+          "meanLoss": 2.4,
+          "semanticMeanLoss": 1.2
+        }
+      },
+      "mapHash": "b195e948ff4a2125aa320f9499c9df0e153e1dcd0a9ed161daef9f3fbc7f1e94",
+      "labelsHash": "7ddf41340318d91b47727524adcf77b3cd3d98af6ca21182400ca08019d29332"
+    }
+  ],
+  "summary": [
+    {
+      "id": "eye-micro",
+      "samplesPerVariant": 2,
+      "beforeMs": 106482.09999999404,
+      "afterMs": 40523.75,
+      "reductionPercent": 61.943134104227596,
+      "initializationBeforeMs": 90358.20000000298,
+      "initializationAfterMs": 24548.09999999404,
+      "exactMap": true,
+      "exactLabels": true,
+      "exactSource": true,
+      "exactAccepted": true
+    },
+    {
+      "id": "shape-many",
+      "samplesPerVariant": 2,
+      "beforeMs": 32451.59999999404,
+      "afterMs": 21357.34999999404,
+      "reductionPercent": 34.187066277169805,
+      "initializationBeforeMs": null,
+      "initializationAfterMs": null,
+      "exactMap": true,
+      "exactLabels": true,
+      "exactSource": true,
+      "exactAccepted": true
+    },
+    {
+      "id": "shape-lips",
+      "samplesPerVariant": 2,
+      "beforeMs": 35854.59999999404,
+      "afterMs": 30568.09999999404,
+      "reductionPercent": 14.744272701413152,
+      "initializationBeforeMs": null,
+      "initializationAfterMs": null,
+      "exactMap": true,
+      "exactLabels": true,
+      "exactSource": true,
+      "exactAccepted": true
+    }
+  ]
+}

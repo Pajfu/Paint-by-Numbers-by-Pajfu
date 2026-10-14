@@ -282,7 +282,10 @@ function createPaintability(P) {
     let candidateIndex = 0;
     for (const c of candidates) {
       if (candidateIndex++ % 16 === 0)
-        options.onProgress?.(candidateIndex, candidates.length);
+        (options.onProgress || refresh.progress)?.(
+          candidateIndex,
+          candidates.length,
+        );
       const key =
         c.pixels.join(",") +
         ";" +
@@ -293,6 +296,9 @@ function createPaintability(P) {
       for (const p of c.pixels) cm[p] = f.color;
       for (const v of c.removed || []) cm[v.p] = v.color;
       const trial = { ...r, cm };
+      let trialFacets = null;
+      const currentFacets = () =>
+        (trialFacets ||= P.facets(cm, r.W, r.H, r.pri));
       if (options.labelRepair && before.remainingHardMicrofields === 0) {
         const edits = [
           ...new Set([...c.pixels, ...(c.removed || []).map((v) => v.p)]),
@@ -323,7 +329,8 @@ function createPaintability(P) {
       if (
         options.labelRepair &&
         before.remainingHardMicrofields === 0 &&
-        microfieldMetrics(trial).remainingHardMicrofields > 0
+        microfieldMetricsFromFacets(trial, currentFacets())
+          .remainingHardMicrofields > 0
       ) {
         const protect = r.protect?.slice() || new Uint8Array(cm.length);
         for (const p of c.pixels) protect[p] = 1;
@@ -337,8 +344,9 @@ function createPaintability(P) {
           sourceRGB: r.sourceRGB,
           resolveHardMicrofields: true,
         });
+        trialFacets = null;
       }
-      const preliminary = microfieldMetrics(trial);
+      const preliminary = microfieldMetricsFromFacets(trial, currentFacets());
       if (
         options.labelRepair &&
         (preliminary.remainingHardMicrofields >
@@ -398,6 +406,104 @@ function createPaintability(P) {
       ) {
         rejected("measuredFeature");
         continue;
+      }
+      // Optional native refresh contract: prepare exactly its usual geometry
+      // and place the same glyphs for selected fields. Reject only conditions
+      // that the complete validation below already rejects. Accepted trials
+      // still refresh ALL labels/brush geometry and all neighboring boundaries.
+      if (refresh.prepare && refresh.labels) {
+        refresh.prepare(trial, currentFacets());
+        const tid = trial.a.id[part.seed],
+          selected = new Set([tid]),
+          donors = new Map();
+        let invalid = false;
+        if (
+          [...protectedFields].some(
+            (id) =>
+              trial.a.fields[trial.a.id[r.a.pos[id]]].area !==
+              r.a.fields[id].area,
+          )
+        ) {
+          rejected("preflightManualComponent");
+          continue;
+        }
+        if (trial.a.fields[tid].area < hard) {
+          rejected("preflightTargetArea");
+          continue;
+        }
+        for (const donor of new Set(changed.map((p) => r.a.id[p]))) {
+          const old = r.a.fields[donor],
+            surviving = new Set();
+          for (let j = r.a.off[donor]; j < r.a.off[donor + 1]; j++) {
+            const p = r.a.od[j];
+            if (cm[p] === old.color) surviving.add(trial.a.id[p]);
+          }
+          if (surviving.size > 1) {
+            rejected("preflightSplitDonor");
+            invalid = true;
+            break;
+          }
+          donors.set(donor, surviving);
+          for (const next of surviving) {
+            if (trial.a.fields[next].area < hard) {
+              rejected("preflightDonorArea");
+              invalid = true;
+              break;
+            }
+            if (options.labelRepair || !r.quality.fields[donor].unresolvedLabel)
+              selected.add(next);
+          }
+          if (invalid) break;
+        }
+        if (invalid) continue;
+        const selectedLabels = refresh.labels(trial, selected);
+        if (selectedLabels.some((l) => l.unresolved)) {
+          rejected("preflightLabel");
+          continue;
+        }
+        if (
+          refresh.quality &&
+          (!options.labelRepair || options.eyeHighlightRepair)
+        ) {
+          // Brush measurements do not depend on placing unrelated numbers.
+          // This is the SAME full raster brush algorithm, with selected glyphs;
+          // its incomplete coverage is never published or used for export.
+          const local = refresh.quality(trial, selectedLabels),
+            target = local.fields[tid];
+          if (
+            options.labelRepair
+              ? blockingReasons(
+                  target,
+                  r.brushMm || 1,
+                  trial.a.fields[tid].area,
+                ).length > 0
+              : target.maxInscribedDiameterMm < (r.brushMm || 1) ||
+                target.brushInaccessibleFraction > 0.15
+          ) {
+            rejected("preflightTargetBrush");
+            continue;
+          }
+          for (const [donor, surviving] of donors)
+            for (const next of surviving) {
+              const nq = local.fields[next],
+                oq = r.quality.fields[donor];
+              if (
+                options.labelRepair
+                  ? blockingReasons(
+                      nq,
+                      r.brushMm || 1,
+                      trial.a.fields[next].area,
+                    ).length > 0
+                  : nq.brushInaccessibleFraction >
+                    (oq.brushInaccessibleFraction || 0) + 0.01
+              ) {
+                rejected("preflightDonorBrush");
+                invalid = true;
+                break;
+              }
+            }
+          if (invalid) continue;
+        }
       }
       refresh(trial);
       // A protected component may not be enlarged indirectly by bridging into
@@ -547,21 +653,37 @@ function createPaintability(P) {
           isEyeHighlight(r, f.id) && r.quality.fields[f.id].unresolvedLabel,
       )
       .map((f) => r.a.pos[f.id]);
-    const attempts = [];
-    for (const seed of seeds) {
-      const id = r.a.id[seed];
-      if (!isEyeHighlight(r, id) || !r.quality.fields[id].unresolvedLabel)
-        continue;
-      const diagnostics = {};
-      const result = growSemanticMicrofield(
-        r,
-        { seed, tag: 15 },
-        featureInstances(r),
-        measure,
-        refresh,
-        { labelRepair: true, diagnostics },
-      );
-      attempts.push({ seed, result, diagnostics });
+    const attempts = [],
+      previous = shapeSession;
+    // Reuse only within this synchronous, unchanged map. Unlike the final
+    // fallback, eye preservation keeps its original complete search budget.
+    const session = {
+      r,
+      context: null,
+      features: null,
+      trials: 0,
+      maxTrials: Infinity,
+      exhausted: false,
+    };
+    shapeSession = session;
+    try {
+      for (const seed of seeds) {
+        const id = r.a.id[seed];
+        if (!isEyeHighlight(r, id) || !r.quality.fields[id].unresolvedLabel)
+          continue;
+        const diagnostics = {};
+        const result = growSemanticMicrofield(
+          r,
+          { seed, tag: 15 },
+          (session.features ||= featureInstances(r)),
+          measure,
+          refresh,
+          { labelRepair: true, eyeHighlightRepair: true, diagnostics },
+        );
+        attempts.push({ seed, result, diagnostics });
+      }
+    } finally {
+      shapeSession = previous;
     }
     return attempts;
   }
