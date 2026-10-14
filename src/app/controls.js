@@ -5,8 +5,11 @@ function dl(b, n) {
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 5e3);
 }
-const msg = (t) => ($("st").textContent = t),
-  pn = (m, n) => exportPNG(m, n);
+function msg(t) {
+  $("st").textContent = t;
+  updateTaskProgress(t);
+}
+const pn = (m, n) => exportPNG(m, n);
 function rpv() {
   updateQuality();
   const c = paint(
@@ -20,6 +23,7 @@ function rpv() {
   o.width = R.W;
   o.height = R.H;
   $("stk").replaceChildren(c, o);
+  syncEditorView();
   hd = null;
   hv = -1;
   ruc();
@@ -37,6 +41,9 @@ function tabTo(t) {
     $("tb").children[i].classList.toggle("on", k === t);
   });
   $("bar").hidden = !R || t === "crop";
+  $("editor-tools").hidden = !R || t !== "pv";
+  $("export-panel").hidden = !R;
+  updateWorkflowStep(t === "crop" ? "crop" : t === "pv" ? "edit" : "export");
   if (t === "crop") dc();
   else if (R) {
     if (t === "pv") rpv();
@@ -48,7 +55,7 @@ function tabTo(t) {
   }
 }
 async function gen() {
-  if (!img) return alert("Najpierw wgraj obraz.");
+  if (!img) return msg("Najpierw wgraj obraz.");
   if (!$("free").checked && !pal.some((p) => p.on && !excl.has(hex(p.c))))
     return alert(
       "Brak dostępnych kolorów: włącz kolor w palecie lub przywróć wykluczone.",
@@ -66,6 +73,7 @@ async function gen() {
     const preparationMs = performance.now() - preparationStart,
       finalStart = performance.now();
     R = built;
+    selCol = "";
     hist = [];
     redoStack = [];
     // prepareProduction already refreshed every raster mutation and validated
@@ -101,8 +109,8 @@ async function gen() {
 }
 function at(e) {
   const b = $("pv").getBoundingClientRect(),
-    x = (((e.clientX - b.left) / b.width) * R.W) | 0,
-    y = (((e.clientY - b.top) / b.height) * R.H) | 0;
+    x = Math.floor(((e.clientX - b.left) / b.width) * R.W),
+    y = Math.floor(((e.clientY - b.top) / b.height) * R.H);
   return x < 0 || y < 0 || x >= R.W || y >= R.H ? -1 : R.a.id[y * R.W + x];
 }
 const stk = $("stk");
@@ -141,33 +149,36 @@ function undo() {
   restoreEdit(hist.pop());
 }
 function pop(e, r) {
-  const p = $("pop");
+  const p = $("pop"),
+    sourceColor = hex(R.pal[R.a.fields[r].color].c);
   p.innerHTML =
-    '<b>Zmień kolor pola</b><div class="sw"></div><button id="pxb">Wyklucz kolor tego pola z kolejnej generacji</button><label>Próbnik (wybierze najbliższy kolor palety) <input type="color" id="pk"></label>';
+    '<div class="picker-heading"><b></b><button id="close-color" aria-label="Zamknij wybór koloru">×</button></div><label class="picker-row">Próbnik <input type="color" id="pk"><span id="picker-color"></span></label><small>Próbnik wybiera najbliższą dostępną farbę.</small><div id="paint-groups"></div><button id="pxb">Wyklucz ten kolor z kolejnej generacji</button>';
   p.querySelector("b").textContent =
     "Pole " + r + " · farba " + R.num[R.a.fields[r].color];
-  const sw = p.querySelector(".sw");
+  $("pk").value = sourceColor;
+  $("picker-color").textContent = sourceColor.toUpperCase();
+  $("close-color").onclick = () => {
+    p.hidden = true;
+    $("editor-viewport").focus({ preventScroll: true });
+  };
   $("pxb").onclick = () => {
-    exclude(selCol);
+    exclude(sourceColor);
     p.hidden = true;
   };
-  R.pal.forEach((q, i) => {
-    if (!q.on) return;
-    const b = document.createElement("i");
-    b.style.background = hex(q.c);
-    b.title = R.num[i] ? "nr " + R.num[i] : "nowy kolor";
-    b.onclick = () => {
-      apply(r, i);
-      p.hidden = true;
-    };
-    sw.append(b);
-  });
-  for (const q of R.availablePalette || []) {
-    if (R.pal.some((p) => hex(p.c) === hex(q.c))) continue;
-    const b = document.createElement("i");
-    b.style.background = hex(q.c);
-    b.title = q.code || q.name || "Dodaj kolor z dostępnej palety";
-    b.onclick = () => {
+  const contact = new Map();
+  for (const [id, length] of R.a.fields[r].neighbors) {
+    const i = R.a.fields[id].color;
+    contact.set(i, (contact.get(i) || 0) + length);
+  }
+  const neighbors = [...contact.keys()].sort(
+    (a, b) => contact.get(b) - contact.get(a) || R.num[a] - R.num[b],
+  );
+  const seen = new Set(),
+    entries = [];
+  function choose(q, index) {
+    if (operationBusy) return;
+    if (index != null) apply(r, index);
+    else {
       if (R.pal.length >= 250) return msg("Limit indeksów kolorów.");
       rememberEdit();
       R.pal.push(structuredClone(q));
@@ -175,32 +186,83 @@ function pop(e, r) {
       for (let j = R.a.off[r]; j < R.a.off[r + 1]; j++) R.cm[R.a.od[j]] = i;
       rf(R);
       rpv();
-      p.hidden = true;
-    };
-    sw.append(b);
-  }
-  $("pk").onchange = (ev) => {
-    const c = ev.target.value,
-      l = lab(...[1, 3, 5].map((j) => parseInt(c.substr(j, 2), 16)));
-    let b = -1,
-      bd = 1e9;
-    R.pal.forEach((q, i) => {
-      if (!q.on) return;
-      const d = dist(l, q.l);
-      if (d < bd) {
-        bd = d;
-        b = i;
-      }
-    });
-    apply(r, b);
+    }
     p.hidden = true;
+  }
+  function group(title, colors, neighbor = false) {
+    const h = document.createElement("h5"),
+      sw = document.createElement("div");
+    h.textContent = title;
+    sw.className = "sw";
+    sw.dataset.group = neighbor ? "neighbors" : title;
+    for (const { q, index } of colors) {
+      const value = hex(q.c);
+      if (seen.has(value) || q.on === false) continue;
+      seen.add(value);
+      entries.push({ q, index });
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "paint-choice" + (neighbor ? " neighbor" : "");
+      button.dataset.color = value;
+      button.style.background = value;
+      button.textContent = index != null && R.num[index] ? R.num[index] : "+";
+      button.style.color = lum(q.c) > 160 ? "#151515" : "#ffffff";
+      button.style.textShadow = "none";
+      button.title =
+        (index != null ? "Farba " + R.num[index] : "Dodaj farbę") +
+        " · " +
+        (q.code || q.name || value.toUpperCase()) +
+        (neighbor ? " · sąsiadujące pole" : "") +
+        (excl.has(value) ? " · wykluczony z kolejnej generacji" : "");
+      button.setAttribute("aria-label", button.title);
+      button.onclick = () => choose(q, index);
+      sw.append(button);
+    }
+    if (sw.children.length) $("paint-groups").append(h, sw);
+  }
+  group(
+    "Z sąsiadujących pól",
+    neighbors.map((index) => ({ q: R.pal[index], index })),
+    true,
+  );
+  group(
+    "Pozostałe kolory obrazu",
+    R.used.map((index) => ({ q: R.pal[index], index })),
+  );
+  group("Pozostałe dostępne farby", [
+    ...R.pal.map((q, index) => ({ q, index })),
+    ...(R.availablePalette || []).map((q) => ({ q, index: null })),
+  ]);
+  $("pk").onchange = (event) => {
+    const color = event.target.value,
+      target = lab(
+        ...[1, 3, 5].map((i) => parseInt(color.slice(i, i + 2), 16)),
+      );
+    let best = null,
+      score = Infinity;
+    for (const entry of entries) {
+      const distance = dist(target, entry.q.l || lab(...entry.q.c));
+      if (distance < score) {
+        score = distance;
+        best = entry;
+      }
+    }
+    if (best) choose(best.q, best.index);
   };
-  p.style.left = Math.min(e.clientX, innerWidth - 270) + "px";
-  p.style.top = Math.min(e.clientY, innerHeight - 230) + "px";
   p.hidden = false;
+  const bounds = p.getBoundingClientRect();
+  p.style.left =
+    Math.max(12, Math.min(e.clientX, innerWidth - bounds.width - 12)) + "px";
+  p.style.top =
+    Math.max(12, Math.min(e.clientY, innerHeight - bounds.height - 12)) + "px";
+  $("close-color").focus({ preventScroll: true });
 }
+
 document.addEventListener("pointerdown", (e) => {
   if (!$("pop").contains(e.target)) $("pop").hidden = true;
+});
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape") $("pop").hidden = true;
 });
 const ln = document.createElement("canvas");
 ln.id = "lens";
@@ -369,7 +431,11 @@ function ld0() {
   }
   pal = lists[li].p;
   try {
-    excl = new Set(JSON.parse(sessionStorage.getItem("pbn-excl") || "[]"));
+    excl = new Set(
+      JSON.parse(sessionStorage.getItem("pbn-excl") || "[]")
+        .filter((v) => /^#[0-9a-f]{6}$/i.test(v))
+        .map((v) => v.toLowerCase()),
+    );
   } catch (e) {}
 }
 function rls() {
@@ -496,9 +562,9 @@ Object.keys(SZ).forEach((k) =>
   const b = document.createElement("button");
   b.textContent = n;
   b.onclick = () => {
-    if (productionReady(R)) return f();
+    if (n === "Cofnij zmianę" || productionReady(R)) return f();
   };
-  $("bar").append(b);
+  (n === "Cofnij zmianę" ? $("bar") : $("export-options")).append(b);
 });
 ld0();
 rls();

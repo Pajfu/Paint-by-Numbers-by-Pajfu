@@ -13,6 +13,7 @@
   "export/vector.js",
   "export/adaptive.js",
   "app/ai.js",
+  "app/workflow.js",
   "app/controls.js",
   "app/project.js"
 ]

@@ -74,6 +74,9 @@ const cases = pairs
             ? "animals"
             : "people",
       );
+      await page.locator("#extra-settings").evaluate((e) => {
+        e.open = true;
+      });
       await page.check("#detdbg");
       await page.locator("#go").click();
       await page.waitForFunction(() => !operationBusy, {}, { timeout: 180000 });

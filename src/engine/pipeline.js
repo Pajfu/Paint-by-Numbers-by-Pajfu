@@ -202,6 +202,8 @@ async function build(seed, px, ov) {
     excl = new Set(snapshot.excluded),
     token = operation,
     frameKey = imgSeq + "|" + crKey();
+  msg("Przygotowanie zdjęcia i rozpoznawanie obiektów…");
+  await tick();
   const [w, h] = dm($("size").value, $("land").checked),
     W = Math.round(w * px),
     H = Math.round(h * px),

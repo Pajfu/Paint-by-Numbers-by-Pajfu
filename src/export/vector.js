@@ -665,7 +665,7 @@ function updateQuality() {
   const vector = R.geometry.adaptive
     ? R.adaptiveState?.report.brushOpening?.opening
     : null;
-  $("quality").textContent =
+  $("quality-detail").textContent =
     (R.fieldBudget
       ? `Limit ${R.fieldBudget.mode === "auto" ? "automatyczny" : "własny"}: ${R.fieldBudget.limit} · ${R.a.n > R.fieldBudget.limit ? "PRZEKROCZONY — eksport zablokowany" : "osiągnięty"}${R.fieldBudget.mode === "auto" ? ` (${R.fieldBudget.areaDm2.toFixed(1)} dm², rozpoznane obiekty: ${R.fieldBudget.subjects})` : ""} · `
       : "") +
@@ -694,6 +694,7 @@ function updateQuality() {
       ? ` · konflikty mikropól z ręczną ochroną: ${R.finalMicrofields.manualConflicts}`
       : "") +
     (R.semanticWarnings?.length ? " · " + R.semanticWarnings.join(" ") : "");
-  $("editor-tools").hidden = false;
+  $("editor-tools").hidden = tab !== "pv";
+  renderQualitySummary(R);
   updateProblemInspector();
 }
