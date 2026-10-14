@@ -1,6 +1,7 @@
 # Project State
 
 ## Working rules
+- Pracuj wyłącznie na branchu `ui-editing-workflow`, dopóki użytkownik nie zmieni tej decyzji.
 - Zachowuj nieznane lokalne zmiany; najpierw sprawdź Git.
 - Edytuj źródła w `src/`, nie wygenerowany HTML.
 - Nie commituj prywatnych zdjęć, projektów, geometrii referencji ani lokalnych ścieżek. Prywatne konfiguracje i snapshoty pozostają w ignorowanym `benchmark/outputs/`.
@@ -9,10 +10,10 @@
 - Nie twórz HANDOFF/AGENTS ani kolejnych dokumentów statusowych. Stan techniczny aktualizuj tylko tutaj; README opisuje używanie projektu.
 
 ## Verified revision
-- Branch: `region-aware-segmentation`.
-- Commit kodu: `76eaa83`.
+- Branch: `ui-editing-workflow`.
+- Commit kodu: `356204c9e8adc6ed69b14ab636b91838d0a053da`.
 - Aktualizacja: 2026-10-14.
-- Najnowszy checkpoint przyspiesza wyszukiwanie odległości podczas dopasowania konturów; końcowy SVG trzech referencji pozostaje dokładnie identyczny. Wyniki zawierają zgodne hashe źródeł/HTML; prywatne wejścia/mapy pozostają ignorowane.
+- Checkpoint obejmuje sześć zmian obsługi: wykluczanie kolorów, zoom/pan, paletę edycji, postęp/anulowanie, uporządkowanie nawigacji i eksport/QA. Algorytm konturów oraz jego zabezpieczenia są bez zmian. Jedyna korekta kwantyzacji normalizuje wielkość liter wykluczonych RGB.
 
 ## Product goal
 Wierny, rozpoznawalny obraz z sensownymi, zwartymi polami i czytelnym numerem w każdym polu na docelowym płótnie. Zachować ważną strukturę, bez obowiązku zachowywania każdej tonalnej wyspy. Bez krzyżyków i atlasu zastępującego numery.
@@ -23,10 +24,14 @@ Kadr/profil → detekcja i uzgodnienie human/pet → sparse evidence zmierzonych
 Source ledger rozlicza dodatni wzrost źródłowego ΔE względem original quantization w bieżącej palecie. Poprawa innych pikseli nie kasuje szkody. Limity opcjonalnych zmian: mean loss 2,4, semantic mean loss 1,2; tag 3 (tekstura/łaty) ma wagę 1,5, tagi ≥4 wagę 4. Odsetek zmienionych pikseli jest diagnostyką, nie samodzielnym veto. Obowiązkowe usuwanie hard microfields może przekroczyć limit i jest nadal rozliczane; późniejszy etap nie dostaje nowego konta. Istniejące lokalne limity napraw pozostają. To kontrola opcjonalnej edycji, nie certyfikat wyglądu ani nowy blocker eksportu. Legacy physical reducer nie otrzymał pełnej nowej polityki bazowego rankingu.
 
 ## Verified working
+- Edytor: zoom 50–800%, dopasowanie całego obrazu, przesuwanie przyciskiem/Shift/środkowym przyciskiem, poprawne wybieranie pól po zoomie i Undo. Próbnik jest nad paletą; sąsiedzi pierwsi według długości wspólnej granicy, dalej użyte i dostępne farby. Próbnik może dodać nieużytą farbę z palety projektu; operacja ma Undo. Widok nie zmienia mapy ani eksportu.
+- Wykluczenia RGB są niezależne od wielkości liter; zachowane przy regeneracji, zmianie profilu/seeda, zapisie/importowaniu projektu i odświeżeniu sesji. Paleta swobodna odrzuca także bliskie odcienie według istniejącej reguły. Testy obejmują rzeczywiste generowanie z paletą stałą/swobodną i błąd przy braku dozwolonych farb.
+- Nawigacja Kadr/Ustawienia/Generowanie/Edycja/Eksport, zwinięte opcje dodatkowe, wspólna sekcja pobierania. Postęp pokazuje etapy i rzeczywiste liczniki, bez pozornego procentu całości; przerwanie pozostaje dostępne. Karta jakości rozdziela blokady od uwag, szczegóły i raport zachowane. `workflow-results.json` zawiera syntetyczne przebiegi i czasy całości/faz; to nie pomiar przyspieszenia ani ocena zdjęć.
+- Build i 351 unit PASS. Native Edge: workflow, główny browser, adaptive integration, brush-certificate, production (1024/2000), exports (PNG/DPI/PDF/anulowanie), glyph-ink (456 SVG labels) PASS. Workflow i adaptive powtórzone na końcowym HTML; hashe dowodów zgodne. Workflow sprawdza realne kliknięcia/zoom/pan, picker, wykluczenia/projekt/sesję, analizę/postęp, anulowanie, PNG i brak poziomego overflow przy 390 px. Pełnej sieciowej suity `semantics.cjs` nie uruchamiano teraz; dostosowano tylko odsłonięcie schowanej opcji debug. Nie generowano nowej galerii zdjęć.
 - Dopasowanie: prywatny przygotowany indeks odległości używa stosu wielokrotnie i przechowuje dolne ograniczenia odległości do bbox; silniejsze konserwatywne Euclidean box bounds pomijają tylko odcinki, które nie mogą poprawić minimum. Każdy możliwy zwycięzca nadal korzysta z oryginalnego projection/hypot. Numery/ochrona/1,2 mm/próbki/QA nie są zmienione. Publiczny nieprzygotowany pomiar i squared brush kernel zachowują poprzednią ścieżkę; `preparedTraversal:false` odtwarza dawny traversal do kalibracji. Regresje obejmują exhaustive minima, ties, mikroskopijne odcinki, duże translacje, nietypowe query, fresh ownership oraz pełne open/closed/corner fits przy 10/16/20/40 px/cm.
 - `fitting-profile-results.json` wskazuje koszt wyszukiwania odległości. `prepared-traversal-results.json`: 5877 pełnych fit candidates/bounds/fallback/order identycznych z dawnym kodem i pierwotnym profilem; dwie naprzemienne pary Node, 19,317→17,683 s (−8,46%), CPU −10,02%. `prepared-traversal-browser-results.json`: Edge, pełne rozgrzanie obu wariantów po 5877 granic, potem dwie naprzemienne pary, 17,073→16,245 s (−4,85%), wszystkie candidates/bounds/fallback/order dokładnie identyczne w obrębie przeglądarki. Node i Edge dały osobne hashe; dowód identyczności dotyczy par stare/nowe w obrębie każdego runtime, nie porównania między nimi. RAM zapisany per próba, idle-sleep request zwolniony. To czas fitting, nie całej aplikacji. Wstępna próba projection rejection nie wykazała stałego zysku i nie trafiła do produkcji; jej dane eksploracyjne zachowano lokalnie.
 - `prepared-traversal-{group-standard,animal-portrait,animal-scene}-results.json`: świeży pełny controller/Worker na trzech zaakceptowanych mapach, bez segmentacji/detekcji/galerii. SVG każdego pliku identyczny bajt w bajt, w sumie 4747 pól / wszystkie brush cores fit, Worker zwolniony. Pełne QA pozostaje aktywne. Czasy controller replay 54,42 / 32,67 / 46,38 s zapisane wraz z fazami; RAM przy rozpoczęciu 577 / 1120 / 793 MB. Nie wyliczać speedupu/regresji całości względem starszych generacji w innych warunkach.
-- Build i 349 unit PASS. Aktualny native Edge: adaptive integration, manual contours, final geometry reuse i glyph-ink (456 SVG labels) PASS; świeży Worker replay trzech referencji PASS. Brush-certificate/production/region-contract/semantic-final/repair-refresh/group-glyph/texture-cleanup mają poprzedni checkpoint `3de7c0b`; nie traktować ich jako uruchomionych ponownie teraz.
+- Wcześniejszy checkpoint fitting ma manual contours, final geometry reuse i Worker replay trzech referencji PASS. Region-contract/semantic-final/repair-refresh/group-glyph/texture-cleanup mają starsze przebiegi; nie traktować ich jako uruchomionych ponownie po zmianach UI.
 - Podejrzane whole fields po chamfer QA przechodzą ograniczony, ciągły Euclidean disk test na oryginalnej unii komórek pikseli. Wspólny kod działa w app/Worker/union QA. Wyniki: fits / tooNarrow / uncertain; brak sampled center nie jest dowodem niemalowalności. Positive witness nie udaje maksimum promienia i nie certyfikuje całego opening. Lokalne warnings pozostają. Uncertain blokuje eksport jako niepewny pomiar, ale sam nie inicjuje przemalowania. Manual pozostaje hard lock.
 - Lokalny pomiar: bbox preflight, najwyżej 65536 komórek bbox / 8192 boundary edges / 2048 search cells / 2 mln obliczeń odległości, precyzja 0,01 mm. To limity zasobów/pomiaru, nie nowe progi malowalności. Budżet/niepewność nie stają się negatywnym certyfikatem. Bez globalnego zwiększania siatki i bez obniżenia pędzla. Regresje: 1,25×12,5 mm przy 16/32/40 px/cm, negatywne 0,625 mm, holes, diagonal, ograniczenie search/boundary budget, brak spekulacyjnej edycji/manual. `brush-certificate-local-results.json`: 32/33 poprzednich blockerów kotów mają potwierdzony core 1 mm, jeden tooNarrow; wszystkie 32 witnesses niezależnie sprawdzone względem pełnych granic. Dawne false blockers obejmowały 993 przemalowane piksele, w tym 5 pól priority 6. Pomiar 33 lokalnych masek kosztował łącznie 67 ms (Node quality, nie benchmark speedupu).
 - `brush-certificate-frozen-results.json`: pełne frozen A/B przeciw `731dbef`, grupa/pudel/koty, standard/30/16, adaptive 1,2 mm. Identyczne RGB/pri/palety. Finalnie 2090 / 932 / 1725 pól, 100% numerów, zero unresolved/non-manual singletonów/hard microfields, wszystkie final vector cores fit i eksport PASS. Późne scalenia 16→0 / 0→0 / 32→0; rzeczywiste braki numerów nadal przechodzą lokalną naprawę kształtu. Koty po konsolidacji nadal mają 2 braki i 1 potwierdzony whole-field blocker; wszystkie są rozwiązane w finale. Zero niepewnych pomiarów w trzech finalnych wynikach.
@@ -42,7 +47,7 @@ Source ledger rozlicza dodatni wzrost źródłowego ΔE względem original quant
 Brak potwierdzonego nowego blockera produktu na końcowych trzech zdjęciach. Nie jest to certyfikacja wszystkich wejść. Dawny stress input z odmową eksportu bez pełnego snapshotu nadal NOT VERIFIED.
 
 ## Open P1
-- **PARTIALLY OPTIMIZED — normalny koszt konturów:** fitting ma nową równoważną optymalizację, zmierzoną powyżej. Guard/opening nadal wymagają wielu operacji; nie utożsamiać ich z historycznymi outliers ani zmniejszać zakresu QA. W profilu fitting pozostał m.in. liniowy lookup długości łuku w continuous guide; następny mały task opisano poniżej.
+- **PARTIALLY OPTIMIZED — normalny koszt konturów:** fitting ma równoważną optymalizację, zmierzoną powyżej. Guard/opening nadal wymagają wielu operacji; nie utożsamiać ich z historycznymi outliers ani zmniejszać zakresu QA. Liniowy lookup długości łuku w continuous guide pozostaje kandydatem, odłożonym podczas prac UI.
 - **PARTIALLY FIXED / odłożone dalsze planowanie grup — region objective:** nadal 322 / 56 / 563 braków przed konsolidacją; to stan pośredni, nie liczba wad gotowego wzoru. Wczesny texture pass daje małą poprawę, ale obecna konsolidacja już rozwiązuje 230/232 texture labels. Nowy większy planner nie ma obecnie wykazanego celu produktowego przy tych samych limitach source loss. Po poprawce false blockers trzy finały nie potrzebują późnych scaleń, lecz konsolidacja nadal kosztuje 2,75–11,50 s. Wrócić dopiero po wykazaniu dalszego celu produktowego; nie odblokowywać szeroko tagu 3 ani zwiększać strat tylko dla niższego licznika.
 - **PARTIALLY VERIFIED — semantyka:** v2 to sparse contrast evidence, nie pełny certyfikat anatomii. Małe/zasłonięte cechy bez pewnych danych i szersze sceny human/pet wymagają kalibracji; nie każda część zwierzęcego oka jest osobno rozpoznana. Source limits i retencja 25% kontrastowych pikseli są heurystykami.
 - **DEPRIORITIZED / NOT VERIFIED — runtime outliers:** użytkownik wskazał uśpienie/hibernację jako prawdopodobną przyczynę 739,6 s fit. Najnowsze pary z idle-sleep request dały fit 12–20,2 s bez ekstremum; nie potwierdza to przyczyny historycznej. Dawne 1266 s opening, 739,6 s fit i timeout eksportu zachowują dowody. Wrócić do CPU/wall/phase diagnosis, jeżeli ekstremum powtórzy się bez usypiania; nie przedstawiać szybkiej powtórki jako naprawienia błędu algorytmu.
@@ -50,7 +55,7 @@ Brak potwierdzonego nowego blockera produktu na końcowych trzech zdjęciach. Ni
 - **NOT VERIFIED — fizyczny odbiór:** użytkownik obecnie nie może drukować; kontynuować prace programowe. Adaptive 1,2 mm zaakceptowany, fonty 4,5 pt nadal bez fizycznej próby.
 
 ## P2 / later
-Dalsze pomiary czasu/RAM i szerszy odbiór detali. GPU, redesign i automatyzacje poza bieżącym zakresem.
+Dalsze pomiary czasu/RAM i szerszy odbiór detali. GPU i automatyzacje poza bieżącym zakresem.
 
 ## Important invariants
 - Manual = hard lock całego komponentu/granicy; automatic semantics = soft preservation struktury.
@@ -65,6 +70,7 @@ Dalsze pomiary czasu/RAM i szerszy odbiór detali. GPU, redesign i automatyzacje
 node scripts/build.cjs
 node --test --test-concurrency=2 tests/*.test.cjs
 node tests/browser.cjs
+node tests/workflow-browser.cjs
 node tests/adaptive-browser.cjs
 node tests/production-browser.cjs
 node tests/brush-certificate-browser.cjs
@@ -91,4 +97,4 @@ Nowy lokalny certyfikat: `node benchmark/brush-certificate-probe.cjs PRIVATE_FIN
 Fitting profile: `node benchmark/fitting-profile.cjs PRIVATE_SNAPSHOT KEY`. Kalibracja traversal: `node benchmark/prepared-traversal-probe.cjs PRIVATE_SNAPSHOT` (Node) i `node benchmark/prepared-traversal-browser.cjs PRIVATE_SNAPSHOT --full-warmup` (Edge); pełne kolejki, bez generacji/galerii. Do testów potrzebny lokalny zapisany snapshot; wyniki publiczne są wyłącznie scalar.
 
 ## Next single task
-**P1: zastąpić powtarzany liniowy lookup długości łuku w `continuous-guide.cjs / candidates() / at()` równoważnym wyszukiwaniem.** Dowód: profil fitting wskazuje `at()` wśród kosztownych funkcji; obecnie każde próbkowanie przewodnika ponownie skanuje cumulative arc od początku. Najpierw dokładne porównanie wszystkich guide candidates dla powtórzonych/zerowych odcinków, punktów końcowych, pętli i 10/16/20/40 px/cm; potem ograniczona kalibracja pełnej kolejki. Nie zmieniać okien, wag, knot spacing, kolejności sumowania ani kryteriów konturów. Ukończenie: identyczne pełne candidates/control points/bounds/fallback/order i finalne SVG, mierzalny zysk w dwóch naprzemiennych parach po rozgrzaniu oraz zapis RAM. Przy braku zysku odrzucić próbę. Bez galerii ani zmiany polityki upraszczania obrazu.
+**Ocena nowego przepływu obsługi przez użytkownika na swoim obrazie.** Sprawdzić wygodę powiększania i edycji małych pól, kolejność farb, czytelność postępu analizy/generowania i odnajdywanie eksportu. Automatyczne regresje obsługi już przechodzą; rzeczywista wygoda wymaga odbioru użytkownika. Następne poprawki wynikają z konkretnych uwag; nie rozpoczynać kolejnej dużej zmiany silnika przed tym odbiorem.
