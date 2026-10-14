@@ -113,7 +113,7 @@ const root = path.join(__dirname, "..");
       "Invalid history must leave current project intact",
     );
     assert.ok(
-      await page.evaluate(() => {
+      await page.evaluate(async () => {
         const before = editSnapshot(),
           index = R.cm[0],
           number = R.num[index];
@@ -123,17 +123,17 @@ const root = path.join(__dirname, "..");
         const valid =
           R.used.filter((i) => R.num[i] === number).length === 1 &&
           R.cnt.reduce((a, b) => a + b, 0) === R.cm.length;
-        restoreEdit(before);
+        await restoreEdit(before);
         return valid;
       }),
       "Split paint IDs share one legend entry and preserve total area",
     );
-    const edit = await page.evaluate(() => {
+    const edit = await page.evaluate(async () => {
       const previous = R.cm.slice(),
         r = R.a.fields.find((f) => f.color !== R.a.fields[0].color);
       if (!r) return true;
-      apply(r.id, R.a.fields[0].color);
-      undo();
+      await apply(r.id, R.a.fields[0].color);
+      await undo();
       return previous.every((c, i) => R.cm[i] === c);
     });
     assert.ok(edit);

@@ -252,6 +252,7 @@ const { chromium } = require("playwright"),
         await page
           .locator(`.paint-choice[data-color="${edit.replacement}"]`)
           .click();
+        await page.waitForFunction(() => !operationBusy);
         assert(
           await page.evaluate(
             ({ point, index }) =>
@@ -268,6 +269,7 @@ const { chromium } = require("playwright"),
         await page
           .getByRole("button", { name: "Cofnij zmianę", exact: true })
           .click();
+        await page.waitForFunction(() => !operationBusy);
         assert(
           await page.evaluate(() =>
             R.cm.every((c, i) => c === selectionBeforeCM[i]),
