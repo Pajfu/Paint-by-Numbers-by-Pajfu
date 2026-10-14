@@ -26,6 +26,7 @@ function rpv() {
   syncEditorView();
   hd = null;
   hv = -1;
+  refreshColorPanel();
   ruc();
   const g = R.dbg;
   $("dbgw").hidden = !g;
@@ -36,6 +37,7 @@ function rpv() {
 }
 function tabTo(t) {
   tab = t;
+  if (t !== "pv") $("pop").hidden = true;
   TB.forEach(([k], i) => {
     $("p-" + k).classList.toggle("on", k === t);
     $("tb").children[i].classList.toggle("on", k === t);
@@ -148,22 +150,32 @@ function undo() {
   redoStack.push(editSnapshot());
   restoreEdit(hist.pop());
 }
-function pop(e, r) {
+function refreshColorPanel() {
+  if ($("pop").hidden) return;
+  if (colorPanel.source !== R || tab !== "pv") {
+    $("pop").hidden = true;
+    return;
+  }
+  const r = R.a.id[colorPanel.pixel];
+  if (r == null || r < 0) $("pop").hidden = true;
+  else pop(null, r, colorPanel.pixel);
+}
+function pop(e, r, pixel = R.a.od[R.a.off[r]]) {
   const p = $("pop"),
+    opening = p.hidden,
     sourceColor = hex(R.pal[R.a.fields[r].color].c);
-  p.innerHTML =
-    '<div class="picker-heading"><b></b><button id="close-color" aria-label="Zamknij wybór koloru">×</button></div><label class="picker-row">Próbnik <input type="color" id="pk"><span id="picker-color"></span></label><small>Próbnik wybiera najbliższą dostępną farbę.</small><div id="paint-groups"></div><button id="pxb">Wyklucz ten kolor z kolejnej generacji</button>';
+  colorPanel.source = R;
+  colorPanel.pixel = pixel;
+  selCol = sourceColor;
+  $("color-panel-body").innerHTML =
+    '<label class="picker-row">Próbnik <input type="color" id="pk"><span id="picker-color"></span></label><small>Próbnik wybiera najbliższą dostępną farbę.</small><div id="paint-groups"></div><button id="pxb">Wyklucz ten kolor z kolejnej generacji</button>';
   p.querySelector("b").textContent =
     "Pole " + r + " · farba " + R.num[R.a.fields[r].color];
   $("pk").value = sourceColor;
   $("picker-color").textContent = sourceColor.toUpperCase();
-  $("close-color").onclick = () => {
-    p.hidden = true;
-    $("editor-viewport").focus({ preventScroll: true });
-  };
   $("pxb").onclick = () => {
     exclude(sourceColor);
-    p.hidden = true;
+    refreshColorPanel();
   };
   const contact = new Map();
   for (const [id, length] of R.a.fields[r].neighbors) {
@@ -187,7 +199,6 @@ function pop(e, r) {
       rf(R);
       rpv();
     }
-    p.hidden = true;
   }
   function group(title, colors, neighbor = false) {
     const h = document.createElement("h5"),
@@ -250,17 +261,14 @@ function pop(e, r) {
     if (best) choose(best.q, best.index);
   };
   p.hidden = false;
-  const bounds = p.getBoundingClientRect();
-  p.style.left =
-    Math.max(12, Math.min(e.clientX, innerWidth - bounds.width - 12)) + "px";
-  p.style.top =
-    Math.max(12, Math.min(e.clientY, innerHeight - bounds.height - 12)) + "px";
-  $("close-color").focus({ preventScroll: true });
+  if (!colorPanel.positioned) {
+    p.style.left = (e?.clientX ?? 12) + "px";
+    p.style.top = (e?.clientY ?? 12) + "px";
+    colorPanel.positioned = true;
+  }
+  clampColorPanel();
+  if (opening) $("close-color").focus({ preventScroll: true });
 }
-
-document.addEventListener("pointerdown", (e) => {
-  if (!$("pop").contains(e.target)) $("pop").hidden = true;
-});
 document.addEventListener("keydown", (e) => {
   if (e.key === "Escape") $("pop").hidden = true;
 });

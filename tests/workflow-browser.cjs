@@ -98,6 +98,59 @@ const { chromium } = require("playwright"),
     }));
     assert.deepEqual(choices.groups[0].sort(), ["#326478", "#d2965a"].sort());
     assert(choices.pickerAbove && choices.bounds.every(Boolean));
+    // A single floating panel survives selection, paint changes, undo and pan.
+    const handle = page.locator("#color-panel-handle");
+    const heading = await handle.boundingBox();
+    await page.evaluate(() => {
+      window.originalPanelHandle = $("color-panel-handle");
+    });
+    await page.mouse.move(heading.x + 40, heading.y + 10);
+    await page.mouse.down();
+    await page.mouse.move(1100, 110, { steps: 6 });
+    await page.mouse.up();
+    const moved = await page.locator("#pop").boundingBox();
+    assert(moved.x > 950 && moved.y < 150);
+    await clickPoint(25, 40);
+    assert.equal(await page.locator("#pk").inputValue(), "#d2965a");
+    await clickPoint(75, 40);
+    assert.equal(await page.locator("#pk").inputValue(), "#783232");
+    assert(
+      await page.evaluate(
+        () => originalPanelHandle === $("color-panel-handle"),
+      ),
+    );
+    assert.deepEqual(await page.locator("#pop").boundingBox(), moved);
+    await page.mouse.click(10, 10);
+    assert(await page.locator("#pop").isVisible());
+    // Exercise the browser's actual resize grip, in both directions.
+    await page.mouse.move(
+      moved.x + moved.width - 3,
+      moved.y + moved.height - 3,
+    );
+    await page.mouse.down();
+    await page.mouse.move(
+      moved.x + moved.width - 83,
+      moved.y + moved.height - 73,
+      { steps: 6 },
+    );
+    await page.mouse.up();
+    const smaller = await page.locator("#pop").boundingBox();
+    assert(smaller.width < moved.width && smaller.height < moved.height);
+    await page.mouse.move(
+      smaller.x + smaller.width - 3,
+      smaller.y + smaller.height - 3,
+    );
+    await page.mouse.down();
+    await page.mouse.move(
+      smaller.x + smaller.width + 27,
+      smaller.y + smaller.height + 27,
+      { steps: 6 },
+    );
+    await page.mouse.up();
+    const resized = await page.locator("#pop").boundingBox();
+    assert(resized.width > smaller.width && resized.height > smaller.height);
+    await clickPoint(75, 40);
+    assert.deepEqual(await page.locator("#pop").boundingBox(), resized);
     await page.screenshot({ path: path.join(out, "color-picker.png") });
     await page.locator("#close-color").click();
     await page.evaluate(() => {
@@ -106,6 +159,7 @@ const { chromium } = require("playwright"),
     });
     assert.equal(await page.locator("#zoom-level").textContent(), "200%");
     await clickPoint(75, 40);
+    assert.deepEqual(await page.locator("#pop").boundingBox(), resized);
     assert.equal(
       await page.evaluate(() => document.querySelector("#pop b").textContent),
       await page.evaluate(
@@ -113,19 +167,25 @@ const { chromium } = require("playwright"),
       ),
     );
     await page.locator(".paint-choice.neighbor").first().click();
+    assert(await page.locator("#pop").isVisible());
+    assert.equal(
+      await page.locator("#pk").inputValue(),
+      await page.evaluate(() => hex(R.pal[R.cm[40 * R.W + 75]].c)),
+    );
     assert.notDeepEqual(await page.evaluate(() => Array.from(R.cm)), before);
     await page
       .getByRole("button", { name: "Cofnij zmianę", exact: true })
       .click();
     assert.deepEqual(await page.evaluate(() => Array.from(R.cm)), before);
     assert.equal(await page.locator("#zoom-level").textContent(), "200%");
+    assert.equal(await page.locator("#pk").inputValue(), "#783232");
     await page.locator("#pan-view").click();
     const v = await page.locator("#editor-viewport").boundingBox();
     await page.mouse.move(v.x + v.width / 2, v.y + 150);
     await page.mouse.down();
     await page.mouse.move(v.x + v.width / 2 - 100, v.y + 130, { steps: 4 });
     await page.mouse.up();
-    assert(!(await page.locator("#pop").isVisible()));
+    assert(await page.locator("#pop").isVisible());
     assert.deepEqual(await page.evaluate(() => Array.from(R.cm)), before);
     await page.locator("#pan-view").click();
     await page.locator("#zoom-fit").click();
@@ -133,6 +193,7 @@ const { chromium } = require("playwright"),
     await page.mouse.move(v.x + 200, v.y + 150);
     await page.mouse.wheel(0, -240);
     assert(await page.evaluate(() => editorView.zoom > 1));
+    assert(await page.locator("#pop").isVisible());
     await page.locator("#zoom-fit").click();
     assert.equal(
       await page.evaluate(() =>
@@ -161,6 +222,7 @@ const { chromium } = require("playwright"),
     await page.evaluate(() => {
       tabTo("crop");
     });
+    assert(!(await page.locator("#pop").isVisible()));
     await page.locator("#fi").setInputFiles(fixture);
     await page.waitForFunction(() => !!img);
     await page.selectOption("#sc", "none");
@@ -288,6 +350,20 @@ const { chromium } = require("playwright"),
       fullPage: true,
     });
     await page.setViewportSize({ width: 390, height: 844 });
+    await page.evaluate(() => pop(null, 0));
+    assert(
+      await page.evaluate(() => {
+        const b = $("pop").getBoundingClientRect();
+        return (
+          b.left >= 0 &&
+          b.top >= 0 &&
+          b.right <= innerWidth &&
+          b.bottom <= innerHeight
+        );
+      }),
+    );
+    await page.keyboard.press("Escape");
+    assert(!(await page.locator("#pop").isVisible()));
     assert(
       await page.evaluate(
         () => document.documentElement.scrollWidth <= innerWidth + 1,
@@ -311,6 +387,7 @@ const { chromium } = require("playwright"),
           checks: [
             "zoom-pan-hit-undo",
             "neighbor-first-picker",
+            "persistent-draggable-resizable-panel",
             "exclusion-profile-seed-project-session-free",
             "analysis-progress-cancel",
             "single-png",
@@ -324,7 +401,7 @@ const { chromium } = require("playwright"),
       ) + "\n",
     );
     console.log(
-      "PASS workflow: zoom/pan/hit testing/undo, neighbor-first palette/full-inventory picker, actual exclusion/regeneration/profile/project/session, analysis/progress/cancel, single PNG, responsive layout and no page errors.",
+      "PASS workflow: persistent draggable/resizable panel, zoom/pan/hit testing/undo, neighbor-first palette/full-inventory picker, actual exclusion/regeneration/profile/project/session, analysis/progress/cancel, single PNG, responsive layout and no page errors.",
     );
   } finally {
     await browser.close();
