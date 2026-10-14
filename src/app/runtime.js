@@ -84,12 +84,12 @@ function runEngine(data, W, H, options) {
     engineWorker.postMessage({ data, W, H, options });
   });
 }
-function runPaintabilityBatch(r, state, phase = "merge") {
+function runPaintabilityBatch(r, state, phase = "merge", options = {}) {
   return new Promise((resolve, reject) => {
     const code = `const PBN=(${createPBN.toString()})();
       const Q=(${createPaintability.toString()})(PBN);
       onmessage=e=>{try {
-        const {r,state,phase}=e.data, context=new OffscreenCanvas(1,1).getContext('2d');
+        const {r,state,phase,options}=e.data, context=new OffscreenCanvas(1,1).getContext('2d');
         const measure=(text,font)=>{context.font=font+'px sans-serif';const m=context.measureText(text);
           return {width:m.width,height:Math.max(font,m.actualBoundingBoxAscent+m.actualBoundingBoxDescent)};};
         const refresh=candidate=>{
@@ -99,7 +99,7 @@ function runPaintabilityBatch(r, state, phase = "merge") {
           candidate.quality=PBN.quality(candidate.a,candidate.labels,candidate.px,candidate.brushMm||1,{minAreaMm2:r.quality.paintabilityBudget?.minAreaMm2||0});
           candidate.quality.paintabilityBudget=r.quality.paintabilityBudget;
         };
-        const step=phase==='consolidate'?Q.consolidateRegions(r,measure,refresh,state,(remaining,pass)=>postMessage({stage:'Konsolidacja pól: '+remaining+' problemów, przebieg '+pass})):phase==='shape'?Q.repairUnreadableFields(r,measure,refresh):phase==='micro'?Q.resolveMicrofields(r,measure,refresh):phase==='neck'?Q.repairNarrowNecks(r,refresh,state):phase==='tip'?Q.repairTip(r,refresh,state,{physicalOnly:true,maxTrials:3}):Q.repairBatch(r,measure,state);
+        const step=phase==='consolidate'?Q.consolidateRegions(r,measure,refresh,state,(remaining,pass)=>postMessage({stage:'Konsolidacja pól: '+remaining+' problemów, przebieg '+pass}),options):phase==='shape'?Q.repairUnreadableFields(r,measure,refresh):phase==='micro'?Q.resolveMicrofields(r,measure,refresh):phase==='neck'?Q.repairNarrowNecks(r,refresh,state):phase==='tip'?Q.repairTip(r,refresh,state,{physicalOnly:true,maxTrials:3}):Q.repairBatch(r,measure,state);
         postMessage({step,cm:r.cm,...(['consolidate','micro'].includes(phase)?{repairReferenceCM:r.repairReferenceCM}:{})},[r.cm.buffer]);
       }catch(error){postMessage({error:error.message});}}`;
     const url = URL.createObjectURL(
@@ -153,6 +153,7 @@ function runPaintabilityBatch(r, state, phase = "merge") {
       r: Object.fromEntries(fields.map((k) => [k, r[k]])),
       state,
       phase,
+      options,
     });
   });
 }

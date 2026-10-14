@@ -351,6 +351,8 @@ if (
                     timings: r.stats.consolidation.timings,
                     accepted: r.stats.consolidation.accepted,
                     ordinaryMerged: r.stats.consolidation.ordinaryMerged || 0,
+                    sourceAccountBuilds:
+                      r.stats.consolidation.sourceAccountBuilds ?? null,
                     finalBlockers: r.stats.consolidation.finalBlockers,
                   },
                 },
@@ -463,6 +465,8 @@ if (
               "Selected real standard/30-color/16px references, adaptive1.2mm, paired full end-of-stage observations. Single alternating observations are not a controlled universal speed benchmark. Actual source fidelity, common semantic weights, invariant checks, final vector QA and exact SVG comparison; private crops only, no gallery.",
             reference,
             frozenDetection: !!frozenSaved,
+            idleSleepRequested:
+              process.env.PBN_BENCHMARK_IDLE_SLEEP_REQUEST === "1",
             timingScope: frozenSaved
               ? "Prepared source raster plus fixed detection: core, consolidation, production repair, contours and preview; excludes detection/network/input preparation"
               : "Build, production preparation and preview, including detection",

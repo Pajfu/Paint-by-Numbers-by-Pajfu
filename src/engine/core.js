@@ -963,7 +963,9 @@ function createPBN() {
       bridgeScannedPixels = 0,
       bridgeMeasuredPixels = 0,
       bridgeCacheHits = 0,
-      glyphChecks = 0;
+      glyphChecks = 0,
+      groupGlyphChecks = 0,
+      groupGlyphProofs = 0;
     const footprint =
         opts.regionObjective === false && !opts.budgetOnly
           ? null
@@ -1018,15 +1020,29 @@ function createPBN() {
           footprint ||
           footprints?.[f.color];
         if (!box) return false;
-        const [x0, y0, x1, y1] = extra
-            ? f.bbox.map((v, k) =>
-                k < 2 ? Math.min(v, extra.bbox[k]) : Math.max(v, extra.bbox[k]),
-              )
-            : f.bbox,
+        const extras = Array.isArray(extra) ? extra : extra ? [extra] : [],
+          members =
+            extras.length > 1
+              ? new Set([f.id, ...extras.map((v) => v.id)])
+              : null,
+          [x0, y0, x1, y1] = extras.reduce(
+            (box, n) =>
+              box.map((v, k) =>
+                k < 2 ? Math.min(v, n.bbox[k]) : Math.max(v, n.bbox[k]),
+              ),
+            f.bbox,
+          ),
           seeds = [
             a.pos[f.id],
             f.glyphSeed,
-            extra && a.pos[extra.id],
+            ...extras.map((n) => a.pos[n.id]),
+            ...(members
+              ? extras.map(
+                  (n) =>
+                    Math.floor((n.bbox[1] + n.bbox[3]) / 2) * W +
+                    Math.floor((n.bbox[0] + n.bbox[2]) / 2),
+                )
+              : []),
             Math.floor((y0 + y1) / 2) * W + Math.floor((x0 + x1) / 2),
           ].filter(Number.isInteger);
         for (const [w, h] of [
@@ -1045,7 +1061,11 @@ function createPBN() {
                 for (let yy = y; yy < y + h && fits; yy++)
                   for (let xx = x; xx < x + w; xx++) {
                     const id = a.id[yy * W + xx];
-                    if (id !== f.id && (!extra || id !== extra.id)) {
+                    if (
+                      members
+                        ? !members.has(id)
+                        : id !== f.id && id !== extras[0]?.id
+                    ) {
                       fits = false;
                       break;
                     }
@@ -1328,6 +1348,59 @@ function createPBN() {
           targetLoss = 0,
           targetGlyphRank = -1,
           best = -Infinity;
+        // Recoloring f already coalesces ALL adjacent recipients of the chosen
+        // paint. Certify that actual union, not an arbitrary pair. Restrict new
+        // proposals to ordinary sources and groups of at most three fields;
+        // a failed rectangle search is unknown, never a deletion rule.
+        const groupProofs = new Map();
+        const targetFits = (n, paintSpecific = false) => {
+          const legacy = () =>
+            n.glyphKnown || glyphFitsUnion(n, f, paintSpecific);
+          if (legacy()) return true;
+          if (
+            opts.groupGlyphObjective === false ||
+            f.priority >= 3 ||
+            f.glyphKnown ||
+            (!footprint && !footprints)
+          )
+            return false;
+          const key = n.color + ":" + Number(paintSpecific);
+          if (groupProofs.has(key)) return groupProofs.get(key);
+          const recipients = [...f.neighbors.keys()]
+            .map((id) => nodes[id])
+            .filter((v) => v.active && v.color === n.color);
+          if (
+            recipients.length !== 2 ||
+            recipients.some((v) => v.priority >= 3)
+          )
+            return false;
+          const area = f.area + recipients.reduce((s, v) => s + v.area, 0),
+            perimeter =
+              f.perimeter +
+              recipients.reduce(
+                (s, v) => s + v.perimeter - 2 * f.neighbors.get(v.id),
+                0,
+              ),
+            compact = (4 * Math.PI * area) / (perimeter * perimeter);
+          // A tiny label box in a bridge cannot justify two long thin lobes.
+          // Require relative compactness, not an absolute width minimum.
+          if (
+            compact + 1e-12 <
+            Math.max(...recipients.map((v) => v.compactness))
+          )
+            return false;
+          groupGlyphChecks++;
+          const fits =
+            recipients.some((v) => v.glyphKnown) ||
+            glyphFitsUnion(
+              n,
+              [f, ...recipients.filter((v) => v.id !== n.id)],
+              paintSpecific,
+            );
+          if (fits) groupGlyphProofs++;
+          groupProofs.set(key, fits);
+          return fits;
+        };
         const highlight = isEyeHighlight(
           semanticState,
           f.id,
@@ -1449,8 +1522,7 @@ function createPBN() {
                   edges++;
                 }
             }
-            const unionFits =
-                footprint && (n.glyphKnown || glyphFitsUnion(n, f)),
+            const unionFits = footprint && targetFits(n),
               decision = evaluateRegionChange({
                 manualConflict: false,
                 featurePreserved: true,
@@ -1526,9 +1598,7 @@ function createPBN() {
                   (footprint || footprints) &&
                   !f.glyphKnown &&
                   (n.glyphKnown ||
-                    (footprints &&
-                      f.priority < 3 &&
-                      glyphFitsUnion(n, f, true)))
+                    (footprints && f.priority < 3 && targetFits(n, true)))
                     ? 1
                     : 0,
                 semanticPenalty: (visualLoss * f.priority) / 3,
@@ -1545,12 +1615,7 @@ function createPBN() {
               });
             if (!decision.admissible) continue;
             if (footprints && !f.glyphKnown && f.priority < 3)
-              glyphRank =
-                n.glyphKnown || glyphFitsUnion(n, f)
-                  ? 2
-                  : glyphFitsUnion(n, f, true)
-                    ? 1
-                    : 0;
+              glyphRank = targetFits(n) ? 2 : targetFits(n, true) ? 1 : 0;
 
             score = -decision.score + contact / f.perimeter;
             lossForTarget = loss;
@@ -1671,6 +1736,8 @@ function createPBN() {
       bridgeMeasuredPixels,
       bridgeCacheHits,
       glyphChecks,
+      groupGlyphChecks,
+      groupGlyphProofs,
       sourceBudget: ledger?.report() || null,
     };
   }

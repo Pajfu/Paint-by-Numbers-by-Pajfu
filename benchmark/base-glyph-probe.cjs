@@ -13,6 +13,10 @@ const saved = JSON.parse(fs.readFileSync(input)).result;
 const hash = (v) => crypto.createHash("sha256").update(v).digest("hex");
 const loadedHtmlHash = hash(fs.readFileSync("malowanie-po-numerach.html"));
 const tradeoff = process.argv.includes("--budget-tradeoff");
+const groups = process.argv.includes("--group-glyph");
+const accounts = process.argv.includes("--source-account");
+if ([tradeoff, groups, accounts].filter(Boolean).length > 1)
+  throw Error("Choose one calibration policy");
 (async () => {
   const b = await chromium.launch({
     channel: process.env.PBN_BROWSER || "msedge",
@@ -30,7 +34,7 @@ const tradeoff = process.argv.includes("--budget-tradeoff");
       throw Error("Invalid calibration weights");
     for (const weight of weights) {
       const r = await p.evaluate(
-        async ({ saved, weight, tradeoff }) => {
+        async ({ saved, weight, tradeoff, groups, accounts }) => {
           const original = decodeResult(saved),
             { W, H, px, pri, sourceRGB } = original,
             data = new Uint8ClampedArray(W * H * 4);
@@ -40,12 +44,13 @@ const tradeoff = process.argv.includes("--budget-tradeoff");
           }
           const code = createPBN.toString(),
             pattern = /(opts.baseGlyphPriority !== false\s*\? )\d+(\s*: 1)/,
-            factory = tradeoff
-              ? code
-              : code.replace(
-                  pattern,
-                  (_, before, after) => before + weight + after,
-                );
+            factory =
+              tradeoff || groups || accounts
+                ? code
+                : code.replace(
+                    pattern,
+                    (_, before, after) => before + weight + after,
+                  );
           if (!pattern.test(code))
             throw Error("Calibration substitution failed");
           const engine = new Function("return (" + factory + ")()")(),
@@ -79,6 +84,7 @@ const tradeoff = process.argv.includes("--budget-tradeoff");
               sceneAnimals: original.nf ? 0 : original.fieldBudget.subjects,
               minFacetPixels: 16,
               numberBudgetTradeoff: tradeoff ? weight !== 1 : undefined,
+              groupGlyphObjective: groups ? weight !== 1 : undefined,
             });
           const coreMs = performance.now() - start;
           if (!core.originalCM.every((c, i) => c === original.originalCM[i]))
@@ -117,15 +123,32 @@ const tradeoff = process.argv.includes("--budget-tradeoff");
             ),
           };
           const t = performance.now(),
-            worked = await runPaintabilityBatch(r, {}, "consolidate");
+            worked = await runPaintabilityBatch(r, {}, "consolidate", {
+              reuseSourceAccount: accounts ? weight !== 1 : true,
+            });
           r.cm.set(worked.cm);
           r.repairReferenceCM = worked.repairReferenceCM;
           r.repairState = worked.step.state;
           rf(r);
+          const consolidationMs = performance.now() - t;
+          const digest = await crypto.subtle.digest(
+            "SHA-256",
+            new TextEncoder().encode(
+              JSON.stringify({
+                cm: Array.from(r.cm),
+                labels: r.labels,
+                quality: r.quality,
+              }),
+            ),
+          );
           return {
             weight,
             coreMs,
-            consolidationMs: performance.now() - t,
+            consolidationMs,
+            consolidatedHash: Array.from(new Uint8Array(digest))
+              .map((v) => v.toString(16).padStart(2, "0"))
+              .join(""),
+            sourceAccountBuilds: worked.step.sourceAccountBuilds,
             before,
             after: {
               fields: r.a.n,
@@ -136,11 +159,19 @@ const tradeoff = process.argv.includes("--budget-tradeoff");
             sourceBudget: core.stats.sourceBudget,
             stageTimings: core.stats.stageTimings,
             budgetCleanup: core.fieldBudget.reduced,
+            groupGlyphChecks: core.stats.groupGlyphChecks,
+            groupGlyphProofs: core.stats.groupGlyphProofs,
             numberAware: r.fieldBudget.numberAware,
           };
         },
-        { saved, weight, tradeoff },
+        { saved, weight, tradeoff, groups, accounts },
       );
+      if (accounts && records.length)
+        assert.equal(
+          r.consolidatedHash,
+          records[0].consolidatedHash,
+          "Source account reuse must preserve the entire map, primary labels and QA",
+        );
       records.push(r);
       console.log(JSON.stringify(r));
       fs.writeFileSync(
@@ -151,9 +182,15 @@ const tradeoff = process.argv.includes("--budget-tradeoff");
               "Frozen prepared raster calibration only: native core and consolidation, not whole generation or final contour certificate",
             sourceRGBHash: hash(Buffer.from(saved.sourceRGB64, "base64")),
             htmlHash: loadedHtmlHash,
-            policy: tradeoff
-              ? "Number budget candidate: weight 1 requires source improvement, others permit cumulative bounded source tradeoff before actual glyph QA"
-              : "Base glyph preference",
+            idleSleepRequested:
+              process.env.PBN_BENCHMARK_IDLE_SLEEP_REQUEST === "1",
+            policy: accounts
+              ? "Source account reuse within synchronous consolidation: 1 rebuilds each batch; others reuse with rollback invalidation; full map/labels/QA digest"
+              : groups
+                ? "Actual three-field same-paint glyph proof: 1 pair-only, others grouped; same source/manual/semantic gates"
+                : tradeoff
+                  ? "Number budget candidate: weight 1 requires source improvement, others permit cumulative bounded source tradeoff before actual glyph QA"
+                  : "Base glyph preference",
             records,
           },
           null,
