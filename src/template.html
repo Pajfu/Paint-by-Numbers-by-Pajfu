@@ -615,16 +615,38 @@
       }
       #pop {
         width: min(350px, calc(100vw - 24px));
+        height: min(520px, calc(100vh - 24px));
+        min-width: min(280px, calc(100vw - 24px));
+        min-height: min(180px, calc(100vh - 24px));
+        max-width: calc(100vw - 24px);
         max-height: calc(100vh - 24px);
-        overflow: auto;
+        overflow: hidden;
+        resize: both;
+        display: flex;
+        flex-direction: column;
         border-radius: 10px;
         padding: 16px;
+      }
+      #color-panel-body {
+        overflow: auto;
+        min-height: 0;
+        flex: 1;
+        padding-bottom: 12px;
+      }
+      #pop .panel-hint {
+        color: var(--d);
+        font-size: 10px;
+        margin: 6px 0 10px;
       }
       #pop .picker-heading {
         display: flex;
         align-items: center;
         justify-content: space-between;
         gap: 10px;
+        flex-shrink: 0;
+        cursor: move;
+        touch-action: none;
+        user-select: none;
       }
       #pop .picker-heading button {
         min-height: 28px;
@@ -1337,7 +1359,16 @@
         >
         <div class="th" id="th"></div>
       </div>
-      <div id="pop" hidden></div>
+      <div id="pop" role="dialog" aria-label="Kolor wybranego pola" hidden>
+        <div class="picker-heading" id="color-panel-handle">
+          <b></b
+          ><button id="close-color" aria-label="Zamknij wybór koloru">×</button>
+        </div>
+        <p class="panel-hint">
+          Przesuń za nagłówek · zmień rozmiar dolnym rogiem
+        </p>
+        <div id="color-panel-body"></div>
+      </div>
     </main>
     <!-- APP_SCRIPTS -->
   </body>

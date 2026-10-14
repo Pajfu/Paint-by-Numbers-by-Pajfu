@@ -7,6 +7,53 @@ const editorView = {
   source: null,
   base: 0,
 };
+// Panel position/size belongs to the view, not the saved painting or geometry.
+const colorPanel = { source: null, pixel: -1, positioned: false, drag: null };
+function clampColorPanel() {
+  const panel = $("pop");
+  if (panel.hidden) return;
+  const b = panel.getBoundingClientRect();
+  panel.style.left =
+    Math.max(12, Math.min(b.left, innerWidth - b.width - 12)) + "px";
+  panel.style.top =
+    Math.max(12, Math.min(b.top, innerHeight - b.height - 12)) + "px";
+}
+$("close-color").onclick = () => {
+  $("pop").hidden = true;
+  $("editor-viewport").focus({ preventScroll: true });
+};
+const colorPanelHandle = $("color-panel-handle");
+colorPanelHandle.addEventListener("pointerdown", (e) => {
+  if (e.button !== 0 || e.target.closest("button") || operationBusy) return;
+  e.preventDefault();
+  const b = $("pop").getBoundingClientRect();
+  colorPanel.drag = {
+    id: e.pointerId,
+    x: e.clientX,
+    y: e.clientY,
+    left: b.left,
+    top: b.top,
+  };
+  colorPanelHandle.setPointerCapture(e.pointerId);
+});
+colorPanelHandle.addEventListener("pointermove", (e) => {
+  const drag = colorPanel.drag;
+  if (!drag || drag.id !== e.pointerId) return;
+  $("pop").style.left = drag.left + e.clientX - drag.x + "px";
+  $("pop").style.top = drag.top + e.clientY - drag.y + "px";
+  clampColorPanel();
+});
+function endColorPanelDrag(e) {
+  if (colorPanel.drag?.id !== e.pointerId) return;
+  colorPanel.drag = null;
+  if (colorPanelHandle.hasPointerCapture(e.pointerId))
+    colorPanelHandle.releasePointerCapture(e.pointerId);
+}
+colorPanelHandle.addEventListener("pointerup", endColorPanelDrag);
+colorPanelHandle.addEventListener("pointercancel", endColorPanelDrag);
+colorPanelHandle.addEventListener("lostpointercapture", endColorPanelDrag);
+new ResizeObserver(clampColorPanel).observe($("pop"));
+window.addEventListener("resize", clampColorPanel);
 const taskProgress = {
   active: false,
   kind: "",
@@ -159,7 +206,6 @@ function setEditorZoom(next, clientX, clientY) {
     sx = (viewport.scrollLeft + x) / old,
     sy = (viewport.scrollTop + y) / old;
   editorView.zoom = zoom;
-  $("pop").hidden = true;
   syncEditorView();
   viewport.scrollLeft = sx * zoom - x;
   viewport.scrollTop = sy * zoom - y;
@@ -210,7 +256,6 @@ editorViewport.addEventListener("pointerdown", (e) => {
   )
     return;
   e.preventDefault();
-  $("pop").hidden = true;
   editorPan = {
     id: e.pointerId,
     x: e.clientX,
