@@ -1,0 +1,243 @@
+{
+  "scope": "Original serial vs new parallel full controller/Worker on frozen accepted maps, fresh page/trial, all QA active; excludes detection, segmentation and preview. A/B/B/A per image; cold Workers each trial.",
+  "htmlHash": "6bf3073852b7d4de95cdaa9bb63486dc094d1e234892c3a03d5a65c801e0360f",
+  "host": {
+    "cpu": "AMD Ryzen 9 8945HX with Radeon Graphics        ",
+    "logicalThreads": 32,
+    "ramBytes": 31994703872
+  },
+  "rows": [
+    {
+      "id": "animal-portrait",
+      "workersRequested": 1,
+      "htmlHash": "03a7811f7543f258a25153e1fd6769ea209b1040f8f3250eae5a3825462d0360",
+      "inputHash": "9468a01eea969cf2ec288f2929b0dfacbbd0936466da05c3f4f1a8489c0018ea",
+      "svgHash": "5a59e773337268bec45129057eb3a440dda114764a856694e4c04435c5200e36",
+      "qaHash": "20bd9d25b3e70ab03be175c875c7bb106eb8fa1482e02014488092543baff43c",
+      "hostFreeBytes": {
+        "before": 13864189952,
+        "after": 13833592832
+      },
+      "totalMs": 25419.69999998808,
+      "timings": {
+        "adapterMs": 58.400000005960464,
+        "fitMs": 9589.5,
+        "guardMs": 8168.300000011921,
+        "retryFitMs": 128.09999999403954,
+        "vectorBrushOpeningMs": 6597.9000000059605,
+        "renderGeometryMs": 573.4000000059605,
+        "vectorBrushCoreMs": 3.0999999940395355,
+        "totalMs": 25122.5
+      },
+      "hardware": 32,
+      "memory": 32,
+      "unchanged": true,
+      "activeWorker": false
+    },
+    {
+      "id": "animal-portrait",
+      "workersRequested": 4,
+      "htmlHash": "6bf3073852b7d4de95cdaa9bb63486dc094d1e234892c3a03d5a65c801e0360f",
+      "inputHash": "9468a01eea969cf2ec288f2929b0dfacbbd0936466da05c3f4f1a8489c0018ea",
+      "svgHash": "5a59e773337268bec45129057eb3a440dda114764a856694e4c04435c5200e36",
+      "qaHash": "20bd9d25b3e70ab03be175c875c7bb106eb8fa1482e02014488092543baff43c",
+      "hostFreeBytes": {
+        "before": 13921886208,
+        "after": 13853220864
+      },
+      "totalMs": 18896.5,
+      "timings": {
+        "adapterMs": 60.20000001788139,
+        "fitMs": 3102.199999988079,
+        "guardMs": 8176.700000047684,
+        "retryFitMs": 127.59999993443489,
+        "vectorBrushOpeningMs": 6579.399999976158,
+        "renderGeometryMs": 558.7000000178814,
+        "vectorBrushCoreMs": 1.800000011920929,
+        "totalMs": 18610.70000001788
+      },
+      "parallel": {
+        "workers": 4,
+        "batches": 16
+      },
+      "hardware": 32,
+      "memory": 32,
+      "unchanged": true,
+      "activeWorker": false
+    },
+    {
+      "id": "animal-portrait",
+      "workersRequested": 4,
+      "htmlHash": "6bf3073852b7d4de95cdaa9bb63486dc094d1e234892c3a03d5a65c801e0360f",
+      "inputHash": "9468a01eea969cf2ec288f2929b0dfacbbd0936466da05c3f4f1a8489c0018ea",
+      "svgHash": "5a59e773337268bec45129057eb3a440dda114764a856694e4c04435c5200e36",
+      "qaHash": "20bd9d25b3e70ab03be175c875c7bb106eb8fa1482e02014488092543baff43c",
+      "hostFreeBytes": {
+        "before": 13942005760,
+        "after": 13853196288
+      },
+      "totalMs": 18787.100000023842,
+      "timings": {
+        "adapterMs": 59,
+        "fitMs": 3115.699999988079,
+        "guardMs": 8003.1000000834465,
+        "retryFitMs": 129.5999999344349,
+        "vectorBrushOpeningMs": 6630.800000011921,
+        "renderGeometryMs": 563.7999999821186,
+        "vectorBrushCoreMs": 1.9000000059604645,
+        "totalMs": 18507.69999998808
+      },
+      "parallel": {
+        "workers": 4,
+        "batches": 16
+      },
+      "hardware": 32,
+      "memory": 32,
+      "unchanged": true,
+      "activeWorker": false
+    },
+    {
+      "id": "animal-portrait",
+      "workersRequested": 1,
+      "htmlHash": "03a7811f7543f258a25153e1fd6769ea209b1040f8f3250eae5a3825462d0360",
+      "inputHash": "9468a01eea969cf2ec288f2929b0dfacbbd0936466da05c3f4f1a8489c0018ea",
+      "svgHash": "5a59e773337268bec45129057eb3a440dda114764a856694e4c04435c5200e36",
+      "qaHash": "20bd9d25b3e70ab03be175c875c7bb106eb8fa1482e02014488092543baff43c",
+      "hostFreeBytes": {
+        "before": 13946249216,
+        "after": 13678342144
+      },
+      "totalMs": 26259.80000001192,
+      "timings": {
+        "adapterMs": 60.5,
+        "fitMs": 10298.300000011921,
+        "guardMs": 8264.800000041723,
+        "retryFitMs": 125.99999997019768,
+        "vectorBrushOpeningMs": 6598.4000000059605,
+        "renderGeometryMs": 621.5,
+        "vectorBrushCoreMs": 1.7999999821186066,
+        "totalMs": 25974.90000000596
+      },
+      "hardware": 32,
+      "memory": 32,
+      "unchanged": true,
+      "activeWorker": false
+    },
+    {
+      "id": "group-standard",
+      "workersRequested": 1,
+      "htmlHash": "03a7811f7543f258a25153e1fd6769ea209b1040f8f3250eae5a3825462d0360",
+      "inputHash": "e5e1f9e27c4b947ba04f8f51298e024a3192a171eaf583c60e05765c1f0e5f97",
+      "svgHash": "4105c98ebc1d7e94e71a661cf88e8828a02f732c9065418234b1b9bbb295ec42",
+      "qaHash": "2d57ae7746ddab98e12e2c4bf0ce99c5f39ca3cbdc9546338c1db2ede9056754",
+      "hostFreeBytes": {
+        "before": 12889829376,
+        "after": 12682969088
+      },
+      "totalMs": 35967.90000000596,
+      "timings": {
+        "adapterMs": 252.40000000596046,
+        "fitMs": 14670.399999976158,
+        "guardMs": 10046.900000035763,
+        "retryFitMs": 225.89999997615814,
+        "vectorBrushOpeningMs": 9408.59999999404,
+        "renderGeometryMs": 778.7000000178814,
+        "vectorBrushCoreMs": 3,
+        "totalMs": 35394.59999999404
+      },
+      "hardware": 32,
+      "memory": 32,
+      "unchanged": true,
+      "activeWorker": false
+    },
+    {
+      "id": "group-standard",
+      "workersRequested": 4,
+      "htmlHash": "6bf3073852b7d4de95cdaa9bb63486dc094d1e234892c3a03d5a65c801e0360f",
+      "inputHash": "e5e1f9e27c4b947ba04f8f51298e024a3192a171eaf583c60e05765c1f0e5f97",
+      "svgHash": "4105c98ebc1d7e94e71a661cf88e8828a02f732c9065418234b1b9bbb295ec42",
+      "qaHash": "2d57ae7746ddab98e12e2c4bf0ce99c5f39ca3cbdc9546338c1db2ede9056754",
+      "hostFreeBytes": {
+        "before": 12995465216,
+        "after": 12354359296
+      },
+      "totalMs": 25968.30000001192,
+      "timings": {
+        "adapterMs": 255.69999998807907,
+        "fitMs": 4620.199999988079,
+        "guardMs": 9958.799999833107,
+        "retryFitMs": 221.0000001490116,
+        "vectorBrushOpeningMs": 9565.40000000596,
+        "renderGeometryMs": 789.9000000059605,
+        "vectorBrushCoreMs": 4.299999982118607,
+        "totalMs": 25424.29999998212
+      },
+      "parallel": {
+        "workers": 4,
+        "batches": 16
+      },
+      "hardware": 32,
+      "memory": 32,
+      "unchanged": true,
+      "activeWorker": false
+    },
+    {
+      "id": "group-standard",
+      "workersRequested": 4,
+      "htmlHash": "6bf3073852b7d4de95cdaa9bb63486dc094d1e234892c3a03d5a65c801e0360f",
+      "inputHash": "e5e1f9e27c4b947ba04f8f51298e024a3192a171eaf583c60e05765c1f0e5f97",
+      "svgHash": "4105c98ebc1d7e94e71a661cf88e8828a02f732c9065418234b1b9bbb295ec42",
+      "qaHash": "2d57ae7746ddab98e12e2c4bf0ce99c5f39ca3cbdc9546338c1db2ede9056754",
+      "hostFreeBytes": {
+        "before": 12250542080,
+        "after": 11789586432
+      },
+      "totalMs": 26043.29999998212,
+      "timings": {
+        "adapterMs": 239.40000000596046,
+        "fitMs": 4627.299999982119,
+        "guardMs": 10172.899999886751,
+        "retryFitMs": 225.60000011324883,
+        "vectorBrushOpeningMs": 9403.199999988079,
+        "renderGeometryMs": 819.4000000059605,
+        "vectorBrushCoreMs": 3,
+        "totalMs": 25499.70000001788
+      },
+      "parallel": {
+        "workers": 4,
+        "batches": 16
+      },
+      "hardware": 32,
+      "memory": 32,
+      "unchanged": true,
+      "activeWorker": false
+    },
+    {
+      "id": "group-standard",
+      "workersRequested": 1,
+      "htmlHash": "03a7811f7543f258a25153e1fd6769ea209b1040f8f3250eae5a3825462d0360",
+      "inputHash": "e5e1f9e27c4b947ba04f8f51298e024a3192a171eaf583c60e05765c1f0e5f97",
+      "svgHash": "4105c98ebc1d7e94e71a661cf88e8828a02f732c9065418234b1b9bbb295ec42",
+      "qaHash": "2d57ae7746ddab98e12e2c4bf0ce99c5f39ca3cbdc9546338c1db2ede9056754",
+      "hostFreeBytes": {
+        "before": 11825795072,
+        "after": 11934638080
+      },
+      "totalMs": 35792.19999998808,
+      "timings": {
+        "adapterMs": 234.09999999403954,
+        "fitMs": 14659.5,
+        "guardMs": 10034.199999988079,
+        "retryFitMs": 220.40000000596046,
+        "vectorBrushOpeningMs": 9348.899999976158,
+        "renderGeometryMs": 752.5,
+        "vectorBrushCoreMs": 2.9000000059604645,
+        "totalMs": 35260.69999998808
+      },
+      "hardware": 32,
+      "memory": 32,
+      "unchanged": true,
+      "activeWorker": false
+    }
+  ]
+}

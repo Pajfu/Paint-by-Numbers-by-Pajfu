@@ -71,13 +71,16 @@ function applyCachedAdaptive(r) {
     r.smoothingStatus = "adaptivePending";
   }
 }
-async function runAdaptiveWorker(snapshot, toleranceMm) {
-  const response = await workerJob(
-    "adaptive",
-    () =>
-      `const C=(${createAdaptiveContours.toString()})();onmessage=e=>{try{const result=C.run(e.data.snapshot,e.data.options,stage=>postMessage({stage}));postMessage({result});}catch(error){postMessage({error:error.message});}}`,
-    { snapshot, options: { toleranceMm } },
-  );
+function adaptiveWorkerSource() {
+  return `const factory=${createAdaptiveContours.toString()}, C=factory();
+      const fitSource='const C=('+factory.toString()+')();onmessage=e=>{try{postMessage({id:e.data.id,candidates:C.fitBatch(e.data.graph,e.data.options)});}catch(error){postMessage({error:error.message});}}';
+      onmessage=async e=>{try{const result=await C.runParallel(e.data.snapshot,e.data.options,stage=>postMessage({stage}),fitSource);postMessage({result});}catch(error){postMessage({error:error.message});}}`;
+}
+async function runAdaptiveWorker(snapshot, toleranceMm, parallel = {}) {
+  const response = await workerJob("adaptive", adaptiveWorkerSource, {
+    snapshot,
+    options: { toleranceMm, parallel },
+  });
   return response.result;
 }
 async function prepareAdaptiveContours(r, token = operation) {
