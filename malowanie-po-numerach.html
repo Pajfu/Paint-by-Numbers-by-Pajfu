@@ -367,6 +367,369 @@
           position: static;
         }
       }
+
+      body {
+        grid-template-columns: 320px minmax(0, 1fr);
+      }
+      main {
+        padding: 24px;
+      }
+      aside {
+        padding: 20px;
+        gap: 14px;
+      }
+      button,
+      select {
+        min-height: 36px;
+      }
+      button:focus-visible,
+      input:focus-visible,
+      select:focus-visible,
+      summary:focus-visible {
+        outline: 2px solid var(--a);
+        outline-offset: 3px;
+      }
+      button:disabled {
+        opacity: 0.5;
+        cursor: default;
+      }
+      .empty-state {
+        max-width: 680px;
+        padding: 48px 32px;
+        margin: 24px 0;
+        border: 1px dashed var(--b);
+        border-radius: 12px;
+        background: var(--s);
+      }
+      .empty-state h3 {
+        font-size: 22px;
+        margin-bottom: 12px;
+      }
+      .empty-state p {
+        color: #b0aa9f;
+        line-height: 1.7;
+        margin-bottom: 24px;
+      }
+      .workspace-header {
+        display: flex;
+        justify-content: space-between;
+        gap: 16px;
+        align-items: center;
+        margin-bottom: 20px;
+      }
+      .workspace-header h2 {
+        font-size: 22px;
+        font-weight: 600;
+      }
+      .workspace-header p {
+        color: #b0aa9f;
+        margin-top: 4px;
+      }
+      .workflow {
+        display: flex;
+        gap: 6px;
+        flex-wrap: wrap;
+        margin-bottom: 18px;
+      }
+      .workflow button {
+        flex: 1;
+        min-width: 110px;
+        text-align: left;
+        padding: 10px;
+        color: #b0aa9f;
+      }
+      .workflow button.active {
+        border-color: var(--a);
+        color: var(--a);
+        background: #302b1c;
+      }
+      .workflow b {
+        display: inline-grid;
+        place-items: center;
+        width: 24px;
+        height: 24px;
+        border: 1px solid var(--b);
+        border-radius: 50%;
+        margin-right: 5px;
+      }
+      #task-progress {
+        position: sticky;
+        top: 8px;
+        z-index: 8;
+        padding: 16px;
+        border: 1px solid var(--b);
+        border-radius: 10px;
+        background: var(--s);
+        box-shadow: 0 6px 20px #0003;
+        margin-bottom: 16px;
+      }
+      .task-heading {
+        display: flex;
+        justify-content: space-between;
+        gap: 12px;
+        align-items: center;
+      }
+      #task-progress progress {
+        width: 100%;
+        height: 8px;
+        accent-color: var(--a);
+        margin: 12px 0 8px;
+        display: block;
+      }
+      #task-stage {
+        font-size: 12px;
+        color: var(--t);
+        overflow-wrap: anywhere;
+      }
+      #task-count {
+        font-size: 11px;
+        color: var(--d);
+        margin-top: 4px;
+      }
+      #task-progress:not(.running) #cancel-job {
+        display: none;
+      }
+      #task-progress:not(.running) {
+        position: static;
+        padding: 10px 16px;
+      }
+      #task-progress:not(.running) progress {
+        display: none;
+      }
+      #task-progress.complete {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+      #task-progress.complete #task-stage {
+        display: none;
+      }
+      #task-progress.complete #task-count {
+        margin: 0;
+      }
+      .quality-card {
+        padding: 14px 16px;
+        border: 1px solid var(--b);
+        border-left: 3px solid #81b58b;
+        border-radius: 8px;
+        background: var(--s);
+        margin: 14px 0;
+      }
+      .quality-card.blocked {
+        border-left-color: #ed9c69;
+      }
+      #quality-title {
+        font-size: 15px;
+      }
+      #quality-metrics {
+        margin: 6px 0;
+        color: var(--t);
+      }
+      #quality-blockers,
+      #quality-warnings {
+        font-size: 12px;
+        color: #b0aa9f;
+        margin: 3px 0;
+      }
+      .quality-card details {
+        margin-top: 10px;
+      }
+      #quality-detail {
+        color: var(--d);
+        font-size: 11px;
+        line-height: 1.7;
+      }
+      #editor-tools {
+        padding: 12px;
+        background: var(--s);
+        border: 1px solid var(--b);
+        border-radius: 8px;
+        margin-bottom: 12px;
+      }
+      #editor-tools > label:first-child {
+        flex: 2;
+        min-width: 210px;
+      }
+      #editor-tools > label:nth-child(2) {
+        flex: 0 1 140px;
+      }
+      .view-toolbar {
+        display: flex;
+        gap: 6px;
+        align-items: center;
+        flex-wrap: wrap;
+        padding: 10px 12px;
+        background: var(--s);
+        border: 1px solid var(--b);
+        border-radius: 8px 8px 0 0;
+      }
+      .view-toolbar small {
+        margin-left: auto;
+      }
+      #zoom-level {
+        min-width: 50px;
+        text-align: center;
+        font-variant-numeric: tabular-nums;
+      }
+      #pan-view[aria-pressed="true"] {
+        border-color: var(--a);
+        color: var(--a);
+      }
+      #editor-viewport {
+        width: 100%;
+        max-height: 72vh;
+        min-height: 240px;
+        overflow: auto;
+        border: 1px solid var(--b);
+        border-top: 0;
+        background: #0d0c0a;
+        overscroll-behavior: contain;
+        touch-action: pan-x pan-y;
+      }
+      #stk {
+        width: 100%;
+        margin: 0;
+        max-width: none;
+      }
+      #stk canvas {
+        max-width: none;
+      }
+      #editor-viewport.pan-mode,
+      #editor-viewport.pan-mode #stk {
+        cursor: grab;
+        touch-action: none;
+      }
+      #editor-viewport.dragging,
+      #editor-viewport.dragging #stk {
+        cursor: grabbing;
+      }
+      #ucp {
+        max-height: 190px;
+        overflow: auto;
+      }
+      .used-color-item {
+        border-radius: 6px;
+      }
+      .used-color-num {
+        color: var(--t);
+      }
+      #pop {
+        width: min(350px, calc(100vw - 24px));
+        max-height: calc(100vh - 24px);
+        overflow: auto;
+        border-radius: 10px;
+        padding: 16px;
+      }
+      #pop .picker-heading {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+      }
+      #pop .picker-heading button {
+        min-height: 28px;
+      }
+      #pop .picker-row {
+        margin: 12px 0;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      #pop .picker-row input {
+        width: 48px;
+        height: 36px;
+        padding: 2px;
+      }
+      #pop .sw {
+        gap: 6px;
+        margin: 8px 0 14px;
+      }
+      #pop .paint-choice {
+        width: 36px;
+        height: 36px;
+        min-height: 36px;
+        padding: 0;
+        border: 2px solid #ffffff44;
+        border-radius: 6px;
+        font-weight: 700;
+        text-shadow: 0 1px 2px #000;
+        color: white;
+      }
+      #pop .paint-choice.neighbor {
+        border-color: var(--a);
+      }
+      #pop h5 {
+        font-size: 11px;
+        font-weight: 500;
+        color: #b0aa9f;
+      }
+      #export-panel {
+        padding: 14px 16px;
+        border: 1px solid var(--b);
+        border-radius: 8px;
+        margin: 12px 0;
+        background: var(--s);
+      }
+      #export-panel summary {
+        color: var(--t);
+        letter-spacing: 0;
+        font-size: 14px;
+        text-transform: none;
+        border: 0;
+      }
+      #export-options {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+        margin-top: 12px;
+      }
+      #export-options button {
+        flex: 1 1 180px;
+      }
+      #bar {
+        margin-bottom: 8px;
+      }
+      .out canvas {
+        max-width: 100%;
+      }
+      .sidebar-footer {
+        position: sticky;
+        bottom: -20px;
+        background: var(--s);
+        padding: 12px 0 20px;
+        border-top: 1px solid var(--b);
+      }
+      .sidebar-footer #go {
+        width: 100%;
+        padding: 12px;
+      }
+      @media (max-width: 800px) {
+        body {
+          grid-template-columns: 1fr;
+        }
+        main {
+          padding: 12px;
+        }
+        aside {
+          height: auto;
+          position: static;
+        }
+        .sidebar-footer {
+          position: static;
+        }
+        .workflow button {
+          min-width: 100px;
+        }
+        .workspace-header h2 {
+          font-size: 18px;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        * {
+          scroll-behavior: auto !important;
+          animation: none !important;
+        }
+      }
     </style>
   </head>
   <body>
@@ -378,7 +741,7 @@
         <label>Rozmiar płótna</label
         ><select id="size"></select>
       </div>
-      <h4>Engine V2 · projekt</h4>
+      <h4>Twój projekt</h4>
       <div class="r">
         <button id="save-project">Zapisz projekt</button
         ><button id="load-project">Otwórz projekt</button>
@@ -388,7 +751,7 @@
         >Podstawowy silnik działa lokalnie. Detekcja pobiera modele z sieci.
         Zapis projektu zawiera zdjęcia i poprawki.</small
       >
-      <h4>Kolory i szczegóły</h4>
+      <h4 id="settings-start">Ustawienia wzoru</h4>
       <div>
         <label>Liczba kolorów (6–38): <b id="ncv"></b></label
         ><input type="range" id="nc" min="6" max="38" value="30" />
@@ -432,12 +795,14 @@
           każde pole musi pomieścić czytelny numer. Ważne detale są
           chronione.</small
         >
-        <label>Dokładność konturów w profilu własnym</label
-        ><select id="px">
-          <option value="10">Standardowa (10 px/cm)</option>
-          <option value="16" selected>Wysoka (16 px/cm)</option>
-          <option value="20">Maksymalna (20 px/cm, wolniej)</option>
-        </select>
+        <div id="manual-resolution">
+          <label>Dokładność konturów w profilu własnym</label
+          ><select id="px">
+            <option value="10">Standardowa (10 px/cm)</option>
+            <option value="16" selected>Wysoka (16 px/cm)</option>
+            <option value="20">Maksymalna (20 px/cm, wolniej)</option>
+          </select>
+        </div>
       </div>
       <div>
         <label>Rozdzielczość eksportu (dpi)</label
@@ -654,14 +1019,59 @@
         częściach, jeśli się mieści. Nie usuwa ostrzeżeń o trudnym malowaniu. Po
         zmianie wygeneruj obraz ponownie.</small
       >
-      <button id="cancel-job" disabled>Anuluj zadanie</button>
-      <button class="p" id="go">Generuj</button>
+      <div class="sidebar-footer">
+        <button class="p" id="go">Generuj wzór</button>
+      </div>
       <div id="st"></div>
     </aside>
-    <main>
+    <main id="workspace">
+      <header class="workspace-header">
+        <div>
+          <h2>Przygotuj wzór do malowania</h2>
+          <p>Przygotuj, dopracuj i zapisz obraz do malowania.</p>
+        </div>
+      </header>
+      <nav class="workflow" aria-label="Etapy przygotowania wzoru">
+        <button data-workflow="crop"><b>1</b>Kadr</button
+        ><button data-workflow="settings"><b>2</b>Ustawienia</button
+        ><button data-workflow="generate"><b>3</b>Generowanie</button
+        ><button data-workflow="edit"><b>4</b>Edycja</button
+        ><button data-workflow="export"><b>5</b>Eksport</button>
+      </nav>
+      <section
+        id="task-progress"
+        class="task-progress"
+        hidden
+        aria-label="Postęp zadania"
+      >
+        <div class="task-heading">
+          <strong id="task-title"></strong
+          ><button id="cancel-job" disabled>Anuluj zadanie</button>
+        </div>
+        <progress
+          id="task-meter"
+          aria-label="Postęp bieżącego etapu"
+        ></progress>
+        <p id="task-stage" role="status" aria-live="polite"></p>
+        <p id="task-count"></p>
+      </section>
       <div class="tabs" id="tb"></div>
       <div id="bar" hidden></div>
-      <div id="quality" role="status" style="margin-bottom: 12px"></div>
+      <section id="quality" hidden aria-label="Ocena wzoru">
+        <strong id="quality-title"></strong>
+        <p id="quality-metrics"></p>
+        <p id="quality-blockers"></p>
+        <p id="quality-warnings"></p>
+        <details>
+          <summary>Szczegóły techniczne i kontrola wzoru</summary>
+          <div id="quality-detail"></div>
+        </details>
+      </section>
+      <details id="export-panel" hidden>
+        <summary>Pobierz wzór</summary>
+        <p id="export-state"></p>
+        <div id="export-options"></div>
+      </details>
       <div id="editor-tools" class="r" hidden>
         <label
           >Narzędzie<select id="edit-tool">
@@ -691,137 +1101,158 @@
         ><input id="palette-file" type="file" accept=".json" hidden />
       </div>
       <div class="pn on" id="p-crop">
-        <canvas id="cc"></canvas>
-        <div class="r" style="max-width: 560px; margin-bottom: 8px">
-          <button id="rl">↺ 90°</button><button id="rr">↻ 90°</button
-          ><button id="fh">⇆ Odbij</button><button id="fv">⇅ Odbij</button
-          ><button id="rs">Reset</button>
+        <div id="crop-empty" class="empty-state">
+          <h3>Zacznij od zdjęcia</h3>
+          <p>
+            Dodaj zdjęcie, wybierz płótno i ustaw kadr. Potem wygeneruj wzór lub
+            przeanalizuj proponowane ustawienia.
+          </p>
+          <button class="p" id="upload-image">Wybierz zdjęcie</button>
         </div>
-        <div
-          style="
-            max-width: 560px;
-            display: flex;
-            flex-direction: column;
-            gap: 6px;
-            margin-bottom: 8px;
-          "
-        >
-          <div class="r">
-            <label style="flex: none; margin: 0; width: 90px"
-              >Zoom / oddal</label
-            ><input
-              type="range"
-              id="zm"
-              min=".3"
-              max="4"
-              step=".01"
-              value="1"
-            />
+        <div id="crop-content" hidden>
+          <canvas id="cc"></canvas>
+          <div class="r" style="max-width: 560px; margin-bottom: 8px">
+            <button id="rl">↺ 90°</button><button id="rr">↻ 90°</button
+            ><button id="fh">⇆ Odbij</button><button id="fv">⇅ Odbij</button
+            ><button id="rs">Reset</button>
           </div>
-          <div class="r">
-            <label style="flex: none; margin: 0; width: 90px">Prostowanie</label
-            ><input
-              type="range"
-              id="ang"
-              min="-45"
-              max="45"
-              step=".5"
-              value="0"
-            />
-          </div>
-          <div class="r">
-            <label style="flex: none; margin: 0; width: 90px"
-              >Tło poza zdjęciem</label
-            ><input
-              type="color"
-              id="bg"
-              value="#ffffff"
-              style="flex: none"
-            /><label class="chk" style="margin-left: 12px"
-              ><input type="checkbox" id="land" />Płótno poziomo</label
-            >
-          </div>
-          <div class="r">
-            <label style="flex: none; margin: 0; width: 90px"
-              >Tło z ChatGPT</label
-            ><input
-              type="file"
-              id="bgf"
-              accept="image/*"
-              style="flex: 2"
-            /><button id="bgx" title="Usuń tło" style="flex: none">✕</button>
-          </div>
-          <div class="r">
-            <button id="dk2">
-              Pobierz kadr do uzupełnienia (przezroczysty PNG)</button
-            ><button id="cpp">Kopiuj prompt do ChatGPT</button>
-          </div>
-          <small
-            >Pobierz kadr, wgraj go do ChatGPT z promptem (uzupełni puste
-            obszary), a wynik wgraj tutaj jako tło – znajdzie się pod Twoim
-            zdjęciem.</small
+          <div
+            style="
+              max-width: 560px;
+              display: flex;
+              flex-direction: column;
+              gap: 6px;
+              margin-bottom: 8px;
+            "
           >
-          <button id="dk">Pobierz wykadrowany obraz (PNG, bez ramki)</button>
-        </div>
-        <small
-          >Przeciągnij obraz, aby ustawić kadr. Przerywana linia = front (bez
-          zawiniętych boków).</small
-        >
-        <details open id="aiq" style="max-width: 560px; margin: 14px 0">
-          <summary>AI – przygotowanie obrazu</summary>
-          <div class="col">
-            <div>
-              <label>Tryb AI (możesz wybrać oba naraz)</label
-              ><label class="chk"
-                ><input type="checkbox" id="aie" checked />Rozszerz tło</label
-              ><label class="chk" style="margin-top: 4px"
-                ><input type="checkbox" id="aiu" />Uprość obraz pod Paint by
-                Numbers</label
+            <div class="r">
+              <label style="flex: none; margin: 0; width: 90px"
+                >Zoom / oddal</label
+              ><input
+                type="range"
+                id="zm"
+                min=".3"
+                max="4"
+                step=".01"
+                value="1"
+              />
+            </div>
+            <div class="r">
+              <label style="flex: none; margin: 0; width: 90px"
+                >Prostowanie</label
+              ><input
+                type="range"
+                id="ang"
+                min="-45"
+                max="45"
+                step=".5"
+                value="0"
+              />
+            </div>
+            <div class="r">
+              <label style="flex: none; margin: 0; width: 90px"
+                >Tło poza zdjęciem</label
+              ><input
+                type="color"
+                id="bg"
+                value="#ffffff"
+                style="flex: none"
+              /><label class="chk" style="margin-left: 12px"
+                ><input type="checkbox" id="land" />Płótno poziomo</label
               >
             </div>
             <div class="r">
-              <button id="aib">Rozszerz tło przez AI</button
-              ><button id="aij" class="p">Przygotuj zadanie AI</button>
-            </div>
-            <small id="aiw"></small>
-            <div>
-              <label>Prompt (możesz go edytować)</label
-              ><textarea id="apr" rows="6"></textarea>
+              <label style="flex: none; margin: 0; width: 90px"
+                >Tło z ChatGPT</label
+              ><input
+                type="file"
+                id="bgf"
+                accept="image/*"
+                style="flex: 2"
+              /><button id="bgx" title="Usuń tło" style="flex: none">✕</button>
             </div>
             <div class="r">
-              <button id="aic">Kopiuj prompt</button
-              ><button id="aid">Pobierz obraz</button>
+              <button id="dk2">
+                Pobierz kadr do uzupełnienia (przezroczysty PNG)</button
+              ><button id="cpp">Kopiuj prompt do ChatGPT</button>
             </div>
-            <small id="ajs"></small>
-            <h4>Wynik AI</h4>
-            <input type="file" id="aif" accept="image/*" />
-            <div class="r" style="align-items: flex-start">
-              <div>
-                <label>Oryginał (wejście AI)</label>
-                <div id="cl" class="cmp"></div>
-              </div>
-              <div>
-                <label>Wynik AI</label>
-                <div id="cr" class="cmp"></div>
-              </div>
-            </div>
-            <label class="chk"
-              ><input type="checkbox" id="aig" checked />Po akceptacji od razu
-              generuj wzór</label
+            <small
+              >Pobierz kadr, wgraj go do ChatGPT z promptem (uzupełni puste
+              obszary), a wynik wgraj tutaj jako tło – znajdzie się pod Twoim
+              zdjęciem.</small
             >
-            <div class="r">
-              <button id="aiy" class="p">✓ Użyj wyniku AI</button
-              ><button id="ain">✕ Odrzuć wynik</button>
-            </div>
-            <button id="aio">Przywróć oryginał</button>
+            <button id="dk">Pobierz wykadrowany obraz (PNG, bez ramki)</button>
           </div>
-        </details>
-        <h4 style="margin-top: 14px">Poziom trudności</h4>
-        <div class="seg" id="sg"></div>
-        <button class="p" id="go2">Generuj wzór</button>
+          <small
+            >Przeciągnij obraz, aby ustawić kadr. Przerywana linia = front (bez
+            zawiniętych boków).</small
+          >
+          <details id="aiq" style="max-width: 560px; margin: 14px 0">
+            <summary>AI – przygotowanie obrazu</summary>
+            <div class="col">
+              <div>
+                <label>Tryb AI (możesz wybrać oba naraz)</label
+                ><label class="chk"
+                  ><input type="checkbox" id="aie" checked />Rozszerz tło</label
+                ><label class="chk" style="margin-top: 4px"
+                  ><input type="checkbox" id="aiu" />Uprość obraz pod Paint by
+                  Numbers</label
+                >
+              </div>
+              <div class="r">
+                <button id="aib">Rozszerz tło przez AI</button
+                ><button id="aij" class="p">Przygotuj zadanie AI</button>
+              </div>
+              <small id="aiw"></small>
+              <div>
+                <label>Prompt (możesz go edytować)</label
+                ><textarea id="apr" rows="6"></textarea>
+              </div>
+              <div class="r">
+                <button id="aic">Kopiuj prompt</button
+                ><button id="aid">Pobierz obraz</button>
+              </div>
+              <small id="ajs"></small>
+              <h4>Wynik AI</h4>
+              <input type="file" id="aif" accept="image/*" />
+              <div class="r" style="align-items: flex-start">
+                <div>
+                  <label>Oryginał (wejście AI)</label>
+                  <div id="cl" class="cmp"></div>
+                </div>
+                <div>
+                  <label>Wynik AI</label>
+                  <div id="cr" class="cmp"></div>
+                </div>
+              </div>
+              <label class="chk"
+                ><input type="checkbox" id="aig" checked />Po akceptacji od razu
+                generuj wzór</label
+              >
+              <div class="r">
+                <button id="aiy" class="p">✓ Użyj wyniku AI</button
+                ><button id="ain">✕ Odrzuć wynik</button>
+              </div>
+              <button id="aio">Przywróć oryginał</button>
+            </div>
+          </details>
+          <h4 style="margin-top: 14px">Poziom trudności</h4>
+          <div class="seg" id="sg"></div>
+          <button class="p" id="go2">Generuj wzór</button>
+        </div>
       </div>
       <div class="pn" id="p-pv">
-        <div id="stk"><canvas id="ov"></canvas></div>
+        <div class="view-toolbar" aria-label="Powiększenie edytora">
+          <button id="zoom-out" aria-label="Oddal obraz">−</button
+          ><output id="zoom-level">100%</output
+          ><button id="zoom-in" aria-label="Przybliż obraz">+</button
+          ><button id="zoom-fit">Dopasuj</button
+          ><button id="pan-view" aria-pressed="false">Przesuwaj</button
+          ><small>Kółko: zoom · Shift + przeciągnięcie: przesuwanie</small>
+        </div>
+        <div id="editor-viewport" tabindex="0" aria-label="Obraz do edycji">
+          <div id="stk"><canvas id="ov"></canvas></div>
+        </div>
         <small
           >Najedź na pole i kliknij, aby zmienić jego kolor na inny z
           palety.</small
@@ -5336,6 +5767,14 @@ function createPBN() {
     return L;
   }
   function quantize(data, W, H, options = {}, preparedLabs = null) {
+    // Project imports and external callers may provide uppercase RGB strings.
+    // Keep palette exclusions exact and case independent in every runtime.
+    options = {
+      ...options,
+      excluded: (options.excluded || [])
+        .filter((s) => /^#[0-9a-f]{6}$/i.test(s))
+        .map((s) => s.toLowerCase()),
+    };
     const N = W * H,
       pri = options.pri || new Uint8Array(N),
       protect = options.protect || new Uint8Array(N),
@@ -12133,7 +12572,8 @@ function rex() {
   $("exa").disabled = !excl.size;
 }
 function exclude(h) {
-  if (!h) return;
+  if (!/^#[0-9a-f]{6}$/i.test(h || "")) return;
+  h = h.toLowerCase();
   excl.add(h);
   exSave();
   rex();
@@ -12222,6 +12662,8 @@ function frame(x, W, H, w, h, fw, fh, lw) {
   x.setLineDash([]);
 }
 function dc() {
+  $("crop-empty").hidden = !!img;
+  $("crop-content").hidden = !img;
   if (!img) return;
   const [w, h, fw, fh] = dm($("size").value, $("land").checked),
     c = $("cc"),
@@ -15340,6 +15782,13 @@ async function exclusive(fn) {
   if (operationBusy) return;
   operationBusy = true;
   const token = ++operation;
+  startTaskProgress(
+    fn === gen
+      ? "Generowanie wzoru"
+      : fn === suggestSettings
+        ? "Analiza kadru"
+        : "Przygotowanie projektu",
+  );
   const states = [
     ...document.querySelectorAll("input,select,button,textarea"),
   ].map((e) => [e, e.disabled]);
@@ -15349,10 +15798,16 @@ async function exclusive(fn) {
     await fn(token);
   } catch (e) {
     msg(e.message);
+    finishTaskProgress(e);
   } finally {
+    finishTaskProgress();
     states.forEach(([e, disabled]) => (e.disabled = disabled));
     $("cancel-job").disabled = true;
     operationBusy = false;
+    if (R) {
+      syncEditorView();
+      ruc();
+    }
   }
 }
 function cancelOperation() {
@@ -16013,6 +16468,8 @@ async function build(seed, px, ov) {
     excl = new Set(snapshot.excluded),
     token = operation,
     frameKey = imgSeq + "|" + crKey();
+  msg("Przygotowanie zdjęcia i rozpoznawanie obiektów…");
+  await tick();
   const [w, h] = dm($("size").value, $("land").checked),
     W = Math.round(w * px),
     H = Math.round(h * px),
@@ -17419,7 +17876,7 @@ function updateQuality() {
   const vector = R.geometry.adaptive
     ? R.adaptiveState?.report.brushOpening?.opening
     : null;
-  $("quality").textContent =
+  $("quality-detail").textContent =
     (R.fieldBudget
       ? `Limit ${R.fieldBudget.mode === "auto" ? "automatyczny" : "własny"}: ${R.fieldBudget.limit} · ${R.a.n > R.fieldBudget.limit ? "PRZEKROCZONY — eksport zablokowany" : "osiągnięty"}${R.fieldBudget.mode === "auto" ? ` (${R.fieldBudget.areaDm2.toFixed(1)} dm², rozpoznane obiekty: ${R.fieldBudget.subjects})` : ""} · `
       : "") +
@@ -17448,7 +17905,8 @@ function updateQuality() {
       ? ` · konflikty mikropól z ręczną ochroną: ${R.finalMicrofields.manualConflicts}`
       : "") +
     (R.semanticWarnings?.length ? " · " + R.semanticWarnings.join(" ") : "");
-  $("editor-tools").hidden = false;
+  $("editor-tools").hidden = tab !== "pv";
+  renderQualitySummary(R);
   updateProblemInspector();
 }
 
@@ -17955,6 +18413,319 @@ try {
 // ---------- UI ----------
 
 
+// Source: app/workflow.js
+// View-only workflow state. Never serialized as generator settings or geometry.
+$("upload-image").onclick = () => $("fi").click();
+const editorView = {
+  zoom: 1,
+  mode: "edit",
+  suppressClick: false,
+  source: null,
+  base: 0,
+};
+const taskProgress = {
+  active: false,
+  kind: "",
+  stage: "",
+  completed: null,
+  total: null,
+  started: 0,
+  failed: false,
+  variant: null,
+};
+function updateWorkflowStep(step) {
+  document.querySelectorAll("[data-workflow]").forEach((b) => {
+    const active = b.dataset.workflow === step;
+    b.classList.toggle("active", active);
+    if (active) b.setAttribute("aria-current", "step");
+    else b.removeAttribute("aria-current");
+  });
+}
+function startTaskProgress(kind) {
+  if (kind === "Generowanie wzoru") updateWorkflowStep("generate");
+  else if (kind === "Analiza kadru") updateWorkflowStep("settings");
+  Object.assign(taskProgress, {
+    active: true,
+    kind,
+    stage: "Przygotowanie",
+    completed: null,
+    total: null,
+    started: performance.now(),
+    failed: false,
+    variant: null,
+  });
+  $("task-progress").hidden = false;
+  $("task-progress").className = "task-progress running";
+  $("task-title").textContent = kind;
+  $("workspace").setAttribute("aria-busy", "true");
+  updateTaskProgress("Przygotowanie…");
+}
+function updateTaskProgress(text) {
+  if (!taskProgress.active) return;
+  taskProgress.stage = text;
+  taskProgress.failed ||= /^(Błąd|Anulowano|Anulowanie|Najpierw)/i.test(text);
+  const match = text.match(
+    /(?:wariant|konturów i numerów:|krzywych:)\s*(\d+)\s*\/\s*(\d+)/i,
+  );
+  if (taskProgress.kind === "Analiza kadru" && /wariant/i.test(text) && match)
+    taskProgress.variant = [+match[1], +match[2]];
+  const variant = taskProgress.variant;
+  taskProgress.completed = match ? +match[1] : null;
+  taskProgress.total = match ? +match[2] : null;
+  const bar = $("task-meter");
+  if (variant) {
+    bar.max = variant[1];
+    bar.value = variant[0] - 1;
+  } else if (match && +match[2] > 0) {
+    bar.max = +match[2];
+    bar.value = Math.min(+match[1], +match[2]);
+  } else bar.removeAttribute("value");
+  $("task-stage").textContent = text;
+  $("task-count").textContent = variant
+    ? `Porównywanie ustawień · wariant ${variant[0]} z ${variant[1]}`
+    : match
+      ? `${match[1]} z ${match[2]} · bieżący etap`
+      : "Trwa bieżący etap";
+}
+
+function finishWorkflowLayout() {
+  for (const id of ["print-a4", "print-a3", "export-palette"])
+    $("export-options").append($(id));
+  const extra = document.createElement("details"),
+    summary = document.createElement("summary");
+  summary.textContent = "Więcej narzędzi";
+  extra.className = "editor-extra";
+  extra.append(summary);
+  for (const id of ["global-color", "import-palette", "palette-file"])
+    extra.append($(id));
+  $("editor-tools").append(extra);
+  $("editor-tools").prepend($("bar").firstElementChild);
+  const toolOptions = () => {
+    $("protect-radius").closest("label").hidden =
+      $("edit-tool").value !== "protect";
+  };
+  $("edit-tool").addEventListener("change", toolOptions);
+  toolOptions();
+  $("export-options").append(reportButton);
+  const settings = document.createElement("details"),
+    title = document.createElement("summary");
+  settings.id = "extra-settings";
+  title.textContent = "Opcje dodatkowe i eksperymentalne";
+  settings.append(title);
+  const repeat = $("repeat-lobe-numbers").closest("label"),
+    hint = repeat.nextElementSibling;
+  for (const node of [
+    $("seed").parentElement.parentElement,
+    $("detdbg").closest("label"),
+    repeat,
+    hint,
+  ])
+    settings.append(node);
+  $("go").closest(".sidebar-footer").before(settings);
+  const manualScale = $("manual-resolution");
+  const profileVisibility = () => {
+    manualScale.hidden = $("production-profile").value !== "physical";
+  };
+  $("production-profile").addEventListener("change", profileVisibility);
+  profileVisibility();
+}
+function finishTaskProgress(error = null) {
+  if (!taskProgress.active) return;
+  const elapsed = (performance.now() - taskProgress.started) / 1000;
+  taskProgress.active = false;
+  $("workspace").setAttribute("aria-busy", "false");
+  const failed = error || taskProgress.failed;
+  $("task-progress").className =
+    "task-progress " + (failed ? "interrupted" : "complete");
+  $("task-meter").max = 1;
+  $("task-meter").value = failed ? 0 : 1;
+  $("task-title").textContent = failed
+    ? "Zadanie zatrzymane"
+    : "Zadanie zakończone";
+  $("task-stage").textContent =
+    error?.message || $("st").textContent || "Gotowe";
+  $("task-count").textContent = `${elapsed.toFixed(1)} s`;
+}
+function syncEditorView() {
+  if (!R || !$("pv")) return;
+  const viewport = $("editor-viewport");
+  if (editorView.source !== R) {
+    editorView.source = R;
+    editorView.zoom = 1;
+    viewport.scrollLeft = viewport.scrollTop = 0;
+  }
+  editorView.base = Math.max(
+    1,
+    Math.min(viewport.clientWidth - 2, ((innerHeight * 0.72 - 2) * R.W) / R.H),
+  );
+  $("stk").style.width = Math.round(editorView.base * editorView.zoom) + "px";
+  $("zoom-level").textContent = Math.round(editorView.zoom * 100) + "%";
+  $("zoom-out").disabled = editorView.zoom <= 0.5;
+  $("zoom-in").disabled = editorView.zoom >= 8;
+  viewport.classList.toggle("pan-mode", editorView.mode === "pan");
+}
+function setEditorZoom(next, clientX, clientY) {
+  if (!R || operationBusy) return;
+  const viewport = $("editor-viewport"),
+    rect = viewport.getBoundingClientRect(),
+    x = clientX == null ? viewport.clientWidth / 2 : clientX - rect.left,
+    y = clientY == null ? viewport.clientHeight / 2 : clientY - rect.top,
+    old = editorView.zoom,
+    zoom = Math.max(0.5, Math.min(8, next)),
+    sx = (viewport.scrollLeft + x) / old,
+    sy = (viewport.scrollTop + y) / old;
+  editorView.zoom = zoom;
+  $("pop").hidden = true;
+  syncEditorView();
+  viewport.scrollLeft = sx * zoom - x;
+  viewport.scrollTop = sy * zoom - y;
+  // Render vectors at higher display density, with a bounded canvas allocation.
+  const current = $("pv"),
+    desired = Math.min(
+      (editorView.base * zoom) / R.W,
+      4000 / Math.max(R.W, R.H),
+      Math.sqrt(8000000 / (R.W * R.H)),
+    );
+  if (current && desired * R.W > current.width * 1.25) {
+    const c = paint(R, desired, "pv", $("fr").checked);
+    c.id = "pv";
+    current.replaceWith(c);
+  }
+}
+$("zoom-in").onclick = () => setEditorZoom(editorView.zoom * 1.4);
+$("zoom-out").onclick = () => setEditorZoom(editorView.zoom / 1.4);
+$("zoom-fit").onclick = () => {
+  setEditorZoom(1);
+  $("editor-viewport").scrollLeft = $("editor-viewport").scrollTop = 0;
+};
+$("pan-view").onclick = () => {
+  editorView.mode = editorView.mode === "pan" ? "edit" : "pan";
+  $("pan-view").setAttribute("aria-pressed", editorView.mode === "pan");
+  syncEditorView();
+};
+const editorViewport = $("editor-viewport");
+editorViewport.addEventListener(
+  "wheel",
+  (e) => {
+    if (!R || operationBusy || tab !== "pv") return;
+    e.preventDefault();
+    setEditorZoom(
+      editorView.zoom * Math.exp(-e.deltaY * 0.0015),
+      e.clientX,
+      e.clientY,
+    );
+  },
+  { passive: false },
+);
+let editorPan = null;
+editorViewport.addEventListener("pointerdown", (e) => {
+  if (
+    operationBusy ||
+    !R ||
+    (e.button !== 1 && editorView.mode !== "pan" && !e.shiftKey)
+  )
+    return;
+  e.preventDefault();
+  $("pop").hidden = true;
+  editorPan = {
+    id: e.pointerId,
+    x: e.clientX,
+    y: e.clientY,
+    left: editorViewport.scrollLeft,
+    top: editorViewport.scrollTop,
+  };
+  editorView.suppressClick = true;
+  editorViewport.setPointerCapture(e.pointerId);
+  editorViewport.classList.add("dragging");
+});
+editorViewport.addEventListener("pointermove", (e) => {
+  if (!editorPan || editorPan.id !== e.pointerId) return;
+  editorViewport.scrollLeft = editorPan.left - e.clientX + editorPan.x;
+  editorViewport.scrollTop = editorPan.top - e.clientY + editorPan.y;
+});
+function endEditorPan(e) {
+  if (!editorPan || editorPan.id !== e.pointerId) return;
+  editorPan = null;
+  editorViewport.classList.remove("dragging");
+  if (editorViewport.hasPointerCapture(e.pointerId))
+    editorViewport.releasePointerCapture(e.pointerId);
+  setTimeout(() => {
+    editorView.suppressClick = false;
+  }, 0);
+}
+editorViewport.addEventListener("pointerup", endEditorPan);
+editorViewport.addEventListener("pointercancel", endEditorPan);
+new ResizeObserver(() => {
+  if (tab === "pv" && R) syncEditorView();
+}).observe(editorViewport);
+document.querySelectorAll("[data-workflow]").forEach(
+  (b) =>
+    (b.onclick = () => {
+      const step = b.dataset.workflow;
+      if (operationBusy) return;
+      if (step === "crop") tabTo("crop");
+      else if (step === "settings") {
+        updateWorkflowStep(step);
+        $("settings-start").scrollIntoView({
+          block: "start",
+          behavior: "smooth",
+        });
+      } else if (step === "generate") $("go").click();
+      else if (!R) msg("Najpierw wygeneruj obraz lub otwórz zapisany projekt.");
+      else if (step === "edit") tabTo("pv");
+      else {
+        updateWorkflowStep("export");
+        $("export-panel").open = true;
+        $("export-panel").scrollIntoView({
+          block: "start",
+          behavior: "smooth",
+        });
+      }
+    }),
+);
+function renderQualitySummary(r) {
+  const ready = productionReady(r, true),
+    d = r.paintabilityDiagnostic,
+    vector = r.geometry.adaptive
+      ? r.adaptiveState?.report.brushOpening?.opening
+      : null,
+    warnings = vector
+      ? vector.fields.filter(
+          (f) =>
+            f.warning ||
+            f.uncertainWarning ||
+            f.narrowNeckWarning ||
+            f.thinFragmentCount > 0 ||
+            f.status !== "measured",
+        ).length
+      : d?.warningOnlyTotal || 0,
+    blockers = [];
+  if (d?.blockingTotal) blockers.push(`${d.blockingTotal} pól wymaga poprawy`);
+  if (r.fieldBudget?.exceeded)
+    blockers.push(`Przekroczony limit pól: ${r.a.n} / ${r.fieldBudget.limit}`);
+  if (r.quality.paintabilityBudget && !r.quality.widthMetricReliable)
+    blockers.push("Za mała dokładność pomiaru pędzla");
+  $("quality").hidden = false;
+  $("quality").className = "quality-card " + (ready ? "ready" : "blocked");
+  $("quality-title").textContent = ready
+    ? "Wzór gotowy do eksportu"
+    : "Wzór wymaga sprawdzenia";
+  $("quality-metrics").textContent =
+    `${r.a.n} pól · ${r.used.length} kolorów · ${(r.quality.labelCoverage * 100).toFixed(1)}% numerów${r.generationTiming?.totalMs ? ` · ${(r.generationTiming.totalMs / 1000).toFixed(1)} s` : ""}`;
+  $("quality-blockers").textContent = ready
+    ? "Brak blokad eksportu."
+    : blockers.length
+      ? blockers.join(". ") + ". Eksport zablokowany."
+      : "Kontrola produkcyjna wymaga sprawdzenia. Rozwiń szczegóły wzoru.";
+  $("quality-warnings").textContent = warnings
+    ? `Uwagi bez blokady: ${warnings} pól. Obejrzyj trudniejsze fragmenty przed drukiem.`
+    : "Brak dodatkowych uwag do pól.";
+  $("export-state").textContent = ready
+    ? "Wybierz rodzaj pliku. PNG pobierzesz jako jeden pełny obraz."
+    : "Eksport obrazu i szablonu jest zablokowany. Raport pól i paletę możesz pobrać do sprawdzenia.";
+}
+
+
 // Source: app/controls.js
 function dl(b, n) {
   const a = document.createElement("a");
@@ -17963,8 +18734,11 @@ function dl(b, n) {
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 5e3);
 }
-const msg = (t) => ($("st").textContent = t),
-  pn = (m, n) => exportPNG(m, n);
+function msg(t) {
+  $("st").textContent = t;
+  updateTaskProgress(t);
+}
+const pn = (m, n) => exportPNG(m, n);
 function rpv() {
   updateQuality();
   const c = paint(
@@ -17978,6 +18752,7 @@ function rpv() {
   o.width = R.W;
   o.height = R.H;
   $("stk").replaceChildren(c, o);
+  syncEditorView();
   hd = null;
   hv = -1;
   ruc();
@@ -17995,6 +18770,9 @@ function tabTo(t) {
     $("tb").children[i].classList.toggle("on", k === t);
   });
   $("bar").hidden = !R || t === "crop";
+  $("editor-tools").hidden = !R || t !== "pv";
+  $("export-panel").hidden = !R;
+  updateWorkflowStep(t === "crop" ? "crop" : t === "pv" ? "edit" : "export");
   if (t === "crop") dc();
   else if (R) {
     if (t === "pv") rpv();
@@ -18006,7 +18784,7 @@ function tabTo(t) {
   }
 }
 async function gen() {
-  if (!img) return alert("Najpierw wgraj obraz.");
+  if (!img) return msg("Najpierw wgraj obraz.");
   if (!$("free").checked && !pal.some((p) => p.on && !excl.has(hex(p.c))))
     return alert(
       "Brak dostępnych kolorów: włącz kolor w palecie lub przywróć wykluczone.",
@@ -18024,6 +18802,7 @@ async function gen() {
     const preparationMs = performance.now() - preparationStart,
       finalStart = performance.now();
     R = built;
+    selCol = "";
     hist = [];
     redoStack = [];
     // prepareProduction already refreshed every raster mutation and validated
@@ -18059,8 +18838,8 @@ async function gen() {
 }
 function at(e) {
   const b = $("pv").getBoundingClientRect(),
-    x = (((e.clientX - b.left) / b.width) * R.W) | 0,
-    y = (((e.clientY - b.top) / b.height) * R.H) | 0;
+    x = Math.floor(((e.clientX - b.left) / b.width) * R.W),
+    y = Math.floor(((e.clientY - b.top) / b.height) * R.H);
   return x < 0 || y < 0 || x >= R.W || y >= R.H ? -1 : R.a.id[y * R.W + x];
 }
 const stk = $("stk");
@@ -18099,33 +18878,36 @@ function undo() {
   restoreEdit(hist.pop());
 }
 function pop(e, r) {
-  const p = $("pop");
+  const p = $("pop"),
+    sourceColor = hex(R.pal[R.a.fields[r].color].c);
   p.innerHTML =
-    '<b>Zmień kolor pola</b><div class="sw"></div><button id="pxb">Wyklucz kolor tego pola z kolejnej generacji</button><label>Próbnik (wybierze najbliższy kolor palety) <input type="color" id="pk"></label>';
+    '<div class="picker-heading"><b></b><button id="close-color" aria-label="Zamknij wybór koloru">×</button></div><label class="picker-row">Próbnik <input type="color" id="pk"><span id="picker-color"></span></label><small>Próbnik wybiera najbliższą dostępną farbę.</small><div id="paint-groups"></div><button id="pxb">Wyklucz ten kolor z kolejnej generacji</button>';
   p.querySelector("b").textContent =
     "Pole " + r + " · farba " + R.num[R.a.fields[r].color];
-  const sw = p.querySelector(".sw");
+  $("pk").value = sourceColor;
+  $("picker-color").textContent = sourceColor.toUpperCase();
+  $("close-color").onclick = () => {
+    p.hidden = true;
+    $("editor-viewport").focus({ preventScroll: true });
+  };
   $("pxb").onclick = () => {
-    exclude(selCol);
+    exclude(sourceColor);
     p.hidden = true;
   };
-  R.pal.forEach((q, i) => {
-    if (!q.on) return;
-    const b = document.createElement("i");
-    b.style.background = hex(q.c);
-    b.title = R.num[i] ? "nr " + R.num[i] : "nowy kolor";
-    b.onclick = () => {
-      apply(r, i);
-      p.hidden = true;
-    };
-    sw.append(b);
-  });
-  for (const q of R.availablePalette || []) {
-    if (R.pal.some((p) => hex(p.c) === hex(q.c))) continue;
-    const b = document.createElement("i");
-    b.style.background = hex(q.c);
-    b.title = q.code || q.name || "Dodaj kolor z dostępnej palety";
-    b.onclick = () => {
+  const contact = new Map();
+  for (const [id, length] of R.a.fields[r].neighbors) {
+    const i = R.a.fields[id].color;
+    contact.set(i, (contact.get(i) || 0) + length);
+  }
+  const neighbors = [...contact.keys()].sort(
+    (a, b) => contact.get(b) - contact.get(a) || R.num[a] - R.num[b],
+  );
+  const seen = new Set(),
+    entries = [];
+  function choose(q, index) {
+    if (operationBusy) return;
+    if (index != null) apply(r, index);
+    else {
       if (R.pal.length >= 250) return msg("Limit indeksów kolorów.");
       rememberEdit();
       R.pal.push(structuredClone(q));
@@ -18133,32 +18915,83 @@ function pop(e, r) {
       for (let j = R.a.off[r]; j < R.a.off[r + 1]; j++) R.cm[R.a.od[j]] = i;
       rf(R);
       rpv();
-      p.hidden = true;
-    };
-    sw.append(b);
-  }
-  $("pk").onchange = (ev) => {
-    const c = ev.target.value,
-      l = lab(...[1, 3, 5].map((j) => parseInt(c.substr(j, 2), 16)));
-    let b = -1,
-      bd = 1e9;
-    R.pal.forEach((q, i) => {
-      if (!q.on) return;
-      const d = dist(l, q.l);
-      if (d < bd) {
-        bd = d;
-        b = i;
-      }
-    });
-    apply(r, b);
+    }
     p.hidden = true;
+  }
+  function group(title, colors, neighbor = false) {
+    const h = document.createElement("h5"),
+      sw = document.createElement("div");
+    h.textContent = title;
+    sw.className = "sw";
+    sw.dataset.group = neighbor ? "neighbors" : title;
+    for (const { q, index } of colors) {
+      const value = hex(q.c);
+      if (seen.has(value) || q.on === false) continue;
+      seen.add(value);
+      entries.push({ q, index });
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "paint-choice" + (neighbor ? " neighbor" : "");
+      button.dataset.color = value;
+      button.style.background = value;
+      button.textContent = index != null && R.num[index] ? R.num[index] : "+";
+      button.style.color = lum(q.c) > 160 ? "#151515" : "#ffffff";
+      button.style.textShadow = "none";
+      button.title =
+        (index != null ? "Farba " + R.num[index] : "Dodaj farbę") +
+        " · " +
+        (q.code || q.name || value.toUpperCase()) +
+        (neighbor ? " · sąsiadujące pole" : "") +
+        (excl.has(value) ? " · wykluczony z kolejnej generacji" : "");
+      button.setAttribute("aria-label", button.title);
+      button.onclick = () => choose(q, index);
+      sw.append(button);
+    }
+    if (sw.children.length) $("paint-groups").append(h, sw);
+  }
+  group(
+    "Z sąsiadujących pól",
+    neighbors.map((index) => ({ q: R.pal[index], index })),
+    true,
+  );
+  group(
+    "Pozostałe kolory obrazu",
+    R.used.map((index) => ({ q: R.pal[index], index })),
+  );
+  group("Pozostałe dostępne farby", [
+    ...R.pal.map((q, index) => ({ q, index })),
+    ...(R.availablePalette || []).map((q) => ({ q, index: null })),
+  ]);
+  $("pk").onchange = (event) => {
+    const color = event.target.value,
+      target = lab(
+        ...[1, 3, 5].map((i) => parseInt(color.slice(i, i + 2), 16)),
+      );
+    let best = null,
+      score = Infinity;
+    for (const entry of entries) {
+      const distance = dist(target, entry.q.l || lab(...entry.q.c));
+      if (distance < score) {
+        score = distance;
+        best = entry;
+      }
+    }
+    if (best) choose(best.q, best.index);
   };
-  p.style.left = Math.min(e.clientX, innerWidth - 270) + "px";
-  p.style.top = Math.min(e.clientY, innerHeight - 230) + "px";
   p.hidden = false;
+  const bounds = p.getBoundingClientRect();
+  p.style.left =
+    Math.max(12, Math.min(e.clientX, innerWidth - bounds.width - 12)) + "px";
+  p.style.top =
+    Math.max(12, Math.min(e.clientY, innerHeight - bounds.height - 12)) + "px";
+  $("close-color").focus({ preventScroll: true });
 }
+
 document.addEventListener("pointerdown", (e) => {
   if (!$("pop").contains(e.target)) $("pop").hidden = true;
+});
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape") $("pop").hidden = true;
 });
 const ln = document.createElement("canvas");
 ln.id = "lens";
@@ -18327,7 +19160,11 @@ function ld0() {
   }
   pal = lists[li].p;
   try {
-    excl = new Set(JSON.parse(sessionStorage.getItem("pbn-excl") || "[]"));
+    excl = new Set(
+      JSON.parse(sessionStorage.getItem("pbn-excl") || "[]")
+        .filter((v) => /^#[0-9a-f]{6}$/i.test(v))
+        .map((v) => v.toLowerCase()),
+    );
   } catch (e) {}
 }
 function rls() {
@@ -18454,9 +19291,9 @@ Object.keys(SZ).forEach((k) =>
   const b = document.createElement("button");
   b.textContent = n;
   b.onclick = () => {
-    if (productionReady(R)) return f();
+    if (n === "Cofnij zmianę" || productionReady(R)) return f();
   };
-  $("bar").append(b);
+  (n === "Cofnij zmianę" ? $("bar") : $("export-options")).append(b);
 });
 ld0();
 rls();
@@ -18769,6 +19606,8 @@ async function openProject(file) {
     if (e.type === "checkbox") e.checked = !!v.checked;
     else e.value = v.value;
   }
+  // Refresh visibility without overwriting imported profile values.
+  $("manual-resolution").hidden = $("production-profile").value !== "physical";
   orig = source;
   orig0 = original || source;
   rot = Number(p.rot) || 0;
@@ -18777,7 +19616,12 @@ async function openProject(file) {
   lists = newLists;
   li = Math.max(0, Math.min(lists.length - 1, p.activePalette || 0));
   pal = lists[li].p;
-  excl = new Set((p.excluded || []).filter((v) => /^#[0-9a-f]{6}$/i.test(v)));
+  excl = new Set(
+    (p.excluded || [])
+      .filter((v) => /^#[0-9a-f]{6}$/i.test(v))
+      .map((v) => v.toLowerCase()),
+  );
+  exSave();
   tf(true);
   crop =
     p.crop && ["x", "y", "z"].every((k) => Number.isFinite(p.crop[k]))
@@ -18787,6 +19631,7 @@ async function openProject(file) {
   bgimg = background;
   backgroundRevision++;
   R = result;
+  selCol = "";
   hist = newHistory;
   redoStack = newRedo;
   rls();
@@ -18838,7 +19683,13 @@ $("edit-tool").onchange = () => {
 };
 const originalFieldClick = stk.onclick;
 stk.onclick = (e) => {
-  if (operationBusy || !R) return;
+  if (
+    operationBusy ||
+    !R ||
+    editorView.suppressClick ||
+    editorView.mode === "pan"
+  )
+    return;
   const tool = $("edit-tool").value,
     r = at(e);
   if (r < 0) return;
@@ -19022,6 +19873,7 @@ $("print-a3").onclick = () => printTiles("A3");
 const repairButton = document.createElement("button");
 const issueInspector = document.createElement("details");
 issueInspector.id = "production-issues";
+issueInspector.hidden = true;
 issueInspector.innerHTML =
   '<summary>Pola wymagające poprawy — podgląd roboczy</summary><p>Te powiększenia służą wyłącznie do sprawdzenia i edycji. Nie trafiają do wydruku.</p><select id="problem-field"></select><p id="problem-description"></p><canvas id="problem-zoom" width="320" height="320" style="max-width:100%;border:1px solid #888"></canvas>';
 $("quality").after(issueInspector);
@@ -19198,6 +20050,7 @@ reportButton.onclick = () => {
     );
 };
 $("bar").append(reportButton);
+finishWorkflowLayout();
 
 </script>
   </body>

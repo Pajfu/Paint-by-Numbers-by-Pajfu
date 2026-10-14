@@ -298,6 +298,8 @@ async function openProject(file) {
     if (e.type === "checkbox") e.checked = !!v.checked;
     else e.value = v.value;
   }
+  // Refresh visibility without overwriting imported profile values.
+  $("manual-resolution").hidden = $("production-profile").value !== "physical";
   orig = source;
   orig0 = original || source;
   rot = Number(p.rot) || 0;
@@ -306,7 +308,12 @@ async function openProject(file) {
   lists = newLists;
   li = Math.max(0, Math.min(lists.length - 1, p.activePalette || 0));
   pal = lists[li].p;
-  excl = new Set((p.excluded || []).filter((v) => /^#[0-9a-f]{6}$/i.test(v)));
+  excl = new Set(
+    (p.excluded || [])
+      .filter((v) => /^#[0-9a-f]{6}$/i.test(v))
+      .map((v) => v.toLowerCase()),
+  );
+  exSave();
   tf(true);
   crop =
     p.crop && ["x", "y", "z"].every((k) => Number.isFinite(p.crop[k]))
@@ -316,6 +323,7 @@ async function openProject(file) {
   bgimg = background;
   backgroundRevision++;
   R = result;
+  selCol = "";
   hist = newHistory;
   redoStack = newRedo;
   rls();
@@ -367,7 +375,13 @@ $("edit-tool").onchange = () => {
 };
 const originalFieldClick = stk.onclick;
 stk.onclick = (e) => {
-  if (operationBusy || !R) return;
+  if (
+    operationBusy ||
+    !R ||
+    editorView.suppressClick ||
+    editorView.mode === "pan"
+  )
+    return;
   const tool = $("edit-tool").value,
     r = at(e);
   if (r < 0) return;
@@ -551,6 +565,7 @@ $("print-a3").onclick = () => printTiles("A3");
 const repairButton = document.createElement("button");
 const issueInspector = document.createElement("details");
 issueInspector.id = "production-issues";
+issueInspector.hidden = true;
 issueInspector.innerHTML =
   '<summary>Pola wymagające poprawy — podgląd roboczy</summary><p>Te powiększenia służą wyłącznie do sprawdzenia i edycji. Nie trafiają do wydruku.</p><select id="problem-field"></select><p id="problem-description"></p><canvas id="problem-zoom" width="320" height="320" style="max-width:100%;border:1px solid #888"></canvas>';
 $("quality").after(issueInspector);
@@ -727,3 +742,4 @@ reportButton.onclick = () => {
     );
 };
 $("bar").append(reportButton);
+finishWorkflowLayout();

@@ -161,6 +161,13 @@ async function exclusive(fn) {
   if (operationBusy) return;
   operationBusy = true;
   const token = ++operation;
+  startTaskProgress(
+    fn === gen
+      ? "Generowanie wzoru"
+      : fn === suggestSettings
+        ? "Analiza kadru"
+        : "Przygotowanie projektu",
+  );
   const states = [
     ...document.querySelectorAll("input,select,button,textarea"),
   ].map((e) => [e, e.disabled]);
@@ -170,10 +177,16 @@ async function exclusive(fn) {
     await fn(token);
   } catch (e) {
     msg(e.message);
+    finishTaskProgress(e);
   } finally {
+    finishTaskProgress();
     states.forEach(([e, disabled]) => (e.disabled = disabled));
     $("cancel-job").disabled = true;
     operationBusy = false;
+    if (R) {
+      syncEditorView();
+      ruc();
+    }
   }
 }
 function cancelOperation() {

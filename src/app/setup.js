@@ -141,7 +141,8 @@ function rex() {
   $("exa").disabled = !excl.size;
 }
 function exclude(h) {
-  if (!h) return;
+  if (!/^#[0-9a-f]{6}$/i.test(h || "")) return;
+  h = h.toLowerCase();
   excl.add(h);
   exSave();
   rex();
@@ -230,6 +231,8 @@ function frame(x, W, H, w, h, fw, fh, lw) {
   x.setLineDash([]);
 }
 function dc() {
+  $("crop-empty").hidden = !!img;
+  $("crop-content").hidden = !img;
   if (!img) return;
   const [w, h, fw, fh] = dm($("size").value, $("land").checked),
     c = $("cc"),

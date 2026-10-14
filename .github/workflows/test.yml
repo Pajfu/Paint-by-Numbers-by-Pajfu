@@ -25,6 +25,9 @@ jobs:
       - run: node tests/brush-certificate-browser.cjs
         env:
           PBN_BROWSER: chromium
+      - run: node tests/workflow-browser.cjs
+        env:
+          PBN_BROWSER: chromium
       - run: node tests/adaptive-browser.cjs
         env:
           PBN_BROWSER: chromium

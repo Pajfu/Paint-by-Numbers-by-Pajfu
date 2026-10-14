@@ -67,6 +67,14 @@ function createPBN() {
     return L;
   }
   function quantize(data, W, H, options = {}, preparedLabs = null) {
+    // Project imports and external callers may provide uppercase RGB strings.
+    // Keep palette exclusions exact and case independent in every runtime.
+    options = {
+      ...options,
+      excluded: (options.excluded || [])
+        .filter((s) => /^#[0-9a-f]{6}$/i.test(s))
+        .map((s) => s.toLowerCase()),
+    };
     const N = W * H,
       pri = options.pri || new Uint8Array(N),
       protect = options.protect || new Uint8Array(N),
