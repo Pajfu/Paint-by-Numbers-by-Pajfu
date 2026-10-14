@@ -227,16 +227,17 @@ function runPaintabilityBatch(r, state, phase = "merge", options = {}) {
     },
   );
 }
-async function exclusive(fn) {
+async function exclusive(fn, title) {
   if (operationBusy) return;
   operationBusy = true;
   const token = ++operation;
   startTaskProgress(
-    fn === gen
-      ? "Generowanie wzoru"
-      : fn === suggestSettings
-        ? "Analiza kadru"
-        : "Przygotowanie projektu",
+    title ||
+      (fn === gen
+        ? "Generowanie wzoru"
+        : fn === suggestSettings
+          ? "Analiza kadru"
+          : "Przygotowanie projektu"),
   );
   const states = [
     ...document.querySelectorAll("input,select,button,textarea"),

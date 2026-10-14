@@ -21,21 +21,71 @@ function rememberEdit() {
   if (hist.length > 20) hist.shift();
   redoStack = [];
 }
-function restoreEdit(s) {
-  Object.assign(R, s, {
+// Keep the last validated picture live while the edited raster receives fresh
+// adaptive curves. Editing must not run automatic region/paintability repair.
+function publishEditorResult(candidate, commit) {
+  if (!R || operationBusy) return;
+  const previous = R,
+    publish = () => {
+      if (R !== previous) throw Error("Obraz zmienił się podczas edycji.");
+      commit();
+      Object.assign(R, candidate);
+      for (const [id, key] of [
+        ["smoothing", "smoothing"],
+        ["tolerance-mm", "toleranceMm"],
+        ["min-font-pt", "minFontPt"],
+        ["brush-mm", "brushMm"],
+      ])
+        if (R[key] !== undefined) $(id).value = R[key];
+      rpv();
+    };
+  if (candidate.smoothing !== "adaptive") {
+    rf(candidate);
+    publish();
+    return;
+  }
+  return exclusive(async (token) => {
+    try {
+      rf(candidate);
+      await prepareAdaptiveContours(candidate, token);
+      checkOperation(token);
+      if (candidate.adaptiveError && candidate.toleranceMm > 0)
+        throw Error(
+          "Nie udało się wygładzić edycji: " + candidate.adaptiveError,
+        );
+      publish();
+      msg("Edycja gotowa; kontury i numery przeliczone.");
+    } finally {
+      // A cancelled/failed picker must display the paint still in the picture.
+      if (R === previous) refreshColorPanel();
+    }
+  }, "Aktualizacja konturów po edycji");
+}
+function editResult(mutate) {
+  if (!R || operationBusy) return;
+  const candidate = {
+    ...R,
+    cm: R.cm.slice(),
+    pal: structuredClone(R.pal),
+    protect: R.protect?.slice(),
+    numberById: R.numberById ? { ...R.numberById } : undefined,
+    labelOverrides: structuredClone(R.labelOverrides || {}),
+  };
+  mutate(candidate);
+  return publishEditorResult(candidate, rememberEdit);
+}
+function restoreEdit(s, commit = () => {}) {
+  const candidate = {
+    ...R,
+    ...s,
     cm: unpackByteMap(s.cm),
     protect: unpackByteMap(s.protect),
     repairReferenceCM: unpackByteMap(s.repairReferenceCM),
-  });
-  for (const [id, key] of [
-    ["smoothing", "smoothing"],
-    ["tolerance-mm", "toleranceMm"],
-    ["min-font-pt", "minFontPt"],
-    ["brush-mm", "brushMm"],
-  ])
-    if (R[key] !== undefined) $(id).value = R[key];
-  rf(R);
-  rpv();
+    pal: structuredClone(s.pal),
+    numberById: s.numberById ? { ...s.numberById } : undefined,
+    labelOverrides: structuredClone(s.labelOverrides || {}),
+  };
+  return publishEditorResult(candidate, commit);
 }
 function imageURL(source) {
   if (!source) return null;
@@ -421,10 +471,11 @@ document.addEventListener(
   true,
 );
 $("redo").onclick = () => {
-  if (redoStack.length) {
+  if (operationBusy || !redoStack.length) return;
+  return restoreEdit(redoStack.at(-1), () => {
     hist.push(editSnapshot());
-    restoreEdit(redoStack.pop());
-  }
+    redoStack.pop();
+  });
 };
 let editorFirst = null;
 $("edit-tool").onchange = () => {
@@ -482,15 +533,17 @@ stk.onclick = (e) => {
       msg("Pola muszą ze sobą sąsiadować.");
       return;
     }
-    rememberEdit();
     const c = R.a.fields[first.r].color;
-    for (let q = R.a.off[r]; q < R.a.off[r + 1]; q++) R.cm[R.a.od[q]] = c;
-    R.labelOverrides = {};
+    return editResult((candidate) => {
+      for (let q = R.a.off[r]; q < R.a.off[r + 1]; q++)
+        candidate.cm[R.a.od[q]] = c;
+      candidate.labelOverrides = {};
+    });
   }
   if (tool === "label") {
-    rememberEdit();
-    R.labelOverrides = R.labelOverrides || {};
-    R.labelOverrides[first.r] = { x, y };
+    return editResult((candidate) => {
+      candidate.labelOverrides[first.r] = { x, y };
+    });
   }
   if (tool === "split") {
     if (R.pal.length >= 250) {
@@ -510,13 +563,12 @@ stk.onclick = (e) => {
       msg("Linia musi przeciąć wnętrze pola.");
       return;
     }
-    rememberEdit();
-    R.pal.push(structuredClone(R.pal[R.a.fields[first.r].color]));
-    ids.forEach((i) => (R.cm[i] = R.pal.length - 1));
-    R.labelOverrides = {};
+    return editResult((candidate) => {
+      candidate.pal.push(structuredClone(R.pal[R.a.fields[first.r].color]));
+      ids.forEach((i) => (candidate.cm[i] = candidate.pal.length - 1));
+      candidate.labelOverrides = {};
+    });
   }
-  rf(R);
-  rpv();
 };
 $("global-color").onclick = () => {
   if (!R || !selCol) return msg("Najpierw wybierz pole w podglądzie.");
@@ -532,19 +584,18 @@ $("global-color").onclick = () => {
     );
     return;
   }
-  rememberEdit();
-  for (const p of R.pal)
-    if (hex(p.c) === selCol) {
-      p.c = c;
-      p.l = lab(...c);
-      if (paint) {
-        p.id = paint.id || "paint-" + hex(c).slice(1);
-        p.name = paint.name || "";
-        p.code = paint.code || "";
+  return editResult((candidate) => {
+    for (const p of candidate.pal)
+      if (hex(p.c) === selCol) {
+        p.c = c;
+        p.l = lab(...c);
+        if (paint) {
+          p.id = paint.id || "paint-" + hex(c).slice(1);
+          p.name = paint.name || "";
+          p.code = paint.code || "";
+        }
       }
-    }
-  rf(R);
-  rpv();
+  });
 };
 $("export-palette").onclick = () => {
   const values = R ? R.pal : pal;

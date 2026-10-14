@@ -240,17 +240,18 @@ stk.onclick = (e) => {
   }
 };
 function apply(r, c) {
-  if (R.a.fields[r].color === c) return;
-  rememberEdit();
-  const a = R.a;
-  for (let q = a.off[r]; q < a.off[r + 1]; q++) R.cm[a.od[q]] = c;
-  rf(R);
-  rpv();
+  if (!R || operationBusy || R.a.fields[r].color === c) return;
+  return editResult((candidate) => {
+    const a = R.a;
+    for (let q = a.off[r]; q < a.off[r + 1]; q++) candidate.cm[a.od[q]] = c;
+  });
 }
 function undo() {
-  if (!hist.length) return;
-  redoStack.push(editSnapshot());
-  restoreEdit(hist.pop());
+  if (operationBusy || !hist.length) return;
+  return restoreEdit(hist.at(-1), () => {
+    redoStack.push(editSnapshot());
+    hist.pop();
+  });
 }
 function refreshColorPanel() {
   if ($("pop").hidden) return;
@@ -291,15 +292,15 @@ function pop(e, r, pixel = R.a.od[R.a.off[r]]) {
     entries = [];
   function choose(q, index) {
     if (operationBusy) return;
-    if (index != null) apply(r, index);
+    if (index != null) return apply(r, index);
     else {
       if (R.pal.length >= 250) return msg("Limit indeksów kolorów.");
-      rememberEdit();
-      R.pal.push(structuredClone(q));
-      const i = R.pal.length - 1;
-      for (let j = R.a.off[r]; j < R.a.off[r + 1]; j++) R.cm[R.a.od[j]] = i;
-      rf(R);
-      rpv();
+      return editResult((candidate) => {
+        candidate.pal.push(structuredClone(q));
+        const i = candidate.pal.length - 1;
+        for (let j = R.a.off[r]; j < R.a.off[r + 1]; j++)
+          candidate.cm[R.a.od[j]] = i;
+      });
     }
   }
   function group(title, colors, neighbor = false) {
@@ -360,7 +361,7 @@ function pop(e, r, pixel = R.a.od[R.a.off[r]]) {
         best = entry;
       }
     }
-    if (best) choose(best.q, best.index);
+    if (best) return choose(best.q, best.index);
   };
   p.hidden = false;
   if (!colorPanel.positioned) {
