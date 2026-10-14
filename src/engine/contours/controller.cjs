@@ -4,7 +4,8 @@ const A = require("./engine-contour-adapter.cjs"),
   F = require("./adaptive-contour.cjs"),
   M = require("./geometry-measure.cjs"),
   B = require("./brush-core.cjs"),
-  O = require("./brush-opening.cjs");
+  O = require("./brush-opening.cjs"),
+  P = require("./parallel-fit.cjs");
 function renderGeometry(snapshot, baseline, graph, options = {}) {
   const scale = snapshot.px / 10,
     originalNodes = new Map(baseline.nodes.map((n) => [n.id, n.point])),
@@ -60,7 +61,7 @@ function renderGeometry(snapshot, baseline, graph, options = {}) {
     flattenErrorMm: 0.005,
   };
 }
-function run(snapshot, options = {}, progress = () => {}) {
+function prepare(snapshot, options, progress) {
   const toleranceMm = options.toleranceMm;
   if (!(Number.isFinite(toleranceMm) && toleranceMm > 0 && toleranceMm <= 1.2))
     throw Error("Adaptive tolerance must be in (0, 1.2] mm");
@@ -89,9 +90,11 @@ function run(snapshot, options = {}, progress = () => {}) {
     onFitProgress: (done, total) =>
       progress(`Dopasowanie krzywych: ${done} / ${total} granic`),
   };
-  t = performance.now();
-  const candidates = A.fitCandidates({ ...graph, edges: selected }, fitOptions);
-  timings.fitMs = performance.now() - t;
+  return { graph, selected, fitOptions, timings, began };
+}
+function finish(snapshot, progress, prepared, candidates) {
+  const { graph, selected, fitOptions, timings, began } = prepared;
+  let t;
   const retry = A.retryFactory(graph, {
       ...fitOptions,
       onFitProgress: undefined,
@@ -156,7 +159,42 @@ function run(snapshot, options = {}, progress = () => {}) {
     },
   };
 }
+function run(snapshot, options = {}, progress = () => {}) {
+  const prepared = prepare(snapshot, options, progress),
+    began = performance.now(),
+    candidates = A.fitCandidates(
+      { ...prepared.graph, edges: prepared.selected },
+      prepared.fitOptions,
+    );
+  prepared.timings.fitMs = performance.now() - began;
+  return finish(snapshot, progress, prepared, candidates);
+}
+async function runParallel(
+  snapshot,
+  options = {},
+  progress = () => {},
+  source,
+) {
+  const prepared = prepare(snapshot, options, progress),
+    began = performance.now(),
+    fitted = await P.fit(
+      { ...prepared.graph, edges: prepared.selected },
+      prepared.fitOptions,
+      source,
+      options.parallel,
+    );
+  prepared.timings.fitMs = performance.now() - began;
+  const result = finish(snapshot, progress, prepared, fitted.candidates);
+  result.report.parallelFit = fitted.report;
+  return result;
+}
 function brushCoreFields(labels, px, brushMm) {
   return A.brushCoreFields(labels, px, brushMm, G.DEFAULT_FLAT_MM);
 }
-module.exports = { run, renderGeometry, brushCoreFields };
+module.exports = {
+  run,
+  runParallel,
+  fitBatch: A.fitCandidates,
+  renderGeometry,
+  brushCoreFields,
+};

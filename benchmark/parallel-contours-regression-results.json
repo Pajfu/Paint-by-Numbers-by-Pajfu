@@ -1,0 +1,20 @@
+{
+  "htmlHash": "6bf3073852b7d4de95cdaa9bb63486dc094d1e234892c3a03d5a65c801e0360f",
+  "checks": [
+    "real-nested-workers-exact-geometry-full-QA-manual-and-release",
+    "application-preparation-fresh-export-QA-and-SVG",
+    "nested-constructor-runtime-failure-exact-serial-recovery",
+    "cancel-terminates-coordinator-and-all-children-without-publishing",
+    "successful-retry-after-cancel",
+    "page-exit-terminates-whole-worker-tree"
+  ],
+  "comparison": {
+    "syncExact": true,
+    "parallelExact": true,
+    "workers": 4,
+    "batches": 15,
+    "unchanged": true,
+    "manual": 1,
+    "idle": false
+  }
+}

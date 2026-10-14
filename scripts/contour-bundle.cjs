@@ -14,6 +14,7 @@ const names = [
   "engine-contour-adapter",
   "brush-core",
   "brush-opening",
+  "parallel-fit",
   "controller",
 ];
 function contourBundle() {
