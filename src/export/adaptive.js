@@ -71,45 +71,14 @@ function applyCachedAdaptive(r) {
     r.smoothingStatus = "adaptivePending";
   }
 }
-function runAdaptiveWorker(snapshot, toleranceMm) {
-  return new Promise((resolve, reject) => {
-    const code = `const C=(${createAdaptiveContours.toString()})();onmessage=e=>{
-      try{const result=C.run(e.data.snapshot,e.data.options,stage=>postMessage({stage}));postMessage({result});}
-      catch(error){postMessage({error:error.message});}}`;
-    const url = URL.createObjectURL(
-        new Blob([code], { type: "text/javascript" }),
-      ),
-      worker = new Worker(url);
-    URL.revokeObjectURL(url);
-    engineWorker = worker;
-    pendingEngine = reject;
-    const clear = () => {
-      worker.terminate();
-      if (engineWorker === worker) {
-        engineWorker = null;
-        pendingEngine = null;
-      }
-    };
-    worker.onmessage = (e) => {
-      if (e.data.stage) {
-        msg(e.data.stage + "…");
-        return;
-      }
-      clear();
-      if (e.data.error) reject(Error(e.data.error));
-      else resolve(e.data.result);
-    };
-    worker.onerror = (e) => {
-      clear();
-      reject(Error(e.message || "Błąd wygładzania konturów"));
-    };
-    try {
-      worker.postMessage({ snapshot, options: { toleranceMm } });
-    } catch (error) {
-      clear();
-      reject(error);
-    }
-  });
+async function runAdaptiveWorker(snapshot, toleranceMm) {
+  const response = await workerJob(
+    "adaptive",
+    () =>
+      `const C=(${createAdaptiveContours.toString()})();onmessage=e=>{try{const result=C.run(e.data.snapshot,e.data.options,stage=>postMessage({stage}));postMessage({result});}catch(error){postMessage({error:error.message});}}`,
+    { snapshot, options: { toleranceMm } },
+  );
+  return response.result;
 }
 async function prepareAdaptiveContours(r, token = operation) {
   if (

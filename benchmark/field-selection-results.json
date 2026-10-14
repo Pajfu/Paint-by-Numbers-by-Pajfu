@@ -1,0 +1,207 @@
+{
+  "scope": "Synthetic native Edge: visible SVG geometry vs hit testing, real adaptive curves, holes/junctions, native zoom/pan/click/paint/Undo and hover. No photo generation or speedup claim.",
+  "htmlHash": "ccd4dce8b115beee0d82b51f326a7d497e0c455b5abe2f4a577e902f23ba790f",
+  "results": [
+    {
+      "smoothing": "off",
+      "mismatch": 0,
+      "shifted": [],
+      "queries": 14400,
+      "queryMs": 33.80000001192093,
+      "checks": [
+        {
+          "x": 30,
+          "y": 35,
+          "expected": 3,
+          "actual": 3
+        },
+        {
+          "x": 90,
+          "y": 60,
+          "expected": 1,
+          "actual": 1
+        },
+        {
+          "x": 0,
+          "y": 0,
+          "expected": 0,
+          "actual": 0
+        },
+        {
+          "x": 120,
+          "y": 30,
+          "expected": -1,
+          "actual": -1
+        },
+        {
+          "x": -0.01,
+          "y": 30,
+          "expected": -1,
+          "actual": -1
+        },
+        {
+          "x": 30,
+          "y": 120,
+          "expected": -1,
+          "actual": -1
+        }
+      ],
+      "accepted": 0,
+      "unchanged": true
+    },
+    {
+      "smoothing": "strong",
+      "mismatch": 0,
+      "shifted": [],
+      "queries": 14400,
+      "queryMs": 40.80000001192093,
+      "checks": [
+        {
+          "x": 30,
+          "y": 35,
+          "expected": 3,
+          "actual": 3
+        },
+        {
+          "x": 90,
+          "y": 60,
+          "expected": 1,
+          "actual": 1
+        },
+        {
+          "x": 0,
+          "y": 0,
+          "expected": 0,
+          "actual": 0
+        },
+        {
+          "x": 120,
+          "y": 30,
+          "expected": -1,
+          "actual": -1
+        },
+        {
+          "x": -0.01,
+          "y": 30,
+          "expected": -1,
+          "actual": -1
+        },
+        {
+          "x": 30,
+          "y": 120,
+          "expected": -1,
+          "actual": -1
+        }
+      ],
+      "accepted": 0,
+      "unchanged": true
+    },
+    {
+      "smoothing": "adaptive",
+      "mismatch": 0,
+      "shifted": [
+        {
+          "x": 72.5,
+          "y": 24.5,
+          "expected": 1,
+          "clearance": 0.2
+        },
+        {
+          "x": 38.5,
+          "y": 31.5,
+          "expected": 0,
+          "clearance": 0.2
+        },
+        {
+          "x": 38.5,
+          "y": 39.5,
+          "expected": 0,
+          "clearance": 0.2
+        },
+        {
+          "x": 72.5,
+          "y": 39.5,
+          "expected": 1,
+          "clearance": 0.2
+        },
+        {
+          "x": 34.5,
+          "y": 43.5,
+          "expected": 0,
+          "clearance": 0.2
+        },
+        {
+          "x": 48.5,
+          "y": 87.5,
+          "expected": 0,
+          "clearance": 0.2
+        },
+        {
+          "x": 48.5,
+          "y": 102.5,
+          "expected": 0,
+          "clearance": 0.2
+        },
+        {
+          "x": 55.5,
+          "y": 118.5,
+          "expected": 1,
+          "clearance": 0.2
+        }
+      ],
+      "queries": 14400,
+      "queryMs": 31.69999998807907,
+      "checks": [
+        {
+          "x": 30,
+          "y": 35,
+          "expected": 3,
+          "actual": 3
+        },
+        {
+          "x": 90,
+          "y": 60,
+          "expected": 1,
+          "actual": 1
+        },
+        {
+          "x": 0,
+          "y": 0,
+          "expected": 0,
+          "actual": 0
+        },
+        {
+          "x": 120,
+          "y": 30,
+          "expected": -1,
+          "actual": -1
+        },
+        {
+          "x": -0.01,
+          "y": 30,
+          "expected": -1,
+          "actual": -1
+        },
+        {
+          "x": 30,
+          "y": 120,
+          "expected": -1,
+          "actual": -1
+        }
+      ],
+      "accepted": 3,
+      "unchanged": true
+    }
+  ],
+  "indexed": {
+    "fields": 900,
+    "queries": 5000,
+    "pathTests": 5000,
+    "mismatch": 0,
+    "buildMs": 1.7999999821186066,
+    "queryMs": 3.5999999940395355,
+    "reused": true,
+    "invalidated": true
+  },
+  "passed": true
+}

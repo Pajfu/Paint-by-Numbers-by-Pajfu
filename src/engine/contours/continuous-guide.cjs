@@ -14,8 +14,21 @@ function candidates(
   if (!total) return [];
   const at = (t) => {
     if (closed) t = ((t % total) + total) % total;
+    // Lower bound preserves the first equal knot, including zero-length spans.
+    // Use the original comparison direction also for non-finite queries.
     let i = 1;
-    while (i < arc.length - 1 && arc[i] < t) i++;
+    // Native A/B: a short linear scan is cheaper than binary-search overhead.
+    // This is a lookup-cost crossover, not a geometry or tolerance threshold.
+    if (arc.length < 128) {
+      while (i < arc.length - 1 && arc[i] < t) i++;
+    } else {
+      let end = arc.length - 1;
+      while (i < end) {
+        const mid = Math.floor((i + end) / 2);
+        if (arc[mid] < t) i = mid + 1;
+        else end = mid;
+      }
+    }
     const u = (t - arc[i - 1]) / (arc[i] - arc[i - 1] || 1);
     return raw[i].map((v, k) => raw[i - 1][k] + u * (v - raw[i - 1][k]));
   };

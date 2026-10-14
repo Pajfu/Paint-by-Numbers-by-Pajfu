@@ -1,0 +1,69 @@
+{
+  "scope": "O02 exact fitting, O03 opening on 80 real fields, separate phases; not end-to-end speedup",
+  "inputHash": "a2570f6645ceac7a79eb521b973083d023123d15b34560d678714b4a113f33e3",
+  "selected": 5877,
+  "samples": [
+    {
+      "name": "fitting",
+      "mode": "before",
+      "ms": 15783.805100000001,
+      "cpuMs": 16406,
+      "hash": "31f7021b95029666bec70e0e616be917a7b4ff4c105af4f2dd1dd4d8fdfb673b"
+    },
+    {
+      "name": "fitting",
+      "mode": "after",
+      "ms": 16314.714900000003,
+      "cpuMs": 17062,
+      "hash": "31f7021b95029666bec70e0e616be917a7b4ff4c105af4f2dd1dd4d8fdfb673b"
+    },
+    {
+      "name": "fitting",
+      "mode": "after",
+      "ms": 16193.385900000001,
+      "cpuMs": 16890,
+      "hash": "31f7021b95029666bec70e0e616be917a7b4ff4c105af4f2dd1dd4d8fdfb673b"
+    },
+    {
+      "name": "fitting",
+      "mode": "before",
+      "ms": 15976.013799999993,
+      "cpuMs": 16219,
+      "hash": "31f7021b95029666bec70e0e616be917a7b4ff4c105af4f2dd1dd4d8fdfb673b"
+    },
+    {
+      "name": "opening",
+      "mode": "before",
+      "ms": 557.3906000000134,
+      "cpuMs": 969,
+      "hash": "594864495f55d33676cddd44aec3e9105dc53a82b5213c95bf455277135453d9"
+    },
+    {
+      "name": "opening",
+      "mode": "after",
+      "ms": 494.3148999999976,
+      "cpuMs": 860,
+      "hash": "594864495f55d33676cddd44aec3e9105dc53a82b5213c95bf455277135453d9"
+    },
+    {
+      "name": "opening",
+      "mode": "after",
+      "ms": 377.3798999999999,
+      "cpuMs": 391,
+      "hash": "594864495f55d33676cddd44aec3e9105dc53a82b5213c95bf455277135453d9"
+    },
+    {
+      "name": "opening",
+      "mode": "before",
+      "ms": 392.9856,
+      "cpuMs": 501,
+      "hash": "594864495f55d33676cddd44aec3e9105dc53a82b5213c95bf455277135453d9"
+    }
+  ],
+  "sourceHashes": {
+    "continuous-guide": "8bca0ecf325a1cf17ed0e9ec063341aa9faa69c13240156cdaa7101df6026c3e",
+    "controller": "69a619623279157c26802a4baad1f4a4f46bbeb53e3a8e44d7496e9cc56b7aab",
+    "engine-contour-adapter": "f08bf79215dc109643e8560e701af3683030934f9e50938cfe8e396115497bdc",
+    "brush-opening": "df41be26af9b2df559c61e422797915c513b11329a25ad7beee85b7debefd165"
+  }
+}

@@ -4,18 +4,13 @@
 let sugCache = { k: null, v: null };
 const c01 = (v) => Math.max(0, Math.min(1, v));
 async function analyzeFrame(px) {
-  const c = wk(px),
+  const prepared = await prepareFrame(px, imgSeq + "|" + crKey() + "|" + px),
+    c = prepared.cv,
     W = c.width,
     H = c.height,
     N = W * H,
-    dat = c.getContext("2d").getImageData(0, 0, W, H).data,
-    Lo = new Float32Array(N * 3);
-  for (let i = 0; i < N; i++) {
-    const l = lab(dat[i * 4], dat[i * 4 + 1], dat[i * 4 + 2]);
-    Lo[i * 3] = l[0];
-    Lo[i * 3 + 1] = l[1];
-    Lo[i * 3 + 2] = l[2];
-  }
+    dat = prepared.data,
+    Lo = prepared.labs;
   const st = Math.max(1, Math.floor(N / 1500)),
     cen = [],
     cn = [];
@@ -239,25 +234,33 @@ async function suggestSettings() {
     msg("Najpierw wgraj obraz.");
     return;
   }
-  const free = $("free").checked,
+  const snapshot = captureInput(),
+    free = $("free").checked,
     on = pal.filter((p) => p.on && !excl.has(hex(p.c))).length,
     lim = free ? 38 : Math.max(2, Math.min(38, on)),
     key = [
       imgSeq,
       crKey(),
-      captureInput().controls["brush-mm"].value,
-      captureInput().controls["max-facets"].value,
-      captureInput().controls["field-budget-mode"].value,
-      captureInput().controls["min-facet-pixels"].value,
-      captureInput().controls["tolerance-mm"].value,
-      captureInput().controls["min-area-mm2"].value,
-      captureInput().controls["fields-per-dm2"].value,
+      snapshot.controls["brush-mm"].value,
+      snapshot.controls["max-facets"].value,
+      snapshot.controls["field-budget-mode"].value,
+      snapshot.controls["min-facet-pixels"].value,
+      snapshot.controls["tolerance-mm"].value,
+      snapshot.controls["min-area-mm2"].value,
+      snapshot.controls["fields-per-dm2"].value,
+      snapshot.controls["min-font-pt"].value,
+      snapshot.controls["smoothing"].value,
+      snapshot.controls["repeat-lobe-numbers"].checked,
+      R?.frameKey === imgSeq + "|" + crKey() && R.protect
+        ? Array.from(R.protect).join(",")
+        : "",
       scn().v,
       $("gl").checked,
       $("ff").checked,
       free,
       on,
       PBN.paletteKey(pal) + "/" + [...excl].join(),
+      JSON.stringify(snapshot.pal.map((paint) => paint.id || null)),
       +$("seed").value,
     ].join("|");
   if (sugCache.k === key) {

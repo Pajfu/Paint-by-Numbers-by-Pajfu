@@ -214,7 +214,7 @@ async function build(seed, px, ov) {
     S0 = scn(),
     fd = S0.fd,
     ff = S0.ff,
-    prepared = prepareFrame(px, frameKey + "|" + px),
+    prepared = await prepareFrame(px, frameKey + "|" + px, token),
     cv = prepared.cv,
     dat = prepared.data;
   let fm = new Uint8Array(N),
@@ -351,38 +351,44 @@ async function build(seed, px, ov) {
   } // oczy z konturów MediaPipe; nos/usta nadal przez feat()
   checkOperation(token);
   const semanticEvidence = createSemanticEvidence(det, animal, W, H, dat);
-  const result = await runEngine(dat, W, H, {
-    seed,
-    colors: nc0,
-    detail: d,
-    px,
-    pri,
-    semanticEvidence,
-    faceDetails: ff,
-    protect:
-      R?.frameKey === frameKey && R.W === W && R.H === H ? R.protect : null,
-    palette: free ? null : pal,
-    excluded: [...excl],
-    brushMm: +$("brush-mm").value,
-    minFontPt: +$("min-font-pt").value || 4.5,
-    glyphFootprint: captureGlyphFootprint(
-      nc0,
-      +$("min-font-pt").value || 4.5,
+  const result = await runEngine(
+    dat,
+    W,
+    H,
+    {
+      seed,
+      colors: nc0,
+      detail: d,
       px,
-    ),
-    glyphFootprints: ov
-      ? undefined
-      : captureGlyphFootprints(nc0, +$("min-font-pt").value || 4.5, px),
-    maxFacets: 100000,
-    fieldBudgetMode: $("field-budget-mode").value,
-    fieldBudgetLimit: +$("max-facets").value,
-    sceneFaces: nf,
-    sceneAnimals: animal?.animals?.length || 0,
-    minFacetPixels:
-      $("production-profile").value === "physical"
+      pri,
+      semanticEvidence,
+      faceDetails: ff,
+      protect:
+        R?.frameKey === frameKey && R.W === W && R.H === H ? R.protect : null,
+      palette: free ? null : pal,
+      excluded: [...excl],
+      brushMm: +$("brush-mm").value,
+      minFontPt: +$("min-font-pt").value || 4.5,
+      glyphFootprint: captureGlyphFootprint(
+        nc0,
+        +$("min-font-pt").value || 4.5,
+        px,
+      ),
+      glyphFootprints: ov
         ? undefined
-        : +$("min-facet-pixels").value,
-  });
+        : captureGlyphFootprints(nc0, +$("min-font-pt").value || 4.5, px),
+      maxFacets: 100000,
+      fieldBudgetMode: $("field-budget-mode").value,
+      fieldBudgetLimit: +$("max-facets").value,
+      sceneFaces: nf,
+      sceneAnimals: animal?.animals?.length || 0,
+      minFacetPixels:
+        $("production-profile").value === "physical"
+          ? undefined
+          : +$("min-facet-pixels").value,
+    },
+    prepared,
+  );
   checkOperation(token);
   const cm = result.cm,
     P = result.pal;

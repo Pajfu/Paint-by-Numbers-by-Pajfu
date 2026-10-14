@@ -5,16 +5,105 @@ let engineWorker = null,
   backgroundRevision = 0,
   redoStack = [];
 const cancellationListeners = new Set();
+const idleWorkers = new Map();
+function discardWorker(worker) {
+  if (!worker) return;
+  clearTimeout(worker.idleTimer);
+  worker.terminate();
+  for (const [kind, entry] of idleWorkers)
+    if (entry === worker) idleWorkers.delete(kind);
+  if (engineWorker === worker) {
+    engineWorker = null;
+    pendingEngine = null;
+  }
+}
+// One owned job at a time; idle instances retain compiled code for the next
+// variant/repair pass, then release their memory after a short inactivity.
+function workerJob(kind, source, payload, transfer = []) {
+  return new Promise((resolve, reject) => {
+    if (pendingEngine) return reject(Error("Silnik jest już zajęty."));
+    let worker = idleWorkers.get(kind);
+    // Retaining multiple large Worker heaps can cost more than compilation.
+    // Consecutive jobs of one kind reuse code; switching stages releases others.
+    for (const entry of [...idleWorkers.values()])
+      if (entry !== worker) discardWorker(entry);
+    try {
+      if (!worker) {
+        const url = URL.createObjectURL(
+          new Blob([source()], { type: "text/javascript" }),
+        );
+        try {
+          worker = new Worker(url);
+        } finally {
+          URL.revokeObjectURL(url);
+        }
+        idleWorkers.set(kind, worker);
+      }
+      clearTimeout(worker.idleTimer);
+      engineWorker = worker;
+      pendingEngine = reject;
+      worker.onmessage = (e) => {
+        if (engineWorker !== worker) return;
+        if (e.data.stage) return msg(e.data.stage + "…");
+        engineWorker = null;
+        pendingEngine = null;
+        if (e.data.error) {
+          discardWorker(worker);
+          reject(Error(e.data.error));
+        } else {
+          // Contour jobs own very large temporary graphs; release them promptly.
+          if (kind === "adaptive" || kind === "labs") discardWorker(worker);
+          else
+            worker.idleTimer = setTimeout(() => discardWorker(worker), 30000);
+          resolve(e.data);
+        }
+      };
+      worker.onerror = (e) => {
+        discardWorker(worker);
+        reject(Error(e.message || "Błąd silnika Worker"));
+      };
+      worker.postMessage(
+        typeof payload === "function" ? payload(worker) : payload,
+        transfer,
+      );
+    } catch (e) {
+      discardWorker(worker);
+      reject(e);
+    }
+  });
+}
+addEventListener("pagehide", () => {
+  operation++;
+  for (const cancel of [...cancellationListeners]) cancel();
+  const reject = pendingEngine;
+  for (const worker of [...idleWorkers.values()]) discardWorker(worker);
+  reject?.(Error("Przerwano zadanie przy opuszczaniu strony."));
+});
 let preparedFrame = null;
-function prepareFrame(px, key) {
+async function prepareFrame(px, key, token = operation) {
+  checkOperation(token);
   if (preparedFrame?.key === key) return preparedFrame;
   const cv = wk(px),
     W = cv.width,
     H = cv.height,
-    data = cv.getContext("2d").getImageData(0, 0, W, H).data,
+    data = cv.getContext("2d").getImageData(0, 0, W, H).data;
+  let labs;
+  if (W * H >= 65536) {
+    // Own only a cloned RGBA input; return LAB by transfer. Never detach the
+    // live frame used for detection. This short-lived helper retains no frame.
+    const response = await workerJob(
+      "labs",
+      () =>
+        `const lab=(${PBN.lab.toString()});onmessage=e=>{try{const data=e.data.data,N=data.length/4,labs=new Float32Array(N*3);for(let i=0;i<N;i++)labs.set(lab([data[i*4],data[i*4+1],data[i*4+2]]),i*3);postMessage({labs},[labs.buffer]);}catch(error){postMessage({error:error.message});}}`,
+      { data },
+    );
+    labs = response.labs;
+  } else {
     labs = new Float32Array(W * H * 3);
-  for (let i = 0; i < W * H; i++)
-    labs.set(PBN.lab([data[i * 4], data[i * 4 + 1], data[i * 4 + 2]]), i * 3);
+    for (let i = 0; i < W * H; i++)
+      labs.set(PBN.lab([data[i * 4], data[i * 4 + 1], data[i * 4 + 2]]), i * 3);
+  }
+  checkOperation(token);
   // Only one frame is retained: variant seeds reuse it without multiplying RAM.
   return (preparedFrame = { key, cv, data, labs });
 }
@@ -52,41 +141,57 @@ function captureInput() {
 function checkOperation(token) {
   if (token !== operation) throw new Error("Anulowano zadanie.");
 }
-function runEngine(data, W, H, options) {
-  return new Promise((resolve, reject) => {
-    const code =
+async function runEngine(data, W, H, options, prepared = null) {
+  const response = await workerJob(
+    "engine",
+    () =>
       "const PBN=(" +
       createPBN.toString() +
-      ")();onmessage=e=>{try{const {data,W,H,options}=e.data;const result=PBN.process(data,W,H,options,stage=>postMessage({stage}));postMessage({result});}catch(e){postMessage({error:e.message});}}";
-    const url = URL.createObjectURL(
-      new Blob([code], { type: "text/javascript" }),
-    );
-    engineWorker = new Worker(url);
-    URL.revokeObjectURL(url);
-    pendingEngine = reject;
-    engineWorker.onmessage = (e) => {
-      if (e.data.stage) {
-        msg(e.data.stage + "…");
-        return;
-      }
-      engineWorker.terminate();
-      engineWorker = null;
-      pendingEngine = null;
-      if (e.data.error) reject(Error(e.data.error));
-      else resolve(e.data.result);
-    };
-    engineWorker.onerror = (e) => {
-      engineWorker?.terminate();
-      engineWorker = null;
-      pendingEngine = null;
-      reject(Error(e.message || "Błąd silnika Worker"));
-    };
-    engineWorker.postMessage({ data, W, H, options });
-  });
+      ")();let frame=null;onmessage=e=>{try{const {data,labs,W,H,options,key}=e.data;if(data)frame={data,labs,W,H,key};if(!frame||frame.W!==W||frame.H!==H||frame.key!==key)throw Error('Brak przygotowanego kadru');const result=PBN.process(frame.data,W,H,options,stage=>postMessage({stage}),frame.labs);const transfers=[...new Set([result.cm,result.pri,result.protect,result.originalCM,result.sourceRGB,result.budgetCandidate?.cm].filter(Boolean).map(a=>a.buffer))];postMessage({result},transfers);}catch(e){postMessage({error:e.message});}}",
+    (worker) => {
+      const key = prepared?.key || null,
+        reuse = key !== null && worker.frameKey === key;
+      worker.frameKey = key;
+      return {
+        data: reuse ? null : data,
+        labs: reuse ? null : prepared?.labs,
+        W,
+        H,
+        options,
+        key,
+      };
+    },
+  );
+  return response.result;
 }
 function runPaintabilityBatch(r, state, phase = "merge", options = {}) {
-  return new Promise((resolve, reject) => {
-    const code = `const PBN=(${createPBN.toString()})();
+  const fields = [
+    "W",
+    "H",
+    "cm",
+    "pri",
+    "protect",
+    "originalCM",
+    "sourceRGB",
+    "repairReferenceCM",
+    "repairState",
+    "a",
+    "quality",
+    "labels",
+    "pal",
+    "num",
+    "px",
+    "brushMm",
+    "minFontPt",
+    "toleranceMm",
+    "fieldBudget",
+    "ordinaryRegionCleanup",
+    "semanticEvidence",
+  ];
+
+  return workerJob(
+    "paintability",
+    () => `const PBN=(${createPBN.toString()})();
       const Q=(${createPaintability.toString()})(PBN);
       onmessage=e=>{try {
         const {r,state,phase,options}=e.data, context=new OffscreenCanvas(1,1).getContext('2d');
@@ -101,61 +206,14 @@ function runPaintabilityBatch(r, state, phase = "merge", options = {}) {
         };
         const step=phase==='consolidate'?Q.consolidateRegions(r,measure,refresh,state,(remaining,pass)=>postMessage({stage:'Konsolidacja pól: '+remaining+' problemów, przebieg '+pass}),options):phase==='shape'?Q.repairUnreadableFields(r,measure,refresh):phase==='micro'?Q.resolveMicrofields(r,measure,refresh):phase==='neck'?Q.repairNarrowNecks(r,refresh,state):phase==='tip'?Q.repairTip(r,refresh,state,{physicalOnly:true,maxTrials:3}):Q.repairBatch(r,measure,state);
         postMessage({step,cm:r.cm,...(['consolidate','micro'].includes(phase)?{repairReferenceCM:r.repairReferenceCM}:{})},[r.cm.buffer]);
-      }catch(error){postMessage({error:error.message});}}`;
-    const url = URL.createObjectURL(
-      new Blob([code], { type: "text/javascript" }),
-    );
-    engineWorker = new Worker(url);
-    URL.revokeObjectURL(url);
-    pendingEngine = reject;
-    engineWorker.onmessage = (e) => {
-      if (e.data.stage) {
-        msg(e.data.stage + "…");
-        return;
-      }
-      engineWorker.terminate();
-      engineWorker = null;
-      pendingEngine = null;
-      if (e.data.error) reject(Error(e.data.error));
-      else resolve(e.data);
-    };
-    engineWorker.onerror = (e) => {
-      engineWorker?.terminate();
-      engineWorker = null;
-      pendingEngine = null;
-      reject(Error(e.message || "Błąd lokalnej naprawy"));
-    };
-    // Do not clone canvas/debug UI objects or transfer the caller's live buffers.
-    const fields = [
-      "W",
-      "H",
-      "cm",
-      "pri",
-      "protect",
-      "originalCM",
-      "sourceRGB",
-      "repairReferenceCM",
-      "repairState",
-      "a",
-      "quality",
-      "labels",
-      "pal",
-      "num",
-      "px",
-      "brushMm",
-      "minFontPt",
-      "toleranceMm",
-      "fieldBudget",
-      "ordinaryRegionCleanup",
-      "semanticEvidence",
-    ];
-    engineWorker.postMessage({
+      }catch(error){postMessage({error:error.message});}}`,
+    {
       r: Object.fromEntries(fields.map((k) => [k, r[k]])),
       state,
       phase,
       options,
-    });
-  });
+    },
+  );
 }
 async function exclusive(fn) {
   if (operationBusy) return;
@@ -192,9 +250,9 @@ async function exclusive(fn) {
 function cancelOperation() {
   operation++;
   for (const cancel of [...cancellationListeners]) cancel();
-  engineWorker?.terminate();
-  engineWorker = null;
   const reject = pendingEngine;
+  discardWorker(engineWorker);
+  engineWorker = null;
   pendingEngine = null;
   reject?.(Error("Anulowano zadanie."));
   msg("Anulowanie…");
@@ -213,12 +271,76 @@ function encodeRuns(a) {
 }
 function decodeRuns(runs, length) {
   if (!runs) return null;
+  if (runs.length % 2) throw Error("Nieprawidłowy zapis mapy");
   const a = new Uint8Array(length);
   let offset = 0;
   for (let i = 0; i < runs.length; i += 2) {
+    if (
+      !Number.isInteger(runs[i]) ||
+      runs[i] < 0 ||
+      runs[i] > 255 ||
+      !Number.isInteger(runs[i + 1]) ||
+      runs[i + 1] < 1 ||
+      runs[i + 1] > length - offset
+    )
+      throw Error("Nieprawidłowy zapis mapy");
     a.fill(runs[i], offset, offset + runs[i + 1]);
     offset += runs[i + 1];
   }
   if (offset !== length) throw Error("Nieprawidłowy zapis mapy");
   return a;
+}
+function packByteMap(a) {
+  if (!a) return null;
+  let count = 0;
+  for (let i = 0; i < a.length; i++) if (!i || a[i] !== a[i - 1]) count++;
+  // Two uint32s per run: never enlarge a noisy byte map.
+  if (count * 8 >= a.length) return a.slice();
+  const runs = new Uint32Array(count * 2);
+  for (let i = 0, j = 0; i < a.length;) {
+    const from = i,
+      value = a[i++];
+    while (i < a.length && a[i] === value) i++;
+    runs[j++] = value;
+    runs[j++] = i - from;
+  }
+  return { length: a.length, runs };
+}
+function unpackByteMap(a) {
+  return a?.runs ? decodeRuns(a.runs, a.length) : a?.slice();
+}
+function byteMapJSON(a) {
+  if (!a) return null;
+  const packed = a.runs ? a : packByteMap(a);
+  if (packed.runs)
+    return {
+      encoding: "rle8",
+      length: packed.length,
+      data: Array.from(packed.runs),
+    };
+  let binary = "";
+  for (let i = 0; i < packed.length; i += 32768)
+    binary += String.fromCharCode(...packed.subarray(i, i + 32768));
+  return { encoding: "base64-8", length: packed.length, data: btoa(binary) };
+}
+function projectByteMap(p, length) {
+  if (!p) return null;
+  if (p.length !== length) throw Error("Nieprawidłowe wymiary mapy projektu.");
+  if (
+    p.encoding === "rle8" &&
+    Array.isArray(p.data) &&
+    p.data.length <= length * 2
+  )
+    return decodeRuns(p.data, length);
+  if (
+    p.encoding !== "base64-8" ||
+    typeof p.data !== "string" ||
+    p.data.length !== Math.ceil(length / 3) * 4 ||
+    !/^[A-Za-z0-9+/]*={0,2}$/.test(p.data)
+  )
+    throw Error("Nieprawidłowy zapis mapy projektu.");
+  const binary = atob(p.data);
+  if (binary.length !== length)
+    throw Error("Nieprawidłowa długość mapy projektu.");
+  return Uint8Array.from(binary, (c) => c.charCodeAt(0));
 }

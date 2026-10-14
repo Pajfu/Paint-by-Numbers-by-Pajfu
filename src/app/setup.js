@@ -52,7 +52,6 @@ let img,
   crop = { x: 0.5, y: 0.5, z: 1 },
   lv = 2,
   tab = "crop",
-  hd,
   hv = -1;
 const MINF = (px) => (6 / 72) * 2.54 * px,
   hex = (c) => "#" + c.map((v) => v.toString(16).padStart(2, "0")).join(""),
@@ -347,6 +346,7 @@ $("dk").onclick = () => {
   if (img) wk(40, 1).toBlob((b) => dl(b, `kadr-${$("size").value}.png`));
 };
 function lf(f) {
+  if (operationBusy) return;
   if (!f) return;
   if (!/^image\//.test(f.type)) {
     msg("To nie jest plik obrazu.");
@@ -360,6 +360,8 @@ function lf(f) {
   };
   i.onload = () => {
     URL.revokeObjectURL(u);
+    // Decoding may finish after a generation was started on the current image.
+    if (operationBusy) return;
     orig0 = orig = i;
     rot = 0;
     fx = 0;

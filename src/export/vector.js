@@ -180,15 +180,45 @@ function rf(r) {
   }
   applyCachedAdaptive(r);
 }
+// Only synchronous view rendering may share this review. It never survives a
+// render call, await, edit or project import, and is not serialized on a result.
+let previewReview = null;
+function withPreviewReview(r, render) {
+  const previous = previewReview;
+  if (previous?.result === r) return render();
+  previewReview = { result: r };
+  try {
+    return render();
+  } finally {
+    previewReview = previous;
+  }
+}
+function refreshProductionSemantics(r) {
+  const review = previewReview?.result === r ? previewReview : null;
+  if (review?.semantics) return;
+  refreshSemanticWarnings(r);
+  if (review) review.semantics = true;
+}
 function productionProblems(r) {
-  r.paintabilityDiagnostic = Paintability.diagnose(r, r.repairBlocked);
-  return r.paintabilityDiagnostic.fields
+  const review = previewReview?.result === r ? previewReview : null;
+  const diagnostic =
+    review?.diagnostic || Paintability.diagnose(r, r.repairBlocked);
+  r.paintabilityDiagnostic = diagnostic;
+  if (review?.problems) return review.problems;
+  const problems = diagnostic.fields
     .filter((f) => f.blocking.length)
     .map((f) => f.id);
+  if (review) Object.assign(review, { diagnostic, problems });
+  return problems;
 }
 function productionReady(r, silent = false) {
-  refreshSemanticWarnings(r);
+  // Export always gets independent fresh checks, even if invoked while a view
+  // is rendering. No preview evidence may authorize an export.
+  return withPreviewReview(null, () => productionReadiness(r, silent));
+}
+function productionReadiness(r, silent = false) {
   if (!r) return false;
+  refreshProductionSemantics(r);
   if (!r.geometry) rf(r);
   if (r.fieldBudget && r.a.n > r.fieldBudget.limit) {
     if (!silent)
@@ -199,7 +229,9 @@ function productionReady(r, silent = false) {
   }
   // Also enforce the invariant for loaded/edited projects that have not just
   // passed through prepareProduction. Automatic priority never bypasses it.
-  const microfields = Paintability.microfieldMetrics(r);
+  const review = previewReview?.result === r ? previewReview : null;
+  const microfields = review?.microfields || Paintability.microfieldMetrics(r);
+  if (review) review.microfields = microfields;
   if (microfields.remainingHardMicrofields) {
     if (!silent)
       msg(
@@ -612,7 +644,17 @@ async function pngDensity(blob, dpi) {
   }
   return new Blob(parts, { type: "image/png" });
 }
+let pngExportPending = false;
 async function exportPNG(mode, name) {
+  if (pngExportPending) return false;
+  pngExportPending = true;
+  try {
+    return await writePNG(mode, name);
+  } finally {
+    pngExportPending = false;
+  }
+}
+async function writePNG(mode, name) {
   if (!productionReady(R)) return false;
   const r = R,
     dpi = +$("dpi").value,
@@ -660,8 +702,12 @@ async function exportPNG(mode, name) {
 
 function updateQuality() {
   if (!R) return;
-  refreshSemanticWarnings(R);
+  return withPreviewReview(R, renderQualityDetails);
+}
+function renderQualityDetails() {
+  refreshProductionSemantics(R);
   const q = R.quality;
+  const problems = productionProblems(R);
   const vector = R.geometry.adaptive
     ? R.adaptiveState?.report.brushOpening?.opening
     : null;
@@ -669,7 +715,7 @@ function updateQuality() {
     (R.fieldBudget
       ? `Limit ${R.fieldBudget.mode === "auto" ? "automatyczny" : "własny"}: ${R.fieldBudget.limit} · ${R.a.n > R.fieldBudget.limit ? "PRZEKROCZONY — eksport zablokowany" : "osiągnięty"}${R.fieldBudget.mode === "auto" ? ` (${R.fieldBudget.areaDm2.toFixed(1)} dm², rozpoznane obiekty: ${R.fieldBudget.subjects})` : ""} · `
       : "") +
-    `Pola: ${q.facets} · numery w polach: ${(q.labelCoverage * 100).toFixed(1)}% · ${productionProblems(R).length ? productionProblems(R).length + " pól do poprawy (czerwone w edytorze); eksport zablokowany" : "numery mieszczą się w polach; sprawdź ocenę pędzla"}${R.generationTiming?.totalMs ? ` · ostatnie generowanie: ${(R.generationTiming.totalMs / 1000).toFixed(1)} s (całość)` : ` · ${R.stats?.totalMs || 0} ms (rdzeń)`}` +
+    `Pola: ${q.facets} · numery w polach: ${(q.labelCoverage * 100).toFixed(1)}% · ${problems.length ? problems.length + " pól do poprawy (czerwone w edytorze); eksport zablokowany" : "numery mieszczą się w polach; sprawdź ocenę pędzla"}${R.generationTiming?.totalMs ? ` · ostatnie generowanie: ${(R.generationTiming.totalMs / 1000).toFixed(1)} s (całość)` : ` · ${R.stats?.totalMs || 0} ms (rdzeń)`}` +
     (R.smoothing === "adaptive"
       ? R.smoothingStatus === "adaptive"
         ? ` · adaptacyjne kontury: ${R.adaptiveState.report.accepted} nowych granic, ${R.adaptiveState.report.fallback} zachowanych; ${Math.round(R.adaptiveState.report.timings.applicationMs)} ms · miejsce na pędzel ${R.adaptiveState.report.brushCores.brushMm} mm w finalnym konturze: ${R.adaptiveState.report.brushCores.counts.fits} / ${R.adaptiveState.report.brushCores.fields.length} pól; bez potwierdzonego miejsca: ${R.adaptiveState.report.brushCores.counts.tooNarrow}, pomiar niepewny: ${R.adaptiveState.report.brushCores.counts.uncertain}`

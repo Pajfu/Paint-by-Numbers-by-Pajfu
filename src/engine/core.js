@@ -254,14 +254,41 @@ function createPBN() {
       p.name = p.name || "";
     });
     const cm = new Uint8Array(N);
+    // A single assignment owns this exact cache. Verify LAB as well as RGB:
+    // callers can supply prepared LAB values, so RGB alone is not a proof.
+    const assigned = new Map(),
+      assignmentDistance = (l0, l1, l2, p) =>
+        (l0 - p[0]) ** 2 + (l1 - p[1]) ** 2 + (l2 - p[2]) ** 2;
     let error = 0;
     for (let i = 0; i < N; i++) {
-      const l = L.subarray(i * 3, i * 3 + 3);
-      let b = 0;
-      for (let j = 1; j < palette.length; j++)
-        if (delta2(l, palette[j].l) < delta2(l, palette[b].l)) b = j;
+      const l0 = L[i * 3],
+        l1 = L[i * 3 + 1],
+        l2 = L[i * 3 + 2],
+        key = (data[i * 4] << 16) | (data[i * 4 + 1] << 8) | data[i * 4 + 2],
+        previous = assigned.get(key);
+      let b, best;
+      if (
+        previous &&
+        previous[0] === l0 &&
+        previous[1] === l1 &&
+        previous[2] === l2
+      ) {
+        b = previous[3];
+        best = previous[4];
+      } else {
+        b = 0;
+        best = assignmentDistance(l0, l1, l2, palette[0].l);
+        for (let j = 1; j < palette.length; j++) {
+          const d = assignmentDistance(l0, l1, l2, palette[j].l);
+          if (d < best) {
+            b = j;
+            best = d;
+          }
+        }
+        if (assigned.size < 32768) assigned.set(key, [l0, l1, l2, b, best]);
+      }
       cm[i] = b;
-      error += Math.sqrt(delta2(l, palette[b].l));
+      error += Math.sqrt(best);
     }
     return {
       cm,
@@ -2743,7 +2770,14 @@ function createPBN() {
     }
     return { recoloredFields: changed, colorErrorGain: gain / cm.length };
   }
-  function process(data, W, H, options, progress = () => {}) {
+  function process(
+    data,
+    W,
+    H,
+    options,
+    progress = () => {},
+    preparedLabs = null,
+  ) {
     options = { regionAwareReduction: true, ...options };
     if (
       !Number.isInteger(W) ||
@@ -2796,7 +2830,7 @@ function createPBN() {
         "Minimalna powierzchnia pola musi być nieujemną liczbą całkowitą pikseli.",
       );
     progress("Dobór kolorów");
-    const L = imageLabs(data, W * H),
+    const L = preparedLabs || imageLabs(data, W * H),
       q = quantize(data, W, H, options, L),
       qt = clock();
     trace("quantization", q.cm);
@@ -3480,6 +3514,40 @@ function createPBN() {
     );
     return `<g transform="translate(${l.x} ${l.y}) rotate(${l.angle || 0})" fill="${color}"><text x="0" y="0" font-size="${l.font}">${text}</text>${mark ? `<rect data-number-indicator="true" x="${mark.x}" y="${mark.y}" width="${mark.width}" height="${mark.height}"/>` : ""}</g>`;
   }
+  function* rankedLabelPixels(points, distances) {
+    // Enumerate exactly the stable descending sort, but stop as soon as the
+    // placement has enough separated candidates. Ordinals preserve original
+    // traversal order on ties (which is not necessarily pixel index order).
+    if (
+      points.length < 256 ||
+      points.some((p) => !Number.isFinite(distances[p]))
+    ) {
+      yield* points.sort((p, q) => distances[q] - distances[p]);
+      return;
+    }
+    const heap = Uint32Array.from(points, (_, i) => i),
+      higher = (a, b) =>
+        distances[points[a]] > distances[points[b]] ||
+        (distances[points[a]] === distances[points[b]] && a < b),
+      down = (from, size) => {
+        const value = heap[from];
+        let i = from;
+        for (let child = i * 2 + 1; child < size; child = i * 2 + 1) {
+          if (child + 1 < size && higher(heap[child + 1], heap[child])) child++;
+          if (!higher(heap[child], value)) break;
+          heap[i] = heap[child];
+          i = child;
+        }
+        heap[i] = value;
+      };
+    for (let i = Math.floor(heap.length / 2) - 1; i >= 0; i--)
+      down(i, heap.length);
+    for (let size = heap.length; size;) {
+      yield points[heap[0]];
+      heap[0] = heap[--size];
+      if (size) down(0, size);
+    }
+  }
   function labels(
     a,
     g,
@@ -3491,6 +3559,16 @@ function createPBN() {
     minFontPt = 6,
     selected = null,
   ) {
+    // Font metrics depend on text/font within one synchronous placement, not
+    // on candidate coordinates or rotation. Never reuse across calls/fonts.
+    const originalMeasure = measure,
+      metrics = new Map();
+    measure = (text, font) => {
+      let sizes = metrics.get(text);
+      if (!sizes) metrics.set(text, (sizes = new Map()));
+      if (!sizes.has(font)) sizes.set(font, originalMeasure(text, font));
+      return sizes.get(font);
+    };
     const result = [];
     for (let r = 0; r < a.n; r++) {
       if (selected && !selected.has(r)) continue;
@@ -3509,8 +3587,7 @@ function createPBN() {
           const i = a.od[q];
           if (a.D[i] >= fontMin * 0.5) best.push(i);
         }
-        best.sort((p, q) => a.D[q] - a.D[p]);
-        for (const i of best) {
+        for (const i of rankedLabelPixels(best, a.D)) {
           const x = (i % a.W) + 0.5,
             y = Math.floor(i / a.W) + 0.5;
           if (
@@ -3600,9 +3677,8 @@ function createPBN() {
           if (a.D[i] >= Math.min(size.width, size.height) / 2 - Math.SQRT1_2)
             points.push(i);
         }
-        points.sort((p, q) => a.D[q] - a.D[p]);
         const centres = [];
-        for (const i of points) {
+        for (const i of rankedLabelPixels(points, a.D)) {
           const x = (i % a.W) + 0.5,
             y = Math.floor(i / a.W) + 0.5;
           if (

@@ -11,20 +11,17 @@ function msg(t) {
 }
 const pn = (m, n) => exportPNG(m, n);
 function rpv() {
+  return withPreviewReview(R, renderPreview);
+}
+function renderPreview() {
   updateQuality();
-  const c = paint(
-    R,
-    Math.min(3, 1600 / Math.max(R.W, R.H)),
-    "pv",
-    $("fr").checked,
-  );
+  const c = paint(R, editorRenderScale(R), "pv", $("fr").checked);
   c.id = "pv";
   const o = $("ov");
-  o.width = R.W;
-  o.height = R.H;
+  o.width = c.width;
+  o.height = c.height;
   $("stk").replaceChildren(c, o);
   syncEditorView();
-  hd = null;
   hv = -1;
   refreshColorPanel();
   ruc();
@@ -63,6 +60,8 @@ async function gen() {
       "Brak dostępnych kolorów: włącz kolor w palecie lub przywróć wykluczone.",
     );
   $("go").disabled = $("go2").disabled = true;
+  const token = operation,
+    frameKey = imgSeq + "|" + crKey();
   const generationStart = performance.now();
   msg("Generowanie…");
   await tick();
@@ -72,6 +71,11 @@ async function gen() {
     const buildMs = performance.now() - buildStart,
       preparationStart = performance.now();
     await prepareProduction(built);
+    checkOperation(token);
+    if (imgSeq + "|" + crKey() !== frameKey || built.frameKey !== frameKey)
+      throw Error(
+        "Zdjęcie lub kadr zmieniły się podczas generowania. Wygeneruj wzór ponownie.",
+      );
     const preparationMs = performance.now() - preparationStart,
       finalStart = performance.now();
     R = built;
@@ -100,34 +104,131 @@ async function gen() {
         (R.mode ? ` · ${R.mode}` : ""),
     );
     const previewStart = performance.now();
-    tabTo("pv");
-    R.generationTiming.previewMs = performance.now() - previewStart;
-    R.generationTiming.totalMs = performance.now() - generationStart;
-    updateQuality();
+    withPreviewReview(R, () => {
+      tabTo("pv");
+      R.generationTiming.previewMs = performance.now() - previewStart;
+      R.generationTiming.totalMs = performance.now() - generationStart;
+      updateQuality();
+    });
   } catch (e) {
     msg("Błąd: " + e.message);
   }
   $("go").disabled = $("go2").disabled = false;
 }
+// View-only cache, owned by the immutable geometry object. It never enters a
+// project or the engine's QA. rf/adaptive replacement produces a new geometry.
+const fieldSelectionCache = new WeakMap();
+function fieldSelection(r) {
+  const geometry = r.geometry;
+  let cached = fieldSelectionCache.get(geometry);
+  if (cached?.W === r.W && cached.H === r.H && cached.px === r.px)
+    return cached;
+  const paths = new Array(geometry.paths.length),
+    context = document.createElement("canvas").getContext("2d"),
+    // Adaptive paths are bounded by their flattened polygons plus this error.
+    // pathData also rounds polygon coordinates to three decimal places.
+    pad = ((geometry.flattenErrorMm || 0) * r.px) / 10 + 0.001;
+  const entries = geometry.paths.map((loops, id) => {
+    const box = [Infinity, Infinity, -Infinity, -Infinity];
+    for (const ring of loops)
+      for (const [x, y] of ring) {
+        box[0] = Math.min(box[0], x - pad);
+        box[1] = Math.min(box[1], y - pad);
+        box[2] = Math.max(box[2], x + pad);
+        box[3] = Math.max(box[3], y + pad);
+      }
+    return { id, box };
+  });
+  function tree(items) {
+    if (!items.length) return null;
+    const box = [Infinity, Infinity, -Infinity, -Infinity];
+    let maxId = -1;
+    for (const entry of items) {
+      maxId = Math.max(maxId, entry.id);
+      box[0] = Math.min(box[0], entry.box[0]);
+      box[1] = Math.min(box[1], entry.box[1]);
+      box[2] = Math.max(box[2], entry.box[2]);
+      box[3] = Math.max(box[3], entry.box[3]);
+    }
+    if (items.length <= 8) return { box, maxId, items };
+    const axis = box[2] - box[0] >= box[3] - box[1] ? 0 : 1;
+    items.sort(
+      (a, b) =>
+        a.box[axis] + a.box[axis + 2] - (b.box[axis] + b.box[axis + 2]) ||
+        a.id - b.id,
+    );
+    const middle = items.length >> 1;
+    return {
+      box,
+      maxId,
+      left: tree(items.slice(0, middle)),
+      right: tree(items.slice(middle)),
+    };
+  }
+  const root = tree(entries.slice()),
+    contains = (box, x, y) =>
+      x >= box[0] && y >= box[1] && x <= box[2] && y <= box[3],
+    path = (id) =>
+      (paths[id] ||= new Path2D(
+        geometry.faceData?.[id] || PBN.pathData(geometry.paths[id]),
+      ));
+  cached = {
+    W: r.W,
+    H: r.H,
+    px: r.px,
+    path,
+    hit(x, y) {
+      if (!(x >= 0 && y >= 0 && x < r.W && y < r.H)) return -1;
+      let found = -1;
+      function visit(node) {
+        if (!node || node.maxId <= found || !contains(node.box, x, y)) return;
+        if (node.items) {
+          for (const entry of node.items)
+            if (
+              entry.id > found &&
+              contains(entry.box, x, y) &&
+              context.isPointInPath(path(entry.id), x, y, "evenodd")
+            )
+              found = entry.id;
+        } else {
+          visit(node.right);
+          visit(node.left);
+        }
+      }
+      // On an exact shared boundary the last painted (highest ID) face wins.
+      visit(root);
+      return found;
+    },
+  };
+  fieldSelectionCache.set(geometry, cached);
+  return cached;
+}
 function at(e) {
   const b = $("pv").getBoundingClientRect(),
-    x = Math.floor(((e.clientX - b.left) / b.width) * R.W),
-    y = Math.floor(((e.clientY - b.top) / b.height) * R.H);
-  return x < 0 || y < 0 || x >= R.W || y >= R.H ? -1 : R.a.id[y * R.W + x];
+    x = ((e.clientX - b.left) / b.width) * R.W,
+    y = ((e.clientY - b.top) / b.height) * R.H;
+  return fieldSelection(R).hit(x, y);
+}
+function drawFieldHover(id) {
+  const overlay = $("ov"),
+    context = overlay.getContext("2d");
+  context.setTransform(overlay.width / R.W, 0, 0, overlay.height / R.H, 0, 0);
+  context.clearRect(0, 0, R.W, R.H);
+  hv = id;
+  if (id >= 0) {
+    context.fillStyle = "rgba(232,197,71,0.627)";
+    context.fill(fieldSelection(R).path(id), "evenodd");
+  }
 }
 const stk = $("stk");
 stk.onpointermove = (e) => {
   if (!R || tab !== "pv") return;
   const r = at(e);
   if (r === hv) return;
-  const a = R.a;
-  if (!hd) hd = new ImageData(R.W, R.H);
-  const d = new Uint32Array(hd.data.buffer);
-  if (hv >= 0) for (let q = a.off[hv]; q < a.off[hv + 1]; q++) d[a.od[q]] = 0;
-  hv = r;
-  if (r >= 0)
-    for (let q = a.off[r]; q < a.off[r + 1]; q++) d[a.od[q]] = 0xa047c5e8;
-  $("ov").getContext("2d").putImageData(hd, 0, 0);
+  drawFieldHover(r);
+};
+stk.onpointerleave = () => {
+  if (R && hv >= 0) drawFieldHover(-1);
 };
 stk.onclick = (e) => {
   if (!R) return;
@@ -139,6 +240,7 @@ stk.onclick = (e) => {
   }
 };
 function apply(r, c) {
+  if (R.a.fields[r].color === c) return;
   rememberEdit();
   const a = R.a;
   for (let q = a.off[r]; q < a.off[r + 1]; q++) R.cm[a.od[q]] = c;
@@ -303,15 +405,7 @@ function lens(c) {
 }
 function thumb(r) {
   if (!r.a) rf(r);
-  const c = paint(r, 1, "done"),
-    k = Math.min(1, 900 / Math.max(c.width, c.height)),
-    t = document.createElement("canvas");
-  t.width = Math.round(c.width * k);
-  t.height = Math.round(c.height * k);
-  const x = t.getContext("2d");
-  x.imageSmoothingQuality = "high";
-  x.drawImage(c, 0, 0, t.width, t.height);
-  return t;
+  return paint(r, Math.min(1, 900 / Math.max(r.W, r.H)), "done");
 }
 $("vb").onclick = () =>
   exclusive(async () => {
@@ -327,6 +421,7 @@ $("vb").onclick = () =>
       sd = +$("vd").value || 0,
       id = Math.max(1, +$("vdi").value || 1);
     t.innerHTML = "";
+    let sharedSource = null;
     for (let i = 0; i < n; i++) {
       msg(`Wariant ${i + 1}/${n} (pełna dokładność)…`);
       await tick();
@@ -335,13 +430,20 @@ $("vb").onclick = () =>
         dt: Math.min(5, Math.round(bd + Math.floor(i / id) * sd)),
       });
       await prepareProduction(r);
+      if (
+        sharedSource &&
+        r.sourceRGB?.length === sharedSource.length &&
+        r.sourceRGB.every((v, p) => v === sharedSource[p])
+      )
+        r.sourceRGB = sharedSource;
+      else sharedSource = r.sourceRGB;
       const c = thumb(r),
         u = new Set(r.cm).size,
-        runs = encodeRuns(r.cm),
-        priorityRuns = encodeRuns(r.pri),
-        originalRuns = encodeRuns(r.originalCM || r.cm),
+        runs = packByteMap(r.cm),
+        priorityRuns = packByteMap(r.pri),
+        originalRuns = packByteMap(r.originalCM || r.cm),
         repairRuns = r.repairReferenceCM
-          ? encodeRuns(r.repairReferenceCM)
+          ? packByteMap(r.repairReferenceCM)
           : null;
       r.fm = null;
       r.cm = null;
@@ -362,12 +464,10 @@ $("vb").onclick = () =>
         upd();
         R = {
           ...r,
-          cm: decodeRuns(runs, r.W * r.H),
-          pri: decodeRuns(priorityRuns, r.W * r.H),
-          originalCM: decodeRuns(originalRuns, r.W * r.H),
-          repairReferenceCM: repairRuns
-            ? decodeRuns(repairRuns, r.W * r.H)
-            : null,
+          cm: unpackByteMap(runs),
+          pri: unpackByteMap(priorityRuns),
+          originalCM: unpackByteMap(originalRuns),
+          repairReferenceCM: repairRuns ? unpackByteMap(repairRuns) : null,
         };
         hist = [];
         redoStack = [];
@@ -551,7 +651,22 @@ Object.keys(SZ).forEach((k) =>
   ["PNG: wzornik", () => pn("tpl", "wzornik")],
   [
     "PNG: wzornik kolorów",
-    () => sheet(R).toBlob((b) => dl(b, `${R.size}-wzornik-kolorow.png`)),
+    async () => {
+      const canvas = sheet(R),
+        name = `${R.size}-wzornik-kolorow.png`;
+      try {
+        const blob = await new Promise((resolve) =>
+          canvas.toBlob(resolve, "image/png"),
+        );
+        if (!blob)
+          throw Error(
+            "Nie udało się zapisać wzornika kolorów PNG. Spróbuj ponownie.",
+          );
+        dl(blob, name);
+      } finally {
+        canvas.width = canvas.height = 1;
+      }
+    },
   ],
   [
     "SVG: z kolorami",
@@ -569,8 +684,12 @@ Object.keys(SZ).forEach((k) =>
 ].forEach(([n, f]) => {
   const b = document.createElement("button");
   b.textContent = n;
-  b.onclick = () => {
-    if (n === "Cofnij zmianę" || productionReady(R)) return f();
+  b.onclick = async () => {
+    try {
+      if (n === "Cofnij zmianę" || productionReady(R)) return await f();
+    } catch (error) {
+      msg(error.message);
+    }
   };
   (n === "Cofnij zmianę" ? $("bar") : $("export-options")).append(b);
 });

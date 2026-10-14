@@ -222,21 +222,25 @@ const root = path.join(__dirname, "..");
     assert.ok(Math.abs(budget1024.minAreaMm2 - budget2000.minAreaMm2) < 1e-9);
     assert.equal(budget1024.targetFacets, budget2000.targetFacets);
     await p.evaluate(async () => {
-      const saved = projectData();
+      const before = {
+          original: Array.from(R.originalCM),
+          repair: Array.from(R.repairReferenceCM),
+          state: structuredClone(R.repairState),
+        },
+        saved = projectData();
       saved.controls["paintability-mode"] = { value: "legacy" };
       await openProject(new File([JSON.stringify(saved)], "physical.pbn"));
       if (
         JSON.stringify(Array.from(R.originalCM)) !==
-        JSON.stringify(saved.result.originalCM)
+        JSON.stringify(before.original)
       )
         throw Error(
           "Original color reference changed during project roundtrip",
         );
       if (
         JSON.stringify(Array.from(R.repairReferenceCM)) !==
-          JSON.stringify(saved.result.repairReferenceCM) ||
-        JSON.stringify(R.repairState) !==
-          JSON.stringify(saved.result.repairState)
+          JSON.stringify(before.repair) ||
+        JSON.stringify(R.repairState) !== JSON.stringify(before.state)
       )
         throw Error(
           "Local repair reference or cumulative budget changed during project roundtrip",
