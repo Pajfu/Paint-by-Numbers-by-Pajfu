@@ -497,6 +497,42 @@ async function prepareProduction(r) {
           : "noSafeRepair";
     }
     r.tailRepair.elapsedMs = performance.now() - tailStarted;
+    if (
+      r.fieldBudget &&
+      r.a.n > r.fieldBudget.limit &&
+      !r.quality.unresolvedLabels &&
+      !Object.keys(r.labelOverrides || {}).length &&
+      !r.neckRepair?.accepted?.length &&
+      !r.tailRepair?.accepted?.length
+    ) {
+      msg("Końcowa redukcja liczby pól…");
+      await tick();
+      checkOperation(token);
+      const budgetStarted = performance.now(),
+        worked = await runPaintabilityBatch(
+          r,
+          structuredClone(state),
+          "budget",
+        );
+      checkOperation(token);
+      const report = {
+        ...worked.step,
+        elapsedMs: performance.now() - budgetStarted,
+      };
+      delete report.state;
+      if (worked.step.accepted) {
+        const trial = { ...r, cm: worked.cm, labelOverrides: {} };
+        rf(trial);
+        if (Paintability.validFieldBudgetReduction(r, trial)) {
+          Object.assign(r, trial);
+          Object.assign(state, worked.step.state);
+        } else {
+          report.accepted = false;
+          report.stopReason = "finalGeometryRejected";
+        }
+      }
+      (r.stats ||= {}).finalFieldBudget = report;
+    }
     delete state.rejectedSeeds;
     delete state.rejectedCandidates;
     for (const key of ["pixels", "cost", "semanticCost"])

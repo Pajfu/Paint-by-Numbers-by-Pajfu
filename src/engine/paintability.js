@@ -2346,7 +2346,149 @@ function createPaintability(P) {
       state,
     };
   }
+  function validFieldBudgetReduction(before, after) {
+    if (
+      after.a.n >= before.a.n ||
+      after.a.n > before.fieldBudget.limit ||
+      after.labels.length !== after.a.n ||
+      diagnose(after).blockingTotal ||
+      !after.quality.widthMetricReliable
+    )
+      return false;
+    const oldFailures = new Set(
+      P.semanticContrastFailures(
+        before.semanticEvidence,
+        before.cm,
+        before.pal,
+      ),
+    );
+    if (
+      !P.semanticContrastFailures(
+        after.semanticEvidence,
+        after.cm,
+        after.pal,
+      ).every((i) => oldFailures.has(i))
+    )
+      return false;
+    const locked = new Set();
+    for (let p = 0; p < before.cm.length; p++)
+      if (before.protect?.[p]) locked.add(before.a.id[p]);
+    for (const id of locked) {
+      const next = after.a.id[before.a.pos[id]];
+      if (after.a.fields[next].area !== before.a.fields[id].area) return false;
+      for (let j = before.a.off[id]; j < before.a.off[id + 1]; j++) {
+        const p = before.a.od[j];
+        if (after.cm[p] !== before.cm[p] || after.a.id[p] !== next)
+          return false;
+      }
+    }
+    const micro = microfieldMetricsFromFacets(after, after.a);
+    return (
+      !micro.remainingHardMicrofields &&
+      !micro.nonManualSingletons &&
+      P.sourceAccountAdmissible(
+        P.sourceLedger(before).report(),
+        P.sourceLedger(after).report(),
+      )
+    );
+  }
+  // One transaction on an already numberable image. Never publish a partial
+  // reduction that still misses the requested limit, or replenish source loss.
+  function finishFieldBudget(r, measure, refresh, state = {}) {
+    const limit = r.fieldBudget?.limit;
+    if (!Number.isInteger(limit) || limit < 1)
+      return { accepted: false, stopReason: "noFieldBudget", state };
+    const paintIds = r.pal.map((p) => p.id).filter(Boolean);
+    if (new Set(paintIds).size !== paintIds.length)
+      return { accepted: false, stopReason: "explicitRegionBoundaries", state };
+    refresh(r);
+    const before = r.a.n;
+    if (before <= limit)
+      return { accepted: false, stopReason: "notNeeded", before, limit, state };
+    if (
+      !r.sourceRGB ||
+      r.sourceRGB.length !== r.cm.length * 3 ||
+      !r.originalCM ||
+      diagnose(r).blockingTotal ||
+      !r.quality.widthMetricReliable
+    )
+      return {
+        accepted: false,
+        stopReason: "baselineNotReady",
+        before,
+        limit,
+        state,
+      };
+    const L = new Float32Array(r.cm.length * 3);
+    for (let p = 0; p < r.cm.length; p++)
+      L.set(P.lab(Array.from(r.sourceRGB.subarray(p * 3, p * 3 + 3))), p * 3);
+    const font =
+        (Math.min(12, Math.max(4, r.minFontPt || 4.5)) / 72) * 2.54 * r.px,
+      pad = (0.3 * r.px) / 10,
+      footprints = r.pal.map((_, c) => {
+        const m = P.labelMetrics(String(r.num[c]), font, measure, 90);
+        return {
+          width: Math.ceil(m.width + pad + 1e-7),
+          height: Math.ceil(m.height + pad + 1e-7),
+        };
+      }),
+      trial = { ...r, cm: r.cm.slice() },
+      reduced = P.reduce(trial.cm, r.W, r.H, r.pal, {
+        px: r.px,
+        pri: r.pri,
+        protect: r.protect,
+        brushMm: r.brushMm,
+        originalCM: r.originalCM,
+        sourceLabs: L,
+        semanticEvidence: r.semanticEvidence,
+        minFacetPixels: 0,
+        maxFacets: limit,
+        budgetOnly: true,
+        regionAwareReduction: false,
+        glyphFootprintsByColor: footprints,
+      }),
+      proposed = P.facets(trial.cm, r.W, r.H, r.pri).n;
+    const report = { accepted: false, before, proposed, limit, reduced, state };
+    if (proposed >= before || proposed > limit)
+      return { ...report, stopReason: "fieldLimitUnreachable" };
+    refresh(trial);
+    if (!validFieldBudgetReduction(r, trial))
+      return { ...report, stopReason: "fullGeometryRejected" };
+    const ref = r.repairReferenceCM || r.cm;
+    let pixels = 0,
+      cost = 0,
+      semanticCost = 0,
+      oldPixels = 0,
+      oldCost = 0,
+      oldSemanticCost = 0;
+    for (let p = 0; p < trial.cm.length; p++) {
+      if (r.cm[p] !== ref[p]) {
+        const d = Math.sqrt(P.delta2(r.pal[ref[p]].l, r.pal[r.cm[p]].l));
+        oldPixels++;
+        oldCost += d;
+        oldSemanticCost += r.pri?.[p] >= 3 ? d * 4 : 0;
+      }
+      if (trial.cm[p] !== ref[p]) {
+        const d = Math.sqrt(P.delta2(r.pal[ref[p]].l, r.pal[trial.cm[p]].l));
+        pixels++;
+        cost += d;
+        semanticCost += r.pri?.[p] >= 3 ? d * 4 : 0;
+      }
+    }
+    if (
+      pixels > Math.max(oldPixels, Math.floor(r.cm.length * 0.08)) ||
+      cost > Math.max(oldCost, r.cm.length * 2.4) + 1e-8 ||
+      semanticCost > Math.max(oldSemanticCost, r.cm.length * 1.2) + 1e-8
+    )
+      return { ...report, stopReason: "repairBudgetLimited" };
+    Object.assign(state, { pixels, cost, semanticCost });
+    Object.assign(r, trial);
+    r.repairState = state;
+    return { ...report, accepted: true, stopReason: "complete", state };
+  }
   return {
+    finishFieldBudget,
+    validFieldBudgetReduction,
     repairUnreadableFields,
     repairEyeHighlights,
     isEyeHighlight,
