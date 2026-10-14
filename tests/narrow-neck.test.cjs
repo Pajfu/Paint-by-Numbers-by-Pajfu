@@ -410,6 +410,7 @@ test("Optional stage tracing preserves the result and reports unknown sampling h
       "refinement",
       "semanticNoise",
       "microfields",
+      "textureCleanup",
       "fieldBudget",
     ],
   );

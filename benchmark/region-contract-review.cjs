@@ -345,6 +345,7 @@ if (
                   earlyThinPixels: r.stats.earlyThinPixels,
                   earlyThinCandidates: r.stats.earlyThinCandidates,
                   microfields: r.stats.microfields,
+                  textureCleanup: r.stats.textureCleanup || null,
                   recoloredFields: r.stats.recoloredFields,
                   colorErrorGain: r.stats.colorErrorGain,
                   consolidation: {
@@ -432,7 +433,8 @@ if (
       const labs = [a.palette, b.palette].map((pal) => pal.map(P.lab));
       let weights = 0,
         errors = [0, 0],
-        importantChanges = 0;
+        importantChanges = 0,
+        anatomicalChanges = 0;
       for (let p = 0; p < a.cm.length; p++) {
         const original = P.lab(Array.from(rgb.subarray(p * 3, p * 3 + 3))),
           weight = 1 + (b.pri[p] || 0);
@@ -443,8 +445,10 @@ if (
         if (
           b.pri[p] >= 3 &&
           !b.palette[b.cm[p]].every((v, k) => v === a.palette[a.cm[p]][k])
-        )
+        ) {
           importantChanges++;
+          if (b.pri[p] >= 4) anatomicalChanges++;
+        }
       }
       pair.commonPriorityWeightedDeltaE = {
         mask: "current priority map applied to both outputs",
@@ -452,6 +456,7 @@ if (
         current: errors[1] / weights,
       };
       pair.importantPixelChanges = importantChanges;
+      pair.anatomicalPixelChanges = anatomicalChanges;
       pair.sameSourceRaster = true;
       pair.exactSameSVG = fs
         .readFileSync(path.join(out, item.id + "-0.svg"))
