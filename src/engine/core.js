@@ -613,6 +613,26 @@ function createPBN() {
     }
     return { preview, previewMap, apply, report };
   }
+  // Alternative maps own separate histories from the same original assignment.
+  // Mandatory excess may persist, but an optional replacement cannot increase
+  // it. Positive losses remain accounted independently of source improvements.
+  function sourceAccountAdmissible(before, after) {
+    if (!before?.available || !after?.available) return false;
+    return [
+      ["meanPositiveLoss", "meanLoss"],
+      ["semanticMeanPositiveLoss", "semanticMeanLoss"],
+    ].every(
+      ([value, limit]) =>
+        Number.isFinite(before[value]) &&
+        Number.isFinite(after[value]) &&
+        before[value] >= 0 &&
+        after[value] >= 0 &&
+        Number.isFinite(before.limits?.[limit]) &&
+        before.limits[limit] >= 0 &&
+        before.limits[limit] === after.limits?.[limit] &&
+        after[value] <= Math.max(before.limits[limit], before[value]) + 1e-8,
+    );
+  }
   function evaluateRegionChange(e) {
     const improvement = e.blockingAfter.length < e.blockingBefore.length;
     const source = e.sourceEvidence;
@@ -2713,10 +2733,20 @@ function createPBN() {
         };
         const baselineError = error(q.cm),
           candidateError = error(candidateCM);
-        const safe = candidateError.total <= baselineError.total;
+        const sourceImproved = candidateError.total <= baselineError.total,
+          sourceAdmissible = sourceAccountAdmissible(
+            reduced.sourceBudget,
+            candidateReduced.sourceBudget,
+          ),
+          safe =
+            options.numberBudgetTradeoff !== false
+              ? sourceAdmissible
+              : sourceImproved;
         fieldBudget.numberAware = {
           candidateMs: clock() - candidateStart,
-          sourceImproved: safe,
+          sourceImproved,
+          sourceAdmissible,
+          candidateEligible: safe,
           sourceDeltaE:
             (candidateError.total - baselineError.total) / q.cm.length,
           semanticWeightedErrorDelta:
@@ -4161,6 +4191,7 @@ function createPBN() {
     evaluateRegionChange,
     regionSourceEvidence,
     sourceLedger,
+    sourceAccountAdmissible,
     terminalTailPatch,
     preservesFeature,
     semanticContrastFailures,

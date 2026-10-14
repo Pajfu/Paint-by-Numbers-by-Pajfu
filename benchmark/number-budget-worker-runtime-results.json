@@ -1,0 +1,38 @@
+{
+  "scope": "Fresh Edge page/worker on an accepted frozen result. Excludes segmentation/detection. Renderer CPU is the positive delta of surviving renderer processes and may undercount exited processes; not an explanation of a prior unprofiled outlier.",
+  "htmlHash": "5974a46d10c45327eed5d42576eeefb5bf8f5dd0e2792934be9d730976c51327",
+  "snapshotHash": "28dbea15948e53a7753fd6149b93dd1a039a493d1af569017f477e613b400b58",
+  "wallMs": 51433.3772,
+  "rendererCpuMs": 61842.567,
+  "exactSVG": true,
+  "svgHash": "4f508bf78ab92c1e12b8592d56a96e4d9d73482f9ac26918e7cd5fb7016507ff",
+  "originalSVGHash": "4f508bf78ab92c1e12b8592d56a96e4d9d73482f9ac26918e7cd5fb7016507ff",
+  "originalTimings": {
+    "adapterMs": 256,
+    "fitMs": 739643.3000000119,
+    "guardMs": 11642.000000014901,
+    "retryFitMs": 376.7999999821186,
+    "vectorBrushOpeningMs": 15238.79999999702,
+    "renderGeometryMs": 885.1000000089407,
+    "vectorBrushCoreMs": 4.5,
+    "totalMs": 768117.1000000089,
+    "applicationMs": 768781.6000000089
+  },
+  "timings": {
+    "adapterMs": 246.40000000596046,
+    "fitMs": 21394.09999999404,
+    "guardMs": 11748.800000101328,
+    "retryFitMs": 373.09999990463257,
+    "vectorBrushOpeningMs": 14839.90000000596,
+    "renderGeometryMs": 1160.9000000059605,
+    "vectorBrushCoreMs": 8,
+    "totalMs": 49838,
+    "applicationMs": 50598.90000000596
+  },
+  "fields": 1687,
+  "cores": {
+    "fits": 1687,
+    "tooNarrow": 0,
+    "uncertain": 0
+  }
+}

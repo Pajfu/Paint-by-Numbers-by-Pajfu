@@ -12,6 +12,7 @@ if (!input || !output || !/^[a-z0-9-]+$/.test(output))
 const saved = JSON.parse(fs.readFileSync(input)).result;
 const hash = (v) => crypto.createHash("sha256").update(v).digest("hex");
 const loadedHtmlHash = hash(fs.readFileSync("malowanie-po-numerach.html"));
+const tradeoff = process.argv.includes("--budget-tradeoff");
 (async () => {
   const b = await chromium.launch({
     channel: process.env.PBN_BROWSER || "msedge",
@@ -29,7 +30,7 @@ const loadedHtmlHash = hash(fs.readFileSync("malowanie-po-numerach.html"));
       throw Error("Invalid calibration weights");
     for (const weight of weights) {
       const r = await p.evaluate(
-        async ({ saved, weight }) => {
+        async ({ saved, weight, tradeoff }) => {
           const original = decodeResult(saved),
             { W, H, px, pri, sourceRGB } = original,
             data = new Uint8ClampedArray(W * H * 4);
@@ -39,10 +40,12 @@ const loadedHtmlHash = hash(fs.readFileSync("malowanie-po-numerach.html"));
           }
           const code = createPBN.toString(),
             pattern = /(opts.baseGlyphPriority !== false\s*\? )\d+(\s*: 1)/,
-            factory = code.replace(
-              pattern,
-              (_, before, after) => before + weight + after,
-            );
+            factory = tradeoff
+              ? code
+              : code.replace(
+                  pattern,
+                  (_, before, after) => before + weight + after,
+                );
           if (!pattern.test(code))
             throw Error("Calibration substitution failed");
           const engine = new Function("return (" + factory + ")()")(),
@@ -75,6 +78,7 @@ const loadedHtmlHash = hash(fs.readFileSync("malowanie-po-numerach.html"));
               sceneFaces: original.nf,
               sceneAnimals: original.nf ? 0 : original.fieldBudget.subjects,
               minFacetPixels: 16,
+              numberBudgetTradeoff: tradeoff ? weight !== 1 : undefined,
             });
           const coreMs = performance.now() - start;
           if (!core.originalCM.every((c, i) => c === original.originalCM[i]))
@@ -101,6 +105,16 @@ const loadedHtmlHash = hash(fs.readFileSync("malowanie-po-numerach.html"));
             fields: r.a.n,
             missing: r.quality.unresolvedLabels,
             blocking: Paintability.diagnose(r).blockingTotal,
+            missingByPriority: Object.fromEntries(
+              [...new Set(r.quality.fields.map((f) => f.semanticImportance))]
+                .sort((a, b) => a - b)
+                .map((tag) => [
+                  tag,
+                  r.quality.fields.filter(
+                    (f) => f.unresolvedLabel && f.semanticImportance === tag,
+                  ).length,
+                ]),
+            ),
           };
           const t = performance.now(),
             worked = await runPaintabilityBatch(r, {}, "consolidate");
@@ -121,9 +135,11 @@ const loadedHtmlHash = hash(fs.readFileSync("malowanie-po-numerach.html"));
             accepted: worked.step.accepted,
             sourceBudget: core.stats.sourceBudget,
             stageTimings: core.stats.stageTimings,
+            budgetCleanup: core.fieldBudget.reduced,
+            numberAware: r.fieldBudget.numberAware,
           };
         },
-        { saved, weight },
+        { saved, weight, tradeoff },
       );
       records.push(r);
       console.log(JSON.stringify(r));
@@ -135,6 +151,9 @@ const loadedHtmlHash = hash(fs.readFileSync("malowanie-po-numerach.html"));
               "Frozen prepared raster calibration only: native core and consolidation, not whole generation or final contour certificate",
             sourceRGBHash: hash(Buffer.from(saved.sourceRGB64, "base64")),
             htmlHash: loadedHtmlHash,
+            policy: tradeoff
+              ? "Number budget candidate: weight 1 requires source improvement, others permit cumulative bounded source tradeoff before actual glyph QA"
+              : "Base glyph preference",
             records,
           },
           null,
