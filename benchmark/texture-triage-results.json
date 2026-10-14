@@ -1,0 +1,307 @@
+{
+  "scope": "Read-only native replay from saved pre-consolidation repairReferenceCM. No image generation or contour rerun. Source/semantic policies are unchanged; candidate geometry is diagnostic only, not an accepted edit. Funnel counts unique fields, not attempts; repeated lineage descendants can overlap. Classification is on the post-budget map, not a counterfactual pre-budget run.",
+  "htmlHash": "4ff9fb24a6e0437637d66586f25aa602d092e2fddec4c0bcd17a9b316f45df8e",
+  "sourceRGBHash": "6a4bdea6d48982bf4281f9f7126e6241bbb5b342e2bc4f94881d303d1b9e06c9",
+  "preMapHash": "77774d6871a71b599a7eca1e8ad557c48679e33b85642036923df161e5c883ff",
+  "savedFinalMapHash": "f97b84030c0df6816d16a02a5a12df54d48ec63b9ba600db09d58518d4d19e2b",
+  "idleSleepRequested": false,
+  "reusedNativeReplay": true,
+  "timingCaveat": "Native replay timings are retained from the fingerprint-checked private cache. Current host memory describes this sampling-only invocation; none of these timings is a controlled speed comparison.",
+  "hostFreeMemory": {
+    "beforeBytes": 678313984,
+    "afterBytes": 484376576,
+    "totalBytes": 31994703872
+  },
+  "pre": {
+    "fields": 2350,
+    "unresolved": 563,
+    "blocking": 608,
+    "unresolvedTexture": 232,
+    "areaMm2": {
+      "min": 6.44683837890625,
+      "p50": 9.267330169677734,
+      "p90": 17.728805541992188,
+      "max": 69.70643997192383
+    },
+    "widthMm": {
+      "min": 0.3173828125,
+      "p50": 1.5869140625,
+      "p90": 2.112771093379706,
+      "max": 2.2216796875
+    },
+    "pureSupportedTexture": 105,
+    "funnel": {
+      "allUnresolvedTexture": 232,
+      "areaAtMost12": 165,
+      "supportedPureTexture": 84,
+      "sameInstanceRecipient": 53,
+      "weakSourceWithinInstance": 0,
+      "sourceAndSemanticAdmissible": 0,
+      "nativeReadableUnionSingleRecipient": 0,
+      "nativeReadableUnionTwoRecipients": 0
+    },
+    "nativeUnionChecks": 0
+  },
+  "post": {
+    "fields": 1725,
+    "unresolved": 2,
+    "blocking": 34,
+    "counts": {
+      "hardMicrofield": 0,
+      "wholeFieldUnpaintable": 33,
+      "unresolvedLabel": 2,
+      "belowMinArea": 12,
+      "brushTooNarrow": 33,
+      "brushInaccessible": 910,
+      "thinTail": 600,
+      "terminalTail": 543,
+      "longThinStrip": 164,
+      "narrowNeck": 175,
+      "semanticConflict": 0,
+      "mixedSemanticField": 523,
+      "manualProtectionConflict": 0,
+      "changeBudgetExceeded": 0,
+      "noSafeMerge": 0,
+      "fidelityExceeded": 0
+    },
+    "textureDescendants": {
+      "allReadable": 230,
+      "anyMissing": 2,
+      "anyBlocking": 3
+    },
+    "blockerPriority": {
+      "0": 6,
+      "2": 3,
+      "3": 20,
+      "6": 5
+    },
+    "blockerAreaMm2": {
+      "min": 6.44683837890625,
+      "p50": 9.267330169677734,
+      "p90": 20.549297332763672,
+      "max": 48.351287841796875
+    },
+    "blockerWidthMm": {
+      "min": 0.9521484375,
+      "p50": 0.9521484375,
+      "p90": 0.9521484375,
+      "max": 2.112771093379706
+    },
+    "readableWholeFieldBlockers": 32,
+    "longThinStripBlockers": 29,
+    "blockersWithUnresolvedTextureAncestor": 3,
+    "blockersWithWeakSourceNeighbor": 0,
+    "blockersFullyRepaintedInSavedFinal": 32,
+    "consolidationTimings": {
+      "initializationMs": 1272.5,
+      "candidateMs": 4126.899999976158,
+      "validationMs": 7477.000000029802,
+      "featureRepairMs": 0.800000011920929,
+      "totalMs": 13086.90000000596
+    }
+  },
+  "late": {
+    "operations": 32,
+    "byOperation": {
+      "merge": 32
+    },
+    "operationsTargetingMissingNumber": 0,
+    "operationsTargetingWholeField": 32,
+    "actualChangedPixelsAgainstPostConsolidation": 999,
+    "final": {
+      "fields": 1690,
+      "missing": 0
+    }
+  },
+  "timings": {
+    "nativePreQaMs": 3375.2999999821186,
+    "candidateAuditMs": 52.89999997615814,
+    "consolidationMs": 15405.90000000596,
+    "lineageMs": 11,
+    "totalMs": 19063.90000000596
+  },
+  "brushSampling": {
+    "scope": "Diagnostic only: exact Euclidean disk witness on raw pixel-cell polygon and current baseline polyline; not adaptive final contours or whole-field brush opening. Dense lattice keeps original physical pixel cells unchanged. Positive witnesses independently checked against every polygon edge; absence of witness remains tooNarrow/uncertain as returned by bounded search.",
+    "brushMm": 1,
+    "wholeFieldBlockers": 33,
+    "rawCoreStatus": {
+      "fits": 32,
+      "tooNarrow": 1
+    },
+    "baselineCoreStatus": {
+      "fits": 32,
+      "tooNarrow": 1
+    },
+    "baselineFitsByPriority": {
+      "0": 6,
+      "2": 3,
+      "3": 18,
+      "6": 5
+    },
+    "certifiedFitsFullyRepaintedInSavedFinal": 32,
+    "changedPixelsInsideCertifiedFits": 993,
+    "wholeAtSamplingScale": {
+      "2": 33,
+      "4": 1,
+      "8": 1
+    },
+    "elapsedMs": 175.34040000000005
+  },
+  "syntheticControls": [
+    {
+      "physicalWidthMm": 1.25,
+      "physicalLengthMm": 12.5,
+      "pxPerCm": 16,
+      "brushMm": 1,
+      "diskCertificate": "fits",
+      "productionWidthMm": 0.9375,
+      "productionMetricReliable": true,
+      "productionSamplingScale": 2,
+      "productionWhole": true,
+      "samples": [
+        {
+          "scale": 2,
+          "widthMm": 0.9375,
+          "inaccessibleFraction": 1,
+          "whole": true
+        },
+        {
+          "scale": 4,
+          "widthMm": 1.09375,
+          "inaccessibleFraction": 0.01875,
+          "whole": false
+        },
+        {
+          "scale": 8,
+          "widthMm": 1.171875,
+          "inaccessibleFraction": 0.0125,
+          "whole": false
+        }
+      ]
+    },
+    {
+      "physicalWidthMm": 1.25,
+      "physicalLengthMm": 12.5,
+      "pxPerCm": 32,
+      "brushMm": 1,
+      "diskCertificate": "fits",
+      "productionWidthMm": 0.9375,
+      "productionMetricReliable": true,
+      "productionSamplingScale": 1,
+      "productionWhole": true,
+      "samples": [
+        {
+          "scale": 2,
+          "widthMm": 1.09375,
+          "inaccessibleFraction": 0.01875,
+          "whole": false
+        },
+        {
+          "scale": 4,
+          "widthMm": 1.171875,
+          "inaccessibleFraction": 0.0125,
+          "whole": false
+        },
+        {
+          "scale": 8,
+          "widthMm": 1.2109375,
+          "inaccessibleFraction": 0.02265625,
+          "whole": false
+        }
+      ]
+    },
+    {
+      "physicalWidthMm": 1.25,
+      "physicalLengthMm": 12.5,
+      "pxPerCm": 40,
+      "brushMm": 1,
+      "diskCertificate": "fits",
+      "productionWidthMm": 1.25,
+      "productionMetricReliable": true,
+      "productionSamplingScale": 1,
+      "productionWhole": false,
+      "samples": [
+        {
+          "scale": 2,
+          "widthMm": 1.125,
+          "inaccessibleFraction": 0.02,
+          "whole": false
+        },
+        {
+          "scale": 4,
+          "widthMm": 1.1875,
+          "inaccessibleFraction": 0.02,
+          "whole": false
+        },
+        {
+          "scale": 8,
+          "widthMm": 1.21875,
+          "inaccessibleFraction": 0.01975,
+          "whole": false
+        }
+      ]
+    },
+    {
+      "physicalWidthMm": 0.625,
+      "physicalLengthMm": 12.5,
+      "pxPerCm": 16,
+      "brushMm": 1,
+      "diskCertificate": "tooNarrow",
+      "productionWidthMm": 0.3125,
+      "productionMetricReliable": true,
+      "productionSamplingScale": 2,
+      "productionWhole": true,
+      "samples": [
+        {
+          "scale": 2,
+          "widthMm": 0.3125,
+          "inaccessibleFraction": 1,
+          "whole": true
+        },
+        {
+          "scale": 4,
+          "widthMm": 0.46875,
+          "inaccessibleFraction": 1,
+          "whole": true
+        },
+        {
+          "scale": 8,
+          "widthMm": 0.546875,
+          "inaccessibleFraction": 1,
+          "whole": true
+        }
+      ]
+    },
+    {
+      "physicalWidthMm": 0.625,
+      "physicalLengthMm": 12.5,
+      "pxPerCm": 32,
+      "brushMm": 1,
+      "diskCertificate": "tooNarrow",
+      "productionWidthMm": 0.3125,
+      "productionMetricReliable": true,
+      "productionSamplingScale": 1,
+      "productionWhole": true,
+      "samples": [
+        {
+          "scale": 2,
+          "widthMm": 0.46875,
+          "inaccessibleFraction": 1,
+          "whole": true
+        },
+        {
+          "scale": 4,
+          "widthMm": 0.546875,
+          "inaccessibleFraction": 1,
+          "whole": true
+        },
+        {
+          "scale": 8,
+          "widthMm": 0.5859375,
+          "inaccessibleFraction": 1,
+          "whole": true
+        }
+      ]
+    }
+  ]
+}
