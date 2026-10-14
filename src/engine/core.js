@@ -4172,7 +4172,166 @@ function createPBN() {
     }
     return result;
   }
-  function quality(a, labels, px, brushMm, options = {}) {
+  // Bounded, continuous Euclidean disk test on the ORIGINAL union of pixel
+  // cells. Only suspect whole fields need this; chamfer opening remains a
+  // useful advisory metric. A missing sampled center is not a negative proof.
+  function pixelCellBrushCore(a, id, px, brushMm, limits = {}) {
+    const f = a.fields[id],
+      mm = 10 / px,
+      radius = brushMm / 2,
+      box = f.bbox,
+      w = box[2] - box[0] + 1,
+      h = box[3] - box[1] + 1,
+      pad = 128 * Number.EPSILON * Math.max(1, w * mm, h * mm),
+      boxUpper = (Math.min(w, h) * mm) / 2 + pad,
+      maxPixels = Math.min(65536, limits.maxBoundaryPixels ?? 65536),
+      maxEdges = 8192,
+      maxWork = 2000000,
+      maxCells = Math.min(2048, limits.maxCells ?? 2048),
+      precision = 0.01;
+    let visited = 0,
+      evaluations = 0,
+      bestLower = 0,
+      witness = null;
+    const result = (status, upper, stopReason) => ({
+      status,
+      witness,
+      clearanceLowerMm: bestLower,
+      clearanceUpperMm: status === "fits" ? null : Math.max(0, upper),
+      visitedCells: visited,
+      distanceEvaluations: evaluations,
+      stopReason,
+      method: "bounded original pixel-cell Euclidean disk",
+    });
+    if (boxUpper < radius) return result("tooNarrow", boxUpper, "boundingBox");
+    if (!a.W || w * h > maxPixels)
+      return result("uncertain", boxUpper, "boundaryBudget");
+    const segments = [],
+      W = a.W,
+      H = a.H,
+      belongs = (x, y) =>
+        x >= 0 && y >= 0 && x < W && y < H && a.id[y * W + x] === id;
+    for (let y = box[1]; y <= box[3]; y++)
+      for (let x = box[0]; x <= box[2]; x++)
+        if (belongs(x, y)) {
+          const u = (x - box[0]) * mm,
+            v = (y - box[1]) * mm;
+          if (!belongs(x - 1, y)) segments.push([u, v, u, v + mm]);
+          if (!belongs(x + 1, y)) segments.push([u + mm, v, u + mm, v + mm]);
+          if (!belongs(x, y - 1)) segments.push([u, v, u + mm, v]);
+          if (!belongs(x, y + 1)) segments.push([u, v + mm, u + mm, v + mm]);
+          if (segments.length > maxEdges)
+            return result("uncertain", boxUpper, "boundaryBudget");
+        }
+    const maxEvaluations = Math.min(
+        4097,
+        Math.floor(maxWork / Math.max(1, segments.length)),
+      ),
+      heap = [];
+    let discardedUpper = 0;
+    function signed(x, y) {
+      let d2 = Infinity;
+      for (const [x0, y0, x1, y1] of segments) {
+        // Axis-aligned pixel-cell edges: exact point/segment distance.
+        const dx = x - Math.max(x0, Math.min(x1, x)),
+          dy = y - Math.max(y0, Math.min(y1, y));
+        d2 = Math.min(d2, dx * dx + dy * dy);
+      }
+      evaluations++;
+      const gx = Math.floor(x / mm) + box[0],
+        gy = Math.floor(y / mm) + box[1],
+        value = (belongs(gx, gy) ? 1 : -1) * Math.sqrt(d2),
+        lower = value - pad;
+      bestLower = Math.max(bestLower, lower);
+      if (lower >= radius)
+        witness = {
+          centerMm: [x + box[0] * mm, y + box[1] * mm],
+          clearanceLowerMm: lower,
+        };
+      return value;
+    }
+    function push(c) {
+      let i = heap.length;
+      heap.push(c);
+      while (i) {
+        const parent = (i - 1) >> 1;
+        if (heap[parent].upper >= c.upper) break;
+        heap[i] = heap[parent];
+        i = parent;
+      }
+      heap[i] = c;
+    }
+    function pop() {
+      const c = heap[0],
+        last = heap.pop();
+      if (heap.length) {
+        let i = 0;
+        while (2 * i + 1 < heap.length) {
+          let j = 2 * i + 1;
+          if (j + 1 < heap.length && heap[j + 1].upper > heap[j].upper) j++;
+          if (heap[j].upper <= last.upper) break;
+          heap[i] = heap[j];
+          i = j;
+        }
+        heap[i] = last;
+      }
+      return c;
+    }
+    function cell(x0, y0, x1, y1) {
+      const reach = Math.hypot(x1 - x0, y1 - y0) / 2,
+        upper = Math.min(
+          boxUpper,
+          signed((x0 + x1) / 2, (y0 + y1) / 2) + reach + pad,
+        );
+      // Signed distance to a region is 1-Lipschitz, also across holes.
+      if (upper >= radius) push({ x0, y0, x1, y1, reach, upper });
+      else discardedUpper = Math.max(discardedUpper, upper);
+    }
+    cell(0, 0, w * mm, h * mm);
+    if (!witness && a.pos && evaluations < maxEvaluations) {
+      const p = a.pos[id];
+      signed(
+        ((p % W) - box[0] + 0.5) * mm,
+        (Math.floor(p / W) - box[1] + 0.5) * mm,
+      );
+    }
+    while (
+      !witness &&
+      heap.length &&
+      visited < maxCells &&
+      evaluations + 2 <= maxEvaluations
+    ) {
+      const c = pop();
+      visited++;
+      if (c.reach <= precision) {
+        discardedUpper = Math.max(discardedUpper, c.upper);
+        continue;
+      }
+      if (c.x1 - c.x0 >= c.y1 - c.y0) {
+        const x = (c.x0 + c.x1) / 2;
+        cell(c.x0, c.y0, x, c.y1);
+        if (!witness) cell(x, c.y0, c.x1, c.y1);
+      } else {
+        const y = (c.y0 + c.y1) / 2;
+        cell(c.x0, c.y0, c.x1, y);
+        if (!witness) cell(c.x0, y, c.x1, c.y1);
+      }
+    }
+    const upper = Math.max(bestLower, discardedUpper, heap[0]?.upper ?? 0),
+      status = witness ? "fits" : upper < radius ? "tooNarrow" : "uncertain";
+    return result(
+      status,
+      upper,
+      witness
+        ? "diskWitness"
+        : heap.length
+          ? "searchBudget"
+          : status === "uncertain"
+            ? "measurementPrecision"
+            : "exhaustiveBound",
+    );
+  }
+  function quality(a, labels, px, brushMm, options = {}, source = { a, px }) {
     const widthPixels = (brushMm * px) / 10,
       scale = Math.ceil(2 / widthPixels);
     // Evaluate the same pixel-cell geometry on a denser auxiliary lattice.
@@ -4208,6 +4367,7 @@ function createPBN() {
         px * scale,
         brushMm,
         options,
+        source,
       );
       q.brushSamplingScale = scale;
       q.brushWidthPixels = widthPixels;
@@ -4281,6 +4441,16 @@ function createPBN() {
           ? !!labelByField.get(f.id).unresolved
           : null,
         belowMinArea = areaMm2 + 1e-9 < minArea,
+        brushCore =
+          reliable && fraction >= 0.99 && 2 * a.best[f.id] * mm < brushMm
+            ? pixelCellBrushCore(
+                source.a,
+                f.id,
+                source.px,
+                brushMm,
+                options.brushCoreLimits,
+              )
+            : null,
         difficult =
           belowMinArea ||
           unresolvedLabel === true ||
@@ -4292,6 +4462,9 @@ function createPBN() {
         bboxWidthMm: (f.bbox[2] - f.bbox[0] + 1) * mm,
         bboxHeightMm: (f.bbox[3] - f.bbox[1] + 1) * mm,
         maxInscribedDiameterMm: 2 * a.best[f.id] * mm,
+        // Keep the sampled maximum and opening unchanged. This certificate
+        // answers only whether a disk fits somewhere, not full accessibility.
+        brushCore,
         compactness: f.compactness,
         perimeterAreaRatio: (f.perimeter * mm) / areaMm2,
         semanticImportance: f.priority,
@@ -4346,6 +4519,12 @@ function createPBN() {
         fields.reduce((s, f) => s + f.compactness, 0) /
         Math.max(1, fields.length),
       widthMetricReliable: reliable,
+      brushCoreChecks: Object.fromEntries(
+        ["fits", "tooNarrow", "uncertain"].map((status) => [
+          status,
+          fields.filter((f) => f.brushCore?.status === status).length,
+        ]),
+      ),
       brushSamplingScale: 1,
       brushEvaluationWidthPixels: widthPixels,
       brushMetricMethod: reliable
@@ -4410,6 +4589,7 @@ function createPBN() {
     initialPaintNumbers,
     pathData,
     quality,
+    pixelCellBrushCore,
   };
 }
 const PBN = createPBN();

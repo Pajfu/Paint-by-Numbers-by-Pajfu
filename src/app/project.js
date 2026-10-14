@@ -585,6 +585,8 @@ function showProblemField() {
     unresolvedLabel: "BRAK NUMERU",
     hardMicrofield: "mikropole",
     wholeFieldUnpaintable: "całe pole niemalowalne",
+    brushMeasurementUncertain:
+      "niepewny pomiar pędzla — bez automatycznego przemalowania",
     belowMinArea: "mała powierzchnia",
     brushTooNarrow: "mała szerokość",
     brushInaccessible: "częściowa niedostępność",

@@ -105,6 +105,7 @@ if (
                   fields: args[0].a.n,
                   unresolved: args[0].quality.unresolvedLabels,
                   coverage: args[0].quality.labelCoverage,
+                  brushCoreChecks: args[0].quality.brushCoreChecks || null,
                 };
               if (args[2] === "shape" && !captured) {
                 captured = true;
@@ -335,6 +336,8 @@ if (
                   : null,
                 neckWarnings: qa.fields.filter((f) => f.narrowNeck).length,
                 repairOperations: r.productionRepair.accepted.length,
+                initialRepairCounts: r.productionRepair.initial.counts,
+                finalBrushCoreChecks: qa.brushCoreChecks || null,
                 neckOperations: r.neckRepair.accepted.length,
                 core: {
                   numberAware: r.fieldBudget.numberAware || null,
@@ -458,9 +461,14 @@ if (
       pair.importantPixelChanges = importantChanges;
       pair.anatomicalPixelChanges = anatomicalChanges;
       pair.sameSourceRaster = true;
-      pair.exactSameSVG = fs
-        .readFileSync(path.join(out, item.id + "-0.svg"))
-        .equals(fs.readFileSync(path.join(out, item.id + "-1.svg")));
+      const svgPair = [0, 1].map((v) =>
+        fs.readFileSync(path.join(out, item.id + "-" + v + ".svg"), "utf8"),
+      );
+      pair.exactSameSVG = svgPair[0] === svgPair[1];
+      // A new QA diagnostic can change metadata while the drawing stays exact.
+      pair.sameSVGDrawing =
+        svgPair[0].replace(/<metadata>[\s\S]*?<\/metadata>/g, "") ===
+        svgPair[1].replace(/<metadata>[\s\S]*?<\/metadata>/g, "");
       records.push(pair);
       fs.writeFileSync(
         path.join(__dirname, key + "-results.json"),

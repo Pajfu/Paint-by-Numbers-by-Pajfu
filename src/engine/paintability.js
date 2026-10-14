@@ -608,6 +608,7 @@ function createPaintability(P) {
   const reasons = [
     "hardMicrofield",
     "wholeFieldUnpaintable",
+    "brushMeasurementUncertain",
     "unresolvedLabel",
     "belowMinArea",
     "brushTooNarrow",
@@ -683,7 +684,10 @@ function createPaintability(P) {
       if (f.longThinStrip) flags.push("longThinStrip");
       if (f.narrowNeck === true) flags.push("narrowNeck");
       if (r.quality.widthMetricReliable) {
-        if (f.maxInscribedDiameterMm < (r.brushMm || 1))
+        if (
+          f.maxInscribedDiameterMm < (r.brushMm || 1) &&
+          f.brushCore?.status !== "fits"
+        )
           flags.push("brushTooNarrow");
         if (f.brushInaccessibleFraction > 0.15) flags.push("brushInaccessible");
       }
@@ -705,12 +709,7 @@ function createPaintability(P) {
       }
       // Area and local brush-opening defects are advisory: a pointed brush
       // can reach a short tail. Only whole-field inaccessibility blocks here.
-      const blocking = flags.filter(
-        (k) =>
-          k === "unresolvedLabel" ||
-          k === "hardMicrofield" ||
-          k === "wholeFieldUnpaintable",
-      );
+      const blocking = baseBlocking;
       return {
         id: f.id,
         reasons: flags,
@@ -830,8 +829,15 @@ function createPaintability(P) {
     return [
       q.unresolvedLabel ? "unresolvedLabel" : null,
       areaPixels === 1 || q.areaMm2 < 2.75 ? "hardMicrofield" : null,
-      q.brushInaccessibleFraction >= 0.99 && q.maxInscribedDiameterMm < brush
+      q.brushInaccessibleFraction >= 0.99 &&
+      q.maxInscribedDiameterMm < brush &&
+      q.brushCore?.status === "tooNarrow"
         ? "wholeFieldUnpaintable"
+        : null,
+      q.brushInaccessibleFraction >= 0.99 &&
+      q.maxInscribedDiameterMm < brush &&
+      !["fits", "tooNarrow"].includes(q.brushCore?.status)
+        ? "brushMeasurementUncertain"
         : null,
     ].filter(Boolean);
   }
@@ -979,7 +985,7 @@ function createPaintability(P) {
             ? !f.blocking.length &&
               r.quality.fields[f.id].belowMinArea &&
               r.a.fields[f.id].priority < 3
-            : f.blocking.length) &&
+            : f.blocking.some((k) => k !== "brushMeasurementUncertain")) &&
           (!policy.consolidation ||
             f.blocking.includes("unresolvedLabel") ||
             f.blocking.includes("hardMicrofield")),
