@@ -13,6 +13,70 @@ function selectBudgetCandidate(r, candidate) {
         num: undefined,
         fieldBudget: structuredClone(r.fieldBudget),
       };
+    // Recheck source accounting from the maps, never trust candidate metadata.
+    // Projects without source data retain the legacy synthetic/QA path.
+    const hasSource = !!(r.sourceRGB || r.sourceLabs),
+      accountingBase = {
+        ...r,
+        originalCM: r.originalCM || r.repairReferenceCM || r.cm,
+      },
+      sourceBefore = hasSource
+        ? PBN.sourceLedger(accountingBase).report()
+        : null,
+      sourceAfter = hasSource
+        ? PBN.sourceLedger({ ...accountingBase, cm: trial.cm }).report()
+        : null,
+      sourceAdmissible =
+        !hasSource || PBN.sourceAccountAdmissible(sourceBefore, sourceAfter);
+    const report = {
+      ...r.fieldBudget.numberAware,
+      baselineUnresolved: r.quality.unresolvedLabels,
+      candidateUnresolved: null,
+      sourceAdmissible,
+      selected: false,
+    };
+    const reject = (reason) => {
+      r.fieldBudget.numberAware = {
+        ...report,
+        preflightRejection: reason,
+        labelCheckMs: performance.now() - started,
+      };
+    };
+    if (candidate.cm.every((v, i) => v === r.cm[i])) {
+      report.candidateUnresolved = r.quality.unresolvedLabels;
+      reject("unchanged");
+      return;
+    }
+    if (!sourceAdmissible) {
+      reject("sourceBudget");
+      return;
+    }
+    // Count components and manual contacts before building paths/glyphs.
+    // These exact necessary rejections do not replace final glyph/geometry QA.
+    const preflight = PBN.facets(candidate.cm, r.W, r.H, r.pri);
+    report.candidateFields = preflight.n;
+    if (preflight.n > r.a.n) {
+      reject("fieldCount");
+      return;
+    }
+    const locked = new Set(),
+      lockedTrial = new Set();
+    for (let p = 0; p < r.cm.length; p++)
+      if (r.protect?.[p]) {
+        locked.add(r.a.id[p]);
+        lockedTrial.add(preflight.id[p]);
+      }
+    let manualConflict = false;
+    for (let p = 0; p < r.cm.length && !manualConflict; p++)
+      if (
+        (locked.has(r.a.id[p]) && r.cm[p] !== trial.cm[p]) ||
+        (lockedTrial.has(preflight.id[p]) && !locked.has(r.a.id[p]))
+      )
+        manualConflict = true;
+    if (manualConflict) {
+      reject("manualProtection");
+      return;
+    }
     rf(trial);
     refreshSemanticWarnings(r);
     refreshSemanticWarnings(trial);
@@ -23,20 +87,6 @@ function selectBudgetCandidate(r, candidate) {
         trial.labels.filter((l) => l.unresolved).map((l) => l.r),
       );
     let importantLost = false;
-    const locked = new Set(),
-      lockedTrial = new Set();
-    for (let p = 0; p < r.cm.length; p++)
-      if (r.protect?.[p]) {
-        locked.add(r.a.id[p]);
-        lockedTrial.add(trial.a.id[p]);
-      }
-    let manualConflict = false;
-    for (let p = 0; p < r.cm.length && !manualConflict; p++)
-      if (
-        (locked.has(r.a.id[p]) && r.cm[p] !== trial.cm[p]) ||
-        (lockedTrial.has(trial.a.id[p]) && !locked.has(r.a.id[p]))
-      )
-        manualConflict = true;
     for (let p = 0; p < r.cm.length && !importantLost; p++)
       if (
         (r.pri[p] >= 3 || r.protect?.[p]) &&
@@ -44,20 +94,59 @@ function selectBudgetCandidate(r, candidate) {
         missing.has(trial.a.id[p])
       )
         importantLost = true;
-    const accepted =
-      !importantLost &&
-      !manualConflict &&
-      trial.a.n <= r.a.n &&
-      trial.quality.unresolvedLabels < r.quality.unresolvedLabels &&
-      trial.semanticWarnings.every((w) => r.semanticWarnings.includes(w));
-    const report = {
-      ...r.fieldBudget.numberAware,
-      baselineUnresolved: r.quality.unresolvedLabels,
+    const blockers = (v) =>
+        v.quality.fields
+          .filter(
+            (f) =>
+              Paintability.blockingReasons(
+                f,
+                v.brushMm || 1,
+                v.a.fields[f.id].area,
+              ).length,
+          )
+          .map((f) => f.id),
+      beforeBlocking = blockers(r),
+      afterBlocking = blockers(trial),
+      beforeSet = new Set(beforeBlocking),
+      afterSet = new Set(afterBlocking);
+    // A global improvement cannot hide a newly unpaintable important feature.
+    // Automatic semantics protect its usable structure, not every microfield.
+    for (let p = 0; p < r.cm.length && !importantLost; p++)
+      if (
+        r.pri[p] >= 3 &&
+        !beforeSet.has(r.a.id[p]) &&
+        afterSet.has(trial.a.id[p])
+      )
+        importantLost = true;
+    const decision = PBN.evaluateRegionChange({
+        manualConflict,
+        featurePreserved:
+          !importantLost &&
+          trial.semanticWarnings.every((w) => r.semanticWarnings.includes(w)),
+        blockingBefore: beforeBlocking,
+        blockingAfter: afterBlocking,
+        sourceBudget: { admissible: sourceAdmissible },
+      }),
+      accepted =
+        decision.admissible &&
+        trial.a.n <= r.a.n &&
+        trial.quality.unresolvedLabels < r.quality.unresolvedLabels;
+    Object.assign(report, {
       candidateUnresolved: trial.quality.unresolvedLabels,
+      blockingBefore: beforeBlocking.length,
+      blockingAfter: afterBlocking.length,
       labelCheckMs: performance.now() - started,
       selected: accepted,
-    };
+      importantRegression: importantLost,
+    });
     if (accepted) {
+      if (sourceAfter) {
+        trial.stats = { ...r.stats, sourceBudget: sourceAfter };
+        // Legacy source-bearing projects may lack the original assignment.
+        // Keep this reference so later optional edits cannot reset the account.
+        if (!trial.originalCM)
+          trial.originalCM = accountingBase.originalCM.slice();
+      }
       trial.fieldBudget.reduced = candidate.reduced;
       Object.assign(r, trial);
     }
