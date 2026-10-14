@@ -16,6 +16,8 @@ Otwórz `malowanie-po-numerach.html` w Edge lub Chrome. Serwer nie jest potrzebn
 
 Górny pasek prowadzi przez kadr, ustawienia, generowanie, edycję i eksport. Podczas analizy kadru i generowania widać nazwę etapu oraz przycisk anulowania. Pasek pokazuje zmierzony postęp bieżącego etapu albo oczekiwanie; nie udaje procentu całego zadania. Podsumowanie wzoru oddziela blokady eksportu od uwag. Pełne dane są w zwijanych szczegółach oraz raporcie pól.
 
+Lokalna naprawa kształtu pokazuje liczbę sprawdzonych pól i prób. W trudnym przypadku kończy poszukiwanie po ograniczonej liczbie kosztownych prób i pokazuje podgląd do edycji wraz z powodem zatrzymania. Nierozwiązane problemy nadal blokują eksport szablonu.
+
 W edytorze użyj kółka myszy lub przycisków +/− (50–800%). **Dopasuj** przywraca widok całego obrazu w obszarze edycji. Przesuwanie działa po włączeniu **Przesuwaj**, z wciśniętym Shift lub środkowym przyciskiem myszy. Powiększenie nie zmienia pól ani plików eksportu. Kliknięcie pola otwiera wybór farby: próbnik jest u góry, najpierw pokazane są kolory bezpośrednio sąsiadujących pól, następnie pozostałe użyte i reszta dostępnej palety. Próbnik może dodać dotąd nieużytą farbę z palety projektu. Edycję można cofnąć.
 
 **Wyklucz kolor z kolejnej generacji** nie przemalowuje obecnego wyniku. Wykluczenia działają przy ponownym generowaniu, zachowują się podczas bieżącej sesji i są zapisywane w projekcie. Wielkość liter RGB nie ma znaczenia. W palecie farb wykluczany jest dokładny RGB; przy kolorach swobodnych odrzucane są również bliskie odcienie. Jeśli nie zostaje żaden dozwolony kolor, generowanie zgłasza błąd. Przywracanie kolorów jest w zwijanej **Liście kolorów**. Przyciski PNG/SVG, druk, paleta i raport są w sekcji **Pobierz wzór**.

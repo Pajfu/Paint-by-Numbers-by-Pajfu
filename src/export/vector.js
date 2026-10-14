@@ -259,6 +259,7 @@ function productionReadiness(r, silent = false) {
 }
 async function prepareProduction(r) {
   if (!r._microResolving) {
+    delete r.shapeRepairSearch;
     r._microResolving = true;
     try {
       const token = operation;
@@ -295,6 +296,7 @@ async function prepareProduction(r) {
     let initial,
       needsRefresh = true,
       passes = 0,
+      remainingShapeTrials = 128,
       stopReason = "emergencyCap";
     for (let pass = 0; pass < 512; pass++) {
       passes = pass + 1;
@@ -325,8 +327,16 @@ async function prepareProduction(r) {
       const step = worked.step;
       if (!step.accepted.length) {
         r.repairState = state;
-        const shaped = await runPaintabilityBatch(r, state, "shape");
+        const shaped = await runPaintabilityBatch(r, state, "shape", {
+          maxTrials: remainingShapeTrials,
+        });
         checkOperation(token);
+        remainingShapeTrials -= shaped.step.trials || 0;
+        r.shapeRepairSearch = {
+          trials: 128 - remainingShapeTrials,
+          stopReason: shaped.step.stopReason,
+          remainingFields: shaped.step.remainingFields,
+        };
         (r.shapeRepairAttempts ||= []).push(...shaped.step.attempts);
         if (shaped.step.accepted) {
           r.cm.set(shaped.cm);
@@ -334,11 +344,20 @@ async function prepareProduction(r) {
           r.labelOverrides = {};
           r.repairBlocked = {};
           r.repairCandidateRejections = {};
-          continue;
+          if (
+            shaped.step.stopReason !== "trialLimit" &&
+            remainingShapeTrials > 0
+          )
+            continue;
         }
-        r.repairBlocked = step.blocked;
-        r.repairCandidateRejections = step.candidateRejections;
-        stopReason = "noAdmissibleRepair";
+        r.repairBlocked = shaped.step.accepted ? {} : step.blocked;
+        r.repairCandidateRejections = shaped.step.accepted
+          ? {}
+          : step.candidateRejections;
+        stopReason =
+          shaped.step.stopReason === "trialLimit" || remainingShapeTrials <= 0
+            ? "shapeTrialLimit"
+            : "noAdmissibleRepair";
         break;
       }
       const validated = Paintability.validateBatch(r, saved, step, rf);
@@ -496,6 +515,7 @@ async function prepareProduction(r) {
       stopReason,
       candidateRejections: r.repairCandidateRejections || {},
       fullGeometryRejected: r.repairGeometryRejected || 0,
+      shapeSearch: r.shapeRepairSearch,
     };
     return r;
   }
@@ -738,6 +758,9 @@ function renderQualityDetails() {
       : "") +
     (R.finalMicrofields?.manualConflicts
       ? ` · konflikty mikropól z ręczną ochroną: ${R.finalMicrofields.manualConflicts}`
+      : "") +
+    (R.productionRepair?.shapeSearch?.stopReason === "trialLimit"
+      ? " · osiągnięto limit prób lokalnej naprawy; pozostałe pola wymagają edycji, eksport szablonu wymaga pełnego QA"
       : "") +
     (R.semanticWarnings?.length ? " · " + R.semanticWarnings.join(" ") : "");
   $("editor-tools").hidden = tab !== "pv";

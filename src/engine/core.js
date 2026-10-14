@@ -536,8 +536,10 @@ function createPBN() {
     // Tag 3 is tonal animal marking/texture, not an eye or anatomical anchor.
     // Pixel volume is diagnostic: many tiny low-loss edits can be better than
     // one large high-loss edit. Local production patch-volume caps still apply.
-    const semanticWeight = (p) =>
-      pri?.[p] === 3 ? 1.5 : pri?.[p] >= 4 ? 4 : 0;
+    // A broad, heuristic coat/texture mask must not exhaust the anatomy budget
+    // before mandatory label repair. It keeps ordinary source weight; measured
+    // anatomy retains the fourfold weight and its separate contrast guards.
+    const semanticWeight = (p) => (pri?.[p] === 3 ? 1 : pri?.[p] >= 4 ? 4 : 0);
     if (
       (rgb && rgb.length !== N * 3) ||
       (L && L.length !== N * 3) ||

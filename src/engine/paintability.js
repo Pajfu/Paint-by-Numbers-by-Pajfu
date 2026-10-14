@@ -46,6 +46,42 @@ function createPaintability(P) {
   // A light island inside a detected pupil is a candidate catchlight, not an
   // arbitrary semantic speck. Never infer this from the priority maximum alone.
   const isEyeHighlight = P.isEyeHighlight;
+  // Private synchronous shape session. Never retained across edits/imports or
+  // an accepted mutation; all proposals in one unchanged map share its account.
+  let shapeSession = null;
+  function touchesHardMicrofield(cm, W, H, changed, threshold) {
+    const minimum = Math.max(2, Math.ceil(threshold)),
+      large = new Set(),
+      neighbors = (p) => [
+        p % W ? p - 1 : -1,
+        p % W < W - 1 ? p + 1 : -1,
+        p >= W ? p - W : -1,
+        p + W < W * H ? p + W : -1,
+      ];
+    // Any newly separated component must touch an edited cell. A bounded BFS
+    // proves sufficient area without traversing a whole background component.
+    for (const p of changed)
+      for (const seed of [p, ...neighbors(p)]) {
+        if (seed < 0 || large.has(seed)) continue;
+        const color = cm[seed],
+          seen = new Set([seed]),
+          queue = [seed];
+        let sufficient = seen.size >= minimum;
+        for (let head = 0; head < queue.length && !sufficient; head++)
+          for (const q of neighbors(queue[head])) {
+            if (q < 0 || cm[q] !== color || seen.has(q)) continue;
+            seen.add(q);
+            queue.push(q);
+            if (large.has(q) || seen.size >= minimum) {
+              sufficient = true;
+              break;
+            }
+          }
+        if (!sufficient) return true;
+        for (const q of seen) large.add(q);
+      }
+    return false;
+  }
   function growSemanticMicrofield(
     r,
     part,
@@ -57,6 +93,14 @@ function createPaintability(P) {
     const id = r.a.id[part.seed],
       f = r.a.fields[id],
       hard = 2.75 * (r.px / 10) ** 2;
+    if (
+      options.labelRepair &&
+      shapeSession?.r === r &&
+      shapeSession.trials >= shapeSession.maxTrials
+    ) {
+      shapeSession.exhausted = true;
+      return null;
+    }
     if (f.area >= hard && f.area > 1 && !options.labelRepair) return null;
     if (options.labelRepair && !r.quality.fields[id].unresolvedLabel)
       return null;
@@ -66,29 +110,50 @@ function createPaintability(P) {
     const cx = part.seed % r.W,
       cy = Math.floor(part.seed / r.W),
       original = r.originalCM || r.cm;
-    const protectedFields = new Set();
-    for (let p = 0; p < r.cm.length; p++)
-      if (r.protect?.[p]) protectedFields.add(r.a.id[p]);
-    if (protectedFields.has(id)) return null;
-    const before = microfieldMetricsFromFacets(r, r.a),
-      sourceAccount = P.sourceLedger(r),
-      oldContrast = new Set(
-        P.semanticContrastFailures(r.semanticEvidence, r.cm, r.pal),
-      ),
-      beforeTail = terminalTails(r),
-      important = features.flatMap((v) => (v.supported ? v.parts : []));
-    const repairRef = r.repairReferenceCM || r.cm,
-      referenceTotals = { pixels: 0, cost: 0, semanticCost: 0 };
-    if (options.labelRepair)
+    const buildContext = () => {
+      const protectedFields = new Set();
       for (let p = 0; p < r.cm.length; p++)
-        if (r.cm[p] !== repairRef[p]) {
-          const d = Math.sqrt(
-            P.delta2(r.pal[repairRef[p]].l, r.pal[r.cm[p]].l),
-          );
-          referenceTotals.pixels++;
-          referenceTotals.cost += d;
-          referenceTotals.semanticCost += r.pri?.[p] >= 3 ? d * 4 : 0;
-        }
+        if (r.protect?.[p]) protectedFields.add(r.a.id[p]);
+      const referenceTotals = { pixels: 0, cost: 0, semanticCost: 0 },
+        repairRef = r.repairReferenceCM || r.cm;
+      if (options.labelRepair)
+        for (let p = 0; p < r.cm.length; p++)
+          if (r.cm[p] !== repairRef[p]) {
+            const d = Math.sqrt(
+              P.delta2(r.pal[repairRef[p]].l, r.pal[r.cm[p]].l),
+            );
+            referenceTotals.pixels++;
+            referenceTotals.cost += d;
+            referenceTotals.semanticCost += r.pri?.[p] >= 3 ? d * 4 : 0;
+          }
+      return {
+        protectedFields,
+        referenceTotals,
+        repairRef,
+        before: microfieldMetricsFromFacets(r, r.a),
+        sourceAccount: P.sourceLedger(r),
+        oldContrast: new Set(
+          P.semanticContrastFailures(r.semanticEvidence, r.cm, r.pal),
+        ),
+        beforeTail: terminalTails(r),
+        important: features.flatMap((v) => (v.supported ? v.parts : [])),
+      };
+    };
+    const context =
+      options.labelRepair && shapeSession?.r === r
+        ? (shapeSession.context ||= buildContext())
+        : buildContext();
+    const {
+      protectedFields,
+      before,
+      sourceAccount,
+      oldContrast,
+      beforeTail,
+      important,
+      repairRef,
+      referenceTotals,
+    } = context;
+    if (protectedFields.has(id)) return null;
     const candidates = [];
     const offsets = options.labelRepair
       ? Array.from({ length: 25 }, (_, i) => [
@@ -214,7 +279,10 @@ function createPaintability(P) {
         options.diagnostics[reason] = (options.diagnostics[reason] || 0) + 1;
     };
     const tried = new Set();
+    let candidateIndex = 0;
     for (const c of candidates) {
+      if (candidateIndex++ % 16 === 0)
+        options.onProgress?.(candidateIndex, candidates.length);
       const key =
         c.pixels.join(",") +
         ";" +
@@ -225,6 +293,30 @@ function createPaintability(P) {
       for (const p of c.pixels) cm[p] = f.color;
       for (const v of c.removed || []) cm[v.p] = v.color;
       const trial = { ...r, cm };
+      if (options.labelRepair && before.remainingHardMicrofields === 0) {
+        const edits = [
+          ...new Set([...c.pixels, ...(c.removed || []).map((v) => v.p)]),
+        ]
+          .filter((p) => cm[p] !== r.cm[p])
+          .sort((a, b) => a - b);
+        // Reject early ONLY when cleanup provably cannot alter this proposal.
+        // A new tiny donor remnant still takes the original cleanup/full QA path:
+        // cleaning it could improve source loss and make the proposal admissible.
+        if (
+          !sourceAccount.previewMap(cm, edits).admissible &&
+          !touchesHardMicrofield(cm, r.W, r.H, edits, hard)
+        ) {
+          rejected("sharedSourceBudgetPreflight");
+          continue;
+        }
+      }
+      if (options.labelRepair && shapeSession?.r === r) {
+        if (shapeSession.trials >= shapeSession.maxTrials) {
+          shapeSession.exhausted = true;
+          break;
+        }
+        shapeSession.trials++;
+      }
       // Growing a catchlight can leave a small tonal remnant in a donor.
       // Clean only new microfields, locking the catchlight and every anatomical
       // anchor; full donor/label checks below still decide whether to accept.
@@ -435,6 +527,10 @@ function createPaintability(P) {
         };
       }
       Object.assign(r, trial);
+      if (shapeSession?.r === r) {
+        shapeSession.context = null;
+        shapeSession.features = null;
+      }
       return {
         seed: part.seed,
         tag: part.tag,
@@ -472,32 +568,67 @@ function createPaintability(P) {
   // Final fallback after admissible merges are exhausted. Retain the paint
   // and fix a small local part of its shape rather than erase a high-contrast
   // component. Uses the same exact QA and budget checks as catchlight repair.
-  function repairUnreadableFields(r, measure, refresh) {
+  function repairUnreadableFields(
+    r,
+    measure,
+    refresh,
+    progress = () => {},
+    options = {},
+  ) {
+    const maxTrials = options.maxTrials ?? 128;
+    if (!Number.isInteger(maxTrials) || maxTrials < 0)
+      throw Error("Invalid shape repair work budget");
     refresh(r);
     r.repairReferenceCM ||= r.cm.slice();
     const seeds = r.a.fields
       .filter((f) => r.quality.fields[f.id].unresolvedLabel)
       .sort((a, b) => a.area - b.area)
       .map((f) => r.a.pos[f.id]);
-    const attempts = [];
-    for (const seed of seeds) {
-      const id = r.a.id[seed];
-      if (!r.quality.fields[id].unresolvedLabel) continue;
-      const diagnostics = {};
-      const result = growSemanticMicrofield(
-        r,
-        { seed, tag: r.a.fields[id].priority },
-        featureInstances(r),
-        measure,
-        refresh,
-        { labelRepair: true, diagnostics },
-      );
-      attempts.push({ seed, result, diagnostics });
+    const attempts = [],
+      previous = shapeSession;
+    const session = {
+      r,
+      context: null,
+      trials: 0,
+      maxTrials,
+      exhausted: false,
+    };
+    shapeSession = session;
+    let processed = 0;
+    try {
+      for (const [index, seed] of seeds.entries()) {
+        progress(index, seeds.length);
+        const id = r.a.id[seed];
+        if (!r.quality.fields[id].unresolvedLabel) continue;
+        const diagnostics = {};
+        const result = growSemanticMicrofield(
+          r,
+          { seed, tag: r.a.fields[id].priority },
+          (shapeSession.features ||= featureInstances(r)),
+          measure,
+          refresh,
+          {
+            labelRepair: true,
+            diagnostics,
+            onProgress: (done, total) =>
+              progress(index, seeds.length, done, total),
+          },
+        );
+        attempts.push({ seed, result, diagnostics });
+        if (session.exhausted) break;
+        processed = index + 1;
+      }
+      progress(session.exhausted ? processed : seeds.length, seeds.length);
+    } finally {
+      shapeSession = previous;
     }
     return {
       attempts,
       accepted: attempts.filter((a) => a.result).length,
       state: r.repairState,
+      trials: session.trials,
+      stopReason: session.exhausted ? "trialLimit" : "complete",
+      remainingFields: session.exhausted ? seeds.length - processed : 0,
     };
   }
   function resolveMicrofields(r, measure, refresh) {
@@ -2113,6 +2244,7 @@ function createPaintability(P) {
     microfieldMetrics,
     featureInstances,
     growSemanticMicrofield,
+    touchesHardMicrofield,
     resolveMicrofields,
   };
 }
