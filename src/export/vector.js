@@ -215,9 +215,13 @@ function productionReady(r, silent = false) {
     return false;
   }
   const problems = productionProblems(r);
+  const uncertainBrush =
+    r.paintabilityDiagnostic.counts.brushMeasurementUncertain;
   if (problems.length && !silent)
     msg(
-      `Eksport zablokowany: ${problems.length} pól nie mieści numeru lub jest niedostępne dla pędzla na całej powierzchni. Popraw pola zaznaczone w edytorze. Lokalne ostrzeżenia nie blokują eksportu.`,
+      uncertainBrush
+        ? `Eksport zablokowany: pomiar pędzla pozostaje niepewny w ${uncertainBrush} polach. Nie są one automatycznie przemalowywane z powodu niepewnego pomiaru. Sprawdź zaznaczone pola; łącznie pól wymagających reakcji: ${problems.length}.`
+        : `Eksport zablokowany: ${problems.length} pól nie mieści numeru lub jest niedostępne dla pędzla na całej powierzchni. Popraw pola zaznaczone w edytorze. Lokalne ostrzeżenia nie blokują eksportu.`,
     );
   return problems.length === 0;
 }
@@ -676,7 +680,7 @@ function updateQuality() {
           : ` · wygładzanie: ${{ gentle: "łagodne", medium: "średnie", strong: "mocne", long: "dłuższe odcinki — testowe" }[R.smoothing]}; pola z zachowanym konturem dla numeru lub pędzla: ${R.smoothingFallbackFields || 0}`
         : "") +
     (R.paintabilityDiagnostic
-      ? ` · całe pola niemalowalne: ${R.paintabilityDiagnostic.counts.wholeFieldUnpaintable} · ręczna ochrona: ${R.paintabilityDiagnostic.counts.manualProtectionConflict} · przebiegi naprawy: ${R.productionRepair?.passes || 0} · zatrzymanie: ${R.productionRepair?.stopReason || "—"} · brak numeru: ${R.paintabilityDiagnostic.counts.unresolvedLabel}, bez bezpiecznego scalenia: ${R.paintabilityDiagnostic.counts.noSafeMerge}, limit zmian: ${R.paintabilityDiagnostic.counts.changeBudgetExceeded}${vector ? "" : ` · uwagi do sprawdzenia (bez blokady): ${R.paintabilityDiagnostic.warningOnlyTotal}; mała powierzchnia: ${R.paintabilityDiagnostic.counts.belowMinArea}, za wąskie: ${R.paintabilityDiagnostic.counts.brushTooNarrow}, niedostępne fragmenty: ${R.paintabilityDiagnostic.counts.brushInaccessible}, przewężenia: ${R.paintabilityDiagnostic.counts.narrowNeck} (przyczyny mogą się nakładać)`}`
+      ? ` · całe pola niemalowalne: ${R.paintabilityDiagnostic.counts.wholeFieldUnpaintable}${R.paintabilityDiagnostic.counts.brushMeasurementUncertain ? ` · niepewny pomiar pędzla: ${R.paintabilityDiagnostic.counts.brushMeasurementUncertain}` : ""} · ręczna ochrona: ${R.paintabilityDiagnostic.counts.manualProtectionConflict} · przebiegi naprawy: ${R.productionRepair?.passes || 0} · zatrzymanie: ${R.productionRepair?.stopReason || "—"} · brak numeru: ${R.paintabilityDiagnostic.counts.unresolvedLabel}, bez bezpiecznego scalenia: ${R.paintabilityDiagnostic.counts.noSafeMerge}, limit zmian: ${R.paintabilityDiagnostic.counts.changeBudgetExceeded}${vector ? "" : ` · uwagi do sprawdzenia (bez blokady): ${R.paintabilityDiagnostic.warningOnlyTotal}; mała powierzchnia: ${R.paintabilityDiagnostic.counts.belowMinArea}, za wąskie: ${R.paintabilityDiagnostic.counts.brushTooNarrow}, niedostępne fragmenty: ${R.paintabilityDiagnostic.counts.brushInaccessible}, przewężenia: ${R.paintabilityDiagnostic.counts.narrowNeck} (przyczyny mogą się nakładać)`}`
       : "") +
     (vector
       ? ` · ocena finalnych krzywych (uwagi bez blokady): trudne pola ${vector.counts.inaccessibleWarnings}, cienkie fragmenty ${vector.counts.thinFragments}, przewężenia ${vector.counts.narrowNecks}${vector.inaccessibleFraction ? `; udział trudno dostępnej powierzchni: ${(vector.inaccessibleFraction.lower * 100).toFixed(1)}–${(vector.inaccessibleFraction.upper * 100).toFixed(1)}%` : `; niepełny pomiar: ${vector.counts.unknown} pól`}`

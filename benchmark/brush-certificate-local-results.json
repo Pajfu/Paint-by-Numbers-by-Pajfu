@@ -1,0 +1,28 @@
+{
+  "scope": "Bounded production raw pixel-cell certificate on frozen post-consolidation whole-field suspects; same physical brush. Independent even-odd/all-segment Euclidean verification of every positive witness. No generation, final-vector claim or speed comparison.",
+  "inputHash": "0565d5c6e3f11259f62bfe3db96cb33d1cfb2d2d3401880581f2a5add0d96abd",
+  "triageHash": "32c35a59b778a5db336ffd396beca3446c92a3978028b4dd4fe58a5581a6fb15",
+  "coreHash": "02aef45dd4977cdffcca5904c58c33a2dbe789cecf76ca0cfa248108bf98ad4e",
+  "brushMm": 1,
+  "fields": 33,
+  "status": {
+    "fits": 32,
+    "tooNarrow": 1
+  },
+  "stopReasons": {
+    "diskWitness": 32,
+    "exhaustiveBound": 1
+  },
+  "positiveByPriority": {
+    "0": 6,
+    "2": 3,
+    "3": 18,
+    "6": 5
+  },
+  "formerRepaintedPixelsInFalseBlockers": 993,
+  "independentWitnessChecks": 32,
+  "qualityMs": 67.2534,
+  "maxFieldQualityMs": 28.961299999999994,
+  "distanceEvaluations": 877,
+  "visitedCells": 415
+}
