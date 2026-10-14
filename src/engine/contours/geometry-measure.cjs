@@ -44,6 +44,7 @@ function nearest(
   squared = false,
   prepared = false,
   shortSpatial = true,
+  preparedTraversal = true,
 ) {
   // Only the opt-in prepared kernel owns a point snapshot. Public nearest keeps
   // its original API; boundary measurements opt in on their private references.
@@ -188,6 +189,77 @@ function nearest(
       }
       return radius;
     };
+  if (prepared && preparedTraversal) {
+    // Private prepared coordinates; reusable stack holds a computed box bound
+    // with each node. Keep exact projection/hypot arithmetic in every leaf.
+    // Only certainly farther boxes are omitted; no sampling/certificate changes.
+    const stack = [],
+      bounds = [],
+      lower2 = (p, box) => {
+        const x = Math.max(0, box.x0 - p[0], p[0] - box.x1),
+          y = Math.max(0, box.y0 - p[1], p[1] - box.y1);
+        return x * x + y * y;
+      };
+    return (p) => {
+      if (
+        !p.every(Number.isFinite) ||
+        Math.max(Math.abs(p[0]), Math.abs(p[1])) > 1e6
+      )
+        return linearDistance(p, line);
+      const pad =
+        128 *
+        Number.EPSILON *
+        Math.max(magnitude, Math.abs(p[0]), Math.abs(p[1]), 1);
+      let d = exact(p, hint),
+        cutoff = (d + pad) * (d + pad),
+        size = 1;
+      stack[0] = root;
+      bounds[0] = lower2(p, root);
+      while (size) {
+        const i = --size,
+          node = stack[i];
+        if (bounds[i] > cutoff) continue;
+        if (node.items) {
+          for (const s of node.items) {
+            if (lower2(p, s) > cutoff) continue;
+            const v = exact(p, s.i);
+            if (v < d) {
+              d = v;
+              cutoff = (d + pad) * (d + pad);
+              hint = s.i;
+            }
+          }
+        } else {
+          const a = node.left,
+            b = node.right,
+            da = lower2(p, a),
+            db = lower2(p, b);
+          // Preserve deterministic child order. Bounds are revisited against
+          // the current best distance after the nearer subtree finishes.
+          if (da <= db) {
+            if (db <= cutoff) {
+              stack[size] = b;
+              bounds[size++] = db;
+            }
+            if (da <= cutoff) {
+              stack[size] = a;
+              bounds[size++] = da;
+            }
+          } else {
+            if (da <= cutoff) {
+              stack[size] = a;
+              bounds[size++] = da;
+            }
+            if (db <= cutoff) {
+              stack[size] = b;
+              bounds[size++] = db;
+            }
+          }
+        }
+      }
+      return d;
+    };
+  }
   return (p) => {
     if (
       !p.every(Number.isFinite) ||
@@ -264,6 +336,7 @@ function boundaryDistance(a, b, step = 0.1, options = {}) {
       false,
       options.prepared !== false,
       options.shortSpatial !== false,
+      options.preparedTraversal !== false,
     );
     for (const p of samples(from, step)) {
       max = Math.max(max, query(p));
@@ -319,6 +392,7 @@ function boundarySession(source, step = 0.1, options = {}) {
         false,
         options.prepared !== false,
         options.shortSpatial !== false,
+        options.preparedTraversal !== false,
       );
     }
     let max = 0;
@@ -328,6 +402,7 @@ function boundarySession(source, step = 0.1, options = {}) {
       false,
       options.prepared !== false,
       options.shortSpatial !== false,
+      options.preparedTraversal !== false,
     );
     for (const p of points) {
       max = Math.max(max, toCandidate(p));

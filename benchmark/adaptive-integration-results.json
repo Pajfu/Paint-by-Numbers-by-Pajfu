@@ -4,25 +4,25 @@
     "scripts/contour-bundle.cjs": "12d48a821ddd2d61bb604f63ea15e83a15cd4448eae78a6bca05d1bcdd6eba3c",
     "scripts/build.cjs": "2dd5b87bbdfac8b49308f2faa637b64cb42cf5101e39f31adb81aa4a650b6207",
     "src/export/adaptive.js": "527de6b314b1853f8c3c37e7bda117a864ceaa1559ab83d902bb0f7ad1675ffb",
-    "src/export/vector.js": "ef0bd911b696fd58a4455bbac429882d62b0c03224391e9a0e5db056af9b0f72",
-    "src/engine/core.js": "32c8b5a36cf8f161989bf452b0af1280a6577cffbd46a14afa35a85ed3bb6374",
+    "src/export/vector.js": "44270c36866ebe61412b9603bd1df19dc659766e002203f46711d8d285ca1f99",
+    "src/engine/core.js": "02aef45dd4977cdffcca5904c58c33a2dbe789cecf76ca0cfa248108bf98ad4e",
     "src/modules.json": "e5cfa2a59cc9bb248a84f4af4345b73e14028ed0761593d578e1cbd4745b5776",
-    "malowanie-po-numerach.html": "f592f34c3c980243050abd399f328ce2f714ed5a03bc4fb7ba920cb23022f665",
-    "src/app/project.js": "08700cde38490a5e194d8a051706e0325f0dd08c512c70704b9a4a3ba8051fe2",
+    "malowanie-po-numerach.html": "28b02372e97b784892bfac7e46f73b02a7052b60a87dbf083d41a38fc43f2674",
+    "src/app/project.js": "46f40beb53ea208d5169e8fbd673cbd75434dc1f93bcbec6ea41078f9d8e35be",
     "src/template.html": "c463c6123b0e02829762c3d4a04a92c0c6c80690fd39a9fcc2e209f3a067ad70",
     "tests/adaptive-browser.cjs": "9c99db5cf89f7976daa87784e91993874defaa101515374c6c6d175448c49fb6",
-    "src/engine/contours/adaptive-contour.cjs": "1b0e8294e8234f625b432ff554f9d37959e8954db9da5336da734948824ead50",
+    "src/engine/contours/adaptive-contour.cjs": "0e465948dd52733beafed66661cd9f07a8a3274972dfad5ee69b228cc0c5efe1",
     "src/engine/contours/brush-core.cjs": "3486bb9460faac0c16c36443fcf95e29715b3e0b694f6f927da3244b5b76e6ba",
     "src/engine/contours/brush-opening.cjs": "3756d45283b817fe4ecabe71d5d6a4817a489bf69c28ac0cd742bb389dd25c6e",
-    "src/engine/contours/closed-contour.cjs": "d7e2b590acb32dc41d753911378e6728b01bc771504daedd3acd67e67a3bb2db",
+    "src/engine/contours/closed-contour.cjs": "c66367b4b376d8900588aededc4b37eeb3d321e195fb8de877af9b7a5313fd60",
     "src/engine/contours/continuous-guide.cjs": "53b581ee780df0351add29fcff38a111f7d103988261f299793947b4a7a37e20",
     "src/engine/contours/contour-graph.cjs": "98dd136e6314890d99e28af7791b130ba4dd44e0d4ee3fc024417d3957d79ea4",
     "src/engine/contours/contour-ring-index.cjs": "c4ee39fb30f12993dbc3bd6877c7b6679687a831376aac0c9baa28b183e0160b",
     "src/engine/contours/contour-spatial-index.cjs": "e00b41349fc9f450b992ec9a41ed0d0a49b2b1b1ae7544f46b5e40c0adfb2c70",
     "src/engine/contours/contour-transaction-index.cjs": "b975234eb53b70a50a5703daff948239bcf0bb125d4a0dc7183e87530f9531af",
     "src/engine/contours/controller.cjs": "502d614bc67f30da91b4696dd7eab6fd2c6b49034056065fdb4ee5226af5a17b",
-    "src/engine/contours/engine-contour-adapter.cjs": "f2754d3700c27eacc7b2af7c791e951d4cb83076b1a47ad5fde893972aeea725",
-    "src/engine/contours/geometry-measure.cjs": "4144c5d026cfbb3476cbab30929a483a496840273fdc26d93030a5014bfe973e"
+    "src/engine/contours/engine-contour-adapter.cjs": "8347bbadeadad3d811a4d099db0f3c5d3ff09da03c0397c7a41f58cbf7c7d957",
+    "src/engine/contours/geometry-measure.cjs": "d79dce971470f183b8566695f25e335e369e95d6d88e80ce42fc43e609f59cb3"
   },
   "rows": [
     {
@@ -246,26 +246,26 @@
           "provenWorseFields": [],
           "fallbackEdges": [],
           "finalValidation": null,
-          "totalMs": 54.599999994039536
+          "totalMs": 50.69999998807907
         },
         "timings": {
-          "adapterMs": 0.7000000029802322,
-          "fitMs": 46.1000000089407,
-          "guardMs": 14.799999997019768,
+          "adapterMs": 0.699999988079071,
+          "fitMs": 44.80000001192093,
+          "guardMs": 15,
           "retryFitMs": 0,
-          "vectorBrushOpeningMs": 54.599999994039536,
-          "renderGeometryMs": 2.2000000029802322,
-          "vectorBrushCoreMs": 0.29999999701976776,
-          "totalMs": 119.1000000089407,
-          "applicationMs": 130.29999999701977
+          "vectorBrushOpeningMs": 50.69999998807907,
+          "renderGeometryMs": 2,
+          "vectorBrushCoreMs": 0.5999999940395355,
+          "totalMs": 114.19999998807907,
+          "applicationMs": 124.89999997615814
         },
         "guardTimings": {
-          "initialCopyMs": 0.3999999910593033,
-          "baselineMs": 6.200000002980232,
-          "initialIndexMs": 0.5,
-          "initialStructureMs": 0.10000000894069672,
-          "candidateCopyMs": 0.20000000298023224,
-          "candidateValidationMs": 4.5999999940395355,
+          "initialCopyMs": 0.30000001192092896,
+          "baselineMs": 6,
+          "initialIndexMs": 0.5999999940395355,
+          "initialStructureMs": 0.09999999403953552,
+          "candidateCopyMs": 0.20000001788139343,
+          "candidateValidationMs": 5,
           "finalMs": 2.5999999940395355
         },
         "counts": {
@@ -518,27 +518,27 @@
           "provenWorseFields": [],
           "fallbackEdges": [],
           "finalValidation": null,
-          "totalMs": 49
+          "totalMs": 46.80000001192093
         },
         "timings": {
-          "adapterMs": 0.7999999970197678,
-          "fitMs": 53.8999999910593,
-          "guardMs": 19.100000008940697,
+          "adapterMs": 0.699999988079071,
+          "fitMs": 49.599999994039536,
+          "guardMs": 16.30000001192093,
           "retryFitMs": 0,
-          "vectorBrushOpeningMs": 49,
-          "renderGeometryMs": 2.2000000029802322,
-          "vectorBrushCoreMs": 0.29999999701976776,
-          "totalMs": 125.3999999910593,
-          "applicationMs": 133.6000000089407
+          "vectorBrushOpeningMs": 46.80000001192093,
+          "renderGeometryMs": 2.199999988079071,
+          "vectorBrushCoreMs": 0.5,
+          "totalMs": 116.69999998807907,
+          "applicationMs": 125
         },
         "guardTimings": {
-          "initialCopyMs": 0.5999999940395355,
-          "baselineMs": 10.400000005960464,
-          "initialIndexMs": 0.699999988079071,
-          "initialStructureMs": 0.10000000894069672,
+          "initialCopyMs": 0.7000000178813934,
+          "baselineMs": 8.399999976158142,
+          "initialIndexMs": 0.5,
+          "initialStructureMs": 0.10000002384185791,
           "candidateCopyMs": 0.09999999403953552,
-          "candidateValidationMs": 4.399999991059303,
-          "finalMs": 2.2999999970197678
+          "candidateValidationMs": 3.5,
+          "finalMs": 2.800000011920929
         },
         "counts": {
           "structuralEdgesChecked": 10,
@@ -790,27 +790,27 @@
           "provenWorseFields": [],
           "fallbackEdges": [],
           "finalValidation": null,
-          "totalMs": 47.79999999701977
+          "totalMs": 45.70000001788139
         },
         "timings": {
-          "adapterMs": 0.699999988079071,
-          "fitMs": 51.80000001192093,
-          "guardMs": 15.799999997019768,
+          "adapterMs": 0.5999999940395355,
+          "fitMs": 51.69999998807907,
+          "guardMs": 14.699999988079071,
           "retryFitMs": 0,
-          "vectorBrushOpeningMs": 47.79999999701977,
-          "renderGeometryMs": 1.8999999910593033,
-          "vectorBrushCoreMs": 0.5,
-          "totalMs": 118.69999998807907,
-          "applicationMs": 127
+          "vectorBrushOpeningMs": 45.70000001788139,
+          "renderGeometryMs": 1.9000000059604645,
+          "vectorBrushCoreMs": 0.19999998807907104,
+          "totalMs": 115.19999998807907,
+          "applicationMs": 124.59999999403954
         },
         "guardTimings": {
-          "initialCopyMs": 0.6000000089406967,
-          "baselineMs": 8,
-          "initialIndexMs": 0.5999999940395355,
-          "initialStructureMs": 0.10000000894069672,
-          "candidateCopyMs": 0.29999999701976776,
-          "candidateValidationMs": 3.999999985098839,
-          "finalMs": 1.8999999910593033
+          "initialCopyMs": 0.7999999821186066,
+          "baselineMs": 8.100000023841858,
+          "initialIndexMs": 0.5,
+          "initialStructureMs": 0,
+          "candidateCopyMs": 0.09999999403953552,
+          "candidateValidationMs": 3.5999999940395355,
+          "finalMs": 1.4000000059604645
         },
         "counts": {
           "structuralEdgesChecked": 10,
@@ -880,10 +880,10 @@
     "status": "adaptive",
     "unresolved": 0,
     "attempts": 1,
-    "baseline": 7.4000000059604645,
-    "final": 2.2000000029802322,
+    "baseline": 6.5999999940395355,
+    "final": 2,
     "accepted": 1,
     "fallback": 0
   },
-  "totalMs": 2491.2323
+  "totalMs": 2457.8485
 }

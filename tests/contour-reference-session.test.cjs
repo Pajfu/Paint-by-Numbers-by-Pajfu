@@ -66,6 +66,38 @@ test("Open/closed candidate geometry, ordering and error certificates are identi
     );
   }
 });
+
+test("Prepared distance traversal retains full open/periodic/corner fits and certificates at physical scales", () => {
+  for (const px of [10, 16, 20, 40]) {
+    const raw = Array.from({ length: 90 }, (_, i) => [
+      (i * 10) / px,
+      (Math.floor(4 * Math.sin(i / 11)) * 10) / px,
+    ]);
+    for (const continuous of [false, true])
+      assert.deepEqual(
+        F.fitSharedChain(raw, { continuous, toleranceMm: 1.2 }),
+        F.fitSharedChain(raw, {
+          continuous,
+          toleranceMm: 1.2,
+          preparedTraversal: false,
+        }),
+      );
+    const ring = Array.from({ length: 64 }, (_, i) => [
+      (Math.round(12 * Math.cos((i * 2 * Math.PI) / 64)) * 10) / px,
+      (Math.round(8 * Math.sin((i * 2 * Math.PI) / 64)) * 10) / px,
+    ]);
+    ring.push(ring[0]);
+    for (const autoCorners of [false, true])
+      assert.deepEqual(
+        C.fitClosed(ring, { autoCorners, toleranceMm: 1.2 }),
+        C.fitClosed(ring, {
+          autoCorners,
+          toleranceMm: 1.2,
+          preparedTraversal: false,
+        }),
+      );
+  }
+});
 test("Predicate edits cannot leave stale reference samples or indices", () => {
   const raw = Array.from({ length: 80 }, (_, i) => [
     i / 2,

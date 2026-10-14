@@ -202,3 +202,55 @@ test("Short prepared segment trees retain exact projections at the cutoff, inclu
       }
     }
 });
+
+test("Prepared traversal preserves exhaustive hypot minima and complete bounds across reused queries", () => {
+  for (const n of [16, 17, 48, 81, 257])
+    for (const shift of [0, 1e-10, 999999]) {
+      const line = Array.from({ length: n }, (_, i) => [
+          shift + (i % 16) * 0.03125,
+          shift + Math.sin(i) * 0.001,
+        ]),
+        fast = M.nearest(line, true, false, true, true, true),
+        old = M.nearest(line, true, false, true, true, false);
+      const queries = [
+        ...line,
+        ...line.toReversed(),
+        [shift + 0.25, shift + 1e-12],
+        [shift + 0.25, shift + 1],
+        [shift - 1e-12, shift - 1e-12],
+        [1e150, 1e150],
+        [NaN, 0],
+        [Infinity, 0],
+      ];
+      for (const p of queries) {
+        assert.equal(fast(p), old(p));
+        assert.equal(fast(p), reference(p, line));
+      }
+    }
+  for (const px of [10, 16, 20, 40]) {
+    const a = Array.from({ length: 85 }, (_, i) => [
+        (i * 10) / px,
+        (Math.floor(3 * Math.sin(i / 8)) * 10) / px,
+      ]),
+      b = a.map(([x, y]) => [x + 0.05, y + 0.15]),
+      fast = M.boundarySession(a, 0.05),
+      old = M.boundarySession(a, 0.05, { preparedTraversal: false });
+    for (const rejectAboveMm of [0.01, 0.2, 1, Infinity]) {
+      const options = { rejectAboveMm, extraErrorMm: 0.005 };
+      assert.deepEqual(
+        M.boundaryDistance(a, b, 0.05, options),
+        M.boundaryDistance(a, b, 0.05, {
+          ...options,
+          preparedTraversal: false,
+        }),
+      );
+      assert.deepEqual(fast(b, options), old(b, options));
+    }
+    a[20][1] += 0.5;
+    assert.deepEqual(
+      fast(b),
+      old(b),
+      "source mutation rebuilds both owned indices",
+    );
+  }
+});
