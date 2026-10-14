@@ -33,6 +33,7 @@ function fitClosed(
     candidateAllowed = null,
     fixedSeam = false,
     referenceCache = true,
+    preparedTraversal = true,
   } = {},
 ) {
   if (
@@ -118,6 +119,7 @@ function fitClosed(
           autoCorners: false,
           candidateAllowed,
           referenceCache,
+          preparedTraversal,
         });
         // Each corner separates spans intentionally. Never claim continuity
         // across them or let span-local identifiers alias across the ring.
@@ -141,8 +143,8 @@ function fitClosed(
   }
   raw.push(raw[0]);
   const measure = referenceCache
-    ? C.boundarySession(raw, sampleMm)
-    : (flat) => C.boundaryDistance(raw, flat, sampleMm);
+    ? C.boundarySession(raw, sampleMm, { preparedTraversal })
+    : (flat) => C.boundaryDistance(raw, flat, sampleMm, { preparedTraversal });
   let best = null,
     trials = 0;
   for (const candidate of guide.candidates(raw, true, {

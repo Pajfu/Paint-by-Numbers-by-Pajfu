@@ -1,0 +1,63 @@
+{
+  "scope": "Complete frozen group fitting queue 1.2mm. Owned reusable traversal stack and conservative squared Euclidean box bounds versus original hypot/L-infinity traversal. All candidate distances and certificates remain identical. Two alternating pairs after warmup, exact entire candidates/bounds/fallback/order; CPU and wall time. Fit stage only.",
+  "identical": true,
+  "idleSleepRequested": true,
+  "inputHash": "a2570f6645ceac7a79eb521b973083d023123d15b34560d678714b4a113f33e3",
+  "selected": 5877,
+  "samples": [
+    {
+      "preparedTraversal": false,
+      "hostFreeMemory": {
+        "before": 2191601664,
+        "after": 2122199040
+      },
+      "ms": 19127.8317,
+      "cpuMs": 19672,
+      "hash": "31f7021b95029666bec70e0e616be917a7b4ff4c105af4f2dd1dd4d8fdfb673b",
+      "candidates": 5877
+    },
+    {
+      "preparedTraversal": true,
+      "hostFreeMemory": {
+        "before": 2122166272,
+        "after": 2075320320
+      },
+      "ms": 17791.1678,
+      "cpuMs": 17703,
+      "hash": "31f7021b95029666bec70e0e616be917a7b4ff4c105af4f2dd1dd4d8fdfb673b",
+      "candidates": 5877
+    },
+    {
+      "preparedTraversal": true,
+      "hostFreeMemory": {
+        "before": 2075516928,
+        "after": 2041282560
+      },
+      "ms": 17575.187100000003,
+      "cpuMs": 17531,
+      "hash": "31f7021b95029666bec70e0e616be917a7b4ff4c105af4f2dd1dd4d8fdfb673b",
+      "candidates": 5877
+    },
+    {
+      "preparedTraversal": false,
+      "hostFreeMemory": {
+        "before": 2041282560,
+        "after": 1781096448
+      },
+      "ms": 19505.890700000004,
+      "cpuMs": 19485,
+      "hash": "31f7021b95029666bec70e0e616be917a7b4ff4c105af4f2dd1dd4d8fdfb673b",
+      "candidates": 5877
+    }
+  ],
+  "meanMs": {
+    "reference": 19316.8612,
+    "preparedTraversal": 17683.177450000003
+  },
+  "sourceHashes": {
+    "geometry-measure": "d79dce971470f183b8566695f25e335e369e95d6d88e80ce42fc43e609f59cb3",
+    "adaptive-contour": "0e465948dd52733beafed66661cd9f07a8a3274972dfad5ee69b228cc0c5efe1",
+    "engine-contour-adapter": "8347bbadeadad3d811a4d099db0f3c5d3ff09da03c0397c7a41f58cbf7c7d957",
+    "closed-contour": "c66367b4b376d8900588aededc4b37eeb3d321e195fb8de877af9b7a5313fd60"
+  }
+}

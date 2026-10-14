@@ -3,6 +3,7 @@
 const fs = require("node:fs"),
   path = require("node:path"),
   crypto = require("node:crypto"),
+  os = require("node:os"),
   assert = require("node:assert/strict"),
   { chromium } = require("playwright");
 const [input, key] = process.argv.slice(2);
@@ -28,6 +29,7 @@ const hash = (v) => crypto.createHash("sha256").update(v).digest("hex"),
       return adaptiveSnapshot(runtimeResult);
     }, data.result);
     const before = (await cdp.send("SystemInfo.getProcessInfo")).processInfo,
+      freeBefore = os.freemem(),
       start = performance.now(),
       actual = await page.evaluate(async () => {
         await prepareAdaptiveContours(runtimeResult);
@@ -66,6 +68,8 @@ const hash = (v) => crypto.createHash("sha256").update(v).digest("hex"),
       htmlHash: hash(fs.readFileSync("malowanie-po-numerach.html")),
       snapshotHash: hash(JSON.stringify(snapshot)),
       wallMs,
+      hostFreeMemory: { before: freeBefore, after: os.freemem() },
+      idleSleepRequested: process.env.PBN_BENCHMARK_IDLE_SLEEP_REQUEST === "1",
       rendererCpuMs: cpuMs,
       exactSVG,
       svgHash: hash(actual.svg),

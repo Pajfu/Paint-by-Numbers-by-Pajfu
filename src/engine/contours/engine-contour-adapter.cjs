@@ -339,6 +339,7 @@ function fitCandidates(graph, options = {}) {
               M.boundaryDistance(e.raw, flat, sampleMm, {
                 prepared: options.preparedDistances !== false,
                 shortSpatial: options.shortSpatial !== false,
+                preparedTraversal: options.preparedTraversal !== false,
                 ...(options.earlyDistanceReject === false
                   ? {}
                   : {
@@ -373,6 +374,7 @@ function fitCandidates(graph, options = {}) {
             M.boundaryDistance(e.raw, basePoints, sampleMm, {
               prepared: options.preparedDistances !== false,
               shortSpatial: options.shortSpatial !== false,
+              preparedTraversal: options.preparedTraversal !== false,
             }).upperBoundMm -
             flattenMm;
           const smaller =
