@@ -1,0 +1,19 @@
+{
+  "htmlHash": "346ed1a4dede62abbe9e1951f4e0214d4f9d654fe5a71d3bfa3e118fc71cdc82",
+  "result": {
+    "limited": {
+      "trials": 0,
+      "stopReason": "trialLimit",
+      "remaining": 3
+    },
+    "untouched": true,
+    "unfinished": true,
+    "resumed": 3,
+    "complete": true,
+    "readable": true,
+    "cancellation": true,
+    "recovered": 3,
+    "hasProgress": true,
+    "reportsCompletion": true
+  }
+}

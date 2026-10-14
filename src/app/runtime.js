@@ -204,7 +204,7 @@ function runPaintabilityBatch(r, state, phase = "merge", options = {}) {
           candidate.quality=PBN.quality(candidate.a,candidate.labels,candidate.px,candidate.brushMm||1,{minAreaMm2:r.quality.paintabilityBudget?.minAreaMm2||0});
           candidate.quality.paintabilityBudget=r.quality.paintabilityBudget;
         };
-        const step=phase==='consolidate'?Q.consolidateRegions(r,measure,refresh,state,(remaining,pass)=>postMessage({stage:'Konsolidacja pól: '+remaining+' problemów, przebieg '+pass}),options):phase==='shape'?Q.repairUnreadableFields(r,measure,refresh):phase==='micro'?Q.resolveMicrofields(r,measure,refresh):phase==='neck'?Q.repairNarrowNecks(r,refresh,state):phase==='tip'?Q.repairTip(r,refresh,state,{physicalOnly:true,maxTrials:3}):Q.repairBatch(r,measure,state);
+        const step=phase==='consolidate'?Q.consolidateRegions(r,measure,refresh,state,(remaining,pass)=>postMessage({stage:'Konsolidacja pól: '+remaining+' problemów, przebieg '+pass}),options):phase==='shape'?Q.repairUnreadableFields(r,measure,refresh,(done,total,attempt,attempts)=>postMessage({stage:'Lokalna naprawa kształtu: '+done+' / '+total+' pól'+(attempt?' · próba '+attempt+' / '+attempts:'')}),options):phase==='micro'?Q.resolveMicrofields(r,measure,refresh):phase==='neck'?Q.repairNarrowNecks(r,refresh,state):phase==='tip'?Q.repairTip(r,refresh,state,{physicalOnly:true,maxTrials:3}):Q.repairBatch(r,measure,state);
         postMessage({step,cm:r.cm,...(['consolidate','micro'].includes(phase)?{repairReferenceCM:r.repairReferenceCM}:{})},[r.cm.buffer]);
       }catch(error){postMessage({error:error.message});}}`,
     {
