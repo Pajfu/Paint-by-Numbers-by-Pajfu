@@ -52,6 +52,8 @@ Domyślne wygładzanie: **Adaptacyjne krzywe**, tolerancja **1,2 mm**. Zapisane 
 
 Domyślne minimum numeru to **4,5 pt**, pędzel referencyjny **1 mm**. Samodzielne 6 i 9 mają kreskę tylko po obrocie; jest uwzględniana w dopasowaniu. Brak krzyżyków i atlasu zastępującego numery. Pomiar pędzla jest przybliżeniem geometrycznym; obejrzyj wynik w docelowej skali.
 
+Przed uznaniem całego pola za zbyt wąskie program dodatkowo sprawdza, czy rzeczywiście mieści ono pędzel. Niepewny pomiar jest zgłaszany osobno i wymaga sprawdzenia przed eksportem; sam nie powoduje automatycznego przemalowania pola. Potwierdzenie miejsca na pędzel nie usuwa uwag o trudniejszych fragmentach pola.
+
 Jeżeli detekcja dostarczy wiarygodnych pikseli, program kontroluje również kontrast między częściami oka oraz kontrast brwi, ust, nosa, zębów i okularów z otoczeniem. Dla zwierząt sprawdza zmierzone oczy i nos. Ta kontrola pomaga zachować cechę podczas scalania; nie wymaga zachowania każdej tonalnej plamki. Brak pewnych danych pozostaje jawnym ograniczeniem.
 
 Długie cienkie wypustki i paski są oddzielnymi uwagami dotyczącymi pędzla. Program może skrócić zwykłą wypustkę, jeśli poprawia to dostępność bez utraty numerów, ważnych cech lub ręcznej ochrony. Same uwagi nie blokują eksportu. Raport pól zawiera bieżące rozliczenie zmiany względem zdjęcia i czasy etapów; odsetek zmienionych pikseli sam w sobie nie oznacza pogorszenia obrazu.
@@ -72,6 +74,7 @@ node scripts/build.cjs
 node --test tests/*.test.cjs
 node tests/browser.cjs
 node tests/production-browser.cjs
+node tests/brush-certificate-browser.cjs
 node tests/exports.cjs
 node tests/adaptive-browser.cjs
 node tests/face-search-browser.cjs
