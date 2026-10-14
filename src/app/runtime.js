@@ -197,13 +197,25 @@ function runPaintabilityBatch(r, state, phase = "merge", options = {}) {
         const {r,state,phase,options}=e.data, context=new OffscreenCanvas(1,1).getContext('2d');
         const measure=(text,font)=>{context.font=font+'px sans-serif';const m=context.measureText(text);
           return {width:m.width,height:Math.max(font,m.actualBoundingBoxAscent+m.actualBoundingBoxDescent)};};
-        const refresh=candidate=>{
-          candidate.a=PBN.facets(candidate.cm,candidate.W,candidate.H,candidate.pri);
+        const prepared=new WeakMap();
+        const prepare=(candidate,facets)=>{
+          candidate.a=facets||PBN.facets(candidate.cm,candidate.W,candidate.H,candidate.pri);
           candidate.geometry=PBN.geometry(candidate.a,candidate.W,candidate.H,(candidate.toleranceMm||0)*candidate.px/10);
-          candidate.labels=PBN.labels(candidate.a,candidate.geometry,candidate.cm,candidate.num,candidate.px,measure,{},candidate.minFontPt||4.5);
-          candidate.quality=PBN.quality(candidate.a,candidate.labels,candidate.px,candidate.brushMm||1,{minAreaMm2:r.quality.paintabilityBudget?.minAreaMm2||0});
+          prepared.set(candidate,candidate.cm);
+        };
+        const labels=(candidate,selected=null)=>PBN.labels(candidate.a,candidate.geometry,candidate.cm,candidate.num,candidate.px,measure,{},candidate.minFontPt||4.5,selected);
+        const quality=(candidate,glyphs)=>PBN.quality(candidate.a,glyphs,candidate.px,candidate.brushMm||1,{minAreaMm2:r.quality.paintabilityBudget?.minAreaMm2||0});
+        const refresh=candidate=>{
+          if(prepared.get(candidate)!==candidate.cm)prepare(candidate);
+          prepared.delete(candidate);
+          candidate.labels=labels(candidate);
+          candidate.quality=quality(candidate,candidate.labels);
           candidate.quality.paintabilityBudget=r.quality.paintabilityBudget;
         };
+        refresh.prepare=prepare;
+        refresh.labels=labels;
+        refresh.quality=quality;
+        refresh.progress=(done,total)=>postMessage({stage:'Lokalna naprawa detalu: próba '+done+' / '+total});
         const step=phase==='consolidate'?Q.consolidateRegions(r,measure,refresh,state,(remaining,pass)=>postMessage({stage:'Konsolidacja pól: '+remaining+' problemów, przebieg '+pass}),options):phase==='shape'?Q.repairUnreadableFields(r,measure,refresh,(done,total,attempt,attempts)=>postMessage({stage:'Lokalna naprawa kształtu: '+done+' / '+total+' pól'+(attempt?' · próba '+attempt+' / '+attempts:'')}),options):phase==='micro'?Q.resolveMicrofields(r,measure,refresh):phase==='neck'?Q.repairNarrowNecks(r,refresh,state):phase==='tip'?Q.repairTip(r,refresh,state,{physicalOnly:true,maxTrials:3}):Q.repairBatch(r,measure,state);
         postMessage({step,cm:r.cm,...(['consolidate','micro'].includes(phase)?{repairReferenceCM:r.repairReferenceCM}:{})},[r.cm.buffer]);
       }catch(error){postMessage({error:error.message});}}`,
