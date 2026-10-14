@@ -586,6 +586,15 @@ $("exa").onclick = () => {
   ruc();
 };
 $("sc").onchange = scHint;
+try {
+  const savedDebug = localStorage.getItem("pbn-detection-debug");
+  if (savedDebug !== null) $("detdbg").checked = savedDebug === "true";
+} catch (e) {}
+$("detdbg").addEventListener("change", () => {
+  try {
+    localStorage.setItem("pbn-detection-debug", String($("detdbg").checked));
+  } catch (e) {}
+});
 $("ls").onchange = (e) => sel(+e.target.value);
 $("ln").onclick = () => {
   const n = prompt("Nazwa nowej listy kolorów:");
