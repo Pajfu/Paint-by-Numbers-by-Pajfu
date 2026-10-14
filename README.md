@@ -14,6 +14,12 @@ Otwórz `malowanie-po-numerach.html` w Edge lub Chrome. Serwer nie jest potrzebn
 4. W razie potrzeby scal/podziel pole, zmień farbę, chroń detal lub przesuń numer. Dostępne są Cofnij/Ponów (20 zmian).
 5. Zapisz projekt `.pbn`, a do druku wyeksportuj PNG/SVG lub strony A4/A3.
 
+Górny pasek prowadzi przez kadr, ustawienia, generowanie, edycję i eksport. Podczas analizy kadru i generowania widać nazwę etapu oraz przycisk anulowania. Pasek pokazuje zmierzony postęp bieżącego etapu albo oczekiwanie; nie udaje procentu całego zadania. Podsumowanie wzoru oddziela blokady eksportu od uwag. Pełne dane są w zwijanych szczegółach oraz raporcie pól.
+
+W edytorze użyj kółka myszy lub przycisków +/− (50–800%). **Dopasuj** przywraca widok całego obrazu w obszarze edycji. Przesuwanie działa po włączeniu **Przesuwaj**, z wciśniętym Shift lub środkowym przyciskiem myszy. Powiększenie nie zmienia pól ani plików eksportu. Kliknięcie pola otwiera wybór farby: próbnik jest u góry, najpierw pokazane są kolory bezpośrednio sąsiadujących pól, następnie pozostałe użyte i reszta dostępnej palety. Próbnik może dodać dotąd nieużytą farbę z palety projektu. Edycję można cofnąć.
+
+**Wyklucz kolor z kolejnej generacji** nie przemalowuje obecnego wyniku. Wykluczenia działają przy ponownym generowaniu, zachowują się podczas bieżącej sesji i są zapisywane w projekcie. Wielkość liter RGB nie ma znaczenia. W palecie farb wykluczany jest dokładny RGB; przy kolorach swobodnych odrzucane są również bliskie odcienie. Jeśli nie zostaje żaden dozwolony kolor, generowanie zgłasza błąd. Przywracanie kolorów jest w zwijanej **Liście kolorów**. Przyciski PNG/SVG, druk, paleta i raport są w sekcji **Pobierz wzór**.
+
 Detekcja grupowa sprawdza do 25 powiększonych fragmentów, przenosi cechy do pełnego kadru i usuwa duplikaty. Nowe wykrycie z fragmentów wymaga potwierdzenia w dwóch widokach oraz ostrzejszego progu modelu. Bliski pojedynczy portret zachowuje szybką ścieżkę. Modele są pobierane raz na sesję; analiza nadal odbywa się lokalnie. Po aktualizacji odśwież aplikację i wygeneruj obraz ponownie, aby przeliczyć maski.
 
 W trybie automatycznym program porównuje ludzkie siatki twarzy z wykrytymi psami/kotami. Może odrzucić siatkę silnie zawartą w obszarze zwierzęcia, jeśli detektor nie potwierdza tam osoby. Wskazanie sceny z ludźmi zachowuje ludzkie wykrycia. To heurystyka; mieszane sceny z ludźmi i zwierzętami nadal wymagają oceny.
@@ -75,6 +81,7 @@ node --test tests/*.test.cjs
 node tests/browser.cjs
 node tests/production-browser.cjs
 node tests/brush-certificate-browser.cjs
+node tests/workflow-browser.cjs
 node tests/exports.cjs
 node tests/adaptive-browser.cjs
 node tests/face-search-browser.cjs
