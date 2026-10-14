@@ -931,14 +931,21 @@ function createPaintability(P) {
     return repairBatchWithDiagnosis(r, measure, state, policy, diagnose(r));
   }
   // Only the synchronous consolidation loop may reuse its current diagnosis.
-  function repairBatchWithDiagnosis(r, measure, state, policy, diagnosis) {
+  function repairBatchWithDiagnosis(
+    r,
+    measure,
+    state,
+    policy,
+    diagnosis,
+    sourceAccount = null,
+  ) {
     state.pixels ||= 0;
     state.cost ||= 0;
     state.semanticCost ||= 0;
     const blocked = {},
       candidateRejections = {},
       accepted = [],
-      ledger = P.sourceLedger(r),
+      ledger = sourceAccount || P.sourceLedger(r),
       touched = new Set(),
       features = featureInstances(r),
       ref = r.repairReferenceCM || r.originalCM || r.cm,
@@ -1107,6 +1114,14 @@ function createPaintability(P) {
           reject(f.id, "changeBudgetExceeded");
           continue;
         }
+        const sourceProposal = ledger.preview(
+          r.a.od.subarray(r.a.off[f.id], r.a.off[f.id + 1]),
+          color,
+        );
+        if (!sourceProposal.admissible) {
+          reject(f.id, "changeBudgetExceeded", { basis: "sharedSourceLoss" });
+          continue;
+        }
         const evaluation = evaluateLocalMerge(
           r,
           ids,
@@ -1117,14 +1132,6 @@ function createPaintability(P) {
           features,
           policy,
         );
-        const sourceProposal = ledger.preview(
-          r.a.od.subarray(r.a.off[f.id], r.a.off[f.id + 1]),
-          color,
-        );
-        if (!sourceProposal.admissible) {
-          reject(f.id, "changeBudgetExceeded", { basis: "sharedSourceLoss" });
-          continue;
-        }
         if (!evaluation.featurePreserved) {
           reject(f.id, "semanticConflict");
           continue;
@@ -1933,6 +1940,7 @@ function createPaintability(P) {
     refresh,
     state = {},
     progress = () => {},
+    options = {},
   ) {
     const clock = () => globalThis.performance?.now?.() ?? Date.now();
     const started = clock(),
@@ -1948,6 +1956,19 @@ function createPaintability(P) {
       ? resolveMicrofields(r, measure, refresh)
       : null;
     r.repairReferenceCM ||= r.cm.slice();
+    // One synchronous transaction owns this account. Refresh only rebuilds
+    // derived geometry; every accepted edit is applied through the ledger.
+    // Any partial/full rollback discards it before another proposal. It never
+    // escapes this call or survives edits/imports in the app.
+    let account = null,
+      sourceAccountBuilds = 0;
+    const currentAccount = () => {
+      if (!account || options.reuseSourceAccount === false) {
+        account = P.sourceLedger(r);
+        sourceAccountBuilds++;
+      }
+      return account;
+    };
     const policy = { consolidation: true },
       firstDiagnosis = diagnose(r),
       initial = firstDiagnosis.blockingTotal;
@@ -1971,6 +1992,7 @@ function createPaintability(P) {
           state,
           optionalPolicy,
           firstDiagnosis,
+          currentAccount(),
         );
       timings.candidateMs += clock() - candidateStart;
       if (step.accepted.length) {
@@ -1985,6 +2007,7 @@ function createPaintability(P) {
           );
         timings.validationMs += clock() - validationStart;
         ordinaryMerged = validated.accepted.length;
+        if (validated.accepted.length !== step.accepted.length) account = null;
       }
     }
     let accepted = 0,
@@ -2006,7 +2029,14 @@ function createPaintability(P) {
         repairState: structuredClone(state),
       };
       const candidateStart = clock();
-      const step = repairBatchWithDiagnosis(r, measure, state, policy, before);
+      const step = repairBatchWithDiagnosis(
+        r,
+        measure,
+        state,
+        policy,
+        before,
+        currentAccount(),
+      );
       timings.candidateMs += clock() - candidateStart;
       if (!step.accepted.length) {
         stopReason = "noAdmissibleConsolidation";
@@ -2023,6 +2053,7 @@ function createPaintability(P) {
       );
       timings.validationMs += clock() - validationStart;
       accepted += validated.accepted.length;
+      if (validated.accepted.length !== step.accepted.length) account = null;
       if (!validated.accepted.length) {
         if (
           (state.rejectedCandidates?.length || 0) >
@@ -2048,6 +2079,7 @@ function createPaintability(P) {
       timings,
       accepted,
       ordinaryMerged,
+      sourceAccountBuilds,
       passes,
       stopReason,
       micro,

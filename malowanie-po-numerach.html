@@ -6151,7 +6151,9 @@ function createPBN() {
       bridgeScannedPixels = 0,
       bridgeMeasuredPixels = 0,
       bridgeCacheHits = 0,
-      glyphChecks = 0;
+      glyphChecks = 0,
+      groupGlyphChecks = 0,
+      groupGlyphProofs = 0;
     const footprint =
         opts.regionObjective === false && !opts.budgetOnly
           ? null
@@ -6206,15 +6208,29 @@ function createPBN() {
           footprint ||
           footprints?.[f.color];
         if (!box) return false;
-        const [x0, y0, x1, y1] = extra
-            ? f.bbox.map((v, k) =>
-                k < 2 ? Math.min(v, extra.bbox[k]) : Math.max(v, extra.bbox[k]),
-              )
-            : f.bbox,
+        const extras = Array.isArray(extra) ? extra : extra ? [extra] : [],
+          members =
+            extras.length > 1
+              ? new Set([f.id, ...extras.map((v) => v.id)])
+              : null,
+          [x0, y0, x1, y1] = extras.reduce(
+            (box, n) =>
+              box.map((v, k) =>
+                k < 2 ? Math.min(v, n.bbox[k]) : Math.max(v, n.bbox[k]),
+              ),
+            f.bbox,
+          ),
           seeds = [
             a.pos[f.id],
             f.glyphSeed,
-            extra && a.pos[extra.id],
+            ...extras.map((n) => a.pos[n.id]),
+            ...(members
+              ? extras.map(
+                  (n) =>
+                    Math.floor((n.bbox[1] + n.bbox[3]) / 2) * W +
+                    Math.floor((n.bbox[0] + n.bbox[2]) / 2),
+                )
+              : []),
             Math.floor((y0 + y1) / 2) * W + Math.floor((x0 + x1) / 2),
           ].filter(Number.isInteger);
         for (const [w, h] of [
@@ -6233,7 +6249,11 @@ function createPBN() {
                 for (let yy = y; yy < y + h && fits; yy++)
                   for (let xx = x; xx < x + w; xx++) {
                     const id = a.id[yy * W + xx];
-                    if (id !== f.id && (!extra || id !== extra.id)) {
+                    if (
+                      members
+                        ? !members.has(id)
+                        : id !== f.id && id !== extras[0]?.id
+                    ) {
                       fits = false;
                       break;
                     }
@@ -6516,6 +6536,59 @@ function createPBN() {
           targetLoss = 0,
           targetGlyphRank = -1,
           best = -Infinity;
+        // Recoloring f already coalesces ALL adjacent recipients of the chosen
+        // paint. Certify that actual union, not an arbitrary pair. Restrict new
+        // proposals to ordinary sources and groups of at most three fields;
+        // a failed rectangle search is unknown, never a deletion rule.
+        const groupProofs = new Map();
+        const targetFits = (n, paintSpecific = false) => {
+          const legacy = () =>
+            n.glyphKnown || glyphFitsUnion(n, f, paintSpecific);
+          if (legacy()) return true;
+          if (
+            opts.groupGlyphObjective === false ||
+            f.priority >= 3 ||
+            f.glyphKnown ||
+            (!footprint && !footprints)
+          )
+            return false;
+          const key = n.color + ":" + Number(paintSpecific);
+          if (groupProofs.has(key)) return groupProofs.get(key);
+          const recipients = [...f.neighbors.keys()]
+            .map((id) => nodes[id])
+            .filter((v) => v.active && v.color === n.color);
+          if (
+            recipients.length !== 2 ||
+            recipients.some((v) => v.priority >= 3)
+          )
+            return false;
+          const area = f.area + recipients.reduce((s, v) => s + v.area, 0),
+            perimeter =
+              f.perimeter +
+              recipients.reduce(
+                (s, v) => s + v.perimeter - 2 * f.neighbors.get(v.id),
+                0,
+              ),
+            compact = (4 * Math.PI * area) / (perimeter * perimeter);
+          // A tiny label box in a bridge cannot justify two long thin lobes.
+          // Require relative compactness, not an absolute width minimum.
+          if (
+            compact + 1e-12 <
+            Math.max(...recipients.map((v) => v.compactness))
+          )
+            return false;
+          groupGlyphChecks++;
+          const fits =
+            recipients.some((v) => v.glyphKnown) ||
+            glyphFitsUnion(
+              n,
+              [f, ...recipients.filter((v) => v.id !== n.id)],
+              paintSpecific,
+            );
+          if (fits) groupGlyphProofs++;
+          groupProofs.set(key, fits);
+          return fits;
+        };
         const highlight = isEyeHighlight(
           semanticState,
           f.id,
@@ -6637,8 +6710,7 @@ function createPBN() {
                   edges++;
                 }
             }
-            const unionFits =
-                footprint && (n.glyphKnown || glyphFitsUnion(n, f)),
+            const unionFits = footprint && targetFits(n),
               decision = evaluateRegionChange({
                 manualConflict: false,
                 featurePreserved: true,
@@ -6714,9 +6786,7 @@ function createPBN() {
                   (footprint || footprints) &&
                   !f.glyphKnown &&
                   (n.glyphKnown ||
-                    (footprints &&
-                      f.priority < 3 &&
-                      glyphFitsUnion(n, f, true)))
+                    (footprints && f.priority < 3 && targetFits(n, true)))
                     ? 1
                     : 0,
                 semanticPenalty: (visualLoss * f.priority) / 3,
@@ -6733,12 +6803,7 @@ function createPBN() {
               });
             if (!decision.admissible) continue;
             if (footprints && !f.glyphKnown && f.priority < 3)
-              glyphRank =
-                n.glyphKnown || glyphFitsUnion(n, f)
-                  ? 2
-                  : glyphFitsUnion(n, f, true)
-                    ? 1
-                    : 0;
+              glyphRank = targetFits(n) ? 2 : targetFits(n, true) ? 1 : 0;
 
             score = -decision.score + contact / f.perimeter;
             lossForTarget = loss;
@@ -6859,6 +6924,8 @@ function createPBN() {
       bridgeMeasuredPixels,
       bridgeCacheHits,
       glyphChecks,
+      groupGlyphChecks,
+      groupGlyphProofs,
       sourceBudget: ledger?.report() || null,
     };
   }
@@ -10345,14 +10412,21 @@ function createPaintability(P) {
     return repairBatchWithDiagnosis(r, measure, state, policy, diagnose(r));
   }
   // Only the synchronous consolidation loop may reuse its current diagnosis.
-  function repairBatchWithDiagnosis(r, measure, state, policy, diagnosis) {
+  function repairBatchWithDiagnosis(
+    r,
+    measure,
+    state,
+    policy,
+    diagnosis,
+    sourceAccount = null,
+  ) {
     state.pixels ||= 0;
     state.cost ||= 0;
     state.semanticCost ||= 0;
     const blocked = {},
       candidateRejections = {},
       accepted = [],
-      ledger = P.sourceLedger(r),
+      ledger = sourceAccount || P.sourceLedger(r),
       touched = new Set(),
       features = featureInstances(r),
       ref = r.repairReferenceCM || r.originalCM || r.cm,
@@ -10521,6 +10595,14 @@ function createPaintability(P) {
           reject(f.id, "changeBudgetExceeded");
           continue;
         }
+        const sourceProposal = ledger.preview(
+          r.a.od.subarray(r.a.off[f.id], r.a.off[f.id + 1]),
+          color,
+        );
+        if (!sourceProposal.admissible) {
+          reject(f.id, "changeBudgetExceeded", { basis: "sharedSourceLoss" });
+          continue;
+        }
         const evaluation = evaluateLocalMerge(
           r,
           ids,
@@ -10531,14 +10613,6 @@ function createPaintability(P) {
           features,
           policy,
         );
-        const sourceProposal = ledger.preview(
-          r.a.od.subarray(r.a.off[f.id], r.a.off[f.id + 1]),
-          color,
-        );
-        if (!sourceProposal.admissible) {
-          reject(f.id, "changeBudgetExceeded", { basis: "sharedSourceLoss" });
-          continue;
-        }
         if (!evaluation.featurePreserved) {
           reject(f.id, "semanticConflict");
           continue;
@@ -11347,6 +11421,7 @@ function createPaintability(P) {
     refresh,
     state = {},
     progress = () => {},
+    options = {},
   ) {
     const clock = () => globalThis.performance?.now?.() ?? Date.now();
     const started = clock(),
@@ -11362,6 +11437,19 @@ function createPaintability(P) {
       ? resolveMicrofields(r, measure, refresh)
       : null;
     r.repairReferenceCM ||= r.cm.slice();
+    // One synchronous transaction owns this account. Refresh only rebuilds
+    // derived geometry; every accepted edit is applied through the ledger.
+    // Any partial/full rollback discards it before another proposal. It never
+    // escapes this call or survives edits/imports in the app.
+    let account = null,
+      sourceAccountBuilds = 0;
+    const currentAccount = () => {
+      if (!account || options.reuseSourceAccount === false) {
+        account = P.sourceLedger(r);
+        sourceAccountBuilds++;
+      }
+      return account;
+    };
     const policy = { consolidation: true },
       firstDiagnosis = diagnose(r),
       initial = firstDiagnosis.blockingTotal;
@@ -11385,6 +11473,7 @@ function createPaintability(P) {
           state,
           optionalPolicy,
           firstDiagnosis,
+          currentAccount(),
         );
       timings.candidateMs += clock() - candidateStart;
       if (step.accepted.length) {
@@ -11399,6 +11488,7 @@ function createPaintability(P) {
           );
         timings.validationMs += clock() - validationStart;
         ordinaryMerged = validated.accepted.length;
+        if (validated.accepted.length !== step.accepted.length) account = null;
       }
     }
     let accepted = 0,
@@ -11420,7 +11510,14 @@ function createPaintability(P) {
         repairState: structuredClone(state),
       };
       const candidateStart = clock();
-      const step = repairBatchWithDiagnosis(r, measure, state, policy, before);
+      const step = repairBatchWithDiagnosis(
+        r,
+        measure,
+        state,
+        policy,
+        before,
+        currentAccount(),
+      );
       timings.candidateMs += clock() - candidateStart;
       if (!step.accepted.length) {
         stopReason = "noAdmissibleConsolidation";
@@ -11437,6 +11534,7 @@ function createPaintability(P) {
       );
       timings.validationMs += clock() - validationStart;
       accepted += validated.accepted.length;
+      if (validated.accepted.length !== step.accepted.length) account = null;
       if (!validated.accepted.length) {
         if (
           (state.rejectedCandidates?.length || 0) >
@@ -11462,6 +11560,7 @@ function createPaintability(P) {
       timings,
       accepted,
       ordinaryMerged,
+      sourceAccountBuilds,
       passes,
       stopReason,
       micro,
@@ -14771,12 +14870,12 @@ function runEngine(data, W, H, options) {
     engineWorker.postMessage({ data, W, H, options });
   });
 }
-function runPaintabilityBatch(r, state, phase = "merge") {
+function runPaintabilityBatch(r, state, phase = "merge", options = {}) {
   return new Promise((resolve, reject) => {
     const code = `const PBN=(${createPBN.toString()})();
       const Q=(${createPaintability.toString()})(PBN);
       onmessage=e=>{try {
-        const {r,state,phase}=e.data, context=new OffscreenCanvas(1,1).getContext('2d');
+        const {r,state,phase,options}=e.data, context=new OffscreenCanvas(1,1).getContext('2d');
         const measure=(text,font)=>{context.font=font+'px sans-serif';const m=context.measureText(text);
           return {width:m.width,height:Math.max(font,m.actualBoundingBoxAscent+m.actualBoundingBoxDescent)};};
         const refresh=candidate=>{
@@ -14786,7 +14885,7 @@ function runPaintabilityBatch(r, state, phase = "merge") {
           candidate.quality=PBN.quality(candidate.a,candidate.labels,candidate.px,candidate.brushMm||1,{minAreaMm2:r.quality.paintabilityBudget?.minAreaMm2||0});
           candidate.quality.paintabilityBudget=r.quality.paintabilityBudget;
         };
-        const step=phase==='consolidate'?Q.consolidateRegions(r,measure,refresh,state,(remaining,pass)=>postMessage({stage:'Konsolidacja pól: '+remaining+' problemów, przebieg '+pass})):phase==='shape'?Q.repairUnreadableFields(r,measure,refresh):phase==='micro'?Q.resolveMicrofields(r,measure,refresh):phase==='neck'?Q.repairNarrowNecks(r,refresh,state):phase==='tip'?Q.repairTip(r,refresh,state,{physicalOnly:true,maxTrials:3}):Q.repairBatch(r,measure,state);
+        const step=phase==='consolidate'?Q.consolidateRegions(r,measure,refresh,state,(remaining,pass)=>postMessage({stage:'Konsolidacja pól: '+remaining+' problemów, przebieg '+pass}),options):phase==='shape'?Q.repairUnreadableFields(r,measure,refresh):phase==='micro'?Q.resolveMicrofields(r,measure,refresh):phase==='neck'?Q.repairNarrowNecks(r,refresh,state):phase==='tip'?Q.repairTip(r,refresh,state,{physicalOnly:true,maxTrials:3}):Q.repairBatch(r,measure,state);
         postMessage({step,cm:r.cm,...(['consolidate','micro'].includes(phase)?{repairReferenceCM:r.repairReferenceCM}:{})},[r.cm.buffer]);
       }catch(error){postMessage({error:error.message});}}`;
     const url = URL.createObjectURL(
@@ -14840,6 +14939,7 @@ function runPaintabilityBatch(r, state, phase = "merge") {
       r: Object.fromEntries(fields.map((k) => [k, r[k]])),
       state,
       phase,
+      options,
     });
   });
 }

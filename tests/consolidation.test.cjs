@@ -181,3 +181,121 @@ test("Public microfield QA rebuilds an externally edited map", () => {
   const after = Q.microfieldMetrics(r);
   assert.equal(after.singletons, before.singletons + 1);
 });
+test("Owned source account reuse preserves full consolidation and resets after rollback", () => {
+  for (const rejectOnce of [false, true]) {
+    const results = [];
+    for (const reuseSourceAccount of [false, true]) {
+      const r = fixture();
+      let refreshes = 0;
+      const refreshWithRejection = (v) => {
+        refresh(v);
+        refreshes++;
+        if (rejectOnce && refreshes === 2) {
+          const id = v.a.id[0];
+          v.labels.find((l) => l.r === id).unresolved = true;
+          v.quality.fields[id].unresolvedLabel = true;
+          v.quality.unresolvedLabels++;
+        }
+      };
+      const step = Q.consolidateRegions(
+        r,
+        measure,
+        refreshWithRejection,
+        {},
+        () => {},
+        { reuseSourceAccount },
+      );
+      results.push({ r, step, refreshes, account: P.sourceLedger(r).report() });
+    }
+    const [old, next] = results;
+    assert.deepEqual(next.r.cm, old.r.cm);
+    assert.deepEqual(next.r.geometry, old.r.geometry);
+    assert.deepEqual(next.r.labels, old.r.labels);
+    assert.deepEqual(next.r.quality, old.r.quality);
+    assert.deepEqual(next.account, old.account);
+    for (const key of ["accepted", "passes", "stopReason", "finalBlockers"])
+      assert.deepEqual(next.step[key], old.step[key]);
+    assert.equal(
+      next.refreshes,
+      old.refreshes,
+      "Full geometry checks must not be skipped",
+    );
+    assert(next.step.sourceAccountBuilds < old.step.sourceAccountBuilds);
+    if (rejectOnce)
+      assert(
+        next.step.sourceAccountBuilds >= 2,
+        "A rolled back account must be discarded",
+      );
+  }
+});
+test("A partially rolled back disjoint batch rebuilds its source account from the retained map", () => {
+  const results = [];
+  for (const reuseSourceAccount of [false, true]) {
+    const W = 200,
+      H = 100,
+      cm = new Uint8Array(W * H),
+      protect = new Uint8Array(W * H),
+      pal = [230, 100, 102, 104, 106, 220, 200].map((v) => ({
+        c: [v, v, v],
+        l: P.lab([v, v, v]),
+      }));
+    for (let y = 0; y < H; y++)
+      for (let x = 60; x < W; x++) cm[y * W + x] = x < 140 ? 6 : 5;
+    for (const lo of [20, 160])
+      for (let x = lo; x < lo + 4; x++)
+        for (let y = 40; y < 56; y++) cm[y * W + x] = x - lo + 1;
+    protect[0] = 1;
+    protect[W - 1] = 1;
+    const sourceRGB = new Uint8Array(cm.length * 3);
+    for (let p = 0; p < cm.length; p++) sourceRGB.set(pal[cm[p]].c, p * 3);
+    const r = {
+      W,
+      H,
+      cm,
+      protect,
+      sourceRGB,
+      pal,
+      num: { 0: 1, 1: 11, 2: 12, 3: 13, 4: 14, 5: 2, 6: 3 },
+      px: 20,
+      brushMm: 1,
+      minFontPt: 4.5,
+      toleranceMm: 0,
+    };
+    let refreshes = 0,
+      partialSeen = false;
+    const refreshWithRejection = (v) => {
+      refresh(v);
+      refreshes++;
+      if (refreshes === 2) {
+        // Both disjoint sides have changed. Make only the left recipient's
+        // neighbor fail full QA, so its edit rolls back and the right remains.
+        partialSeen = v.cm[40 * W + 20] !== 1 && v.cm[40 * W + 160] !== 1;
+        const id = v.a.id[0];
+        v.labels.find((l) => l.r === id).unresolved = true;
+        v.quality.fields[id].unresolvedLabel = true;
+        v.quality.unresolvedLabels++;
+      }
+    };
+    refresh(r);
+    const step = Q.consolidateRegions(
+      r,
+      measure,
+      refreshWithRejection,
+      {},
+      () => {},
+      { reuseSourceAccount },
+    );
+    results.push({ r, step, partialSeen, account: P.sourceLedger(r).report() });
+  }
+  const [old, next] = results;
+  assert(
+    old.partialSeen && next.partialSeen,
+    "Regression must exercise a batch with both disjoint edits",
+  );
+  assert.deepEqual(next.r.cm, old.r.cm);
+  assert.deepEqual(next.r.labels, old.r.labels);
+  assert.deepEqual(next.r.quality, old.r.quality);
+  assert.deepEqual(next.account, old.account);
+  assert(next.step.sourceAccountBuilds >= 2);
+  assert(next.step.sourceAccountBuilds < old.step.sourceAccountBuilds);
+});
