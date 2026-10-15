@@ -714,5 +714,15 @@
         "skip": 748
       }
     }
-  ]
+  ],
+  "additionalQualityFinding": {
+    "scope": "Native label check on an unchanged small region after changes to neighboring regions in a rejected candidate; not final adaptive/SVG QA.",
+    "areaPixelsBefore": 22,
+    "areaPixelsAfter": 22,
+    "changedPixelsInRegion": 0,
+    "unresolvedBefore": 0,
+    "unresolvedAfter": 1,
+    "rawGeometryUnresolvedAfter": 1,
+    "limitsAndFontUnchanged": true
+  }
 }
