@@ -2347,6 +2347,37 @@ function createPaintability(P) {
     };
   }
   function validFieldBudgetReduction(before, after) {
+    const sameMap = (a, b) =>
+      a === b ||
+      (!!a && !!b && a.length === b.length && a.every((v, i) => v === b[i]));
+    // Count reduction may change only region assignments. A proposal must not
+    // buy a pass by replacing the photograph/reference, dropping evidence or
+    // changing the physical QA settings and paint numbers.
+    if (
+      ["W", "H", "px", "minFontPt", "brushMm", "toleranceMm", "smoothing"].some(
+        (key) => after[key] !== before[key],
+      ) ||
+      [
+        "originalCM",
+        "repairReferenceCM",
+        "sourceRGB",
+        "sourceLabs",
+        "pri",
+        "protect",
+      ].some((key) => !sameMap(before[key], after[key])) ||
+      (before.semanticEvidence !== after.semanticEvidence &&
+        JSON.stringify(before.semanticEvidence ?? null) !==
+          JSON.stringify(after.semanticEvidence ?? null)) ||
+      before.pal.length !== after.pal.length ||
+      before.pal.some(
+        (p, i) =>
+          p.id !== after.pal[i].id ||
+          !sameMap(p.c, after.pal[i].c) ||
+          !sameMap(p.l, after.pal[i].l) ||
+          before.num[i] !== after.num[i],
+      )
+    )
+      return false;
     if (
       after.a.n >= before.a.n ||
       after.a.n > before.fieldBudget.limit ||
@@ -2364,7 +2395,7 @@ function createPaintability(P) {
     );
     if (
       !P.semanticContrastFailures(
-        after.semanticEvidence,
+        before.semanticEvidence,
         after.cm,
         after.pal,
       ).every((i) => oldFailures.has(i))
@@ -2388,7 +2419,14 @@ function createPaintability(P) {
       !micro.nonManualSingletons &&
       P.sourceAccountAdmissible(
         P.sourceLedger(before).report(),
-        P.sourceLedger(after).report(),
+        P.sourceLedger({
+          ...after,
+          originalCM: before.originalCM,
+          repairReferenceCM: before.repairReferenceCM,
+          sourceRGB: before.sourceRGB,
+          sourceLabs: before.sourceLabs,
+          pri: before.pri,
+        }).report(),
       )
     );
   }

@@ -1,6 +1,6 @@
 {
   "scope": "Current full preparation/adaptive/brush/export replay from private final rasters, not a full live-image generation or speedup comparison. Failed count proposals are completely rolled back. Verification timing includes local comparison rendering; no gallery.",
-  "htmlHash": "5ad4ffa5428d1a07c7b51241b836c4700287eba2e7cbb247386c69c49cac7156",
+  "htmlHash": "5cf6e38797491afa479b9731d820498aaf3c90559db8ae34e0549cdd653c1a31",
   "rows": [
     {
       "id": "picarta-15",
@@ -75,42 +75,42 @@
           }
         },
         "stopReason": "complete",
-        "elapsedMs": 2280.5
+        "elapsedMs": 3292.199999999255
       },
       "repairPixels": 49132,
       "actualRepairPixels": 49132,
       "timings": {
-        "preparationMs": 39847.79999999993,
+        "preparationMs": 51441.10000000149,
         "stages": [
           {
             "phase": "micro",
-            "ms": 2673.1999999999534
+            "ms": 3472.10000000149
           },
           {
             "phase": "neck",
-            "ms": 158.60000000009313
+            "ms": 239.20000000298023
           },
           {
             "phase": "tip",
-            "ms": 398.20000000006985
+            "ms": 628.5
           },
           {
             "phase": "budget",
-            "ms": 2280.4000000000233
+            "ms": 3292.10000000149
           }
         ],
         "contours": {
-          "adapterMs": 231.5,
-          "fitMs": 4960.29999999993,
-          "guardMs": 12953.09999999986,
-          "retryFitMs": 365.20000000006985,
-          "vectorBrushOpeningMs": 10570.099999999977,
-          "renderGeometryMs": 847.4000000000233,
-          "vectorBrushCoreMs": 3.299999999930151,
-          "totalMs": 29939.400000000023,
-          "applicationMs": 30392
+          "adapterMs": 338.30000000074506,
+          "fitMs": 7368.5,
+          "guardMs": 15749.799999985844,
+          "retryFitMs": 459.40000001341105,
+          "vectorBrushOpeningMs": 12991.300000000745,
+          "renderGeometryMs": 994,
+          "vectorBrushCoreMs": 6,
+          "totalMs": 37919.60000000149,
+          "applicationMs": 38514.199999999255
         },
-        "verificationMs": 424
+        "verificationMs": 606.6999999992549
       },
       "svgHash": "b173035016f63321274f1c8c8112328f391e712ea36e687c88d55b628f63c84b"
     },
@@ -187,42 +187,42 @@
           }
         },
         "stopReason": "fieldLimitUnreachable",
-        "elapsedMs": 2293.5
+        "elapsedMs": 3227.699999999255
       },
       "repairPixels": 19596,
       "actualRepairPixels": 19596,
       "timings": {
-        "preparationMs": 49433.09999999998,
+        "preparationMs": 66550.60000000149,
         "stages": [
           {
             "phase": "micro",
-            "ms": 3113.5
+            "ms": 4356
           },
           {
             "phase": "neck",
-            "ms": 181.90000000002328
+            "ms": 252.70000000298023
           },
           {
             "phase": "tip",
-            "ms": 334.4000000000233
+            "ms": 497.5
           },
           {
             "phase": "budget",
-            "ms": 2293.29999999993
+            "ms": 3227.60000000149
           }
         ],
         "contours": {
-          "adapterMs": 466.4000000000233,
-          "fitMs": 6531,
-          "guardMs": 17704.100000000093,
-          "retryFitMs": 517.2999999999302,
-          "vectorBrushOpeningMs": 12771.29999999993,
-          "renderGeometryMs": 1172.4000000000233,
-          "vectorBrushCoreMs": 4.599999999976717,
-          "totalMs": 39179.40000000002,
-          "applicationMs": 39844.69999999995
+          "adapterMs": 700.1000000014901,
+          "fitMs": 9838.900000002235,
+          "guardMs": 24161.199999999255,
+          "retryFitMs": 729.5,
+          "vectorBrushOpeningMs": 15056.5,
+          "renderGeometryMs": 1664.2999999970198,
+          "vectorBrushCoreMs": 8.100000001490116,
+          "totalMs": 52172.5,
+          "applicationMs": 53143.199999999255
         },
-        "verificationMs": 283.5
+        "verificationMs": 418.3999999985099
       },
       "svgHash": null
     }
