@@ -9,7 +9,7 @@ Otwórz `malowanie-po-numerach.html` w Edge lub Chrome. Serwer nie jest potrzebn
 ## Przygotowanie obrazu
 
 1. Wczytaj zdjęcie, wybierz fizyczny rozmiar płótna (w tym 55×75 cm, także poziomo) i ustaw kadr.
-2. Wybierz profil, paletę i liczbę kolorów. Wygeneruj obraz.
+2. Wybierz poziom trudności, profil, paletę i liczbę kolorów. Wygeneruj obraz.
 3. Sprawdź wygląd i raport pól. Brak numeru lub inny blocker wymaga poprawy; lokalne ostrzeżenie pędzla nie musi blokować eksportu.
 4. W razie potrzeby scal/podziel pole, zmień farbę, chroń detal lub przesuń numer. Dostępne są Cofnij/Ponów (20 zmian).
 5. Zapisz projekt `.pbn`, a do druku wyeksportuj PNG/SVG lub strony A4/A3.
@@ -46,7 +46,9 @@ Przed końcowymi naprawami program może również scalić drobne, mało kontras
 
 Domyślnie używana jest **Picarta — 117 unikalnych RGB** z 118 wpisów źródłowych (`palettes/picarta.json`). Kolory nie są kodami katalogowymi producenta. Program dobiera kolory w LAB, z domyślnym limitem 30; wynik może użyć mniej. Lista kolorów jest początkowo zwinięta. Można importować/eksportować paletę JSON z nazwami i kodami albo świadomie włączyć kolory swobodne. Numery farb pozostają stabilne w zapisanym projekcie.
 
-W zaawansowanych ustawieniach **Automatyczny limit pól** uwzględnia powierzchnię płótna i kadr. **Własny limit** przyjmuje 1–10000. Zmiana limitu działa przy ponownym generowaniu. Jeżeli limitu nie da się osiągnąć w dopuszczalnych granicach jakości/ochrony, program pokazuje konflikt i blokuje eksport.
+**Poziom trudności / szczegółowość** zmienia automatyczny limit pól zależny od powierzchni płótna i kadru. Bardzo łatwy używa 60% limitu, Łatwy 80%, Standardowy 100% (dotychczasowy wynik), Trudny 125%, a Ekspercki 150%. Limit jest zaokrąglany do 50 pól, w zakresie 200–9000. To limit, nie zadana liczba: program nie dodaje sztucznie pól. Niższy poziom silniej upraszcza mało istotne szczegóły, jeśli pozwala na to kontrola jakości; wyższy pozwala zachować ich więcej. W profilu Własnym poziom zmienia też dotychczasową szczegółowość bazowej segmentacji. Liczba kolorów, rozdzielczość, minimalny numer i pędzel pozostają osobnymi ustawieniami. Mnożniki są ustawieniami produktu, nie potwierdzoną skalą trudności malowania.
+
+W zaawansowanych ustawieniach **Własny limit** przyjmuje 1–10000 i zastępuje limit z poziomu trudności. Zmiana działa przy ponownym generowaniu. Jeżeli limitu nie da się osiągnąć w dopuszczalnych granicach jakości/ochrony, program pokazuje konflikt i blokuje eksport. Można wybrać wyższy poziom i wygenerować wzór ponownie. Wyższy poziom nie omija kontroli numerów, malowalności ani ręcznej ochrony.
 
 Przy ograniczaniu liczby pól program uwzględnia również miejsce na numer: mierzy cyfry dla wybranego minimum fontu i rozmiaru płótna, a następnie preferuje usuwanie pól bez potwierdzonego miejsca na taką obwiednię. Uwzględnia też różnicę względem obrazu źródłowego, geometrię i ważne cechy. Ta wczesna ocena pomaga wybrać scalenie; ostateczną czytelność nadal sprawdza kontrola rzeczywistych numerów w końcowych konturach.
 

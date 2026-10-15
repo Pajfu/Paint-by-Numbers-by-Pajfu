@@ -13,14 +13,6 @@ const dm = (k, l) => {
   const [w, h, a, b] = SZ[k];
   return l ? [h, w, b, a] : [w, h, a, b];
 };
-const LV = [
-    ["Bardzo łatwy", 10],
-    ["Łatwy", 16],
-    ["Średni", 20],
-    ["Trudny", 24],
-    ["Bardzo trudny", 32],
-  ],
-  MA = [4, 2.5, 1.5, 0.9, 0.5];
 const TB = [
   ["crop", "Kadr"],
   ["pv", "Podgląd / edycja"],
@@ -50,7 +42,6 @@ let img,
   R,
   hist = [],
   crop = { x: 0.5, y: 0.5, z: 1 },
-  lv = 2,
   tab = "crop",
   hv = -1;
 const MINF = (px) => (6 / 72) * 2.54 * px,

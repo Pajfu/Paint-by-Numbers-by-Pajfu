@@ -894,6 +894,19 @@ function createPBN() {
     }
     return true;
   }
+  function difficultyPreset(level = 3) {
+    level = Number(level);
+    if (!Number.isInteger(level) || level < 1 || level > 5)
+      throw Error("Poziom trudności musi wynosić od 1 do 5.");
+    const [label, factor] = [
+      ["Bardzo łatwy", 0.6],
+      ["Łatwy", 0.8],
+      ["Standardowy", 1],
+      ["Trudny", 1.25],
+      ["Ekspercki", 1.5],
+    ][level - 1];
+    return { level, label, factor };
+  }
   function sceneFieldBudget(W, H, opts, L) {
     if (!["auto", "custom"].includes(opts.fieldBudgetMode)) return null;
     const areaDm2 = (W * H) / (opts.px * opts.px * 100);
@@ -949,15 +962,24 @@ function createPBN() {
       18 * structure +
       Math.min(16, Math.max(0, subjects - 1) * 4) +
       Math.min(10, detailFraction * 50);
+    const difficulty = difficultyPreset(opts.difficulty),
+      baseLimit = clamp(Math.round((areaDm2 * density) / 50) * 50, 200, 6000);
     return {
       mode: "auto",
-      limit: clamp(Math.round((areaDm2 * density) / 50) * 50, 200, 6000),
+      limit: clamp(
+        Math.round((baseLimit * difficulty.factor) / 50) * 50,
+        200,
+        9000,
+      ),
+      baseLimit,
+      difficulty: difficulty.level,
+      difficultyFactor: difficulty.factor,
       areaDm2,
       density,
       structure,
       subjects,
       detailFraction,
-      version: 1,
+      version: 2,
     };
   }
   function reduce(cm, W, H, palette, opts) {
@@ -4658,6 +4680,7 @@ function createPBN() {
     reduceGeometry,
     physicalBudget,
     sceneFieldBudget,
+    difficultyPreset,
     process,
     rdp,
     geometry,

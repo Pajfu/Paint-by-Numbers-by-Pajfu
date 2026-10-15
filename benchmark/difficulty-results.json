@@ -1,0 +1,107 @@
+{
+  "ready": true,
+  "fields": 3109,
+  "limit": 3550,
+  "baseLimit": 2350,
+  "unresolved": 0,
+  "blockers": 0,
+  "hardMicrofields": 0,
+  "singletons": 0,
+  "brushCores": {
+    "fits": 3109,
+    "tooNarrow": 0,
+    "uncertain": 0
+  },
+  "source": {
+    "available": true,
+    "basis": "original quantization in current palette",
+    "meanPositiveLoss": 1.7561096990058096,
+    "semanticMeanPositiveLoss": 0.39143188328391737,
+    "changedFraction": 0.3017151137165021,
+    "limits": {
+      "meanLoss": 2.4,
+      "semanticMeanLoss": 1.2
+    }
+  },
+  "timing": {
+    "buildMs": 43142,
+    "preparationMs": 74815.09999999776,
+    "finalizeMs": 0,
+    "previewMs": 147.19999999925494,
+    "totalMs": 118107.09999999776,
+    "contours": {
+      "adapterMs": 516.8000000007451,
+      "fitMs": 10301.900000002235,
+      "guardMs": 22593.09999998659,
+      "retryFitMs": 724.3000000156462,
+      "vectorBrushOpeningMs": 14681,
+      "renderGeometryMs": 1341.800000000745,
+      "vectorBrushCoreMs": 7.699999999254942,
+      "totalMs": 50181.39999999851,
+      "applicationMs": 50934.89999999851
+    }
+  },
+  "coreStages": {
+    "quantizationMs": 230,
+    "stripCleanupMs": 5,
+    "reductionMs": 1490,
+    "refinementMs": 200,
+    "semanticNoiseMs": 300,
+    "microfieldMs": 368,
+    "textureCleanupMs": 373,
+    "fieldBudgetMs": 3617,
+    "sourceAccountMs": 81
+  },
+  "contourTimings": {
+    "adapterMs": 516.8000000007451,
+    "fitMs": 10301.900000002235,
+    "guardMs": 22593.09999998659,
+    "retryFitMs": 724.3000000156462,
+    "vectorBrushOpeningMs": 14681,
+    "renderGeometryMs": 1341.800000000745,
+    "vectorBrushCoreMs": 7.699999999254942,
+    "totalMs": 50181.39999999851,
+    "applicationMs": 50934.89999999851
+  },
+  "stages": [
+    {
+      "phase": "consolidate",
+      "ms": 11984.60000000149
+    },
+    {
+      "phase": "micro",
+      "ms": 4200
+    },
+    {
+      "phase": "merge",
+      "ms": 391
+    },
+    {
+      "phase": "shape",
+      "ms": 11169.5
+    },
+    {
+      "phase": "neck",
+      "ms": 234.80000000074506
+    },
+    {
+      "phase": "tip",
+      "ms": 389.5999999977648
+    }
+  ],
+  "verificationMs": 540.1000000014901,
+  "id": "additional-4",
+  "inputHash": "a396c96d440d7009ff45f43d6d680cffeffc6bf47ad81b90fa9afde44c2b4127",
+  "htmlHash": "de2ebbb3cca0ce23c462a3485f2d0ea3f0bf8ab9c26a1292409ce6437bbbee7f",
+  "date": "2026-10-15T06:18:10.009Z",
+  "scope": "One full native generation with detection: Standard profile, 30 colors, expert difficulty, adaptive 1.2 mm, 45x65 portrait. Not an A/B speedup or visual quality approval. Private comparison rasters/SVG stay in ignored outputs.",
+  "svgHash": "dc3830395a5e68220b70003e4098659811bbf68a7be264ee906ca0e8e5758de9",
+  "baselineComparison": {
+    "scope": "Earlier frozen standard final versus new full expert generation; compares maps and paint RGB/IDs, not old adaptive SVG",
+    "changedPixels": 0,
+    "paletteIdentical": true,
+    "sameDimensions": true,
+    "baselineFields": 3109,
+    "baselineLimit": 2350
+  }
+}
