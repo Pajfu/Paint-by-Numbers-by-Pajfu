@@ -526,7 +526,8 @@
         color: var(--t);
       }
       #quality-blockers,
-      #quality-warnings {
+      #quality-warnings,
+      #difficulty-notice {
         font-size: 12px;
         color: #b0aa9f;
         margin: 3px 0;
@@ -1003,8 +1004,9 @@
         <small>
           Limit działa przy ponownym generowaniu. Automatyczny uwzględnia
           płótno, kadr i poziom trudności. Własny zastępuje wyliczony limit. Gdy
-          osiągnięcie limitu naruszyłoby ochronę lub dopuszczalną zmianę
-          wyglądu, program pokaże konflikt.
+          osiągnięcie automatycznego limitu naruszyłoby ochronę lub dopuszczalną
+          zmianę wyglądu, program zachowa poprawny obraz i przejdzie na poziom
+          Ekspercki z wyjaśnieniem. Własny limit pozostaje wiążący.
         </small>
         <label
           >Wygładzanie krawędzi<select id="smoothing">
@@ -1091,6 +1093,7 @@
         <strong id="quality-title"></strong>
         <p id="quality-metrics"></p>
         <p id="quality-blockers"></p>
+        <p id="difficulty-notice" role="status" hidden></p>
         <p id="quality-warnings"></p>
         <details>
           <summary>Szczegóły techniczne i kontrola wzoru</summary>

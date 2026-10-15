@@ -79,6 +79,10 @@ async function gen() {
     const preparationMs = performance.now() - preparationStart,
       finalStart = performance.now();
     R = built;
+    if (R.fieldBudget?.adjustment) {
+      $("dt").value = String(R.dt);
+      upd();
+    }
     selCol = "";
     hist = [];
     redoStack = [];

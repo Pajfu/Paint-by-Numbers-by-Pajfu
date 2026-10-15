@@ -134,6 +134,41 @@ test("Pixel noise averages away and custom limits are validated", () => {
     ),
   );
 });
+test("Automatic count conflict promotes to expert without mutating the requested budget", () => {
+  const requested = {
+      mode: "auto",
+      difficulty: 3,
+      baseLimit: 2350,
+      limit: 2350,
+    },
+    next = P.expertFieldBudget(requested, 3109);
+  assert.equal(requested.limit, 2350);
+  assert.equal(requested.difficulty, 3);
+  assert.equal(next.difficulty, 5);
+  assert.equal(next.limit, 3550);
+  assert.equal(next.exceeded, false);
+  assert.equal(next.adjustment.requestedDifficulty, 3);
+  assert.equal(next.adjustment.requestedLimit, 2350);
+  assert.equal(P.expertFieldBudget(next, 3109), null);
+  assert.equal(
+    P.expertFieldBudget({ mode: "custom", limit: 2000 }, 3109),
+    null,
+  );
+  assert.equal(P.expertFieldBudget(requested, 2000), null);
+});
+test("Expert allowance is explicit and preserves the initial requested level", () => {
+  const a = P.expertFieldBudget({ mode: "auto", limit: 2350 }, 4001);
+  assert.equal(a.limit, 4050);
+  assert.equal(a.adjustment.extraAllowance, true);
+  assert.equal(a.adjustment.expertLimit, 3550);
+  const b = P.expertFieldBudget(a, 4101);
+  assert.equal(b.limit, 4150);
+  assert.equal(b.adjustment.requestedDifficulty, 3);
+  assert.equal(b.adjustment.requestedLimit, 2350);
+  assert.throws(() =>
+    P.expertFieldBudget({ mode: "auto", limit: 200 }, Infinity),
+  );
+});
 function fixture() {
   const W = 100,
     H = 100,

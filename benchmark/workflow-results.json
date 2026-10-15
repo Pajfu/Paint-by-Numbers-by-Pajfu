@@ -1,6 +1,6 @@
 {
   "scope": "Native UI integration on synthetic input. Timings are actual generation observations, not a speed comparison or real-photo quality assessment. No gallery.",
-  "htmlHash": "de2ebbb3cca0ce23c462a3485f2d0ea3f0bf8ab9c26a1292409ce6437bbbee7f",
+  "htmlHash": "8ce9e04de12db25db7e16823b4bac8722dd2c4e0af233854def83ecfa3ea22cf",
   "checks": [
     "zoom-pan-hit-undo",
     "neighbor-first-picker",
@@ -19,21 +19,21 @@
       "fields": 4,
       "colors": 3,
       "timings": {
-        "buildMs": 932.3000000007451,
-        "preparationMs": 1085.8999999985099,
-        "finalizeMs": 0,
-        "previewMs": 21.699999999254942,
-        "totalMs": 2042.300000000745
+        "buildMs": 953.7000000029802,
+        "preparationMs": 1228.2999999970198,
+        "finalizeMs": 0.10000000149011612,
+        "previewMs": 23,
+        "totalMs": 2207.4000000059605
       },
       "coreStages": {
-        "quantizationMs": 13,
+        "quantizationMs": 14,
         "stripCleanupMs": 2,
-        "reductionMs": 46,
-        "refinementMs": 36,
-        "semanticNoiseMs": 68,
-        "microfieldMs": 54,
-        "textureCleanupMs": 2,
-        "fieldBudgetMs": 35,
+        "reductionMs": 51,
+        "refinementMs": 37,
+        "semanticNoiseMs": 67,
+        "microfieldMs": 56,
+        "textureCleanupMs": 1,
+        "fieldBudgetMs": 39,
         "sourceAccountMs": 16
       }
     },
@@ -47,22 +47,22 @@
       "fields": 2,
       "colors": 2,
       "timings": {
-        "buildMs": 891.2999999970198,
-        "preparationMs": 1127.4000000022352,
+        "buildMs": 878.5999999940395,
+        "preparationMs": 1094.3000000044703,
         "finalizeMs": 0,
-        "previewMs": 18.599999997764826,
-        "totalMs": 2041
+        "previewMs": 18.399999998509884,
+        "totalMs": 1993.1000000014901
       },
       "coreStages": {
-        "quantizationMs": 13,
+        "quantizationMs": 14,
         "stripCleanupMs": 3,
-        "reductionMs": 60,
-        "refinementMs": 48,
-        "semanticNoiseMs": 85,
+        "reductionMs": 63,
+        "refinementMs": 42,
+        "semanticNoiseMs": 87,
         "microfieldMs": 69,
-        "textureCleanupMs": 2,
-        "fieldBudgetMs": 43,
-        "sourceAccountMs": 18
+        "textureCleanupMs": 1,
+        "fieldBudgetMs": 38,
+        "sourceAccountMs": 19
       }
     },
     {
@@ -75,22 +75,22 @@
       "fields": 4,
       "colors": 3,
       "timings": {
-        "buildMs": 1173,
-        "preparationMs": 1167,
+        "buildMs": 1194.3000000044703,
+        "preparationMs": 1128.1999999955297,
         "finalizeMs": 0,
-        "previewMs": 23.099999997764826,
-        "totalMs": 2366.300000000745
+        "previewMs": 21.5,
+        "totalMs": 2346.2999999970198
       },
       "coreStages": {
-        "quantizationMs": 102,
+        "quantizationMs": 134,
         "stripCleanupMs": 3,
-        "reductionMs": 62,
-        "refinementMs": 52,
-        "semanticNoiseMs": 119,
-        "microfieldMs": 71,
+        "reductionMs": 66,
+        "refinementMs": 45,
+        "semanticNoiseMs": 116,
+        "microfieldMs": 62,
         "textureCleanupMs": 1,
         "fieldBudgetMs": 40,
-        "sourceAccountMs": 18
+        "sourceAccountMs": 17
       }
     },
     {
@@ -103,22 +103,22 @@
       "fields": 2,
       "colors": 2,
       "timings": {
-        "buildMs": 981.5,
-        "preparationMs": 1061.199999999255,
+        "buildMs": 883.6999999955297,
+        "preparationMs": 1052.2000000029802,
         "finalizeMs": 0,
-        "previewMs": 17.099999997764826,
-        "totalMs": 2063.599999997765
+        "previewMs": 18.19999999552965,
+        "totalMs": 1956.6999999955297
       },
       "coreStages": {
-        "quantizationMs": 16,
+        "quantizationMs": 17,
         "stripCleanupMs": 3,
-        "reductionMs": 67,
-        "refinementMs": 48,
-        "semanticNoiseMs": 95,
-        "microfieldMs": 68,
+        "reductionMs": 58,
+        "refinementMs": 42,
+        "semanticNoiseMs": 86,
+        "microfieldMs": 67,
         "textureCleanupMs": 2,
-        "fieldBudgetMs": 51,
-        "sourceAccountMs": 22
+        "fieldBudgetMs": 41,
+        "sourceAccountMs": 16
       }
     }
   ],

@@ -982,6 +982,42 @@ function createPBN() {
       version: 2,
     };
   }
+  // Count alone must not reject an otherwise validated automatic result.
+  // This plans metadata only; callers must first complete production QA.
+  function expertFieldBudget(budget, actual) {
+    if (!budget || budget.mode !== "auto" || actual <= budget.limit)
+      return null;
+    if (!Number.isInteger(actual) || actual < 1 || actual > 10000000)
+      throw Error("Nieprawidłowa liczba pól.");
+    const previous = difficultyPreset(budget.difficulty),
+      baseLimit = budget.baseLimit ?? budget.limit / previous.factor;
+    if (!Number.isFinite(baseLimit) || baseLimit <= 0)
+      throw Error("Nieprawidłowy limit pól.");
+    const expertLimit = clamp(
+        Math.round((baseLimit * 1.5) / 50) * 50,
+        200,
+        9000,
+      ),
+      limit = Math.max(expertLimit, Math.ceil(actual / 50) * 50);
+    return {
+      ...budget,
+      baseLimit,
+      limit,
+      actual,
+      exceeded: false,
+      difficulty: 5,
+      difficultyFactor: 1.5,
+      version: 2,
+      adjustment: {
+        requestedDifficulty:
+          budget.adjustment?.requestedDifficulty ?? previous.level,
+        requestedLimit: budget.adjustment?.requestedLimit ?? budget.limit,
+        expertLimit,
+        extraAllowance: limit > expertLimit,
+        reason: "preserveValidatedImage",
+      },
+    };
+  }
   function reduce(cm, W, H, palette, opts) {
     if (opts.minAreaMm2 !== undefined || opts.fieldsPerDm2 !== undefined)
       return reduceGeometry(cm, W, H, palette, opts);
@@ -4681,6 +4717,7 @@ function createPBN() {
     physicalBudget,
     sceneFieldBudget,
     difficultyPreset,
+    expertFieldBudget,
     process,
     rdp,
     geometry,

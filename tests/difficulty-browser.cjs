@@ -35,14 +35,14 @@ const { chromium } = require("playwright"),
     await p.selectOption("#field-budget-mode", "auto");
     const rows = await p.evaluate(async () => {
       const c = document.createElement("canvas");
-      c.width = c.height = 160;
+      c.width = c.height = 450;
       c.naturalWidth = c.width;
       c.naturalHeight = c.height;
       const x = c.getContext("2d");
       x.fillStyle = "#ddd";
-      x.fillRect(0, 0, 160, 160);
+      x.fillRect(0, 0, 450, 450);
       x.fillStyle = "#555";
-      x.fillRect(0, 0, 80, 160);
+      x.fillRect(0, 0, 225, 450);
       orig = orig0 = img = c;
       $("sc").value = "none";
       $("production-profile").value = "1024";
@@ -74,6 +74,32 @@ const { chromium } = require("playwright"),
         throw Error("Difficulty lost in project roundtrip");
       if (!$("difficulty-hint").textContent.includes("150%"))
         throw Error("Stale difficulty hint");
+      R.fieldBudget = {
+        ...R.fieldBudget,
+        mode: "auto",
+        difficulty: 3,
+        baseLimit: 200,
+        limit: 1,
+      };
+      R.dt = 3;
+      $("dt").value = "3";
+      rf(R);
+      if (!productionReady(R, true) || $("dt").value !== "5")
+        throw Error("Automatic promotion did not update the selected level");
+      const promoted = projectData();
+      $("dt").value = "1";
+      await openProject(new File([JSON.stringify(promoted)], "promoted.pbn"));
+      if (
+        R.dt !== 5 ||
+        $("dt").value !== "5" ||
+        R.settings.dt.value !== "5" ||
+        R.fieldBudget.adjustment.requestedDifficulty !== 3 ||
+        $("difficulty-notice").hidden ||
+        !productionReady(R, true)
+      )
+        throw Error(
+          "Automatic level, original request or notice lost in full project roundtrip",
+        );
       $("field-budget-mode").value = "custom";
       $("max-facets").value = 1777;
       const custom = await build(42, outputPx(), { nc: 6, dt: 2 });
@@ -94,7 +120,7 @@ const { chromium } = require("playwright"),
     }
     assert.deepEqual(errors, []);
     console.log(
-      "PASS difficulty: five native Worker levels, independent colors/profiles, custom override, variant and project roundtrip; unchanged font/brush",
+      "PASS difficulty: five native Worker levels, independent colors/profiles, custom override, variant and full project roundtrip including automatic promotion/notice; unchanged font/brush",
     );
   } finally {
     await browser.close();
