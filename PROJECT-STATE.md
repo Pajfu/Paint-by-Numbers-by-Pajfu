@@ -1,7 +1,7 @@
 # Project State
 
 ## Working rules
-- Pracuj wyłącznie na branchu `difficulty-visual-detail`, dopóki użytkownik nie zmieni tej decyzji.
+- `main` utrzymuj jako wersję wydaną. Kolejne zmiany rozwijaj na osobnych branchach; użytkownik zatwierdził wydanie 2.0.0 i wskazał automatyzację jako następny etap.
 - Zachowuj nieznane lokalne zmiany; najpierw sprawdź Git.
 - Edytuj źródła w `src/`, nie wygenerowany HTML.
 - Nie commituj prywatnych zdjęć, projektów, geometrii referencji ani lokalnych ścieżek. Prywatne konfiguracje i snapshoty pozostają w ignorowanym `benchmark/outputs/`.
@@ -11,11 +11,11 @@
 - Kompatybilność wsteczna zapisanych projektów `.pbn` nie jest wymagana. Przy zmianach formatu można usunąć migracje i fallbacki utrzymywane wyłącznie dla starszych zapisów, jeśli upraszcza to kod. Zachowaj poprawny zapis/odczyt/Undo/Redo aktualnego formatu; przy niezgodnej zmianie podnieś wersję i odrzucaj nieobsługiwany plik czytelnym komunikatem bez modyfikacji bieżącego projektu. Nie dotyczy to zabezpieczeń geometrii ani fallbacków jakościowych silnika.
 
 ## Verified revision
-- Branch: `difficulty-visual-detail`.
-- Zweryfikowany kod: `3211169` (późniejszy commit samej dokumentacji nie zmienia tego kodu).
+- Wydanie: `2.0.0`; branch wydania `main`, tag `v2.0.0`.
+- Zweryfikowany kod: `ce01531` (późniejszy commit samej dokumentacji nie zmienia tego kodu).
 - Aktualizacja: 2026-10-15.
-- SHA-256 portable HTML: `55642b9e8854dfb8631cc9ad5de4c27f584d6bb6028f32ab4d94628edb0cb528`.
-- Checkpoint dopracowuje start i dodaje podgląd ukończonego obrazu w edytorze. Zachowuje kontekstowy przebieg Kadr → Ustawienia → Edycja → Eksport. Bez zmian algorytmów segmentacji/krzywych ani progów QA; bez merge do main.
+- SHA-256 portable HTML: `59a3b9b0df5980e4bd1841ac98e3b9251fad9c9a987954186fd8d8233eca75cc`.
+- Użytkownik zaakceptował obecny program jako wydanie główne. Przygotowanie 2.0.0 zmienia oznaczenie wersji i konfigurację pobierania historii w CI (historyczny test równoważności wymaga starszego commita), bez zmiany algorytmów, progów QA lub polityki rekomendacji. Build + 406 unit, native guided workflow, production i exports (PNG/DPI/PDF/variants/cancel) PASS; szczegółowe wcześniejsze dowody poniżej. Ograniczenia P1 pozostają jawne; wydanie nie oznacza potwierdzenia wszystkich wejść ani fizycznego wydruku.
 
 ## Product goal
 Wierny, rozpoznawalny obraz z sensownymi, zwartymi polami i czytelnym numerem w każdym polu na docelowym płótnie. Zachować ważną strukturę, bez obowiązku zachowywania każdej tonalnej wyspy. Bez krzyżyków i atlasu zastępującego numery.
@@ -160,4 +160,4 @@ Nowy lokalny certyfikat: `node benchmark/brush-certificate-probe.cjs PRIVATE_FIN
 Fitting profile: `node benchmark/fitting-profile.cjs PRIVATE_SNAPSHOT KEY`. Kalibracja traversal: `node benchmark/prepared-traversal-probe.cjs PRIVATE_SNAPSHOT` (Node) i `node benchmark/prepared-traversal-browser.cjs PRIVATE_SNAPSHOT --full-warmup` (Edge); pełne kolejki, bez generacji/galerii. Do testów potrzebny lokalny zapisany snapshot; wyniki publiczne są wyłącznie scalar. Nowe skrypty performance-*.cjs wymagają też lokalnego baseline src/HTML w benchmark/outputs/performance-stages; nie zapisują prywatnej geometrii do Git.
 
 ## Next single task
-**Odebrać nowy przebieg UI na rzeczywistej pracy użytkownika.** Sprawdzić czy wybór płótna/kadru, profil/trudność, ręczne ustawienia, edycja i eksport są czytelne bez stałego panelu. Test ukończenia: akceptacja widoku i nawigacji przy zachowanych projektach, kontroli jakości i braku regresji edytora. Dalsza kalibracja wyglądu pozostaje w P1; szerszy audyt błędów i automatyzacja są osobnymi późniejszymi etapami.
+**Ustalić zakres pierwszej automatyzacji z użytkownikiem.** Określić źródło zdjęć, sposób przekazania rozmiaru/profilu/trudności, docelowe pliki i miejsce zapisu oraz zachowanie przy blokadzie jakości. Test ukończenia: uzgodniony przepływ wejście → generowanie → pełne QA → wynik lub jawna kolejka do ręcznej korekty, z izolacją zadań i możliwością ponowienia. Implementacja na nowym branchu po uzgodnieniu; nie omijać eksportowego QA ani po cichu zmieniać kolorów/progów.
