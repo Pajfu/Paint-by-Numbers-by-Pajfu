@@ -1,57 +1,53 @@
 {
-  "scope": "Synthetic native UI: waits for difficulty, fixed-level native probes, automatic application <=29 colors and landscape selection, manual override/cache, explicit orientation retained, generation only on click, cancellation rollback and stale result rejection. One analysis timing, not a generation speedup or photo-quality approval.",
-  "htmlHash": "627b9e6626db8522df1b25e18373ef9a369b4fb9126b4b2cb0e15bba8ee8cb6e",
+  "scope": "Synthetic native UI: fixed-level 18–29 color probes, Standard target 23 and Expert target 29; landscape/manual orientation, manual override/cache, generation on click, cancellation rollback and stale rejection. One analysis timing, not a speedup or photo-quality approval.",
+  "htmlHash": "77191792ec7e9cb85eef9344c4dd9cf7e0915f9ed1856e1f721ed9b287757fc4",
   "first": {
-    "nc": 6,
+    "nc": 23,
     "dt": "3",
     "land": true,
     "generated": false,
     "all": true,
     "scaledFacets": true,
-    "count": 9,
+    "count": 8,
     "applied": true,
     "timing": {
-      "analysisMs": 238.10000000149012,
-      "totalMs": 6625.80000000447,
+      "analysisMs": 133.3999999910593,
+      "totalMs": 7794.70000000298,
       "candidates": [
         {
-          "colors": 6,
-          "ms": 525.1000000014901
-        },
-        {
-          "colors": 9,
-          "ms": 500.19999999552965
-        },
-        {
-          "colors": 12,
-          "ms": 566
-        },
-        {
-          "colors": 15,
-          "ms": 495.1000000014901
-        },
-        {
           "colors": 18,
-          "ms": 697.5
+          "ms": 960.6000000089407
         },
         {
-          "colors": 21,
-          "ms": 832.6000000014901
+          "colors": 20,
+          "ms": 894.3999999910593
+        },
+        {
+          "colors": 22,
+          "ms": 1076.0999999940395
+        },
+        {
+          "colors": 23,
+          "ms": 901.2999999970198
         },
         {
           "colors": 24,
-          "ms": 866.8000000044703
+          "ms": 1035.6000000089407
+        },
+        {
+          "colors": 26,
+          "ms": 891.2000000029802
         },
         {
           "colors": 27,
-          "ms": 916.5
+          "ms": 962.1999999880791
         },
         {
           "colors": 29,
-          "ms": 967.1999999955297
+          "ms": 922.3000000119209
         }
       ]
     },
-    "reference": 6
+    "reference": 18
   }
 }

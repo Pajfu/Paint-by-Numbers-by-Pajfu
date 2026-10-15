@@ -1,5 +1,5 @@
-// Color recommendations (6–29) at the user's fixed difficulty, for the current crop.
-// Prepared crop/LAB and detection are reused by up to nine native probes.
+// Color recommendations (18–29) around the difficulty's preferred palette size.
+// Prepared crop/LAB and detection are reused by up to eight native probes.
 // This coarse visual estimate never certifies production geometry.
 let sugCache = { k: null, v: null };
 let recommendationOrientationManual = false;
@@ -360,7 +360,7 @@ async function suggestSettings() {
     const available = pal.filter((p) => p.on && !excl.has(hex(p.c))).length,
       free = $("free").checked;
     if (!free && !available) throw Error("Brak dozwolonych kolorów w palecie.");
-    const limit = free ? 29 : Math.max(6, Math.min(29, available)),
+    const limit = free ? 29 : Math.max(18, Math.min(29, available)),
       productionPx = outputPx(),
       px = Math.min(6, productionPx),
       recommendationFacetPixels = Math.round(
@@ -399,9 +399,10 @@ async function suggestSettings() {
         recommended: choice.recommended,
         reference: choice.reference,
         allowance: choice.allowance,
+        target: choice.target,
         requestedDifficulty: requested,
         candidates: res,
-        text: `Ocena kadru: ${A.faces ? `${A.faces} twarzy` : A.animals ? `zwierzęta: ${A.petType}` : "scena bez wyraźnie rozpoznanych obiektów"}. Mniejszą paletę wybieramy tylko przy niewielkim wzroście błędu kolorów względem najlepszego wariantu.`,
+        text: `Ocena kadru: ${A.faces ? `${A.faces} twarzy` : A.animals ? `zwierzęta: ${A.petType}` : "scena bez wyraźnie rozpoznanych obiektów"}. Cel dla wybranej trudności: około ${choice.target} kolorów, zakres 18–29. Przy większej utracie jakości wybieramy inny wariant z tego zakresu.`,
         timing: {
           analysisMs,
           totalMs: performance.now() - started,
