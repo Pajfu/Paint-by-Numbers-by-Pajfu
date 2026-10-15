@@ -799,7 +799,7 @@ function renderQualityDetails() {
   if (R.editorPending) {
     $("quality-detail").textContent =
       "Podgląd roboczy zachowuje wygładzone granice sprzed serii zmian. Po zakończeniu edycji połączymy pola tego samego koloru i przeliczymy numery, kontury oraz kontrolę malowalności. Ręczne kolory pozostaną zachowane.";
-    $("production-issues").hidden = true;
+    updateProblemInspector();
     renderQualitySummary(R);
     return;
   }

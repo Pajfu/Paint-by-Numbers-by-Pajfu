@@ -41,6 +41,8 @@ Ręczna ochrona dotyczy całego połączonego pola. Przy ponownym generowaniu wy
 
 Ostrzeżenia o utracie rozróżnienia kolorów oka są odświeżane po końcowych naprawach oraz po edycji i wczytaniu projektu, bez ponownej detekcji. To ograniczona kontrola widocznych oczu, nie potwierdzenie zachowania wszystkich ich części. Starszy projekt bez zapisanych danych detekcji nie otrzymuje takiego potwierdzenia.
 
+Jeśli eksport blokuje konkretne pole, rozwiń **Pola wymagające poprawy**. Pod powiększeniem wybierz farbę jednego z sąsiadów, aby przemalować tylko to pole, bez szukania go na głównym obrazie. Możesz poprawić kilka pól; lista z ostatniej kontroli pozostaje oznaczona jako robocza. **Sprawdź poprawki** przygotowuje końcowe kontury, numery i ocenę eksportu. Sama zmiana koloru nie potwierdza usunięcia problemu. Działa **Cofnij/Ponów**.
+
 ## Profile, palety i limit pól
 
 - **Picarta standard:** dłuższy bok do 1024 px, próg małych pól 16 px (regulowany).
@@ -107,6 +109,7 @@ node tests/recommendation-browser.cjs
 node tests/visual-detail-browser.cjs
 node tests/batch-edit-browser.cjs
 node tests/project-fast-open-browser.cjs
+node tests/problem-edit-browser.cjs
 node tests/exports.cjs
 node tests/adaptive-browser.cjs
 node tests/face-search-browser.cjs

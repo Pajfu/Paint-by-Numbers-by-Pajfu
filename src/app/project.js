@@ -951,16 +951,19 @@ $("print-a4").onclick = () => printTiles("A4");
 $("print-a3").onclick = () => printTiles("A3");
 const repairButton = document.createElement("button");
 const issueInspector = document.createElement("details");
+const problemLists = new WeakMap();
+let problemSelection = null;
 issueInspector.id = "production-issues";
 issueInspector.hidden = true;
 issueInspector.innerHTML =
-  '<summary>Pola wymagające poprawy — podgląd roboczy</summary><p>Te powiększenia służą wyłącznie do sprawdzenia i edycji. Nie trafiają do wydruku.</p><select id="problem-field"></select><p id="problem-description"></p><canvas id="problem-zoom" width="320" height="320" style="max-width:100%;border:1px solid #888"></canvas>';
+  '<summary>Pola wymagające poprawy — podgląd roboczy</summary><p>Te powiększenia służą wyłącznie do sprawdzenia i edycji. Nie trafiają do wydruku.</p><select id="problem-field" aria-label="Pole wymagające poprawy"></select><p id="problem-description"></p><canvas id="problem-zoom" width="320" height="320" style="max-width:100%;border:1px solid #888"></canvas><div id="problem-edit"><p>Zmień kolor tego pola na kolor sąsiada:</p><div id="problem-neighbors" class="sw" aria-label="Kolory sąsiadujących pól"></div><p id="problem-edit-note"></p><button id="problem-check" type="button" hidden>Sprawdź poprawki</button></div>';
 $("quality").after(issueInspector);
 function showProblemField() {
-  if (!R || !issueInspector.open) return;
+  if (!R || issueInspector.hidden || !issueInspector.open) return;
   const id = +$("problem-field").value,
     f = R.a.fields[id];
   if (!f) return;
+  problemSelection = { source: R, pixel: R.a.pos[id] };
   const l = R.labels[id],
     span = Math.max(
       R.px * 1.6,
@@ -1004,7 +1007,7 @@ function showProblemField() {
     fidelityExceeded: "zbyt duża zmiana koloru",
   };
   $("problem-description").textContent =
-    "Pole " +
+    (R.editorPending ? "Ostatnia kontrola · pole " : "Pole ") +
     id +
     ", farba " +
     l.text +
@@ -1015,6 +1018,50 @@ function showProblemField() {
     ". Auto: " +
     semanticName(f.priority) +
     ".";
+  const source = R,
+    partition = R.a,
+    contact = new Map();
+  for (const [neighbor, length] of f.neighbors) {
+    const color = R.a.fields[neighbor].color;
+    if (color !== f.color)
+      contact.set(color, (contact.get(color) || 0) + length);
+  }
+  const colors = [...contact.keys()].sort(
+      (a, b) => contact.get(b) - contact.get(a) || R.num[a] - R.num[b] || a - b,
+    ),
+    seen = new Set();
+  $("problem-neighbors").replaceChildren();
+  for (const color of colors) {
+    const paint = R.pal[color],
+      value = hex(paint.c);
+    if (seen.has(value)) continue;
+    seen.add(value);
+    const button = document.createElement("button");
+    button.type = "button";
+    button.dataset.colorIndex = color;
+    button.textContent = "Farba " + R.num[color];
+    button.style.background = value;
+    button.style.color = lum(paint.c) > 160 ? "#151515" : "#ffffff";
+    button.title =
+      "Zmień kolor pola " +
+      id +
+      " na farbę " +
+      R.num[color] +
+      " · " +
+      (paint.code || paint.name || value.toUpperCase());
+    button.setAttribute("aria-label", button.title);
+    button.onclick = () => {
+      if (operationBusy || R !== source || R.a !== partition) return;
+      apply(id, color);
+    };
+    $("problem-neighbors").append(button);
+  }
+  $("problem-edit-note").textContent = R.editorPending
+    ? "Podgląd i lista są robocze, z ostatniej kontroli. Możesz poprawić kolejne pola. Wybierz „Sprawdź poprawki”, aby przeliczyć kontury, numery i blokady eksportu. Zmianę możesz cofnąć."
+    : colors.length
+      ? "Zmienisz tylko wybrane pole. Po zmianach sprawdź poprawki; sama zmiana koloru nie usuwa blokady eksportu."
+      : "Brak sąsiedniego pola o innym kolorze. To pole wymaga innego rodzaju poprawki w edytorze.";
+  $("problem-check").hidden = !R.editorPending;
 }
 function semanticName(priority) {
   return (
@@ -1036,7 +1083,16 @@ function semanticName(priority) {
   );
 }
 function updateProblemInspector() {
-  const ids = R ? productionProblems(R) : [];
+  // Batch edits retain the old partition and issue list, explicitly marked as
+  // provisional. Do not run QA on the draft or hide the remaining corrections.
+  const same = problemSelection?.source === R,
+    selected = same ? R.a.id[problemSelection.pixel] : null,
+    ids = !R
+      ? []
+      : R.editorPending
+        ? problemLists.get(R.geometry) || []
+        : productionProblems(R);
+  if (R && !R.editorPending) problemLists.set(R.geometry, ids);
   issueInspector.hidden = !ids.length;
   $("problem-field").replaceChildren(
     ...ids.map((id) => {
@@ -1046,8 +1102,14 @@ function updateProblemInspector() {
       return o;
     }),
   );
+  if (ids.includes(selected)) $("problem-field").value = selected;
+  if (!ids.length) {
+    problemSelection = null;
+    $("problem-neighbors").replaceChildren();
+  }
   showProblemField();
 }
+$("problem-check").onclick = () => finishEditorEdits();
 $("problem-field").onchange = showProblemField;
 issueInspector.ontoggle = showProblemField;
 repairButton.id = "repair-production";
