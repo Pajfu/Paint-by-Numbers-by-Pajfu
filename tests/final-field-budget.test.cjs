@@ -167,3 +167,113 @@ test("Late count reduction cannot replenish the cumulative repair budget from im
   assert.deepEqual(r.cm, cm);
   assert.equal(state.pixels, 6000);
 });
+
+function reducedPair() {
+  const before = fixture(),
+    after = structuredClone(before);
+  for (let y = 50; y < 60; y++)
+    for (let x = 20; x < 30; x++) after.cm[y * after.W + x] = 0;
+  refresh(after);
+  assert(Q.validFieldBudgetReduction(before, after));
+  return { before, after };
+}
+
+test("Final count QA rejects reference, photograph or evidence replacement", () => {
+  for (const key of [
+    "originalCM",
+    "repairReferenceCM",
+    "sourceRGB",
+    "pri",
+    "protect",
+    "semanticEvidence",
+  ]) {
+    const { before, after } = reducedPair();
+    if (key === "protect") after.protect = new Uint8Array(after.cm.length);
+    else if (key === "semanticEvidence")
+      after.semanticEvidence = { features: [] };
+    else after[key][0] = (after[key][0] + 1) % 2;
+    assert.equal(Q.validFieldBudgetReduction(before, after), false, key);
+  }
+});
+
+test("Final count QA rejects changed paint, numbering or physical settings", () => {
+  for (const key of [
+    "px",
+    "W",
+    "minFontPt",
+    "brushMm",
+    "toleranceMm",
+    "smoothing",
+    "palette",
+    "number",
+  ]) {
+    const { before, after } = reducedPair();
+    if (key === "palette") after.pal[0].c[0]++;
+    else if (key === "number") after.num[0]++;
+    else if (key === "smoothing") after.smoothing = "off";
+    else after[key] = (after[key] || 0) + 1;
+    assert.equal(Q.validFieldBudgetReduction(before, after), false, key);
+  }
+});
+
+test("An important measured contrast cannot be traded for fewer fields", () => {
+  const before = fixture();
+  before.pal[1].c = [160, 160, 160];
+  before.pal[1].l = P.lab(before.pal[1].c);
+  for (let p = 0; p < before.cm.length; p++)
+    before.sourceRGB.set(before.pal[before.cm[p]].c, p * 3);
+  before.semanticEvidence = {
+    features: [
+      {
+        foreground: [50 * before.W + 20],
+        background: [0],
+        sourceContrast: 60,
+      },
+    ],
+  };
+  refresh(before);
+  const after = structuredClone(before);
+  for (let y = 50; y < 60; y++)
+    for (let x = 20; x < 30; x++) after.cm[y * after.W + x] = 0;
+  refresh(after);
+  assert.equal(Q.diagnose(after).blockingTotal, 0);
+  assert.equal(after.quality.unresolvedLabels, 0);
+  assert(P.sourceLedger(after).report().meanPositiveLoss < 2.4);
+  assert.equal(Q.validFieldBudgetReduction(before, after), false);
+  const control = structuredClone(before);
+  for (let y = 50; y < 60; y++)
+    for (let x = 80; x < 90; x++) control.cm[y * control.W + x] = 0;
+  refresh(control);
+  assert(Q.validFieldBudgetReduction(before, control));
+  after.semanticEvidence = null;
+  assert.equal(Q.validFieldBudgetReduction(before, after), false);
+});
+
+test("Lower field count cannot hide excess source loss or unreliable brush QA", () => {
+  const { before, after } = reducedPair();
+  after.quality.widthMetricReliable = false;
+  assert.equal(Q.validFieldBudgetReduction(before, after), false);
+  after.quality.widthMetricReliable = true;
+  before.pal[1] = { c: [240, 240, 240], l: P.lab([240, 240, 240]) };
+  after.pal = structuredClone(before.pal);
+  before.cm.fill(0);
+  after.cm.fill(0);
+  for (const x of [5, 45, 85])
+    for (let y = 40; y < 75; y++)
+      for (let dx = 0; dx < 35; dx++) before.cm[y * before.W + x + dx] = 1;
+  after.cm.set(before.cm);
+  for (let y = 40; y < 75; y++)
+    for (let x = 5; x < 40; x++) after.cm[y * after.W + x] = 0;
+  before.originalCM = before.cm.slice();
+  before.repairReferenceCM = before.cm.slice();
+  for (let p = 0; p < before.cm.length; p++)
+    before.sourceRGB.set(before.pal[before.cm[p]].c, p * 3);
+  after.originalCM = before.originalCM.slice();
+  after.repairReferenceCM = before.repairReferenceCM.slice();
+  after.sourceRGB = before.sourceRGB.slice();
+  refresh(before);
+  refresh(after);
+  assert.equal(after.quality.unresolvedLabels, 0);
+  assert(P.sourceLedger(after).report().meanPositiveLoss > 2.4);
+  assert.equal(Q.validFieldBudgetReduction(before, after), false);
+});
