@@ -396,7 +396,7 @@ function projectData() {
   return {
     format: "pbn-project",
     version: 3,
-    engine: "2.0.0-dev",
+    engine: "2.0.0",
     preview: projectPreview(),
     controls: captureInput().controls,
     source,
