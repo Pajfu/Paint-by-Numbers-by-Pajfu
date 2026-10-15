@@ -1,4 +1,77 @@
 const editorSnapshotViews = new WeakMap();
+// File payloads are only candidates. They never become an in-memory QA cache.
+const importedContourCaches = new WeakMap();
+let projectOpeningTiming = null;
+async function projectDigest(value) {
+  const bytes = await crypto.subtle.digest(
+    "SHA-256",
+    new TextEncoder().encode(value),
+  );
+  return Array.from(new Uint8Array(bytes), (v) =>
+    v.toString(16).padStart(2, "0"),
+  ).join("");
+}
+function projectPreview() {
+  if (!R?.geometry || !R.a || !R.labels) return null;
+  const image = paint(R, Math.min(1, 1400 / Math.max(R.W, R.H)), "pnt");
+  return {
+    version: 1,
+    width: image.width,
+    height: image.height,
+    data: image.toDataURL("image/png"),
+  };
+}
+function validProjectPreview(preview) {
+  if (
+    preview?.version !== 1 ||
+    typeof preview.data !== "string" ||
+    preview.data.length > 8e6 ||
+    !preview.data.startsWith("data:image/png;base64,") ||
+    ![preview.width, preview.height].every(
+      (n) => Number.isInteger(n) && n > 0 && n <= 1400,
+    )
+  )
+    return false;
+  try {
+    const bytes = Uint8Array.from(atob(preview.data.slice(22, 66)), (c) =>
+      c.charCodeAt(0),
+    );
+    const header = new DataView(bytes.buffer);
+    return (
+      [137, 80, 78, 71, 13, 10, 26, 10].every((v, i) => bytes[i] === v) &&
+      header.getUint32(12) === 0x49484452 &&
+      header.getUint32(16) === preview.width &&
+      header.getUint32(20) === preview.height
+    );
+  } catch (_) {
+    return false;
+  }
+}
+async function showProjectOpeningPreview(preview, token) {
+  if (!validProjectPreview(preview)) return false;
+  try {
+    const image = await cancellable(loadDataImage(preview.data));
+    checkOperation(token);
+    image.alt = "Podgląd zapisanego wzoru — trwa przygotowanie edycji";
+    $("project-opening-image").replaceChildren(image);
+    $("project-opening-preview").hidden = false;
+    $("workspace").classList.add("opening-project");
+    await tick();
+    checkOperation(token);
+    if (projectOpeningTiming)
+      projectOpeningTiming.previewMs =
+        performance.now() - projectOpeningTiming.started;
+    return true;
+  } catch (error) {
+    checkOperation(token);
+    return false;
+  }
+}
+function hideProjectOpeningPreview() {
+  $("project-opening-preview").hidden = true;
+  $("project-opening-image").replaceChildren();
+  $("workspace").classList.remove("opening-project");
+}
 const editorViewKeys = [
   "a",
   "geometry",
@@ -286,6 +359,13 @@ function resultData(r, packed = false) {
     "frameKey",
   ];
   const o = Object.fromEntries(keys.map((k) => [k, r[k]]));
+  if (
+    !r.editorPending &&
+    r.smoothing === "adaptive" &&
+    r.adaptiveState?.key === r._adaptiveBaselineKey &&
+    r.adaptiveState?.projectCache
+  )
+    o.contourCache = structuredClone(r.adaptiveState.projectCache);
   if (r.sourceRGB) {
     let binary = "";
     for (let i = 0; i < r.sourceRGB.length; i += 32768)
@@ -317,6 +397,7 @@ function projectData() {
     format: "pbn-project",
     version: 3,
     engine: "2.0.0-dev",
+    preview: projectPreview(),
     controls: captureInput().controls,
     source,
     original: original === source ? null : original,
@@ -374,6 +455,8 @@ function decodeResult(r) {
   delete r.adaptiveState;
   delete r._adaptiveBaselineKey;
   delete r.adaptiveError;
+  const savedCurves = r.contourCache;
+  delete r.contourCache;
   if (r.generationTiming) {
     const keys = [
       "buildMs",
@@ -477,9 +560,27 @@ function decodeResult(r) {
       if (!Number.isFinite(r.repairState[k]) || r.repairState[k] < 0)
         throw Error("Nieprawidłowy budżet lokalnej naprawy.");
   }
+  if (savedCurves && !r.editorPending)
+    importedContourCaches.set(r, savedCurves);
   return r;
 }
 async function openProject(file, token = operation) {
+  const began = performance.now();
+  const timing = { started: began, previewMs: null };
+  projectOpeningTiming = timing;
+  try {
+    await openProjectData(file, token);
+    if (R)
+      R.projectOpenTiming = {
+        totalMs: performance.now() - began,
+        previewMs: timing.previewMs,
+      };
+  } finally {
+    if (projectOpeningTiming === timing) projectOpeningTiming = null;
+    hideProjectOpeningPreview();
+  }
+}
+async function openProjectData(file, token) {
   if (!file) return;
   checkOperation(token);
   if (file.size > 250e6) throw Error("Projekt przekracza limit 250 MB.");
@@ -510,6 +611,7 @@ async function openProject(file, token = operation) {
       p: validatePalette(l.p),
     }));
   if (!newLists.length) throw Error("Brak list kolorów.");
+  await showProjectOpeningPreview(p.preview, token);
   const [source, original, background] = await cancellable(
     Promise.all([
       loadDataImage(p.source),
@@ -557,6 +659,7 @@ async function openProject(file, token = operation) {
     await prepareEditorState(result, token);
   }
   checkOperation(token);
+  hideProjectOpeningPreview();
   // Projects saved before production profiles retain their original processing.
   if (!p.controls?.["production-profile"])
     $("production-profile").value = "physical";

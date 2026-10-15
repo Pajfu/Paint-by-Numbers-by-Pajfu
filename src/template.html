@@ -21,6 +21,31 @@
       [hidden] {
         display: none !important;
       }
+      #workspace.opening-project > .pn,
+      #workspace.opening-project > .tabs,
+      #workspace.opening-project > #bar,
+      #workspace.opening-project > #quality,
+      #workspace.opening-project > #editor-tools,
+      #workspace.opening-project > #export-panel {
+        display: none !important;
+      }
+      #project-opening-preview {
+        margin: 16px 0;
+        padding: 16px;
+        border: 1px solid var(--b);
+        border-radius: 8px;
+        background: var(--s);
+      }
+      #project-opening-preview p {
+        margin: 8px 0;
+        color: var(--d);
+      }
+      #project-opening-image img {
+        display: block;
+        max-width: 100%;
+        max-height: 65vh;
+        height: auto;
+      }
       body {
         background: var(--bg);
         color: var(--t);
@@ -1089,6 +1114,18 @@
         <p id="task-count"></p>
       </section>
       <div class="tabs" id="tb"></div>
+      <section
+        id="project-opening-preview"
+        hidden
+        aria-label="Podgląd otwieranego projektu"
+      >
+        <strong>Podgląd zapisanego wzoru</strong>
+        <p>
+          Trwa przygotowanie edycji i kontrola wzoru. Po jej zakończeniu
+          odblokujemy edycję i eksport.
+        </p>
+        <div id="project-opening-image"></div>
+      </section>
       <div id="bar" hidden></div>
       <section id="quality" hidden aria-label="Ocena wzoru">
         <strong id="quality-title"></strong>

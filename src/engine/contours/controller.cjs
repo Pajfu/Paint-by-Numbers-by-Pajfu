@@ -61,6 +61,31 @@ function renderGeometry(snapshot, baseline, graph, options = {}) {
     flattenErrorMm: 0.005,
   };
 }
+// Only curve coordinates and movable seam positions cross the file boundary.
+// Incidence, faces, manual locks, raw guides and measured glyphs are rebuilt.
+function savedCurves(baseline, graph) {
+  return {
+    version: 1,
+    edges: graph.edges.flatMap((e, i) =>
+      JSON.stringify(e.segments) === JSON.stringify(baseline.edges[i].segments)
+        ? []
+        : [
+            [
+              e.id,
+              e.segments.map((s) => [
+                s.type === "L" ? 0 : 1,
+                ...s.points.flat(),
+              ]),
+            ],
+          ],
+    ),
+    nodes: graph.nodes.flatMap((n, i) =>
+      JSON.stringify(n.point) === JSON.stringify(baseline.nodes[i].point)
+        ? []
+        : [[n.id, ...n.point]],
+    ),
+  };
+}
 function prepare(snapshot, options, progress) {
   const toleranceMm = options.toleranceMm;
   if (!(Number.isFinite(toleranceMm) && toleranceMm > 0 && toleranceMm <= 1.2))
@@ -70,7 +95,11 @@ function prepare(snapshot, options, progress) {
   let t = performance.now();
   const graph = A.adapt(snapshot);
   timings.adapterMs = performance.now() - t;
-  progress("Dopasowanie wspólnych krzywych");
+  progress(
+    options.restoring
+      ? "Odtwarzanie zapisanych krzywych"
+      : "Dopasowanie wspólnych krzywych",
+  );
   const selected = graph.edges
     .filter((e) => !e.manual && !e.outer)
     .map((edge) => ({ edge, length: M.length(edge.raw) }))
@@ -144,6 +173,7 @@ function finish(snapshot, progress, prepared, candidates) {
   ).length;
   return {
     geometry,
+    savedCurves: savedCurves(graph, review.graph),
     report: {
       selected: selected.length,
       candidates: candidates.length,
@@ -156,6 +186,159 @@ function finish(snapshot, progress, prepared, candidates) {
       timings,
       guardTimings,
       counts: stats,
+    },
+  };
+}
+function restore(snapshot, cache, options = {}, progress = () => {}) {
+  const {
+    graph: baseline,
+    timings,
+    began,
+    selected,
+  } = prepare(snapshot, { ...options, restoring: true }, progress);
+  if (
+    cache?.version !== 1 ||
+    !Array.isArray(cache.edges) ||
+    !Array.isArray(cache.nodes) ||
+    cache.edges.length > baseline.edges.length ||
+    cache.nodes.length > baseline.nodes.length
+  )
+    throw Error("Invalid saved contour schema");
+  const graph = structuredClone(baseline),
+    seen = new Set(),
+    nodes = new Set();
+  const extent =
+    baseline.edges.reduce(
+      (m, e) => e.raw.reduce((n, p) => Math.max(n, ...p.map(Math.abs)), m),
+      1,
+    ) *
+      16 +
+    options.toleranceMm +
+    1;
+  const point = (p) =>
+    Array.isArray(p) &&
+    p.length === 2 &&
+    p.every((v) => Number.isFinite(v) && Math.abs(v) <= extent);
+  const byEdge = new Map(graph.edges.map((e) => [e.id, e])),
+    byNode = new Map(graph.nodes.map((n) => [n.id, n]));
+  let segmentCount = 0;
+  const maxSegments = Math.min(
+    1000000,
+    baseline.edges.reduce((n, e) => n + e.raw.length * 4 + 32, 0),
+  );
+  for (const entry of cache.edges) {
+    if (
+      !Array.isArray(entry) ||
+      entry.length !== 2 ||
+      !byEdge.has(entry[0]) ||
+      seen.has(entry[0]) ||
+      !Array.isArray(entry[1]) ||
+      !entry[1].length ||
+      (segmentCount += entry[1].length) > maxSegments
+    )
+      throw Error("Invalid saved contour edge");
+    seen.add(entry[0]);
+    const edge = byEdge.get(entry[0]);
+    if (edge.manual || edge.outer)
+      throw Error("Saved contour changes a locked boundary");
+    edge.segments = entry[1].map((s) => {
+      if (
+        !Array.isArray(s) ||
+        ![0, 1].includes(s[0]) ||
+        s.length !== (s[0] === 0 ? 5 : 9)
+      )
+        throw Error("Invalid saved contour segment");
+      const points = [];
+      for (let i = 1; i < s.length; i += 2) {
+        const p = s.slice(i, i + 2);
+        if (!point(p)) throw Error("Invalid saved contour coordinate");
+        points.push(p);
+      }
+      // Preserve the renderer's changed-vs-exact-baseline decision, without
+      // importing or trusting any serialized numerical error certificate.
+      return { type: s[0] === 0 ? "L" : "C", points, cached: true };
+    });
+  }
+  for (const n of cache.nodes) {
+    if (
+      !Array.isArray(n) ||
+      n.length !== 3 ||
+      !byNode.has(n[0]) ||
+      nodes.has(n[0]) ||
+      !point(n.slice(1))
+    )
+      throw Error("Invalid saved contour node");
+    nodes.add(n[0]);
+    byNode.get(n[0]).point = n.slice(1);
+  }
+  let t = performance.now();
+  progress("Sprawdzanie zapisanych krzywych");
+  const initial = G.validate(baseline, baseline);
+  if (!initial.ok) throw Error("Invalid baseline: " + initial.reason);
+  const checked = G.validate(graph, baseline);
+  if (!checked.ok) throw Error("Invalid saved contours: " + checked.reason);
+  timings.guardMs = performance.now() - t;
+  t = performance.now();
+  // Recompute the two-sided physical bound; file-provided error values or
+  // hashes are not proof that a curve stays within the requested tolerance.
+  const baselineEdges = new Map(baseline.edges.map((e) => [e.id, e]));
+  for (const id of seen) {
+    const edge = byEdge.get(id),
+      old = baselineEdges.get(id);
+    const coords = (e) => e.segments.map((s) => [s.type, s.points]);
+    if (JSON.stringify(coords(edge)) === JSON.stringify(coords(old))) continue;
+    const extra = edge.segments.some((s) => s.type === "C") ? 0.005 : 0,
+      flat = F.flattenChain(edge, 0.005);
+    let bound = Infinity;
+    // Whole-chain resampling has a different phase from the certified fitting
+    // spans. Refine a marginal upper bound rather than relaxing tolerance or
+    // rejecting a valid curve due only to the coarse sampling allowance.
+    for (const step of [0.05, 0.01, 0.002]) {
+      bound = M.boundaryDistance(old.raw, flat, step, {
+        rejectAboveMm: options.toleranceMm,
+        extraErrorMm: extra,
+      }).upperBoundMm + extra;
+      if (bound <= options.toleranceMm) break;
+    }
+    if (bound > options.toleranceMm)
+      throw Error("Saved contour exceeds physical tolerance");
+  }
+  timings.savedBoundsMs = performance.now() - t;
+  timings.fitMs = 0;
+  timings.retryFitMs = 0;
+  const review = O.review(
+    baseline,
+    graph,
+    { brushMm: snapshot.brushMm ?? 1 },
+    progress,
+  );
+  if (review.report.fallbackEdges.length)
+    throw Error("Saved contour fails brush review");
+  timings.vectorBrushOpeningMs = review.report.totalMs;
+  t = performance.now();
+  const geometry = renderGeometry(snapshot, baseline, review.graph);
+  timings.renderGeometryMs = performance.now() - t;
+  t = performance.now();
+  const brushCores = B.graphCores(review.graph, {
+    brushMm: snapshot.brushMm ?? 1,
+    validatedLabelBoxes: true,
+  });
+  timings.vectorBrushCoreMs = performance.now() - t;
+  timings.totalMs = performance.now() - began;
+  return {
+    geometry,
+    savedCurves: savedCurves(baseline, review.graph),
+    report: {
+      selected: selected.length,
+      candidates: seen.size,
+      accepted: seen.size,
+      fallback: selected.length - seen.size,
+      manualEdges: baseline.edges.filter((e) => e.manual).length,
+      frozenLabels: baseline.faces.reduce((n, f) => n + f.labels.length, 0),
+      brushCores,
+      brushOpening: review.report,
+      timings,
+      cacheRestored: true,
     },
   };
 }
@@ -194,6 +377,7 @@ function brushCoreFields(labels, px, brushMm) {
 module.exports = {
   run,
   runParallel,
+  restore,
   fitBatch: A.fitCandidates,
   renderGeometry,
   brushCoreFields,

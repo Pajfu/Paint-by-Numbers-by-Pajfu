@@ -21,6 +21,31 @@
       [hidden] {
         display: none !important;
       }
+      #workspace.opening-project > .pn,
+      #workspace.opening-project > .tabs,
+      #workspace.opening-project > #bar,
+      #workspace.opening-project > #quality,
+      #workspace.opening-project > #editor-tools,
+      #workspace.opening-project > #export-panel {
+        display: none !important;
+      }
+      #project-opening-preview {
+        margin: 16px 0;
+        padding: 16px;
+        border: 1px solid var(--b);
+        border-radius: 8px;
+        background: var(--s);
+      }
+      #project-opening-preview p {
+        margin: 8px 0;
+        color: var(--d);
+      }
+      #project-opening-image img {
+        display: block;
+        max-width: 100%;
+        max-height: 65vh;
+        height: auto;
+      }
       body {
         background: var(--bg);
         color: var(--t);
@@ -1089,6 +1114,18 @@
         <p id="task-count"></p>
       </section>
       <div class="tabs" id="tb"></div>
+      <section
+        id="project-opening-preview"
+        hidden
+        aria-label="Podgląd otwieranego projektu"
+      >
+        <strong>Podgląd zapisanego wzoru</strong>
+        <p>
+          Trwa przygotowanie edycji i kontrola wzoru. Po jej zakończeniu
+          odblokujemy edycję i eksport.
+        </p>
+        <div id="project-opening-image"></div>
+      </section>
       <div id="bar" hidden></div>
       <section id="quality" hidden aria-label="Ocena wzoru">
         <strong id="quality-title"></strong>
@@ -5840,6 +5877,31 @@ function renderGeometry(snapshot, baseline, graph, options = {}) {
     flattenErrorMm: 0.005,
   };
 }
+// Only curve coordinates and movable seam positions cross the file boundary.
+// Incidence, faces, manual locks, raw guides and measured glyphs are rebuilt.
+function savedCurves(baseline, graph) {
+  return {
+    version: 1,
+    edges: graph.edges.flatMap((e, i) =>
+      JSON.stringify(e.segments) === JSON.stringify(baseline.edges[i].segments)
+        ? []
+        : [
+            [
+              e.id,
+              e.segments.map((s) => [
+                s.type === "L" ? 0 : 1,
+                ...s.points.flat(),
+              ]),
+            ],
+          ],
+    ),
+    nodes: graph.nodes.flatMap((n, i) =>
+      JSON.stringify(n.point) === JSON.stringify(baseline.nodes[i].point)
+        ? []
+        : [[n.id, ...n.point]],
+    ),
+  };
+}
 function prepare(snapshot, options, progress) {
   const toleranceMm = options.toleranceMm;
   if (!(Number.isFinite(toleranceMm) && toleranceMm > 0 && toleranceMm <= 1.2))
@@ -5849,7 +5911,11 @@ function prepare(snapshot, options, progress) {
   let t = performance.now();
   const graph = A.adapt(snapshot);
   timings.adapterMs = performance.now() - t;
-  progress("Dopasowanie wspólnych krzywych");
+  progress(
+    options.restoring
+      ? "Odtwarzanie zapisanych krzywych"
+      : "Dopasowanie wspólnych krzywych",
+  );
   const selected = graph.edges
     .filter((e) => !e.manual && !e.outer)
     .map((edge) => ({ edge, length: M.length(edge.raw) }))
@@ -5923,6 +5989,7 @@ function finish(snapshot, progress, prepared, candidates) {
   ).length;
   return {
     geometry,
+    savedCurves: savedCurves(graph, review.graph),
     report: {
       selected: selected.length,
       candidates: candidates.length,
@@ -5935,6 +6002,159 @@ function finish(snapshot, progress, prepared, candidates) {
       timings,
       guardTimings,
       counts: stats,
+    },
+  };
+}
+function restore(snapshot, cache, options = {}, progress = () => {}) {
+  const {
+    graph: baseline,
+    timings,
+    began,
+    selected,
+  } = prepare(snapshot, { ...options, restoring: true }, progress);
+  if (
+    cache?.version !== 1 ||
+    !Array.isArray(cache.edges) ||
+    !Array.isArray(cache.nodes) ||
+    cache.edges.length > baseline.edges.length ||
+    cache.nodes.length > baseline.nodes.length
+  )
+    throw Error("Invalid saved contour schema");
+  const graph = structuredClone(baseline),
+    seen = new Set(),
+    nodes = new Set();
+  const extent =
+    baseline.edges.reduce(
+      (m, e) => e.raw.reduce((n, p) => Math.max(n, ...p.map(Math.abs)), m),
+      1,
+    ) *
+      16 +
+    options.toleranceMm +
+    1;
+  const point = (p) =>
+    Array.isArray(p) &&
+    p.length === 2 &&
+    p.every((v) => Number.isFinite(v) && Math.abs(v) <= extent);
+  const byEdge = new Map(graph.edges.map((e) => [e.id, e])),
+    byNode = new Map(graph.nodes.map((n) => [n.id, n]));
+  let segmentCount = 0;
+  const maxSegments = Math.min(
+    1000000,
+    baseline.edges.reduce((n, e) => n + e.raw.length * 4 + 32, 0),
+  );
+  for (const entry of cache.edges) {
+    if (
+      !Array.isArray(entry) ||
+      entry.length !== 2 ||
+      !byEdge.has(entry[0]) ||
+      seen.has(entry[0]) ||
+      !Array.isArray(entry[1]) ||
+      !entry[1].length ||
+      (segmentCount += entry[1].length) > maxSegments
+    )
+      throw Error("Invalid saved contour edge");
+    seen.add(entry[0]);
+    const edge = byEdge.get(entry[0]);
+    if (edge.manual || edge.outer)
+      throw Error("Saved contour changes a locked boundary");
+    edge.segments = entry[1].map((s) => {
+      if (
+        !Array.isArray(s) ||
+        ![0, 1].includes(s[0]) ||
+        s.length !== (s[0] === 0 ? 5 : 9)
+      )
+        throw Error("Invalid saved contour segment");
+      const points = [];
+      for (let i = 1; i < s.length; i += 2) {
+        const p = s.slice(i, i + 2);
+        if (!point(p)) throw Error("Invalid saved contour coordinate");
+        points.push(p);
+      }
+      // Preserve the renderer's changed-vs-exact-baseline decision, without
+      // importing or trusting any serialized numerical error certificate.
+      return { type: s[0] === 0 ? "L" : "C", points, cached: true };
+    });
+  }
+  for (const n of cache.nodes) {
+    if (
+      !Array.isArray(n) ||
+      n.length !== 3 ||
+      !byNode.has(n[0]) ||
+      nodes.has(n[0]) ||
+      !point(n.slice(1))
+    )
+      throw Error("Invalid saved contour node");
+    nodes.add(n[0]);
+    byNode.get(n[0]).point = n.slice(1);
+  }
+  let t = performance.now();
+  progress("Sprawdzanie zapisanych krzywych");
+  const initial = G.validate(baseline, baseline);
+  if (!initial.ok) throw Error("Invalid baseline: " + initial.reason);
+  const checked = G.validate(graph, baseline);
+  if (!checked.ok) throw Error("Invalid saved contours: " + checked.reason);
+  timings.guardMs = performance.now() - t;
+  t = performance.now();
+  // Recompute the two-sided physical bound; file-provided error values or
+  // hashes are not proof that a curve stays within the requested tolerance.
+  const baselineEdges = new Map(baseline.edges.map((e) => [e.id, e]));
+  for (const id of seen) {
+    const edge = byEdge.get(id),
+      old = baselineEdges.get(id);
+    const coords = (e) => e.segments.map((s) => [s.type, s.points]);
+    if (JSON.stringify(coords(edge)) === JSON.stringify(coords(old))) continue;
+    const extra = edge.segments.some((s) => s.type === "C") ? 0.005 : 0,
+      flat = F.flattenChain(edge, 0.005);
+    let bound = Infinity;
+    // Whole-chain resampling has a different phase from the certified fitting
+    // spans. Refine a marginal upper bound rather than relaxing tolerance or
+    // rejecting a valid curve due only to the coarse sampling allowance.
+    for (const step of [0.05, 0.01, 0.002]) {
+      bound = M.boundaryDistance(old.raw, flat, step, {
+        rejectAboveMm: options.toleranceMm,
+        extraErrorMm: extra,
+      }).upperBoundMm + extra;
+      if (bound <= options.toleranceMm) break;
+    }
+    if (bound > options.toleranceMm)
+      throw Error("Saved contour exceeds physical tolerance");
+  }
+  timings.savedBoundsMs = performance.now() - t;
+  timings.fitMs = 0;
+  timings.retryFitMs = 0;
+  const review = O.review(
+    baseline,
+    graph,
+    { brushMm: snapshot.brushMm ?? 1 },
+    progress,
+  );
+  if (review.report.fallbackEdges.length)
+    throw Error("Saved contour fails brush review");
+  timings.vectorBrushOpeningMs = review.report.totalMs;
+  t = performance.now();
+  const geometry = renderGeometry(snapshot, baseline, review.graph);
+  timings.renderGeometryMs = performance.now() - t;
+  t = performance.now();
+  const brushCores = B.graphCores(review.graph, {
+    brushMm: snapshot.brushMm ?? 1,
+    validatedLabelBoxes: true,
+  });
+  timings.vectorBrushCoreMs = performance.now() - t;
+  timings.totalMs = performance.now() - began;
+  return {
+    geometry,
+    savedCurves: savedCurves(baseline, review.graph),
+    report: {
+      selected: selected.length,
+      candidates: seen.size,
+      accepted: seen.size,
+      fallback: selected.length - seen.size,
+      manualEdges: baseline.edges.filter((e) => e.manual).length,
+      frozenLabels: baseline.faces.reduce((n, f) => n + f.labels.length, 0),
+      brushCores,
+      brushOpening: review.report,
+      timings,
+      cacheRestored: true,
     },
   };
 }
@@ -5973,6 +6193,7 @@ function brushCoreFields(labels, px, brushMm) {
 module.exports = {
   run,
   runParallel,
+  restore,
   fitBatch: A.fitCandidates,
   renderGeometry,
   brushCoreFields,
@@ -5983,6 +6204,7 @@ module.exports = {
       if(!Object.hasOwn(factories,id))throw Error('Unknown contour module: '+id);
       const module=cache[id]={exports:{}};factories[id](module,module.exports,load);return module.exports;}
     return load('controller.cjs');}
+const CONTOUR_CACHE_REVISION = "ca4b40f1e5034b2a7d1ec0a66def20f0da034e13903e56bfc9a27cc0d46b62d0";
 const PICARTA = {"format":"pbn-palette","version":1,"name":"Picarta — paleta główna","source":"KoloryPicarta.txt — lista użytkownika","sourceSha256":"c00717a40196ec2839b06e149deb85fec30037f630e8381b06357e8718f82910","note":"Rows are positions in the supplied list, not manufacturer paint codes. Identical RGB entries share one paint ID.","duplicates":[{"line":115,"duplicateOf":97,"c":[21,125,75]}],"colors":[{"id":"picarta-016e46","c":[1,110,70],"on":true,"name":"Picarta RGB 1,110,70","code":"","sourceRows":[1]},{"id":"picarta-656e6f","c":[101,110,111],"on":true,"name":"Picarta RGB 101,110,111","code":"","sourceRows":[2]},{"id":"picarta-657169","c":[101,113,105],"on":true,"name":"Picarta RGB 101,113,105","code":"","sourceRows":[3]},{"id":"picarta-6a3c2b","c":[106,60,43],"on":true,"name":"Picarta RGB 106,60,43","code":"","sourceRows":[4]},{"id":"picarta-6c9166","c":[108,145,102],"on":true,"name":"Picarta RGB 108,145,102","code":"","sourceRows":[5]},{"id":"picarta-717b7a","c":[113,123,122],"on":true,"name":"Picarta RGB 113,123,122","code":"","sourceRows":[6]},{"id":"picarta-7a3f23","c":[122,63,35],"on":true,"name":"Picarta RGB 122,63,35","code":"","sourceRows":[7]},{"id":"picarta-7a4e3c","c":[122,78,60],"on":true,"name":"Picarta RGB 122,78,60","code":"","sourceRows":[8]},{"id":"picarta-85341d","c":[133,52,29],"on":true,"name":"Picarta RGB 133,52,29","code":"","sourceRows":[9]},{"id":"picarta-868d8b","c":[134,141,139],"on":true,"name":"Picarta RGB 134,141,139","code":"","sourceRows":[10]},{"id":"picarta-895f4f","c":[137,95,79],"on":true,"name":"Picarta RGB 137,95,79","code":"","sourceRows":[11]},{"id":"picarta-8ec0da","c":[142,192,218],"on":true,"name":"Picarta RGB 142,192,218","code":"","sourceRows":[12]},{"id":"picarta-907cb3","c":[144,124,179],"on":true,"name":"Picarta RGB 144,124,179","code":"","sourceRows":[13]},{"id":"picarta-919694","c":[145,150,148],"on":true,"name":"Picarta RGB 145,150,148","code":"","sourceRows":[14]},{"id":"picarta-987463","c":[152,116,99],"on":true,"name":"Picarta RGB 152,116,99","code":"","sourceRows":[15]},{"id":"picarta-984e22","c":[152,78,34],"on":true,"name":"Picarta RGB 152,78,34","code":"","sourceRows":[16]},{"id":"picarta-9fbc9b","c":[159,188,155],"on":true,"name":"Picarta RGB 159,188,155","code":"","sourceRows":[17]},{"id":"picarta-a15c2f","c":[161,92,47],"on":true,"name":"Picarta RGB 161,92,47","code":"","sourceRows":[18]},{"id":"picarta-a66537","c":[166,101,55],"on":true,"name":"Picarta RGB 166,101,55","code":"","sourceRows":[19]},{"id":"picarta-113738","c":[17,55,56],"on":true,"name":"Picarta RGB 17,55,56","code":"","sourceRows":[20]},{"id":"picarta-aa801c","c":[170,128,28],"on":true,"name":"Picarta RGB 170,128,28","code":"","sourceRows":[21]},{"id":"picarta-aeb1ac","c":[174,177,172],"on":true,"name":"Picarta RGB 174,177,172","code":"","sourceRows":[22]},{"id":"picarta-ae3533","c":[174,53,51],"on":true,"name":"Picarta RGB 174,53,51","code":"","sourceRows":[23]},{"id":"picarta-af9283","c":[175,146,131],"on":true,"name":"Picarta RGB 175,146,131","code":"","sourceRows":[24]},{"id":"picarta-af9ec4","c":[175,158,196],"on":true,"name":"Picarta RGB 175,158,196","code":"","sourceRows":[25]},{"id":"picarta-b17245","c":[177,114,69],"on":true,"name":"Picarta RGB 177,114,69","code":"","sourceRows":[26]},{"id":"picarta-b14e7e","c":[177,78,126],"on":true,"name":"Picarta RGB 177,78,126","code":"","sourceRows":[27]},{"id":"picarta-b94044","c":[185,64,68],"on":true,"name":"Picarta RGB 185,64,68","code":"","sourceRows":[28]},{"id":"picarta-bb885f","c":[187,136,95],"on":true,"name":"Picarta RGB 187,136,95","code":"","sourceRows":[29]},{"id":"picarta-bbbeb5","c":[187,190,181],"on":true,"name":"Picarta RGB 187,190,181","code":"","sourceRows":[30]},{"id":"picarta-bfa99a","c":[191,169,154],"on":true,"name":"Picarta RGB 191,169,154","code":"","sourceRows":[31]},{"id":"picarta-c26e92","c":[194,110,146],"on":true,"name":"Picarta RGB 194,110,146","code":"","sourceRows":[32]},{"id":"picarta-c24f56","c":[194,79,86],"on":true,"name":"Picarta RGB 194,79,86","code":"","sourceRows":[33]},{"id":"picarta-c3a245","c":[195,162,69],"on":true,"name":"Picarta RGB 195,162,69","code":"","sourceRows":[34]},{"id":"picarta-146fb3","c":[20,111,179],"on":true,"name":"Picarta RGB 20,111,179","code":"","sourceRows":[35]},{"id":"picarta-14196d","c":[20,25,109],"on":true,"name":"Picarta RGB 20,25,109","code":"","sourceRows":[36]},{"id":"picarta-c99a75","c":[201,154,117],"on":true,"name":"Picarta RGB 201,154,117","code":"","sourceRows":[37]},{"id":"picarta-ca656c","c":[202,101,108],"on":true,"name":"Picarta RGB 202,101,108","code":"","sourceRows":[38]},{"id":"picarta-cbb036","c":[203,176,54],"on":true,"name":"Picarta RGB 203,176,54","code":"","sourceRows":[39]},{"id":"picarta-cbcec8","c":[203,206,200],"on":true,"name":"Picarta RGB 203,206,200","code":"","sourceRows":[40]},{"id":"picarta-cec1b4","c":[206,193,180],"on":true,"name":"Picarta RGB 206,193,180","code":"","sourceRows":[41]},{"id":"picarta-d0c5b9","c":[208,197,185],"on":true,"name":"Picarta RGB 208,197,185","code":"","sourceRows":[42]},{"id":"picarta-d1aa8c","c":[209,170,140],"on":true,"name":"Picarta RGB 209,170,140","code":"","sourceRows":[43]},{"id":"picarta-154872","c":[21,72,114],"on":true,"name":"Picarta RGB 21,72,114","code":"","sourceRows":[44]},{"id":"picarta-d26a23","c":[210,106,35],"on":true,"name":"Picarta RGB 210,106,35","code":"","sourceRows":[45]},{"id":"picarta-d3d5cc","c":[211,213,204],"on":true,"name":"Picarta RGB 211,213,204","code":"","sourceRows":[46]},{"id":"picarta-d6cec4","c":[214,206,196],"on":true,"name":"Picarta RGB 214,206,196","code":"","sourceRows":[47]},{"id":"picarta-d8cd82","c":[216,205,130],"on":true,"name":"Picarta RGB 216,205,130","code":"","sourceRows":[48]},{"id":"picarta-d9baa4","c":[217,186,164],"on":true,"name":"Picarta RGB 217,186,164","code":"","sourceRows":[49]},{"id":"picarta-dbcc3d","c":[219,204,61],"on":true,"name":"Picarta RGB 219,204,61","code":"","sourceRows":[50]},{"id":"picarta-dbdbcf","c":[219,219,207],"on":true,"name":"Picarta RGB 219,219,207","code":"","sourceRows":[51]},{"id":"picarta-dcc9b6","c":[220,201,182],"on":true,"name":"Picarta RGB 220,201,182","code":"","sourceRows":[52]},{"id":"picarta-dcd6bc","c":[220,214,188],"on":true,"name":"Picarta RGB 220,214,188","code":"","sourceRows":[53]},{"id":"picarta-ddb736","c":[221,183,54],"on":true,"name":"Picarta RGB 221,183,54","code":"","sourceRows":[54]},{"id":"picarta-ddd7cb","c":[221,215,203],"on":true,"name":"Picarta RGB 221,215,203","code":"","sourceRows":[55]},{"id":"picarta-182860","c":[24,40,96],"on":true,"name":"Picarta RGB 24,40,96","code":"","sourceRows":[56]},{"id":"picarta-1a1c1a","c":[26,28,26],"on":true,"name":"Picarta RGB 26,28,26","code":"","sourceRows":[57]},{"id":"picarta-272e23","c":[39,46,35],"on":true,"name":"Picarta RGB 39,46,35","code":"","sourceRows":[58]},{"id":"picarta-28a5af","c":[40,165,175],"on":true,"name":"Picarta RGB 40,165,175","code":"","sourceRows":[59]},{"id":"picarta-282828","c":[40,40,40],"on":true,"name":"Picarta RGB 40,40,40","code":"","sourceRows":[60]},{"id":"picarta-2e51b1","c":[46,81,177],"on":true,"name":"Picarta RGB 46,81,177","code":"","sourceRows":[61]},{"id":"picarta-2f3d25","c":[47,61,37],"on":true,"name":"Picarta RGB 47,61,37","code":"","sourceRows":[62]},{"id":"picarta-303639","c":[48,54,57],"on":true,"name":"Picarta RGB 48,54,57","code":"","sourceRows":[63]},{"id":"picarta-35291c","c":[53,41,28],"on":true,"name":"Picarta RGB 53,41,28","code":"","sourceRows":[64]},{"id":"picarta-37261c","c":[55,38,28],"on":true,"name":"Picarta RGB 55,38,28","code":"","sourceRows":[65]},{"id":"picarta-383e3f","c":[56,62,63],"on":true,"name":"Picarta RGB 56,62,63","code":"","sourceRows":[66]},{"id":"picarta-3a6731","c":[58,103,49],"on":true,"name":"Picarta RGB 58,103,49","code":"","sourceRows":[67]},{"id":"picarta-3a3276","c":[58,50,118],"on":true,"name":"Picarta RGB 58,50,118","code":"","sourceRows":[68]},{"id":"picarta-414d45","c":[65,77,69],"on":true,"name":"Picarta RGB 65,77,69","code":"","sourceRows":[69]},{"id":"picarta-4391c8","c":[67,145,200],"on":true,"name":"Picarta RGB 67,145,200","code":"","sourceRows":[70]},{"id":"picarta-439abe","c":[67,154,190],"on":true,"name":"Picarta RGB 67,154,190","code":"","sourceRows":[71]},{"id":"picarta-474d4d","c":[71,77,77],"on":true,"name":"Picarta RGB 71,77,77","code":"","sourceRows":[72]},{"id":"picarta-085543","c":[8,85,67],"on":true,"name":"Picarta RGB 8,85,67","code":"","sourceRows":[73]},{"id":"picarta-085e6d","c":[8,94,109],"on":true,"name":"Picarta RGB 8,94,109","code":"","sourceRows":[74]},{"id":"picarta-525b5c","c":[82,91,92],"on":true,"name":"Picarta RGB 82,91,92","code":"","sourceRows":[75]},{"id":"picarta-536057","c":[83,96,87],"on":true,"name":"Picarta RGB 83,96,87","code":"","sourceRows":[76]},{"id":"picarta-543f34","c":[84,63,52],"on":true,"name":"Picarta RGB 84,63,52","code":"","sourceRows":[77]},{"id":"picarta-56211c","c":[86,33,28],"on":true,"name":"Picarta RGB 86,33,28","code":"","sourceRows":[78]},{"id":"picarta-562a1d","c":[86,42,29],"on":true,"name":"Picarta RGB 86,42,29","code":"","sourceRows":[79]},{"id":"picarta-596365","c":[89,99,101],"on":true,"name":"Picarta RGB 89,99,101","code":"","sourceRows":[80]},{"id":"picarta-5c503b","c":[92,80,59],"on":true,"name":"Picarta RGB 92,80,59","code":"","sourceRows":[81]},{"id":"picarta-63311f","c":[99,49,31],"on":true,"name":"Picarta RGB 99,49,31","code":"","sourceRows":[82]},{"id":"picarta-6a7f33","c":[106,127,51],"on":true,"name":"Picarta RGB 106,127,51","code":"","sourceRows":[83]},{"id":"picarta-838c34","c":[131,140,52],"on":true,"name":"Picarta RGB 131,140,52","code":"","sourceRows":[84]},{"id":"picarta-9b9834","c":[155,152,52],"on":true,"name":"Picarta RGB 155,152,52","code":"","sourceRows":[85]},{"id":"picarta-7642cb","c":[118,66,203],"on":true,"name":"Picarta RGB 118,66,203","code":"","sourceRows":[86]},{"id":"picarta-fa47f4","c":[250,71,244],"on":true,"name":"Picarta RGB 250,71,244","code":"","sourceRows":[87]},{"id":"picarta-046787","c":[4,103,135],"on":true,"name":"Picarta RGB 4,103,135","code":"","sourceRows":[88]},{"id":"picarta-b1d2e3","c":[177,210,227],"on":true,"name":"Picarta RGB 177,210,227","code":"","sourceRows":[89]},{"id":"picarta-d3e5ef","c":[211,229,239],"on":true,"name":"Picarta RGB 211,229,239","code":"","sourceRows":[90]},{"id":"picarta-9fc6e3","c":[159,198,227],"on":true,"name":"Picarta RGB 159,198,227","code":"","sourceRows":[91]},{"id":"picarta-036f54","c":[3,111,84],"on":true,"name":"Picarta RGB 3,111,84","code":"","sourceRows":[92]},{"id":"picarta-69a68b","c":[105,166,139],"on":true,"name":"Picarta RGB 105,166,139","code":"","sourceRows":[93]},{"id":"picarta-245342","c":[36,83,66],"on":true,"name":"Picarta RGB 36,83,66","code":"","sourceRows":[94]},{"id":"picarta-4b9a91","c":[75,154,145],"on":true,"name":"Picarta RGB 75,154,145","code":"","sourceRows":[95]},{"id":"picarta-51af63","c":[81,175,99],"on":true,"name":"Picarta RGB 81,175,99","code":"","sourceRows":[96]},{"id":"picarta-157d4b","c":[21,125,75],"on":true,"name":"Picarta RGB 21,125,75","code":"","sourceRows":[97,115]},{"id":"picarta-9a875d","c":[154,135,93],"on":true,"name":"Picarta RGB 154,135,93","code":"","sourceRows":[98]},{"id":"picarta-115d3f","c":[17,93,63],"on":true,"name":"Picarta RGB 17,93,63","code":"","sourceRows":[99]},{"id":"picarta-991d19","c":[153,29,25],"on":true,"name":"Picarta RGB 153,29,25","code":"","sourceRows":[100]},{"id":"picarta-308fae","c":[48,143,174],"on":true,"name":"Picarta RGB 48,143,174","code":"","sourceRows":[101]},{"id":"picarta-757d50","c":[117,125,80],"on":true,"name":"Picarta RGB 117,125,80","code":"","sourceRows":[102]},{"id":"picarta-0250a4","c":[2,80,164],"on":true,"name":"Picarta RGB 2,80,164","code":"","sourceRows":[103]},{"id":"picarta-b3847a","c":[179,132,122],"on":true,"name":"Picarta RGB 179,132,122","code":"","sourceRows":[104]},{"id":"picarta-3ca079","c":[60,160,121],"on":true,"name":"Picarta RGB 60,160,121","code":"","sourceRows":[105]},{"id":"picarta-9f6f73","c":[159,111,115],"on":true,"name":"Picarta RGB 159,111,115","code":"","sourceRows":[106]},{"id":"picarta-1047b0","c":[16,71,176],"on":true,"name":"Picarta RGB 16,71,176","code":"","sourceRows":[107]},{"id":"picarta-0576a2","c":[5,118,162],"on":true,"name":"Picarta RGB 5,118,162","code":"","sourceRows":[108]},{"id":"picarta-085a9d","c":[8,90,157],"on":true,"name":"Picarta RGB 8,90,157","code":"","sourceRows":[109]},{"id":"picarta-097685","c":[9,118,133],"on":true,"name":"Picarta RGB 9,118,133","code":"","sourceRows":[110]},{"id":"picarta-765187","c":[118,81,135],"on":true,"name":"Picarta RGB 118,81,135","code":"","sourceRows":[111]},{"id":"picarta-03a8ad","c":[3,168,173],"on":true,"name":"Picarta RGB 3,168,173","code":"","sourceRows":[112]},{"id":"picarta-0283b4","c":[2,131,180],"on":true,"name":"Picarta RGB 2,131,180","code":"","sourceRows":[113]},{"id":"picarta-0a7786","c":[10,119,134],"on":true,"name":"Picarta RGB 10,119,134","code":"","sourceRows":[114]},{"id":"picarta-b26eac","c":[178,110,172],"on":true,"name":"Picarta RGB 178,110,172","code":"","sourceRows":[116]},{"id":"picarta-0267ba","c":[2,103,186],"on":true,"name":"Picarta RGB 2,103,186","code":"","sourceRows":[117]},{"id":"picarta-488b9f","c":[72,139,159],"on":true,"name":"Picarta RGB 72,139,159","code":"","sourceRows":[118]}]};
 
 // Source: engine/core.js
@@ -19347,6 +19569,7 @@ function adaptiveKey(r) {
     px: r.px,
     toleranceMm: r.toleranceMm,
     brushMm: r.brushMm,
+    minFontPt: r.minFontPt,
     protect: r.protect ? Array.from(r.protect) : [],
   });
 }
@@ -19369,12 +19592,18 @@ function applyCachedAdaptive(r) {
 function adaptiveWorkerSource() {
   return `const factory=${createAdaptiveContours.toString()}, C=factory();
       const fitSource='const C=('+factory.toString()+')();onmessage=e=>{try{postMessage({id:e.data.id,candidates:C.fitBatch(e.data.graph,e.data.options)});}catch(error){postMessage({error:error.message});}}';
-      onmessage=async e=>{try{const result=await C.runParallel(e.data.snapshot,e.data.options,stage=>postMessage({stage}),fitSource);postMessage({result});}catch(error){postMessage({error:error.message});}}`;
+      onmessage=async e=>{try{const progress=stage=>postMessage({stage});const result=e.data.savedCurves?C.restore(e.data.snapshot,e.data.savedCurves,e.data.options,progress):await C.runParallel(e.data.snapshot,e.data.options,progress,fitSource);postMessage({result});}catch(error){postMessage({error:error.message});}}`;
 }
-async function runAdaptiveWorker(snapshot, toleranceMm, parallel = {}) {
+async function runAdaptiveWorker(
+  snapshot,
+  toleranceMm,
+  parallel = {},
+  savedCurves = null,
+) {
   const response = await workerJob("adaptive", adaptiveWorkerSource, {
     snapshot,
     options: { toleranceMm, parallel },
+    savedCurves,
   });
   return response.result;
 }
@@ -19396,11 +19625,77 @@ async function prepareAdaptiveContours(r, token = operation) {
   await tick();
   checkOperation(token);
   try {
-    const result = await runAdaptiveWorker(snapshot, r.toleranceMm);
+    let result,
+      cacheReason = "notAvailable";
+    const saved = importedContourCaches.get(r);
+    importedContourCaches.delete(r);
+    if (saved) {
+      try {
+        if (
+          saved.version !== 1 ||
+          saved.revision !== CONTOUR_CACHE_REVISION ||
+          saved.fingerprint !== (await projectDigest(key)) ||
+          saved.payloadHash !==
+            (await projectDigest(
+              JSON.stringify({
+                curves: saved.curves,
+                labels: saved.labels,
+                extraLabels: saved.extraLabels,
+              }),
+            )) ||
+          JSON.stringify(saved.labels) !== JSON.stringify(r.labels) ||
+          JSON.stringify(saved.extraLabels) !==
+            JSON.stringify(r.extraLabels || [])
+        )
+          throw Error("Saved contour fingerprint changed");
+        checkOperation(token);
+        msg("Sprawdzanie zapisanych konturów i numerów…");
+        result = await runAdaptiveWorker(
+          snapshot,
+          r.toleranceMm,
+          {},
+          saved.curves,
+        );
+        cacheReason = "restored";
+      } catch (error) {
+        checkOperation(token);
+        cacheReason = "rejected: " + error.message;
+      }
+    }
+    if (!result) result = await runAdaptiveWorker(snapshot, r.toleranceMm);
     checkOperation(token);
     if (r._adaptiveBaselineKey !== key || adaptiveKey(r) !== key)
       throw Error("Geometria zmieniła się podczas wygładzania.");
-    r.adaptiveState = { key, geometry: result.geometry, report: result.report };
+    let projectCache = null;
+    if (result.savedCurves) {
+      try {
+        projectCache = {
+          version: 1,
+          revision: CONTOUR_CACHE_REVISION,
+          fingerprint: await projectDigest(key),
+          payloadHash: await projectDigest(
+            JSON.stringify({
+              curves: result.savedCurves,
+              labels: r.labels,
+              extraLabels: r.extraLabels || [],
+            }),
+          ),
+          curves: result.savedCurves,
+          labels: structuredClone(r.labels),
+          extraLabels: structuredClone(r.extraLabels || []),
+        };
+      } catch (_) {
+        /* Optional persistence never invalidates a fully checked result. */
+      }
+      checkOperation(token);
+    }
+    r.adaptiveState = {
+      key,
+      geometry: result.geometry,
+      report: result.report,
+      projectCache,
+    };
+    r.adaptiveState.report.projectCache = cacheReason;
     r.geometry = result.geometry;
     r.smoothingStatus = "adaptive";
     delete r.adaptiveError;
@@ -20889,6 +21184,79 @@ tabTo("crop");
 
 // Source: app/project.js
 const editorSnapshotViews = new WeakMap();
+// File payloads are only candidates. They never become an in-memory QA cache.
+const importedContourCaches = new WeakMap();
+let projectOpeningTiming = null;
+async function projectDigest(value) {
+  const bytes = await crypto.subtle.digest(
+    "SHA-256",
+    new TextEncoder().encode(value),
+  );
+  return Array.from(new Uint8Array(bytes), (v) =>
+    v.toString(16).padStart(2, "0"),
+  ).join("");
+}
+function projectPreview() {
+  if (!R?.geometry || !R.a || !R.labels) return null;
+  const image = paint(R, Math.min(1, 1400 / Math.max(R.W, R.H)), "pnt");
+  return {
+    version: 1,
+    width: image.width,
+    height: image.height,
+    data: image.toDataURL("image/png"),
+  };
+}
+function validProjectPreview(preview) {
+  if (
+    preview?.version !== 1 ||
+    typeof preview.data !== "string" ||
+    preview.data.length > 8e6 ||
+    !preview.data.startsWith("data:image/png;base64,") ||
+    ![preview.width, preview.height].every(
+      (n) => Number.isInteger(n) && n > 0 && n <= 1400,
+    )
+  )
+    return false;
+  try {
+    const bytes = Uint8Array.from(atob(preview.data.slice(22, 66)), (c) =>
+      c.charCodeAt(0),
+    );
+    const header = new DataView(bytes.buffer);
+    return (
+      [137, 80, 78, 71, 13, 10, 26, 10].every((v, i) => bytes[i] === v) &&
+      header.getUint32(12) === 0x49484452 &&
+      header.getUint32(16) === preview.width &&
+      header.getUint32(20) === preview.height
+    );
+  } catch (_) {
+    return false;
+  }
+}
+async function showProjectOpeningPreview(preview, token) {
+  if (!validProjectPreview(preview)) return false;
+  try {
+    const image = await cancellable(loadDataImage(preview.data));
+    checkOperation(token);
+    image.alt = "Podgląd zapisanego wzoru — trwa przygotowanie edycji";
+    $("project-opening-image").replaceChildren(image);
+    $("project-opening-preview").hidden = false;
+    $("workspace").classList.add("opening-project");
+    await tick();
+    checkOperation(token);
+    if (projectOpeningTiming)
+      projectOpeningTiming.previewMs =
+        performance.now() - projectOpeningTiming.started;
+    return true;
+  } catch (error) {
+    checkOperation(token);
+    return false;
+  }
+}
+function hideProjectOpeningPreview() {
+  $("project-opening-preview").hidden = true;
+  $("project-opening-image").replaceChildren();
+  $("workspace").classList.remove("opening-project");
+}
 const editorViewKeys = [
   "a",
   "geometry",
@@ -21176,6 +21544,13 @@ function resultData(r, packed = false) {
     "frameKey",
   ];
   const o = Object.fromEntries(keys.map((k) => [k, r[k]]));
+  if (
+    !r.editorPending &&
+    r.smoothing === "adaptive" &&
+    r.adaptiveState?.key === r._adaptiveBaselineKey &&
+    r.adaptiveState?.projectCache
+  )
+    o.contourCache = structuredClone(r.adaptiveState.projectCache);
   if (r.sourceRGB) {
     let binary = "";
     for (let i = 0; i < r.sourceRGB.length; i += 32768)
@@ -21207,6 +21582,7 @@ function projectData() {
     format: "pbn-project",
     version: 3,
     engine: "2.0.0-dev",
+    preview: projectPreview(),
     controls: captureInput().controls,
     source,
     original: original === source ? null : original,
@@ -21264,6 +21640,8 @@ function decodeResult(r) {
   delete r.adaptiveState;
   delete r._adaptiveBaselineKey;
   delete r.adaptiveError;
+  const savedCurves = r.contourCache;
+  delete r.contourCache;
   if (r.generationTiming) {
     const keys = [
       "buildMs",
@@ -21367,9 +21745,27 @@ function decodeResult(r) {
       if (!Number.isFinite(r.repairState[k]) || r.repairState[k] < 0)
         throw Error("Nieprawidłowy budżet lokalnej naprawy.");
   }
+  if (savedCurves && !r.editorPending)
+    importedContourCaches.set(r, savedCurves);
   return r;
 }
 async function openProject(file, token = operation) {
+  const began = performance.now();
+  const timing = { started: began, previewMs: null };
+  projectOpeningTiming = timing;
+  try {
+    await openProjectData(file, token);
+    if (R)
+      R.projectOpenTiming = {
+        totalMs: performance.now() - began,
+        previewMs: timing.previewMs,
+      };
+  } finally {
+    if (projectOpeningTiming === timing) projectOpeningTiming = null;
+    hideProjectOpeningPreview();
+  }
+}
+async function openProjectData(file, token) {
   if (!file) return;
   checkOperation(token);
   if (file.size > 250e6) throw Error("Projekt przekracza limit 250 MB.");
@@ -21400,6 +21796,7 @@ async function openProject(file, token = operation) {
       p: validatePalette(l.p),
     }));
   if (!newLists.length) throw Error("Brak list kolorów.");
+  await showProjectOpeningPreview(p.preview, token);
   const [source, original, background] = await cancellable(
     Promise.all([
       loadDataImage(p.source),
@@ -21447,6 +21844,7 @@ async function openProject(file, token = operation) {
     await prepareEditorState(result, token);
   }
   checkOperation(token);
+  hideProjectOpeningPreview();
   // Projects saved before production profiles retain their original processing.
   if (!p.controls?.["production-profile"])
     $("production-profile").value = "physical";

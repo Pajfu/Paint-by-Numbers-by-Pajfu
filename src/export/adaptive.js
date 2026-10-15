@@ -52,6 +52,7 @@ function adaptiveKey(r) {
     px: r.px,
     toleranceMm: r.toleranceMm,
     brushMm: r.brushMm,
+    minFontPt: r.minFontPt,
     protect: r.protect ? Array.from(r.protect) : [],
   });
 }
@@ -74,12 +75,18 @@ function applyCachedAdaptive(r) {
 function adaptiveWorkerSource() {
   return `const factory=${createAdaptiveContours.toString()}, C=factory();
       const fitSource='const C=('+factory.toString()+')();onmessage=e=>{try{postMessage({id:e.data.id,candidates:C.fitBatch(e.data.graph,e.data.options)});}catch(error){postMessage({error:error.message});}}';
-      onmessage=async e=>{try{const result=await C.runParallel(e.data.snapshot,e.data.options,stage=>postMessage({stage}),fitSource);postMessage({result});}catch(error){postMessage({error:error.message});}}`;
+      onmessage=async e=>{try{const progress=stage=>postMessage({stage});const result=e.data.savedCurves?C.restore(e.data.snapshot,e.data.savedCurves,e.data.options,progress):await C.runParallel(e.data.snapshot,e.data.options,progress,fitSource);postMessage({result});}catch(error){postMessage({error:error.message});}}`;
 }
-async function runAdaptiveWorker(snapshot, toleranceMm, parallel = {}) {
+async function runAdaptiveWorker(
+  snapshot,
+  toleranceMm,
+  parallel = {},
+  savedCurves = null,
+) {
   const response = await workerJob("adaptive", adaptiveWorkerSource, {
     snapshot,
     options: { toleranceMm, parallel },
+    savedCurves,
   });
   return response.result;
 }
@@ -101,11 +108,77 @@ async function prepareAdaptiveContours(r, token = operation) {
   await tick();
   checkOperation(token);
   try {
-    const result = await runAdaptiveWorker(snapshot, r.toleranceMm);
+    let result,
+      cacheReason = "notAvailable";
+    const saved = importedContourCaches.get(r);
+    importedContourCaches.delete(r);
+    if (saved) {
+      try {
+        if (
+          saved.version !== 1 ||
+          saved.revision !== CONTOUR_CACHE_REVISION ||
+          saved.fingerprint !== (await projectDigest(key)) ||
+          saved.payloadHash !==
+            (await projectDigest(
+              JSON.stringify({
+                curves: saved.curves,
+                labels: saved.labels,
+                extraLabels: saved.extraLabels,
+              }),
+            )) ||
+          JSON.stringify(saved.labels) !== JSON.stringify(r.labels) ||
+          JSON.stringify(saved.extraLabels) !==
+            JSON.stringify(r.extraLabels || [])
+        )
+          throw Error("Saved contour fingerprint changed");
+        checkOperation(token);
+        msg("Sprawdzanie zapisanych konturów i numerów…");
+        result = await runAdaptiveWorker(
+          snapshot,
+          r.toleranceMm,
+          {},
+          saved.curves,
+        );
+        cacheReason = "restored";
+      } catch (error) {
+        checkOperation(token);
+        cacheReason = "rejected: " + error.message;
+      }
+    }
+    if (!result) result = await runAdaptiveWorker(snapshot, r.toleranceMm);
     checkOperation(token);
     if (r._adaptiveBaselineKey !== key || adaptiveKey(r) !== key)
       throw Error("Geometria zmieniła się podczas wygładzania.");
-    r.adaptiveState = { key, geometry: result.geometry, report: result.report };
+    let projectCache = null;
+    if (result.savedCurves) {
+      try {
+        projectCache = {
+          version: 1,
+          revision: CONTOUR_CACHE_REVISION,
+          fingerprint: await projectDigest(key),
+          payloadHash: await projectDigest(
+            JSON.stringify({
+              curves: result.savedCurves,
+              labels: r.labels,
+              extraLabels: r.extraLabels || [],
+            }),
+          ),
+          curves: result.savedCurves,
+          labels: structuredClone(r.labels),
+          extraLabels: structuredClone(r.extraLabels || []),
+        };
+      } catch (_) {
+        /* Optional persistence never invalidates a fully checked result. */
+      }
+      checkOperation(token);
+    }
+    r.adaptiveState = {
+      key,
+      geometry: result.geometry,
+      report: result.report,
+      projectCache,
+    };
+    r.adaptiveState.report.projectCache = cacheReason;
     r.geometry = result.geometry;
     r.smoothingStatus = "adaptive";
     delete r.adaptiveError;
