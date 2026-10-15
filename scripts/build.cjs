@@ -8,8 +8,31 @@ const modules = JSON.parse(
 const picarta = JSON.parse(
   fs.readFileSync(path.join(root, "palettes/picarta.json"), "utf8"),
 );
+const crypto = require("node:crypto"),
+  contourCode = require("./contour-bundle.cjs").contourBundle(),
+  contourRevision = crypto
+    .createHash("sha256")
+    .update(
+      contourCode +
+        [
+          "engine/core.js",
+          "export/vector.js",
+          "export/adaptive.js",
+          "app/project.js",
+        ]
+          .map((f) =>
+            fs
+              .readFileSync(path.join(root, "src", f), "utf8")
+              .replace(/\r\n/g, "\n"),
+          )
+          .join("\n"),
+    )
+    .digest("hex");
 let code =
-  require("./contour-bundle.cjs").contourBundle() +
+  contourCode +
+  "const CONTOUR_CACHE_REVISION = " +
+  JSON.stringify(contourRevision) +
+  ";\n" +
   "const PICARTA = " +
   JSON.stringify(picarta) +
   ";\n" +

@@ -1,6 +1,6 @@
 {
   "scope": "Synthetic native Edge audit regressions B02–B09. Controlled async/model/canvas failures, no photo gallery or speedup claim.",
-  "htmlHash": "f86087815be6d2815ec4140f78be262bc171d387ad70586465971516a22f183b",
+  "htmlHash": "7055a429f374712c0c8d0d1d3810a15a4c8665bc2314c4acb6ed4cfff39f4ba6",
   "checks": [
     "cancel-project-read",
     "cancel-project-image",
