@@ -21,6 +21,10 @@ const root = path.join(__dirname, "..");
       .locator("#fi")
       .setInputFiles(path.join(root, "benchmark/images/cats-01.jpg"));
     await p.waitForFunction(() => !!img);
+    await p.evaluate(() => {
+      $("dt").value = "3";
+      upd();
+    });
     await p.selectOption("#sc", "none");
     await p.selectOption("#production-profile", "physical");
     await p.check("#free");

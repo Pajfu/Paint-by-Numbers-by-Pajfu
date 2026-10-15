@@ -1,0 +1,57 @@
+{
+  "scope": "Synthetic native UI: waits for difficulty, fixed-level native probes, automatic application <=29 colors and landscape selection, manual override/cache, explicit orientation retained, generation only on click, cancellation rollback and stale result rejection. One analysis timing, not a generation speedup or photo-quality approval.",
+  "htmlHash": "eb3d0f85dbdab9c4f299d36400d025847d2f39baf60f4507522fd67a9c93f974",
+  "first": {
+    "nc": 6,
+    "dt": "3",
+    "land": true,
+    "generated": false,
+    "all": true,
+    "scaledFacets": true,
+    "count": 9,
+    "applied": true,
+    "timing": {
+      "analysisMs": 77.39999999850988,
+      "totalMs": 3167.8000000044703,
+      "candidates": [
+        {
+          "colors": 6,
+          "ms": 395.6000000014901
+        },
+        {
+          "colors": 9,
+          "ms": 365.6000000014901
+        },
+        {
+          "colors": 12,
+          "ms": 349.20000000298023
+        },
+        {
+          "colors": 15,
+          "ms": 306.5
+        },
+        {
+          "colors": 18,
+          "ms": 393.90000000596046
+        },
+        {
+          "colors": 21,
+          "ms": 308.5
+        },
+        {
+          "colors": 24,
+          "ms": 330
+        },
+        {
+          "colors": 27,
+          "ms": 295.70000000298023
+        },
+        {
+          "colors": 29,
+          "ms": 331.5
+        }
+      ]
+    },
+    "reference": 6
+  }
+}

@@ -776,12 +776,9 @@
       >
       <h4 id="settings-start">Ustawienia wzoru</h4>
       <div>
-        <label>Liczba kolorów (6–38): <b id="ncv"></b></label
-        ><input type="range" id="nc" min="6" max="38" value="30" />
-      </div>
-      <div>
         <label for="dt">Poziom trudności / szczegółowość</label>
         <select id="dt" aria-describedby="difficulty-hint">
+          <option value="" disabled hidden>Wybierz poziom trudności…</option>
           <option value="1">Bardzo łatwy — mniej pól</option>
           <option value="2">Łatwy</option>
           <option value="3" selected>Standardowy — dotychczasowy limit</option>
@@ -790,7 +787,11 @@
         </select>
         <small id="difficulty-hint" aria-live="polite"></small>
       </div>
-      <button id="sgb">Analizuj kadr / Sugeruj ustawienia</button>
+      <div>
+        <label>Liczba kolorów (6–38): <b id="ncv"></b></label
+        ><input type="range" id="nc" min="6" max="38" value="30" />
+      </div>
+      <button id="sgb">Przelicz rekomendowane ustawienia</button>
       <div id="sgo" hidden style="font-size: 11px">
         <pre
           id="sgt"

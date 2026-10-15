@@ -46,6 +46,10 @@ const cases = pairs
         (previous) => !!img && imgSeq > previous,
         previous,
       );
+      await page.evaluate(() => {
+        $("dt").value = "3";
+        upd();
+      });
       if (local)
         await page.evaluate(() => {
           const ratio = img.naturalWidth / img.naturalHeight;

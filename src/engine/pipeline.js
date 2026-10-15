@@ -386,7 +386,7 @@ async function build(seed, px, ov) {
       minFacetPixels:
         $("production-profile").value === "physical"
           ? undefined
-          : +$("min-facet-pixels").value,
+          : (ov?.recommendationFacetPixels ?? +$("min-facet-pixels").value),
     },
     prepared,
   );

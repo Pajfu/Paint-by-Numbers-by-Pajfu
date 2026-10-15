@@ -16,7 +16,7 @@ const { chromium } = require("playwright"),
       pathToFileURL(path.resolve("malowanie-po-numerach.html")).href,
     );
     assert.equal(await p.locator("#dt").inputValue(), "3");
-    assert.equal(await p.locator("#dt option").count(), 5);
+    assert.equal(await p.locator('#dt option:not([value=""])').count(), 5);
     assert.equal(await p.locator("#sg").count(), 0);
     await p.locator("#nc").fill("26");
     await p.selectOption("#dt", "5");

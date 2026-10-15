@@ -9,10 +9,15 @@ Otwórz `malowanie-po-numerach.html` w Edge lub Chrome. Serwer nie jest potrzebn
 ## Przygotowanie obrazu
 
 1. Wczytaj zdjęcie, wybierz fizyczny rozmiar płótna (w tym 55×75 cm, także poziomo) i ustaw kadr.
-2. Wybierz poziom trudności, profil, paletę i liczbę kolorów. Wygeneruj obraz.
-3. Sprawdź wygląd i raport pól. Brak numeru lub inny blocker wymaga poprawy; lokalne ostrzeżenie pędzla nie musi blokować eksportu.
-4. W razie potrzeby scal/podziel pole, zmień farbę, chroń detal lub przesuń numer. Dostępne są Cofnij/Ponów (20 zmian).
-5. Zapisz projekt `.pbn`, a do druku wyeksportuj PNG/SVG lub strony A4/A3.
+2. Wybierz poziom trudności. Analiza uruchomi się automatycznie, dobierze orientację i zastosuje rekomendowaną liczbę kolorów (do 29).
+3. Jeśli zgadzasz się z ustawieniami, kliknij **Generuj wzór**. Możesz też wcześniej ręcznie zmienić kolory, profil, paletę, orientację lub kadr.
+4. Sprawdź wygląd i raport pól. Brak numeru lub inny blocker wymaga poprawy; lokalne ostrzeżenie pędzla nie musi blokować eksportu.
+5. W razie potrzeby scal/podziel pole, zmień farbę, chroń detal lub przesuń numer. Dostępne są Cofnij/Ponów (20 zmian).
+6. Zapisz projekt `.pbn`, a do druku wyeksportuj PNG/SVG lub strony A4/A3.
+
+Analiza porównuje do dziewięciu palet (6–29 kolorów) przy **niezmienionej wybranej trudności**. Preferuje najmniejszą paletę o błędzie kolorów i ważnych detali zbliżonym do najlepszego wariantu; wyższa trudność daje mniejszą tolerancję dodatkowego błędu. Jest to heurystyka na małej kopii, nie certyfikat wyglądu ani końcowej malowalności. Próg małych pól w próbce jest przeliczany proporcjonalnie do kwadratu rozdzielczości względem pełnego obrazu. Faktyczny wynik może użyć mniej farb niż ustawiony limit. Automatyczne rekomendacje nie przekraczają 29; ręcznie nadal możesz ustawić do 38.
+
+Orientacja jest dobierana według proporcji zdjęcia i płótna, tak aby zachować większą część zdjęcia. Przy remisie pozostaje dotychczasowa; program nie gwarantuje tą heurystyką zachowania każdego ważnego obiektu na brzegu kadru. Ręczny wybór orientacji i orientacja zapisanego projektu są respektowane przy kolejnej analizie. **Przelicz rekomendowane ustawienia** ponawia dobór po zmianie kadru lub innych parametrów. Rekomendacje nie uruchamiają generowania. Anulowanie, błąd lub zmiana wejścia w trakcie analizy nie publikuje nowych kolorów; próbna automatyczna zmiana orientacji jest cofana.
 
 Górny pasek prowadzi przez kadr, ustawienia, generowanie, edycję i eksport. Podczas analizy kadru i generowania widać nazwę etapu oraz przycisk anulowania. Pasek pokazuje zmierzony postęp bieżącego etapu albo oczekiwanie; nie udaje procentu całego zadania. Podsumowanie wzoru oddziela blokady eksportu od uwag. Pełne dane są w zwijanych szczegółach oraz raporcie pól.
 
@@ -94,6 +99,7 @@ node tests/browser.cjs
 node tests/production-browser.cjs
 node tests/brush-certificate-browser.cjs
 node tests/workflow-browser.cjs
+node tests/recommendation-browser.cjs
 node tests/batch-edit-browser.cjs
 node tests/exports.cjs
 node tests/adaptive-browser.cjs
