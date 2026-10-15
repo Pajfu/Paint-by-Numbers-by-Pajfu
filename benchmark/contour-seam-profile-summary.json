@@ -1,0 +1,289 @@
+{
+  "scope": "One statistical Node CPU profile of adapting/fitting the same full snapshot and local validation of 12 candidates; includes baseline/final, not a controlled timing comparison. Raw profile stays ignored/private. Exclusive samples may include anonymous graph checks; inclusive totals overlap.",
+  "inputHash": "811d461a05d1e4b837ed7b9f937169f8bce0b6a59648a5c9f2d2cee1a769ad1f",
+  "sourceHashes": {
+    "lib/contour-graph.cjs": "5c5f4eba93cdd4ee8ca12f6181ae9e78802b314c091ab5190752919fb19537af",
+    "lib/contour-spatial-index.cjs": "be40cd4987714cc59f9658e7755ceb6b975adccca0695a0e8cac7ee2b25cf15f",
+    "lib/engine-contour-adapter.cjs": "fd8a83e3164399107cfbcb058f537b161d65f69a1fd54dc68da3afac29d7f5ed",
+    "lib/adaptive-contour.cjs": "8b0d412e2cd137c03c4ec647c651f2ea777180cf6c9b04298765e5457a354659",
+    "lib/closed-contour.cjs": "88a2d5913c43f1db0632bbd1ec445288d742e516810680b51b709e63a1cf3bc9"
+  },
+  "fitOptions": {
+    "toleranceMm": 0.6,
+    "endpointWeight": 2,
+    "cornerWindowMm": 6
+  },
+  "selectedChains": [
+    7047,
+    7017,
+    7123,
+    7010,
+    7008,
+    7056,
+    7093,
+    7025,
+    7049,
+    7029,
+    7031,
+    6993
+  ],
+  "timings": {
+    "baselineMs": 3315.9485000000004,
+    "initialCopyMs": 297.64240000000063,
+    "candidateCopyMs": 3.6868000000031316,
+    "candidateValidationMs": 8532.477200000007,
+    "finalMs": 3745.8413999999993
+  },
+  "counts": {
+    "possiblePairs": 139411133254,
+    "indexedQueries": 283136,
+    "boxNodesVisited": 12863360,
+    "exactPairChecks": 297962,
+    "faceChecks": 5130,
+    "seamFaceChecks": 30612,
+    "seamGeometryBuilds": 2573,
+    "seamNodeChecks": 30612,
+    "seamGeometryHits": 28039
+  },
+  "totalSampledMs": 17133.374,
+  "aggregation": "Same function/source/line grouped across call sites; inclusive counts each frame at most once per sample, including recursive build.",
+  "projectExclusive": [
+    {
+      "function": "<anonymous>",
+      "source": "benchmark/lib/contour-spatial-index.cjs",
+      "line": 34,
+      "sampledMs": 3719.257999999991
+    },
+    {
+      "function": "build",
+      "source": "benchmark/lib/contour-spatial-index.cjs",
+      "line": 22,
+      "sampledMs": 2689.3179999999925
+    },
+    {
+      "function": "validateInternal",
+      "source": "benchmark/lib/contour-graph.cjs",
+      "line": 226,
+      "sampledMs": 2517.0299999999957
+    },
+    {
+      "function": "stableInside",
+      "source": "benchmark/lib/contour-graph.cjs",
+      "line": 132,
+      "sampledMs": 826.815
+    },
+    {
+      "function": "<anonymous>",
+      "source": "benchmark/lib/contour-graph.cjs",
+      "line": 200,
+      "sampledMs": 627.055
+    },
+    {
+      "function": "separated",
+      "source": "benchmark/lib/contour-graph.cjs",
+      "line": 35,
+      "sampledMs": 602.547
+    },
+    {
+      "function": "<anonymous>",
+      "source": "benchmark/lib/contour-graph.cjs",
+      "line": 341,
+      "sampledMs": 454.3589999999998
+    },
+    {
+      "function": "query",
+      "source": "benchmark/lib/contour-spatial-index.cjs",
+      "line": 52,
+      "sampledMs": 332.583
+    },
+    {
+      "function": "exactArea",
+      "source": "benchmark/lib/contour-graph.cjs",
+      "line": 174,
+      "sampledMs": 332.0899999999998
+    },
+    {
+      "function": "<anonymous>",
+      "source": "benchmark/lib/contour-graph.cjs",
+      "line": 473,
+      "sampledMs": 320.87
+    },
+    {
+      "function": "validate",
+      "source": "benchmark/lib/contour-graph.cjs",
+      "line": 526,
+      "sampledMs": 262.91499999999985
+    },
+    {
+      "function": "<anonymous>",
+      "source": "benchmark/lib/contour-spatial-index.cjs",
+      "line": 20,
+      "sampledMs": 220.85399999999993
+    },
+    {
+      "function": "stable",
+      "source": "benchmark/lib/contour-graph.cjs",
+      "line": 250,
+      "sampledMs": 205.83400000000015
+    },
+    {
+      "function": "<anonymous>",
+      "source": "benchmark/lib/contour-graph.cjs",
+      "line": 304,
+      "sampledMs": 196.368
+    },
+    {
+      "function": "<anonymous>",
+      "source": "benchmark/lib/engine-contour-adapter.cjs",
+      "line": 46,
+      "sampledMs": 192.755
+    },
+    {
+      "function": "<anonymous>",
+      "source": "benchmark/lib/contour-spatial-index.cjs",
+      "line": 5,
+      "sampledMs": 163.444
+    },
+    {
+      "function": "<anonymous>",
+      "source": "benchmark/lib/contour-spatial-index.cjs",
+      "line": 6,
+      "sampledMs": 158.47500000000005
+    },
+    {
+      "function": "pairs",
+      "source": "benchmark/lib/contour-spatial-index.cjs",
+      "line": 10,
+      "sampledMs": 141.028
+    }
+  ],
+  "projectInclusive": [
+    {
+      "function": "applyCandidates",
+      "source": "benchmark/lib/contour-graph.cjs",
+      "line": 529,
+      "sampledMs": 15340.677000000105
+    },
+    {
+      "function": "timed",
+      "source": "benchmark/lib/contour-graph.cjs",
+      "line": 533,
+      "sampledMs": 15338.448000000104
+    },
+    {
+      "function": "validateInternal",
+      "source": "benchmark/lib/contour-graph.cjs",
+      "line": 226,
+      "sampledMs": 14771.800000000092
+    },
+    {
+      "function": "<anonymous>",
+      "source": "benchmark/lib/contour-graph.cjs",
+      "line": 591,
+      "sampledMs": 8223.075999999963
+    },
+    {
+      "function": "pairs",
+      "source": "benchmark/lib/contour-spatial-index.cjs",
+      "line": 10,
+      "sampledMs": 7566.304999999967
+    },
+    {
+      "function": "validate",
+      "source": "benchmark/lib/contour-graph.cjs",
+      "line": 526,
+      "sampledMs": 6843.076999999976
+    },
+    {
+      "function": "build",
+      "source": "benchmark/lib/contour-spatial-index.cjs",
+      "line": 22,
+      "sampledMs": 6386.914999999978
+    },
+    {
+      "function": "<anonymous>",
+      "source": "benchmark/lib/contour-spatial-index.cjs",
+      "line": 34,
+      "sampledMs": 3719.257999999991
+    },
+    {
+      "function": "<anonymous>",
+      "source": "benchmark/lib/contour-graph.cjs",
+      "line": 618,
+      "sampledMs": 3604.593999999985
+    },
+    {
+      "function": "<anonymous>",
+      "source": "benchmark/lib/contour-graph.cjs",
+      "line": 543,
+      "sampledMs": 3238.483
+    },
+    {
+      "function": "stable",
+      "source": "benchmark/lib/contour-graph.cjs",
+      "line": 250,
+      "sampledMs": 1145.5070000000007
+    },
+    {
+      "function": "<anonymous>",
+      "source": "benchmark/lib/contour-graph.cjs",
+      "line": 253,
+      "sampledMs": 1119.1510000000005
+    },
+    {
+      "function": "member",
+      "source": "benchmark/lib/contour-graph.cjs",
+      "line": 252,
+      "sampledMs": 1111.577000000001
+    },
+    {
+      "function": "stableInside",
+      "source": "benchmark/lib/contour-graph.cjs",
+      "line": 132,
+      "sampledMs": 964.4360000000006
+    },
+    {
+      "function": "disjoint",
+      "source": "benchmark/lib/contour-graph.cjs",
+      "line": 89,
+      "sampledMs": 953.5360000000012
+    },
+    {
+      "function": "<anonymous>",
+      "source": "benchmark/lib/contour-graph.cjs",
+      "line": 200,
+      "sampledMs": 866.886
+    },
+    {
+      "function": "separated",
+      "source": "benchmark/lib/contour-graph.cjs",
+      "line": 35,
+      "sampledMs": 863.4500000000012
+    },
+    {
+      "function": "rings",
+      "source": "benchmark/lib/contour-graph.cjs",
+      "line": 199,
+      "sampledMs": 811.8900000000001
+    }
+  ],
+  "comparisonReport": "contour-seam-results.json",
+  "validationPhaseSamples": {
+    "baseline": {
+      "sampledMs": 3238.483,
+      "bvhBuildSampledMs": 526.2240000000002,
+      "pairSearchSampledMs": 751.5700000000007
+    },
+    "candidates": {
+      "sampledMs": 8223.075999999963,
+      "bvhBuildSampledMs": 5427.522999999981,
+      "pairSearchSampledMs": 6074.76499999998
+    },
+    "final": {
+      "sampledMs": 3604.593999999985,
+      "bvhBuildSampledMs": 433.16800000000006,
+      "pairSearchSampledMs": 739.97
+    }
+  },
+  "phaseAttribution": "Ancestor callback source lines 543/591/618 of hashed contour-graph.cjs identify baseline/candidate/final; recursive build counted once per sample. Statistical samples, not exact stage wall times."
+}

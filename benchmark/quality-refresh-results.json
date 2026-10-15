@@ -1,0 +1,84 @@
+{
+  "scope": "Synthetic native Edge synchronous preview refresh. Optional paired baseline, two A/B/B/A cycles per fixture; not whole generation or photo speedup. Full QA/export remain fresh.",
+  "htmlHash": "a29230b232b69366e14c64363477390e96888169efdbf573e03458fc944b101c",
+  "baselineHash": null,
+  "rows": [
+    {
+      "blocked": false,
+      "fields": 108,
+      "counts": [
+        {
+          "ms": 31.400000005960464,
+          "facetCalls": 1,
+          "diagnoseCalls": 1,
+          "semanticCalls": 1
+        }
+      ],
+      "samplesMs": [
+        [
+          29.200000002980232,
+          70.29999999701977,
+          27.899999991059303,
+          27.099999994039536,
+          29.400000005960464,
+          33.80000001192093,
+          32.3999999910593,
+          32.70000000298023,
+          36,
+          37.20000000298023
+        ]
+      ],
+      "summary": [
+        {
+          "meanMs": 35.6,
+          "medianMs": 32.70000000298023
+        }
+      ],
+      "exactBaseline": null,
+      "svgHash": "ae8f8a58b6ac2f9e63e48e186346c19682734b0df4921a300e233f6b67461f2a",
+      "previewHash": "56577412b35521e11395b5849e71d1a86c18e32fbbb717b0415f889044e20045"
+    },
+    {
+      "blocked": true,
+      "fields": 109,
+      "counts": [
+        {
+          "ms": 22.700000002980232,
+          "facetCalls": 1,
+          "diagnoseCalls": 1,
+          "semanticCalls": 1
+        }
+      ],
+      "samplesMs": [
+        [
+          22.19999998807907,
+          24.100000008940697,
+          21.5,
+          22.599999994039536,
+          23.5,
+          28.200000002980232,
+          29,
+          28.700000002980232,
+          28.5,
+          30.099999994039536
+        ]
+      ],
+      "summary": [
+        {
+          "meanMs": 25.83999999910593,
+          "medianMs": 28.200000002980232
+        }
+      ],
+      "exactBaseline": null,
+      "svgHash": "8242d3031b0d6b62da06f935ad8cec130c2db6d7ae95ee51063af1dfa68bef20",
+      "previewHash": "66c60d93d8ea89ed7930e72fbbf092e17344d3258f28470b7ea5b9c0cc5e1e79"
+    }
+  ],
+  "freshness": {
+    "mutationChecks": true,
+    "exceptionCleanup": true,
+    "freshExport": true,
+    "noOp": true
+  },
+  "passed": true
+}

@@ -1,0 +1,52 @@
+{
+  "inputHash": "1abff731963e0e2eab6f4487157463e28181c51f3a83568b6a57e8fea0fd0a71",
+  "crop": null,
+  "fullImage": true,
+  "detailMode": true,
+  "allBoundaries": true,
+  "toleranceMm": 0.6,
+  "endpointWeight": 2,
+  "cornerWindowMm": 6,
+  "scope": "Full saved color map; current strong baseline and labels rebuilt once from saved palette/numbers. No quantization/reduction/repair. Compare frozen baseline labels and manual locks against prototype. Not original saved label positions (snapshot has no labels). Private previews local only.",
+  "timings": {
+    "snapshotMs": 11247.079099999999,
+    "adapterMs": 406.0609999999997,
+    "baselineValidationMs": 1667.6034999999993
+  },
+  "changedMapPixels": 0,
+  "mapHash": "b0c265856bb01d70c0301b32e363bbf070b168ab91845d3ff5722d34646efcb2",
+  "fields": 2553,
+  "dimensions": {
+    "widthPx": 1024,
+    "heightPx": 709,
+    "pxPerCm": 15.753846153846155
+  },
+  "manualLockedFields": 0,
+  "readableLabels": 2539,
+  "unresolved": 14,
+  "blocker": {
+    "stage": "baseline",
+    "ok": false,
+    "reason": "holeOutside",
+    "diagnostics": {
+      "stage": "face",
+      "face": 26,
+      "hole": 1,
+      "point": [
+        45.068359375,
+        24.12109375
+      ],
+      "reason": "holeOutside"
+    }
+  },
+  "totalMs": 13634.2421,
+  "hashes": {
+    "lib/engine-contour-adapter.cjs": "fd8a83e3164399107cfbcb058f537b161d65f69a1fd54dc68da3afac29d7f5ed",
+    "lib/contour-graph.cjs": "d404293c01708461e33ee5e93fe6c9a56d5518a7efb18be29c11cd0c158d82ac",
+    "lib/adaptive-contour.cjs": "8b0d412e2cd137c03c4ec647c651f2ea777180cf6c9b04298765e5457a354659",
+    "lib/closed-contour.cjs": "88a2d5913c43f1db0632bbd1ec445288d742e516810680b51b709e63a1cf3bc9",
+    "lib/continuous-guide.cjs": "e9ba21827a29f4e75c077308200396e18ff8b71f2daddf6fc8f08e186d8b6432",
+    "lib/contour-spatial-index.cjs": "be40cd4987714cc59f9658e7755ceb6b975adccca0695a0e8cac7ee2b25cf15f",
+    "lib/glyph-ink.cjs": "dcf87703ea1fd9c198259578e4aad5374a4eb88bbd6fd840d57f0d948546ade3"
+  }
+}

@@ -1,0 +1,496 @@
+{
+  "date": "2026-10-09",
+  "baseCommit": "49f86bb",
+  "fixture": "dogs-01",
+  "canvas": "45x55",
+  "inputHash": "7cec216be82f3a33d4a8eab0f7a0523fcbd7e9861f88e707902538fb83e49f6c",
+  "maskHash": "08a24351e437c43f4331a70c0747a580e74dffe34de08f2e1085d0b1111e328a",
+  "coreHash": "50076c340db08e3b1a2d902414af1cfc2a3ea60b4a92cf9caedd95e6b1909400",
+  "before": {
+    "buildMs": 30310.69999998808,
+    "repairMs": 13748.90000000596,
+    "totalMs": 44059.59999999404,
+    "traceOverheadMs": 3484,
+    "coreStageTimings": {
+      "quantizationMs": 506,
+      "stripCleanupMs": 4,
+      "reductionMs": 728,
+      "refinementMs": 94,
+      "semanticNoiseMs": 186,
+      "microfieldMs": 187,
+      "fieldBudgetMs": 1189
+    },
+    "topologyStages": [
+      {
+        "stage": "quantization",
+        "fields": 124082,
+        "narrowNecks": 91,
+        "ordinaryNarrowNecks": 91,
+        "substantialCores": 262,
+        "brushInaccessibleFraction": 0.4249049075178998,
+        "widthMetricReliable": true,
+        "elapsedMs": 545
+      },
+      {
+        "stage": "strips",
+        "fields": 124082,
+        "narrowNecks": 91,
+        "ordinaryNarrowNecks": 91,
+        "substantialCores": 262,
+        "brushInaccessibleFraction": 0.4249049075178998,
+        "widthMetricReliable": true,
+        "elapsedMs": 560
+      },
+      {
+        "stage": "reduction",
+        "fields": 7574,
+        "narrowNecks": 145,
+        "ordinaryNarrowNecks": 145,
+        "substantialCores": 380,
+        "brushInaccessibleFraction": 0.12246886187350835,
+        "widthMetricReliable": true,
+        "elapsedMs": 537
+      },
+      {
+        "stage": "refinement",
+        "fields": 6852,
+        "narrowNecks": 171,
+        "ordinaryNarrowNecks": 171,
+        "substantialCores": 437,
+        "brushInaccessibleFraction": 0.11824651094495824,
+        "widthMetricReliable": true,
+        "elapsedMs": 489
+      },
+      {
+        "stage": "semanticNoise",
+        "fields": 6794,
+        "narrowNecks": 163,
+        "ordinaryNarrowNecks": 163,
+        "substantialCores": 430,
+        "brushInaccessibleFraction": 0.11130044796017304,
+        "widthMetricReliable": true,
+        "elapsedMs": 458
+      },
+      {
+        "stage": "microfields",
+        "fields": 6704,
+        "narrowNecks": 163,
+        "ordinaryNarrowNecks": 163,
+        "substantialCores": 428,
+        "brushInaccessibleFraction": 0.10944550361724344,
+        "widthMetricReliable": true,
+        "elapsedMs": 442
+      },
+      {
+        "stage": "fieldBudget",
+        "fields": 1920,
+        "narrowNecks": 195,
+        "ordinaryNarrowNecks": 195,
+        "substantialCores": 489,
+        "brushInaccessibleFraction": 0.05914059003952864,
+        "widthMetricReliable": true,
+        "elapsedMs": 453
+      }
+    ],
+    "fieldBudget": {
+      "mode": "auto",
+      "limit": 1650,
+      "areaDm2": 24.755371093750004,
+      "density": 66.68798053725966,
+      "structure": 0.37155447429220373,
+      "subjects": 0,
+      "detailFraction": 0,
+      "version": 1,
+      "before": 6704,
+      "actual": 1611,
+      "reduced": {
+        "merged": 4784,
+        "conflicts": 4530,
+        "earlyThinMerges": 0,
+        "earlyThinPixels": 0,
+        "earlyThinCandidates": 0,
+        "budgetPixels": 171567,
+        "budgetLoss": 649203.4665289259
+      },
+      "elapsedMs": 1189,
+      "exceeded": false
+    },
+    "fields": 1611,
+    "missing": 0,
+    "blocking": 0,
+    "exportReady": true,
+    "deltaE": 10.541917468092597,
+    "semanticDeltaE": 10.541917468092597,
+    "remainingNarrowNecks": 193,
+    "neckRepairMs": 4712.799999982119
+  },
+  "experimentalBridgeGuard": {
+    "buildMs": 33337.30000001192,
+    "repairMs": 14475.199999988079,
+    "totalMs": 47812.5,
+    "traceOverheadMs": 3592,
+    "coreStageTimings": {
+      "quantizationMs": 562,
+      "stripCleanupMs": 4,
+      "reductionMs": 796,
+      "refinementMs": 100,
+      "semanticNoiseMs": 208,
+      "microfieldMs": 198,
+      "fieldBudgetMs": 3004
+    },
+    "topologyStages": [
+      {
+        "stage": "quantization",
+        "fields": 124082,
+        "narrowNecks": 91,
+        "ordinaryNarrowNecks": 91,
+        "substantialCores": 262,
+        "brushInaccessibleFraction": 0.4249049075178998,
+        "widthMetricReliable": true,
+        "elapsedMs": 652
+      },
+      {
+        "stage": "strips",
+        "fields": 124082,
+        "narrowNecks": 91,
+        "ordinaryNarrowNecks": 91,
+        "substantialCores": 262,
+        "brushInaccessibleFraction": 0.4249049075178998,
+        "widthMetricReliable": true,
+        "elapsedMs": 565
+      },
+      {
+        "stage": "reduction",
+        "fields": 7574,
+        "narrowNecks": 145,
+        "ordinaryNarrowNecks": 145,
+        "substantialCores": 380,
+        "brushInaccessibleFraction": 0.12246886187350835,
+        "widthMetricReliable": true,
+        "elapsedMs": 588
+      },
+      {
+        "stage": "refinement",
+        "fields": 6852,
+        "narrowNecks": 171,
+        "ordinaryNarrowNecks": 171,
+        "substantialCores": 437,
+        "brushInaccessibleFraction": 0.11824651094495824,
+        "widthMetricReliable": true,
+        "elapsedMs": 442
+      },
+      {
+        "stage": "semanticNoise",
+        "fields": 6794,
+        "narrowNecks": 163,
+        "ordinaryNarrowNecks": 163,
+        "substantialCores": 430,
+        "brushInaccessibleFraction": 0.11130044796017304,
+        "widthMetricReliable": true,
+        "elapsedMs": 447
+      },
+      {
+        "stage": "microfields",
+        "fields": 6704,
+        "narrowNecks": 163,
+        "ordinaryNarrowNecks": 163,
+        "substantialCores": 428,
+        "brushInaccessibleFraction": 0.10944550361724344,
+        "widthMetricReliable": true,
+        "elapsedMs": 436
+      },
+      {
+        "stage": "fieldBudget",
+        "fields": 1938,
+        "narrowNecks": 188,
+        "ordinaryNarrowNecks": 188,
+        "substantialCores": 467,
+        "brushInaccessibleFraction": 0.05926528238738067,
+        "widthMetricReliable": true,
+        "elapsedMs": 462
+      }
+    ],
+    "fieldBudget": {
+      "mode": "auto",
+      "limit": 1650,
+      "areaDm2": 24.755371093750004,
+      "density": 66.68798053725966,
+      "structure": 0.37155447429220373,
+      "subjects": 0,
+      "detailFraction": 0,
+      "version": 1,
+      "before": 6704,
+      "actual": 1634,
+      "reduced": {
+        "merged": 4766,
+        "conflicts": 4594,
+        "earlyThinMerges": 0,
+        "earlyThinPixels": 0,
+        "earlyThinCandidates": 0,
+        "budgetPixels": 171556,
+        "budgetLoss": 649854.9606865433,
+        "bridgeChecks": 545,
+        "bridgeRejected": 142,
+        "bridgeSkipped": 575,
+        "bridgeScannedPixels": 1716198
+      },
+      "elapsedMs": 3004,
+      "exceeded": false
+    },
+    "fields": 1634,
+    "missing": 0,
+    "blocking": 0,
+    "exportReady": true,
+    "deltaE": 10.538751189990164,
+    "semanticDeltaE": 10.538751189990164,
+    "remainingNarrowNecks": 185,
+    "neckRepairMs": 4955.199999988079
+  },
+  "renderedChangedPixelFraction": 0.009527893794749403,
+  "defaultEnabled": false,
+  "limitations": [
+    "One fixture; automatic semantic detections were absent (subjects=0, detailFraction=0). No claim about eye preservation from this image.",
+    "Stage counts measure net changes, not provenance of individual warnings.",
+    "Trace overhead excluded from core stage timings, included in browser wall time. Separate runs are not a controlled timing benchmark.",
+    "Local guard scans are bounded to 200000 pixels per crop and 2 image areas in total. Skipped checks fall back to existing behavior, not a safety guarantee.",
+    "Bridge guard stays experimental: eight fewer final warnings, higher generation cost, no broader calibration."
+  ],
+  "cacheOptimization": {
+    "date": "2026-10-10",
+    "note": "Compared reference full QA without caching to topology-only versioned cache; both use the experimental bridge guard. Sequential single runs, not a controlled speed claim. This precedes the optional repeated-label UI feature.",
+    "records": [
+      {
+        "id": "dogs-01",
+        "inputHash": "7cec216be82f3a33d4a8eab0f7a0523fcbd7e9861f88e707902538fb83e49f6c",
+        "maskHash": "08a24351e437c43f4331a70c0747a580e74dffe34de08f2e1085d0b1111e328a",
+        "renderedIdentical": true,
+        "renderedHashes": [
+          "fcc0cd9f45c98c1afcade32dd788374bb16c228556ab2dff8b6c141ac4551290",
+          "fcc0cd9f45c98c1afcade32dd788374bb16c228556ab2dff8b6c141ac4551290"
+        ],
+        "variants": [
+          {
+            "optimized": false,
+            "totalMs": 42670.20000001788,
+            "buildMs": 28391.20000001788,
+            "repairMs": 14279,
+            "stageTimings": {
+              "quantizationMs": 515,
+              "stripCleanupMs": 5,
+              "reductionMs": 706,
+              "refinementMs": 114,
+              "semanticNoiseMs": 186,
+              "microfieldMs": 166,
+              "fieldBudgetMs": 2870
+            },
+            "budget": {
+              "mode": "auto",
+              "limit": 1650,
+              "areaDm2": 24.755371093750004,
+              "density": 66.68798053725966,
+              "structure": 0.37155447429220373,
+              "subjects": 0,
+              "detailFraction": 0,
+              "version": 1,
+              "before": 6704,
+              "actual": 1634,
+              "reduced": {
+                "merged": 4766,
+                "conflicts": 4594,
+                "earlyThinMerges": 0,
+                "earlyThinPixels": 0,
+                "earlyThinCandidates": 0,
+                "budgetPixels": 171556,
+                "budgetLoss": 649854.9606865433,
+                "bridgeChecks": 545,
+                "bridgeRejected": 142,
+                "bridgeSkipped": 575,
+                "bridgeScannedPixels": 1716198,
+                "bridgeMeasuredPixels": 1716198,
+                "bridgeCacheHits": 0
+              },
+              "elapsedMs": 2870,
+              "exceeded": false
+            },
+            "fields": 1634,
+            "missing": 0,
+            "blocking": 0,
+            "exportReady": true,
+            "remainingNecks": 185,
+            "deltaE": 10.538751189990164,
+            "semanticDeltaE": 10.538751189990164,
+            "changedFraction": 0
+          },
+          {
+            "optimized": true,
+            "totalMs": 34076.5,
+            "buildMs": 20214.5,
+            "repairMs": 13862,
+            "stageTimings": {
+              "quantizationMs": 517,
+              "stripCleanupMs": 4,
+              "reductionMs": 741,
+              "refinementMs": 106,
+              "semanticNoiseMs": 183,
+              "microfieldMs": 186,
+              "fieldBudgetMs": 2048
+            },
+            "budget": {
+              "mode": "auto",
+              "limit": 1650,
+              "areaDm2": 24.755371093750004,
+              "density": 66.68798053725966,
+              "structure": 0.37155447429220373,
+              "subjects": 0,
+              "detailFraction": 0,
+              "version": 1,
+              "before": 6704,
+              "actual": 1634,
+              "reduced": {
+                "merged": 4766,
+                "conflicts": 4594,
+                "earlyThinMerges": 0,
+                "earlyThinPixels": 0,
+                "earlyThinCandidates": 0,
+                "budgetPixels": 171556,
+                "budgetLoss": 649854.9606865433,
+                "bridgeChecks": 545,
+                "bridgeRejected": 142,
+                "bridgeSkipped": 575,
+                "bridgeScannedPixels": 1716198,
+                "bridgeMeasuredPixels": 1199766,
+                "bridgeCacheHits": 176
+              },
+              "elapsedMs": 2048,
+              "exceeded": false
+            },
+            "fields": 1634,
+            "missing": 0,
+            "blocking": 0,
+            "exportReady": true,
+            "remainingNecks": 185,
+            "deltaE": 10.538751189990164,
+            "semanticDeltaE": 10.538751189990164,
+            "changedFraction": 0
+          }
+        ]
+      },
+      {
+        "id": "portraits-01",
+        "inputHash": "e941f368f211a2cd90da71f3085ff33b5a667cae3dc0b3dd56b5e4a9b7b24b22",
+        "maskHash": "13f28b9e3579d983dc14cd8bda608e19e763f136bac58f398a71a6fd2e7437e2",
+        "renderedIdentical": true,
+        "renderedHashes": [
+          "7e16f1ade6aa72386982d43d5565d66871f0828c4bdb1e35a9e4554075a8c73e",
+          "7e16f1ade6aa72386982d43d5565d66871f0828c4bdb1e35a9e4554075a8c73e"
+        ],
+        "variants": [
+          {
+            "optimized": false,
+            "totalMs": 54173,
+            "buildMs": 38723.79999998212,
+            "repairMs": 15449.200000017881,
+            "stageTimings": {
+              "quantizationMs": 498,
+              "stripCleanupMs": 4,
+              "reductionMs": 10782,
+              "refinementMs": 112,
+              "semanticNoiseMs": 184,
+              "microfieldMs": 359,
+              "fieldBudgetMs": 2672
+            },
+            "budget": {
+              "mode": "auto",
+              "limit": 1700,
+              "areaDm2": 24.755371093750004,
+              "density": 68.7011747971813,
+              "structure": 0.22909677858412453,
+              "subjects": 1,
+              "detailFraction": 0.09154865565334129,
+              "version": 1,
+              "before": 4561,
+              "actual": 1359,
+              "reduced": {
+                "merged": 2861,
+                "conflicts": 229,
+                "earlyThinMerges": 0,
+                "earlyThinPixels": 0,
+                "earlyThinCandidates": 0,
+                "budgetPixels": 77151,
+                "budgetLoss": 188412.37055346512,
+                "bridgeChecks": 312,
+                "bridgeRejected": 115,
+                "bridgeSkipped": 435,
+                "bridgeScannedPixels": 1716173,
+                "bridgeMeasuredPixels": 1716173,
+                "bridgeCacheHits": 0
+              },
+              "elapsedMs": 2672,
+              "exceeded": false
+            },
+            "fields": 1359,
+            "missing": 0,
+            "blocking": 0,
+            "exportReady": true,
+            "remainingNecks": 145,
+            "deltaE": 9.365579783834349,
+            "semanticDeltaE": 8.43556588460332,
+            "changedFraction": 0
+          },
+          {
+            "optimized": true,
+            "totalMs": 51613.90000000596,
+            "buildMs": 37008.90000000596,
+            "repairMs": 14605,
+            "stageTimings": {
+              "quantizationMs": 572,
+              "stripCleanupMs": 5,
+              "reductionMs": 11542,
+              "refinementMs": 139,
+              "semanticNoiseMs": 220,
+              "microfieldMs": 443,
+              "fieldBudgetMs": 1929
+            },
+            "budget": {
+              "mode": "auto",
+              "limit": 1700,
+              "areaDm2": 24.755371093750004,
+              "density": 68.7011747971813,
+              "structure": 0.22909677858412453,
+              "subjects": 1,
+              "detailFraction": 0.09154865565334129,
+              "version": 1,
+              "before": 4561,
+              "actual": 1359,
+              "reduced": {
+                "merged": 2861,
+                "conflicts": 229,
+                "earlyThinMerges": 0,
+                "earlyThinPixels": 0,
+                "earlyThinCandidates": 0,
+                "budgetPixels": 77151,
+                "budgetLoss": 188412.37055346512,
+                "bridgeChecks": 312,
+                "bridgeRejected": 115,
+                "bridgeSkipped": 435,
+                "bridgeScannedPixels": 1716173,
+                "bridgeMeasuredPixels": 1176001,
+                "bridgeCacheHits": 106
+              },
+              "elapsedMs": 1929,
+              "exceeded": false
+            },
+            "fields": 1359,
+            "missing": 0,
+            "blocking": 0,
+            "exportReady": true,
+            "remainingNecks": 145,
+            "deltaE": 9.365579783834349,
+            "semanticDeltaE": 8.43556588460332,
+            "changedFraction": 0
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,905 @@
+{
+  "scope": "Actual offline portable app, Edge Blob Worker, two physical scales. Same exact curve paths in Canvas and SVG, holes/labels/manual/cache/project/cancellation; synthetic, no photo or vector brush certification.",
+  "hashes": {
+    "scripts/contour-bundle.cjs": "d012c261b983071ca1cc0b42a2578eba4285d9f9ccca50dca394e8e48a268f40",
+    "scripts/build.cjs": "511d95827248e0b18c34e1671ebeb7ed5545237ebfe46ea806561043ad5a3786",
+    "src/export/adaptive.js": "bd26ce817b566587e8fb62daa3beb933ea98037dd1baf872d1ef5415155717d5",
+    "src/export/vector.js": "f103f09206813ed506f396f06dbdebbe5b0121c75ffdb24991ba2697c05dafb9",
+    "src/engine/core.js": "bea09b40b6d1a6e0c13476c172121f50900dd3ea81f553836f18d7b53f5fcea8",
+    "src/modules.json": "f2d64ba6648b07ea786c2270db6e8b4b8063880fdd542f20d45cb66d6b8dd24d",
+    "malowanie-po-numerach.html": "7055a429f374712c0c8d0d1d3810a15a4c8665bc2314c4acb6ed4cfff39f4ba6",
+    "src/app/project.js": "f0f67defa6ffadbf21697b75c381ffc32c7358caf40e201ee48098dcf7cffbf1",
+    "src/template.html": "5bfe9336bc56f5e84d0b903a033421ba49232ed2f1cac8295e9831fb84e88585",
+    "tests/adaptive-browser.cjs": "9c99db5cf89f7976daa87784e91993874defaa101515374c6c6d175448c49fb6",
+    "src/engine/contours/adaptive-contour.cjs": "0e465948dd52733beafed66661cd9f07a8a3274972dfad5ee69b228cc0c5efe1",
+    "src/engine/contours/brush-core.cjs": "3486bb9460faac0c16c36443fcf95e29715b3e0b694f6f927da3244b5b76e6ba",
+    "src/engine/contours/brush-opening.cjs": "df41be26af9b2df559c61e422797915c513b11329a25ad7beee85b7debefd165",
+    "src/engine/contours/closed-contour.cjs": "c66367b4b376d8900588aededc4b37eeb3d321e195fb8de877af9b7a5313fd60",
+    "src/engine/contours/continuous-guide.cjs": "8bca0ecf325a1cf17ed0e9ec063341aa9faa69c13240156cdaa7101df6026c3e",
+    "src/engine/contours/contour-graph.cjs": "08f322d0346ac10cbebd7d8a0407d1a9f5eca653340dc7cfa5873ae4a5e9b9ed",
+    "src/engine/contours/contour-ring-index.cjs": "c4ee39fb30f12993dbc3bd6877c7b6679687a831376aac0c9baa28b183e0160b",
+    "src/engine/contours/contour-spatial-index.cjs": "e00b41349fc9f450b992ec9a41ed0d0a49b2b1b1ae7544f46b5e40c0adfb2c70",
+    "src/engine/contours/contour-transaction-index.cjs": "b975234eb53b70a50a5703daff948239bcf0bb125d4a0dc7183e87530f9531af",
+    "src/engine/contours/controller.cjs": "f8df6c85a4092359c78cbf81d29d3f3b73c1363babbace3322b42f62f4fd03e1",
+    "src/engine/contours/engine-contour-adapter.cjs": "f08bf79215dc109643e8560e701af3683030934f9e50938cfe8e396115497bdc",
+    "src/engine/contours/geometry-measure.cjs": "d79dce971470f183b8566695f25e335e369e95d6d88e80ce42fc43e609f59cb3",
+    "src/engine/contours/parallel-fit.cjs": "c75ed0d6e63ae10dad3ae57c4a8738c86fd10bc27c0d801818e5bd4d8a90106d"
+  },
+  "rows": [
+    {
+      "px": 20,
+      "toleranceMm": 0.4,
+      "changed": true,
+      "curves": 2,
+      "status": "adaptive",
+      "cacheReused": true,
+      "exactRenderPaths": true,
+      "coreMetadata": {
+        "method": "validated vector disk-core bounds",
+        "brushMm": 1,
+        "scope": "core only; tails, necks and brush opening not certified",
+        "counts": {
+          "fits": 3,
+          "tooNarrow": 0,
+          "uncertain": 0
+        }
+      },
+      "openingMetadata": {
+        "method": "physical vector disk-opening bounds",
+        "brushMm": 1,
+        "scope": "reference disk; local warnings do not block export; not a pointed-brush prediction",
+        "counts": {
+          "measured": 3,
+          "unknown": 0,
+          "inaccessibleWarnings": 0,
+          "uncertainWarnings": 0,
+          "narrowNecks": 0,
+          "thinFragments": 0
+        },
+        "inaccessibleFraction": {
+          "lower": 0,
+          "upper": 0.0041821488110094646
+        }
+      },
+      "unchangedMapAndNumbers": true,
+      "roundtrip": true,
+      "discardedExternalCache": true,
+      "cacheExcludedFromSave": true,
+      "invalidated": true,
+      "protectedRaw": true,
+      "protectedUnchanged": true,
+      "protectedFields": 1,
+      "protectedFallbacks": 3,
+      "unresolved": 0,
+      "report": {
+        "selected": 2,
+        "candidates": 2,
+        "accepted": 2,
+        "fallback": 0,
+        "manualEdges": 0,
+        "frozenLabels": 3,
+        "brushCores": {
+          "method": "validated vector disk-core bounds",
+          "brushMm": 1,
+          "precisionMm": 0.01,
+          "flattenMm": 0.002,
+          "scope": "core only; tails, necks and brush opening not certified",
+          "fields": [
+            {
+              "id": 0,
+              "status": "fits",
+              "witness": {
+                "centerMm": [
+                  14.25,
+                  33.25
+                ],
+                "clearanceLowerMm": 1.818457031248964
+              },
+              "clearanceLowerMm": 1.818457031248964,
+              "clearanceUpperMm": null,
+              "visitedCells": 0,
+              "distanceEvaluations": 0,
+              "stopReason": "validatedLabelBox"
+            },
+            {
+              "id": 1,
+              "status": "fits",
+              "witness": {
+                "centerMm": [
+                  42.75,
+                  42.75
+                ],
+                "clearanceLowerMm": 1.818457031248694
+              },
+              "clearanceLowerMm": 1.818457031248694,
+              "clearanceUpperMm": null,
+              "visitedCells": 0,
+              "distanceEvaluations": 0,
+              "stopReason": "validatedLabelBox"
+            },
+            {
+              "id": 2,
+              "status": "fits",
+              "witness": {
+                "centerMm": [
+                  17.25,
+                  16.25
+                ],
+                "clearanceLowerMm": 1.1927856445307243
+              },
+              "clearanceLowerMm": 1.1927856445307243,
+              "clearanceUpperMm": null,
+              "visitedCells": 0,
+              "distanceEvaluations": 0,
+              "stopReason": "validatedLabelBox"
+            }
+          ],
+          "counts": {
+            "fits": 3,
+            "tooNarrow": 0,
+            "uncertain": 0
+          },
+          "distanceEvaluations": 0,
+          "labelCertificates": 3
+        },
+        "brushOpening": {
+          "opening": {
+            "method": "physical vector disk-opening bounds",
+            "brushMm": 1,
+            "flattenMm": 0.002,
+            "scope": "reference disk; local warnings do not block export; not a pointed-brush prediction",
+            "fields": [
+              {
+                "id": 0,
+                "status": "measured",
+                "method": "physical vector inner/outer disk opening",
+                "stepMm": 0.25,
+                "cells": 36600,
+                "areaMm2": {
+                  "lower": 1769.7097559615365,
+                  "upper": 1771.3815921235444
+                },
+                "openingAreaMm2": {
+                  "lower": 1763.7197265625,
+                  "upper": 1771.3815921235444
+                },
+                "inaccessibleFraction": {
+                  "lower": 0,
+                  "upper": 0.004325361398759497
+                },
+                "substantialCoreComponentsLowerBound": 1,
+                "possibleCenterGroups": 1,
+                "narrowNeckWarning": false,
+                "thinFragmentCount": 0,
+                "thinFragmentAreaLowerMm2": 0,
+                "warning": false,
+                "uncertainWarning": false
+              },
+              {
+                "id": 1,
+                "status": "measured",
+                "method": "physical vector inner/outer disk opening",
+                "stepMm": 0.25,
+                "cells": 36112,
+                "areaMm2": {
+                  "lower": 1781.5106606268807,
+                  "upper": 1783.0158372099957
+                },
+                "openingAreaMm2": {
+                  "lower": 1775.77734375,
+                  "upper": 1783.0158372099957
+                },
+                "inaccessibleFraction": {
+                  "lower": 0,
+                  "upper": 0.004059691063272974
+                },
+                "substantialCoreComponentsLowerBound": 1,
+                "possibleCenterGroups": 1,
+                "narrowNeckWarning": false,
+                "thinFragmentCount": 0,
+                "thinFragmentAreaLowerMm2": 0,
+                "warning": false,
+                "uncertainWarning": false
+              },
+              {
+                "id": 2,
+                "status": "measured",
+                "method": "convex vector disk-opening bounds",
+                "stepMm": null,
+                "cells": 0,
+                "areaMm2": {
+                  "lower": 47.09174721398995,
+                  "upper": 47.29040686405408
+                },
+                "openingAreaMm2": {
+                  "lower": 47.14208894760695,
+                  "upper": 47.23976010807755
+                },
+                "inaccessibleFraction": {
+                  "lower": 0,
+                  "upper": 0.003136321429280553
+                },
+                "substantialCoreComponentsLowerBound": 1,
+                "possibleCenterGroups": null,
+                "narrowNeckWarning": false,
+                "thinFragmentCount": 0,
+                "thinFragmentAreaLowerMm2": 0,
+                "warning": false,
+                "uncertainWarning": false
+              }
+            ],
+            "workCells": 72712,
+            "counts": {
+              "measured": 3,
+              "unknown": 0,
+              "inaccessibleWarnings": 0,
+              "uncertainWarnings": 0,
+              "narrowNecks": 0,
+              "thinFragments": 0
+            },
+            "inaccessibleFraction": {
+              "lower": 0,
+              "upper": 0.0041821488110094646
+            }
+          },
+          "comparisonFields": 0,
+          "baselineWorkCells": 0,
+          "provenWorseFields": [],
+          "fallbackEdges": [],
+          "finalValidation": null,
+          "totalMs": 46.79999999701977
+        },
+        "timings": {
+          "adapterMs": 0.7000000029802322,
+          "fitMs": 33.1000000089407,
+          "guardMs": 13.099999994039536,
+          "retryFitMs": 0,
+          "vectorBrushOpeningMs": 46.79999999701977,
+          "renderGeometryMs": 2.300000011920929,
+          "vectorBrushCoreMs": 0.20000000298023224,
+          "totalMs": 96.70000000298023,
+          "applicationMs": 109
+        },
+        "guardTimings": {
+          "initialCopyMs": 0.20000000298023224,
+          "baselineMs": 5.4000000059604645,
+          "initialIndexMs": 0.5999999940395355,
+          "initialStructureMs": 0,
+          "candidateCopyMs": 0.19999998807907104,
+          "candidateValidationMs": 3.9000000059604645,
+          "finalMs": 2.5
+        },
+        "counts": {
+          "structuralEdgesChecked": 10,
+          "structuralSegmentsChecked": 420,
+          "structuralNodesChecked": 7,
+          "possiblePairs": 52218,
+          "indexedQueries": 420,
+          "boxNodesVisited": 6307,
+          "exactPairChecks": 429,
+          "faceChecks": 10,
+          "baselineGeometryBuilds": 9,
+          "ringIndexBuilds": 9,
+          "ringIndexQueries": 40,
+          "ringSegmentsVisited": 321,
+          "embeddingNodesSkipped": 9,
+          "transactionIndexBuilds": 1,
+          "structureBuilds": 1,
+          "structureTrials": 2,
+          "transactionRefits": 2,
+          "transactionQueries": 91,
+          "transactionSegmentTreeBuilds": 4,
+          "seamFaceChecks": 1,
+          "seamGeometryBuilds": 1,
+          "seamNodeChecks": 1,
+          "baselineGeometryHits": 2
+        },
+        "parallelFit": {
+          "workers": 1,
+          "batches": 0
+        },
+        "projectCache": "notAvailable"
+      },
+      "liveBuffers": true,
+      "workerCleared": true
+    },
+    {
+      "px": 40,
+      "toleranceMm": 0.4,
+      "changed": true,
+      "curves": 2,
+      "status": "adaptive",
+      "cacheReused": true,
+      "exactRenderPaths": true,
+      "coreMetadata": {
+        "method": "validated vector disk-core bounds",
+        "brushMm": 1,
+        "scope": "core only; tails, necks and brush opening not certified",
+        "counts": {
+          "fits": 3,
+          "tooNarrow": 0,
+          "uncertain": 0
+        }
+      },
+      "openingMetadata": {
+        "method": "physical vector disk-opening bounds",
+        "brushMm": 1,
+        "scope": "reference disk; local warnings do not block export; not a pointed-brush prediction",
+        "counts": {
+          "measured": 3,
+          "unknown": 0,
+          "inaccessibleWarnings": 0,
+          "uncertainWarnings": 0,
+          "narrowNecks": 0,
+          "thinFragments": 0
+        },
+        "inaccessibleFraction": {
+          "lower": 0,
+          "upper": 0.004201363071323725
+        }
+      },
+      "unchangedMapAndNumbers": true,
+      "roundtrip": true,
+      "discardedExternalCache": true,
+      "cacheExcludedFromSave": true,
+      "invalidated": true,
+      "protectedRaw": true,
+      "protectedUnchanged": true,
+      "protectedFields": 1,
+      "protectedFallbacks": 3,
+      "unresolved": 0,
+      "report": {
+        "selected": 2,
+        "candidates": 2,
+        "accepted": 2,
+        "fallback": 0,
+        "manualEdges": 0,
+        "frozenLabels": 3,
+        "brushCores": {
+          "method": "validated vector disk-core bounds",
+          "brushMm": 1,
+          "precisionMm": 0.01,
+          "flattenMm": 0.002,
+          "scope": "core only; tails, necks and brush opening not certified",
+          "fields": [
+            {
+              "id": 0,
+              "status": "fits",
+              "witness": {
+                "centerMm": [
+                  13.875,
+                  33.125
+                ],
+                "clearanceLowerMm": 1.8184570312489694
+              },
+              "clearanceLowerMm": 1.8184570312489694,
+              "clearanceUpperMm": null,
+              "visitedCells": 0,
+              "distanceEvaluations": 0,
+              "stopReason": "validatedLabelBox"
+            },
+            {
+              "id": 1,
+              "status": "fits",
+              "witness": {
+                "centerMm": [
+                  42.875,
+                  42.875
+                ],
+                "clearanceLowerMm": 1.8184570312486905
+              },
+              "clearanceLowerMm": 1.8184570312486905,
+              "clearanceUpperMm": null,
+              "visitedCells": 0,
+              "distanceEvaluations": 0,
+              "stopReason": "validatedLabelBox"
+            },
+            {
+              "id": 2,
+              "status": "fits",
+              "witness": {
+                "centerMm": [
+                  17.125,
+                  16.125
+                ],
+                "clearanceLowerMm": 1.227545166015102
+              },
+              "clearanceLowerMm": 1.227545166015102,
+              "clearanceUpperMm": null,
+              "visitedCells": 0,
+              "distanceEvaluations": 0,
+              "stopReason": "validatedLabelBox"
+            }
+          ],
+          "counts": {
+            "fits": 3,
+            "tooNarrow": 0,
+            "uncertain": 0
+          },
+          "distanceEvaluations": 0,
+          "labelCertificates": 3
+        },
+        "brushOpening": {
+          "opening": {
+            "method": "physical vector disk-opening bounds",
+            "brushMm": 1,
+            "flattenMm": 0.002,
+            "scope": "reference disk; local warnings do not block export; not a pointed-brush prediction",
+            "fields": [
+              {
+                "id": 0,
+                "status": "measured",
+                "method": "physical vector inner/outer disk opening",
+                "stepMm": 0.25,
+                "cells": 36600,
+                "areaMm2": {
+                  "lower": 1763.2636817261148,
+                  "upper": 1764.9334472906155
+                },
+                "openingAreaMm2": {
+                  "lower": 1757.2314453125,
+                  "upper": 1764.9334472906155
+                },
+                "inaccessibleFraction": {
+                  "lower": 0,
+                  "upper": 0.004363905046923411
+                },
+                "substantialCoreComponentsLowerBound": 1,
+                "possibleCenterGroups": 1,
+                "narrowNeckWarning": false,
+                "thinFragmentCount": 0,
+                "thinFragmentAreaLowerMm2": 0,
+                "warning": false,
+                "uncertainWarning": false
+              },
+              {
+                "id": 1,
+                "status": "measured",
+                "method": "physical vector inner/outer disk opening",
+                "stepMm": 0.25,
+                "cells": 36356,
+                "areaMm2": {
+                  "lower": 1788.7619305399169,
+                  "upper": 1790.2632757754802
+                },
+                "openingAreaMm2": {
+                  "lower": 1782.994140625,
+                  "upper": 1790.2632757754802
+                },
+                "inaccessibleFraction": {
+                  "lower": 0,
+                  "upper": 0.004060372152431824
+                },
+                "substantialCoreComponentsLowerBound": 1,
+                "possibleCenterGroups": 1,
+                "narrowNeckWarning": false,
+                "thinFragmentCount": 0,
+                "thinFragmentAreaLowerMm2": 0,
+                "warning": false,
+                "uncertainWarning": false
+              },
+              {
+                "id": 2,
+                "status": "measured",
+                "method": "convex vector disk-opening bounds",
+                "stepMm": null,
+                "cells": 0,
+                "areaMm2": {
+                  "lower": 46.29062213495342,
+                  "upper": 46.48704253291915
+                },
+                "openingAreaMm2": {
+                  "lower": 46.34034671535793,
+                  "upper": 46.43699877824458
+                },
+                "inaccessibleFraction": {
+                  "lower": 0,
+                  "upper": 0.00315562809695491
+                },
+                "substantialCoreComponentsLowerBound": 1,
+                "possibleCenterGroups": null,
+                "narrowNeckWarning": false,
+                "thinFragmentCount": 0,
+                "thinFragmentAreaLowerMm2": 0,
+                "warning": false,
+                "uncertainWarning": false
+              }
+            ],
+            "workCells": 72956,
+            "counts": {
+              "measured": 3,
+              "unknown": 0,
+              "inaccessibleWarnings": 0,
+              "uncertainWarnings": 0,
+              "narrowNecks": 0,
+              "thinFragments": 0
+            },
+            "inaccessibleFraction": {
+              "lower": 0,
+              "upper": 0.004201363071323725
+            }
+          },
+          "comparisonFields": 0,
+          "baselineWorkCells": 0,
+          "provenWorseFields": [],
+          "fallbackEdges": [],
+          "finalValidation": null,
+          "totalMs": 45.8999999910593
+        },
+        "timings": {
+          "adapterMs": 0.5999999940395355,
+          "fitMs": 37.400000005960464,
+          "guardMs": 15.700000002980232,
+          "retryFitMs": 0,
+          "vectorBrushOpeningMs": 45.8999999910593,
+          "renderGeometryMs": 2.7999999970197678,
+          "vectorBrushCoreMs": 0.20000000298023224,
+          "totalMs": 102.8999999910593,
+          "applicationMs": 111
+        },
+        "guardTimings": {
+          "initialCopyMs": 0.6000000089406967,
+          "baselineMs": 8.099999994039536,
+          "initialIndexMs": 0.5,
+          "initialStructureMs": 0.20000000298023224,
+          "candidateCopyMs": 0,
+          "candidateValidationMs": 3.699999988079071,
+          "finalMs": 2.2999999970197678
+        },
+        "counts": {
+          "structuralEdgesChecked": 10,
+          "structuralSegmentsChecked": 575,
+          "structuralNodesChecked": 7,
+          "possiblePairs": 180192,
+          "indexedQueries": 575,
+          "boxNodesVisited": 11237,
+          "exactPairChecks": 584,
+          "faceChecks": 10,
+          "baselineGeometryBuilds": 9,
+          "ringIndexBuilds": 10,
+          "ringIndexQueries": 44,
+          "ringSegmentsVisited": 89,
+          "embeddingNodesSkipped": 9,
+          "transactionIndexBuilds": 1,
+          "structureBuilds": 1,
+          "structureTrials": 2,
+          "transactionRefits": 2,
+          "transactionQueries": 52,
+          "transactionSegmentTreeBuilds": 4,
+          "seamFaceChecks": 1,
+          "seamGeometryBuilds": 1,
+          "seamNodeChecks": 1,
+          "baselineGeometryHits": 2
+        },
+        "parallelFit": {
+          "workers": 1,
+          "batches": 0
+        },
+        "projectCache": "notAvailable"
+      },
+      "liveBuffers": true,
+      "workerCleared": true
+    },
+    {
+      "px": 40,
+      "toleranceMm": 1.2,
+      "changed": true,
+      "curves": 2,
+      "status": "adaptive",
+      "cacheReused": true,
+      "exactRenderPaths": true,
+      "coreMetadata": {
+        "method": "validated vector disk-core bounds",
+        "brushMm": 1,
+        "scope": "core only; tails, necks and brush opening not certified",
+        "counts": {
+          "fits": 3,
+          "tooNarrow": 0,
+          "uncertain": 0
+        }
+      },
+      "openingMetadata": {
+        "method": "physical vector disk-opening bounds",
+        "brushMm": 1,
+        "scope": "reference disk; local warnings do not block export; not a pointed-brush prediction",
+        "counts": {
+          "measured": 3,
+          "unknown": 0,
+          "inaccessibleWarnings": 0,
+          "uncertainWarnings": 0,
+          "narrowNecks": 0,
+          "thinFragments": 0
+        },
+        "inaccessibleFraction": {
+          "lower": 0,
+          "upper": 0.004201363071323725
+        }
+      },
+      "unchangedMapAndNumbers": true,
+      "roundtrip": true,
+      "discardedExternalCache": true,
+      "cacheExcludedFromSave": true,
+      "invalidated": true,
+      "protectedRaw": true,
+      "protectedUnchanged": true,
+      "protectedFields": 1,
+      "protectedFallbacks": 3,
+      "unresolved": 0,
+      "report": {
+        "selected": 2,
+        "candidates": 2,
+        "accepted": 2,
+        "fallback": 0,
+        "manualEdges": 0,
+        "frozenLabels": 3,
+        "brushCores": {
+          "method": "validated vector disk-core bounds",
+          "brushMm": 1,
+          "precisionMm": 0.01,
+          "flattenMm": 0.002,
+          "scope": "core only; tails, necks and brush opening not certified",
+          "fields": [
+            {
+              "id": 0,
+              "status": "fits",
+              "witness": {
+                "centerMm": [
+                  13.875,
+                  33.125
+                ],
+                "clearanceLowerMm": 1.8184570312489694
+              },
+              "clearanceLowerMm": 1.8184570312489694,
+              "clearanceUpperMm": null,
+              "visitedCells": 0,
+              "distanceEvaluations": 0,
+              "stopReason": "validatedLabelBox"
+            },
+            {
+              "id": 1,
+              "status": "fits",
+              "witness": {
+                "centerMm": [
+                  42.875,
+                  42.875
+                ],
+                "clearanceLowerMm": 1.8184570312486905
+              },
+              "clearanceLowerMm": 1.8184570312486905,
+              "clearanceUpperMm": null,
+              "visitedCells": 0,
+              "distanceEvaluations": 0,
+              "stopReason": "validatedLabelBox"
+            },
+            {
+              "id": 2,
+              "status": "fits",
+              "witness": {
+                "centerMm": [
+                  17.125,
+                  16.125
+                ],
+                "clearanceLowerMm": 1.227545166015102
+              },
+              "clearanceLowerMm": 1.227545166015102,
+              "clearanceUpperMm": null,
+              "visitedCells": 0,
+              "distanceEvaluations": 0,
+              "stopReason": "validatedLabelBox"
+            }
+          ],
+          "counts": {
+            "fits": 3,
+            "tooNarrow": 0,
+            "uncertain": 0
+          },
+          "distanceEvaluations": 0,
+          "labelCertificates": 3
+        },
+        "brushOpening": {
+          "opening": {
+            "method": "physical vector disk-opening bounds",
+            "brushMm": 1,
+            "flattenMm": 0.002,
+            "scope": "reference disk; local warnings do not block export; not a pointed-brush prediction",
+            "fields": [
+              {
+                "id": 0,
+                "status": "measured",
+                "method": "physical vector inner/outer disk opening",
+                "stepMm": 0.25,
+                "cells": 36600,
+                "areaMm2": {
+                  "lower": 1763.2636817261148,
+                  "upper": 1764.9334472906155
+                },
+                "openingAreaMm2": {
+                  "lower": 1757.2314453125,
+                  "upper": 1764.9334472906155
+                },
+                "inaccessibleFraction": {
+                  "lower": 0,
+                  "upper": 0.004363905046923411
+                },
+                "substantialCoreComponentsLowerBound": 1,
+                "possibleCenterGroups": 1,
+                "narrowNeckWarning": false,
+                "thinFragmentCount": 0,
+                "thinFragmentAreaLowerMm2": 0,
+                "warning": false,
+                "uncertainWarning": false
+              },
+              {
+                "id": 1,
+                "status": "measured",
+                "method": "physical vector inner/outer disk opening",
+                "stepMm": 0.25,
+                "cells": 36356,
+                "areaMm2": {
+                  "lower": 1788.7619305399169,
+                  "upper": 1790.2632757754802
+                },
+                "openingAreaMm2": {
+                  "lower": 1782.994140625,
+                  "upper": 1790.2632757754802
+                },
+                "inaccessibleFraction": {
+                  "lower": 0,
+                  "upper": 0.004060372152431824
+                },
+                "substantialCoreComponentsLowerBound": 1,
+                "possibleCenterGroups": 1,
+                "narrowNeckWarning": false,
+                "thinFragmentCount": 0,
+                "thinFragmentAreaLowerMm2": 0,
+                "warning": false,
+                "uncertainWarning": false
+              },
+              {
+                "id": 2,
+                "status": "measured",
+                "method": "convex vector disk-opening bounds",
+                "stepMm": null,
+                "cells": 0,
+                "areaMm2": {
+                  "lower": 46.29062213495342,
+                  "upper": 46.48704253291915
+                },
+                "openingAreaMm2": {
+                  "lower": 46.34034671535793,
+                  "upper": 46.43699877824458
+                },
+                "inaccessibleFraction": {
+                  "lower": 0,
+                  "upper": 0.00315562809695491
+                },
+                "substantialCoreComponentsLowerBound": 1,
+                "possibleCenterGroups": null,
+                "narrowNeckWarning": false,
+                "thinFragmentCount": 0,
+                "thinFragmentAreaLowerMm2": 0,
+                "warning": false,
+                "uncertainWarning": false
+              }
+            ],
+            "workCells": 72956,
+            "counts": {
+              "measured": 3,
+              "unknown": 0,
+              "inaccessibleWarnings": 0,
+              "uncertainWarnings": 0,
+              "narrowNecks": 0,
+              "thinFragments": 0
+            },
+            "inaccessibleFraction": {
+              "lower": 0,
+              "upper": 0.004201363071323725
+            }
+          },
+          "comparisonFields": 0,
+          "baselineWorkCells": 0,
+          "provenWorseFields": [],
+          "fallbackEdges": [],
+          "finalValidation": null,
+          "totalMs": 44.19999998807907
+        },
+        "timings": {
+          "adapterMs": 0.5999999940395355,
+          "fitMs": 38.70000000298023,
+          "guardMs": 14,
+          "retryFitMs": 0,
+          "vectorBrushOpeningMs": 44.19999998807907,
+          "renderGeometryMs": 1.7000000029802322,
+          "vectorBrushCoreMs": 0.29999999701976776,
+          "totalMs": 100.09999999403954,
+          "applicationMs": 108.19999998807907
+        },
+        "guardTimings": {
+          "initialCopyMs": 0.6000000089406967,
+          "baselineMs": 7.399999991059303,
+          "initialIndexMs": 0.4000000059604645,
+          "initialStructureMs": 0.09999999403953552,
+          "candidateCopyMs": 0.30000001192092896,
+          "candidateValidationMs": 3.2999999970197678,
+          "finalMs": 1.7999999970197678
+        },
+        "counts": {
+          "structuralEdgesChecked": 10,
+          "structuralSegmentsChecked": 575,
+          "structuralNodesChecked": 7,
+          "possiblePairs": 180192,
+          "indexedQueries": 575,
+          "boxNodesVisited": 11237,
+          "exactPairChecks": 584,
+          "faceChecks": 10,
+          "baselineGeometryBuilds": 9,
+          "ringIndexBuilds": 10,
+          "ringIndexQueries": 44,
+          "ringSegmentsVisited": 89,
+          "embeddingNodesSkipped": 9,
+          "transactionIndexBuilds": 1,
+          "structureBuilds": 1,
+          "structureTrials": 2,
+          "transactionRefits": 2,
+          "transactionQueries": 52,
+          "transactionSegmentTreeBuilds": 4,
+          "seamFaceChecks": 1,
+          "seamGeometryBuilds": 1,
+          "seamNodeChecks": 1,
+          "baselineGeometryHits": 2
+        },
+        "parallelFit": {
+          "workers": 1,
+          "batches": 0
+        },
+        "projectCache": "notAvailable"
+      },
+      "liveBuffers": true,
+      "workerCleared": true
+    }
+  ],
+  "cancellation": {
+    "cancelled": true,
+    "untouched": true,
+    "noPublishedGeometry": true,
+    "cleared": true
+  },
+  "staleInput": {
+    "rejected": true,
+    "reason": "Geometria zmieniła się podczas wygładzania.",
+    "cleared": true
+  },
+  "finalProduction": {
+    "status": "adaptive",
+    "cachedFinal": true,
+    "ready": true,
+    "extraLabels": 1,
+    "frozenLabels": 3,
+    "primaryLabels": 2,
+    "neckSkipped": true,
+    "downloads": [
+      {
+        "type": "image/png",
+        "bytes": 18432,
+        "name": "45x45-adaptive-test.png"
+      }
+    ],
+    "svgCurves": true
+  },
+  "narrowCorePolicy": {
+    "oldWouldLock": true,
+    "unlocked": true,
+    "preserved": true,
+    "missingLocked": true,
+    "largerBrushLocked": true,
+    "manualLocked": true,
+    "status": "adaptive",
+    "unresolved": 0,
+    "attempts": 1,
+    "baseline": 5.700000002980232,
+    "final": 1.7000000029802322,
+    "accepted": 1,
+    "fallback": 0
+  },
+  "totalMs": 1914.1552000000001
+}

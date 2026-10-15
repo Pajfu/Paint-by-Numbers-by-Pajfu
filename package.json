@@ -1,0 +1,24 @@
+{
+  "name": "malowanie-po-numerach",
+  "version": "2.0.0",
+  "private": true,
+  "scripts": {
+    "build": "node scripts/build.cjs",
+    "test": "node --test tests/*.test.cjs",
+    "benchmark": "node benchmark/run.cjs",
+    "test:browser": "node tests/browser.cjs",
+    "test:semantics": "node tests/semantics.cjs",
+    "format": "prettier --write src scripts tests",
+    "cli": "node scripts/cli.cjs",
+    "test:exports": "node tests/exports.cjs",
+    "benchmark:local": "node benchmark/import-local.cjs",
+    "benchmark:reference": "node benchmark/fetch-reference.cjs"
+  },
+  "dependencies": {
+    "sharp": "0.35.5"
+  },
+  "devDependencies": {
+    "playwright": "1.63.0",
+    "prettier": "3.9.9"
+  }
+}

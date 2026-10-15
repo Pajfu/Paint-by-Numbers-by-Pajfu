@@ -1,0 +1,71 @@
+{
+  "scope": "Full frozen user project, exact geometry and decisions equality with checkpoint eb5502f. Fresh baseline, every trial and full final QA, plus independent final graph validation. Stage times are single observations, not controlled speed claims.",
+  "sameGeometry": true,
+  "sameDecisions": true,
+  "independentFinal": true,
+  "report": {
+    "selected": 3367,
+    "candidates": 3367,
+    "accepted": 3366,
+    "fallback": 1,
+    "manualEdges": 0,
+    "frozenLabels": 1492,
+    "timings": {
+      "adapterMs": 243.1816,
+      "fitMs": 30271.981,
+      "guardMs": 51969.5851,
+      "retryFitMs": 104.00170000000071,
+      "renderGeometryMs": 1903.7969000000012,
+      "totalMs": 84558.0799
+    },
+    "guardTimings": {
+      "initialCopyMs": 242.5770999999986,
+      "baselineMs": 2003.0665999999983,
+      "initialIndexMs": 117.00660000000062,
+      "initialStructureMs": 3.200300000004063,
+      "candidateCopyMs": 596.7898999994359,
+      "candidateValidationMs": 45390.96380000036,
+      "finalMs": 3356.6909000000014
+    },
+    "counts": {
+      "structuralEdgesChecked": 10475,
+      "structuralSegmentsChecked": 189529,
+      "structuralNodesChecked": 4893,
+      "possiblePairs": 5897145110091,
+      "indexedQueries": 189529,
+      "boxNodesVisited": 6565476,
+      "exactPairChecks": 214757,
+      "faceChecks": 9376,
+      "baselineGeometryBuilds": 3966,
+      "embeddingNodesSkipped": 22004232,
+      "ringIndexBuilds": 11052,
+      "ringIndexQueries": 598402,
+      "ringSegmentsVisited": 5500881,
+      "transactionIndexBuilds": 1,
+      "structureBuilds": 1,
+      "structureTrials": 3371,
+      "transactionRefits": 3371,
+      "transactionQueries": 40672,
+      "transactionSegmentTreeBuilds": 6400,
+      "seamFaceChecks": 145200,
+      "seamGeometryBuilds": 1629,
+      "seamNodeChecks": 145200,
+      "baselineGeometryHits": 7039,
+      "seamGeometryHits": 143571,
+      "membershipRefinements": 80
+    }
+  },
+  "geometryHash": "1d54bfaa84947ad70a7c5ca8b6639dbf3e555514e95fff5da8bf4b4282587d51",
+  "sourceHashes": {
+    "geometry-measure": "a18355d43704bec41f78a2577c718bf4cd14f697e230a9b9418a0997e55011ec",
+    "continuous-guide": "53b581ee780df0351add29fcff38a111f7d103988261f299793947b4a7a37e20",
+    "adaptive-contour": "24f871ac1b5f746d8cbad66f8b08301fe89d3ee5b2721513ab2125a59e7c3f97",
+    "closed-contour": "8bf73a2ec4dffa07c5b33e63209a8d49ace3d398fe74ad5b1c42e76d9d59aa42",
+    "contour-spatial-index": "e00b41349fc9f450b992ec9a41ed0d0a49b2b1b1ae7544f46b5e40c0adfb2c70",
+    "contour-transaction-index": "b975234eb53b70a50a5703daff948239bcf0bb125d4a0dc7183e87530f9531af",
+    "contour-ring-index": "c4ee39fb30f12993dbc3bd6877c7b6679687a831376aac0c9baa28b183e0160b",
+    "contour-graph": "db75fb0008c0b4cb42a5088d5100fdcefe00e1e21a4597e566330d8f2aaa4793",
+    "engine-contour-adapter": "8f8078b5ffd130c63d140f0102d74d84881c418d904810f00a4c41f416471242",
+    "controller": "2a9f14d7d00b7d03522701d1170f0dc0c03ef7296ba2a4c454cf533e22a1d7ec"
+  }
+}

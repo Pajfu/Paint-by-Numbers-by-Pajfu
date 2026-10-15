@@ -1,0 +1,107 @@
+{
+  "scope": "One frozen real full graph, entire eligible queue; independent persisted-graph check and 512-boundary prefix equality. No new segmentation. Does not certify all photographs, vector brush accessibility or visual acceptance.",
+  "productionReady": false,
+  "sourceReport": "real-contour-results-full-queue-0.6.json",
+  "prefixReport": "contour-structure-results-512.json",
+  "inputHash": "811d461a05d1e4b837ed7b9f937169f8bce0b6a59648a5c9f2d2cee1a769ad1f",
+  "outputGraphHash": "92412d41388f48d7e39e356214a64d9cfeeb3b8e380b5706c2ee04e0a0085283",
+  "sourceHashes": {
+    "contour-full-queue-check.cjs": "d8e95ccd30cf194ccd1f743197f8bc21b1b2958ea4567d8ae0575af8682e66c9",
+    "real-contour-probe.cjs": "528400d306077ea589d6abbbd729ffb6ddfef405c2015f38d106161a145dd4ed",
+    "lib/contour-graph.cjs": "a7cdd69037fd849ab77e0a4751edbe49de0aac1aa43d6f289e5cb7dce2d52b0e",
+    "lib/contour-transaction-index.cjs": "b975234eb53b70a50a5703daff948239bcf0bb125d4a0dc7183e87530f9531af",
+    "lib/engine-contour-adapter.cjs": "fd8a83e3164399107cfbcb058f537b161d65f69a1fd54dc68da3afac29d7f5ed",
+    "lib/adaptive-contour.cjs": "8b0d412e2cd137c03c4ec647c651f2ea777180cf6c9b04298765e5457a354659",
+    "lib/closed-contour.cjs": "88a2d5913c43f1db0632bbd1ec445288d742e516810680b51b709e63a1cf3bc9",
+    "lib/continuous-guide.cjs": "e9ba21827a29f4e75c077308200396e18ff8b71f2daddf6fc8f08e186d8b6432",
+    "lib/contour-spatial-index.cjs": "e00b41349fc9f450b992ec9a41ed0d0a49b2b1b1ae7544f46b5e40c0adfb2c70",
+    "lib/glyph-ink.cjs": "dcf87703ea1fd9c198259578e4aad5374a4eb88bbd6fd840d57f0d948546ade3",
+    "../tests/fixtures/contour-contract.cjs": "e5c744f1e99c1bdf65fda4645f2b8e4ad7f95d07cd8116b4ee81f6607482a36e",
+    "../src/engine/core.js": "9245af42f8463c988d34c948828151cddcb71f2370931e4ea2b2faf14e5563da"
+  },
+  "fields": 2553,
+  "boundaries": 7126,
+  "selected": 6934,
+  "candidates": 6922,
+  "fitFallbacks": 12,
+  "attemptSummary": {
+    "candidates": 6922,
+    "accepted": 6493,
+    "rejected": 429,
+    "acceptedAfterRetry": 281,
+    "attempts": 8141,
+    "rejectionReasons": {
+      "labelBoundary": 71,
+      "labelOutside": 355,
+      "intersectionOrUncertain": 3
+    }
+  },
+  "readableLabels": 2539,
+  "baselineUnresolved": 14,
+  "newUnresolved": 0,
+  "manualEdges": 0,
+  "unchangedMapAndFrozenLabels": true,
+  "identicalPrefixDecisions": true,
+  "finalValidation": {
+    "ok": true
+  },
+  "independentFinalMs": 4037.9327000000003,
+  "segments": {
+    "before": {
+      "total": 141726,
+      "cubic": 0
+    },
+    "after": {
+      "total": 63146,
+      "cubic": 48840
+    }
+  },
+  "maxCertifiedErrorMm": 0.5999712489979039,
+  "svgEnvelopeAlarms": 21,
+  "svgInkRegressions": 0,
+  "timings": {
+    "snapshotMs": 85.4502,
+    "adapterMs": 411.9995999999999,
+    "baselineCPUMs": 3890,
+    "baselineValidationMs": 3312.6512,
+    "fitMs": 39593.879199999996,
+    "fitCPUMs": 39922,
+    "closedDiagnosticsMs": 1481.9014000000025,
+    "validationMs": 91894.71479999987,
+    "retryFitMs": 5736.689700000141,
+    "finalGraphQAMs": 4847.3440999999875,
+    "svgQAMs": 4421.149800000014,
+    "svgInkDiagnosticMs": 448.3853999999992,
+    "svgInkDiagnosticCPUMs": 78
+  },
+  "guardTimings": {
+    "initialCopyMs": 285.7583000000013,
+    "baselineMs": 3279.7130999999936,
+    "initialIndexMs": 116.71049999999377,
+    "initialStructureMs": 4.642799999994168,
+    "candidateCopyMs": 630.0336000006646,
+    "candidateValidationMs": 82218.32600000026,
+    "finalMs": 4971.71160000001
+  },
+  "guardCounts": {
+    "structuralEdgesChecked": 22393,
+    "structuralSegmentsChecked": 275426,
+    "structuralNodesChecked": 9603,
+    "possiblePairs": 27219223447355,
+    "indexedQueries": 275426,
+    "boxNodesVisited": 12442969,
+    "exactPairChecks": 324040,
+    "faceChecks": 21003,
+    "transactionIndexBuilds": 1,
+    "structureBuilds": 1,
+    "structureTrials": 8141,
+    "transactionRefits": 8141,
+    "transactionQueries": 70554,
+    "transactionSegmentTreeBuilds": 14327,
+    "seamFaceChecks": 254242,
+    "seamGeometryBuilds": 2736,
+    "seamNodeChecks": 254242,
+    "seamGeometryHits": 251506
+  },
+  "experimentTotalMs": 155870.1348
+}

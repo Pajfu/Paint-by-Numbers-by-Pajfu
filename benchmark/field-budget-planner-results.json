@@ -1,0 +1,728 @@
+{
+  "scope": "Rejected diagnostic experiments on one frozen private final raster. Only scalar evidence is shared; maps, scripts for in-progress prototypes and visual comparisons remain in ignored outputs. Different probes include different refresh/ledger work; diagnosticMs is not a controlled performance comparison. No new planner is enabled in production; no final adaptive/SVG claim.",
+  "baselineHtmlHash": "7080c10a33fcd408b0306a677bd510cb59072dfe61bc2daa82d8b629fe488b77",
+  "coreHash": "a0e9a51398f33d32986d1ff38843da55c92e0e07cb02d9965e01735b6e5577ef",
+  "inputHash": "8c5aee1142f69bc73c261ac967fa770afbb133b29c95a06a5cc07d88516f53f0",
+  "baseline": {
+    "fields": 3109,
+    "limit": 2350,
+    "unresolved": 0,
+    "repairPixels": 19596
+  },
+  "rows": [
+    {
+      "variant": "actual-area",
+      "trialHash": "14aba85ac9c1c75b1bd0033fee48482480f5b6cb53071f4573a14b8e933c9821",
+      "fields": 2350,
+      "limit": 2350,
+      "unresolved": 1,
+      "source": {
+        "available": true,
+        "basis": "original quantization in current palette",
+        "meanPositiveLoss": 2.1508555499048883,
+        "semanticMeanPositiveLoss": 0.4174815737471404,
+        "changedFraction": 0.3681323827574048,
+        "limits": {
+          "meanLoss": 2.4,
+          "semanticMeanLoss": 1.2
+        }
+      },
+      "repair": {
+        "pixels": 111389,
+        "cost": 2060724.8348572648,
+        "semanticCost": 1324675.9459751067,
+        "limits": {
+          "pixels": 58081,
+          "cost": 1742438.4,
+          "semanticCost": 871219.2
+        }
+      },
+      "diagnosticMs": 2855.89999999851,
+      "accepted": false,
+      "productionChanged": false,
+      "diagnostics": {
+        "localLoss-pri3": 4291,
+        "noTarget-pri3": 978,
+        "localLoss-pri2": 1163,
+        "noTarget-pri2": 219,
+        "localLoss-pri0": 7361,
+        "noTarget-pri0": 1947,
+        "localLoss-pri6": 917,
+        "noTarget-pri6": 175,
+        "localLoss-pri14": 50,
+        "noTarget-pri14": 12,
+        "localLoss-pri13": 10,
+        "noTarget-pri13": 2
+      }
+    },
+    {
+      "variant": "actual-color",
+      "trialHash": "f8be05e82d68ce7b8759dd0ee8c91b8561bc061552fd2e05e8a3471798799306",
+      "fields": 2349,
+      "limit": 2350,
+      "unresolved": 1,
+      "source": {
+        "available": true,
+        "basis": "original quantization in current palette",
+        "meanPositiveLoss": 2.151901899992784,
+        "semanticMeanPositiveLoss": 0.417404153604,
+        "changedFraction": 0.36476331100141046,
+        "limits": {
+          "meanLoss": 2.4,
+          "semanticMeanLoss": 1.2
+        }
+      },
+      "repair": {
+        "pixels": 114524,
+        "cost": 2016736.7842899696,
+        "semanticCost": 1196816.014169614,
+        "limits": {
+          "pixels": 58081,
+          "cost": 1742438.4,
+          "semanticCost": 871219.2
+        }
+      },
+      "diagnosticMs": 2724.5,
+      "accepted": false,
+      "productionChanged": false,
+      "diagnostics": {
+        "localLoss-pri0": 7241,
+        "noTarget-pri0": 1924,
+        "localLoss-pri3": 3653,
+        "noTarget-pri3": 880,
+        "localLoss-pri6": 625,
+        "noTarget-pri6": 141,
+        "localLoss-pri2": 870,
+        "noTarget-pri2": 189,
+        "localLoss-pri14": 22,
+        "noTarget-pri14": 7,
+        "localLoss-pri13": 4,
+        "noTarget-pri13": 1
+      }
+    },
+    {
+      "variant": "actual-source-target",
+      "trialHash": "ba862160b30987fa28b996b2215bc4fe038ffa30d28349cd00fffdcf58548b79",
+      "fields": 2350,
+      "limit": 2350,
+      "unresolved": 1,
+      "source": {
+        "available": true,
+        "basis": "original quantization in current palette",
+        "meanPositiveLoss": 2.0717017193290572,
+        "semanticMeanPositiveLoss": 0.42519168112371736,
+        "changedFraction": 0.3631049453455571,
+        "limits": {
+          "meanLoss": 2.4,
+          "semanticMeanLoss": 1.2
+        }
+      },
+      "repair": {
+        "pixels": 102917,
+        "cost": 1886549.55983886,
+        "semanticCost": 1420041.6115620614,
+        "limits": {
+          "pixels": 58081,
+          "cost": 1742438.4,
+          "semanticCost": 871219.2
+        }
+      },
+      "diagnosticMs": 4041.099999997765,
+      "accepted": false,
+      "productionChanged": false,
+      "diagnostics": {
+        "localLoss-pri3": 380,
+        "localLoss-pri0": 697,
+        "localLoss-pri6": 64,
+        "localLoss-pri2": 220,
+        "localLoss-pri14": 2
+      }
+    },
+    {
+      "variant": "actual-volume",
+      "trialHash": "360f09ca95229ce8c7824bb1cd5c99897786d2b46fe6ffc5ce2aed8aedba98b7",
+      "fields": 2350,
+      "limit": 2350,
+      "unresolved": 1,
+      "source": {
+        "available": true,
+        "basis": "original quantization in current palette",
+        "meanPositiveLoss": 2.100567454663772,
+        "semanticMeanPositiveLoss": 0.4270154221726457,
+        "changedFraction": 0.3551230275916784,
+        "limits": {
+          "meanLoss": 2.4,
+          "semanticMeanLoss": 1.2
+        }
+      },
+      "repair": {
+        "pixels": 104730,
+        "cost": 1938411.9947282446,
+        "semanticCost": 1332871.052403391,
+        "limits": {
+          "pixels": 58081,
+          "cost": 1742438.4,
+          "semanticCost": 871219.2
+        }
+      },
+      "diagnosticMs": 3089.7999999970198,
+      "accepted": false,
+      "productionChanged": false,
+      "diagnostics": {
+        "localLoss-pri6": 1016,
+        "noTarget-pri6": 169,
+        "localLoss-pri3": 4735,
+        "noTarget-pri3": 997,
+        "localLoss-pri0": 8238,
+        "noTarget-pri0": 2143,
+        "localLoss-pri2": 1242,
+        "noTarget-pri2": 216,
+        "localLoss-pri14": 63,
+        "noTarget-pri14": 12,
+        "localLoss-pri13": 8,
+        "noTarget-pri13": 2
+      }
+    },
+    {
+      "variant": "area",
+      "trialHash": "ab3dd409a7cb1f8fb2ee12bdaea7fc3705fdd6bbfdc09257013af7e1fe60b34c",
+      "fields": 2706,
+      "limit": 2350,
+      "unresolved": 0,
+      "source": {
+        "available": true,
+        "basis": "original quantization in current palette",
+        "meanPositiveLoss": 2.15940295727036,
+        "semanticMeanPositiveLoss": 0.4135392562219603,
+        "changedFraction": 0.3595154927715092,
+        "limits": {
+          "meanLoss": 2.4,
+          "semanticMeanLoss": 1.2
+        }
+      },
+      "repair": {
+        "pixels": 113142,
+        "cost": 1775534.6233923263,
+        "semanticCost": 830502.2379507985,
+        "limits": {
+          "pixels": 58081,
+          "cost": 1742438.4,
+          "semanticCost": 871219.2
+        }
+      },
+      "diagnosticMs": 3155.39999999851,
+      "accepted": false,
+      "productionChanged": false,
+      "diagnostics": {
+        "colorOrVolume-pri3": 10270,
+        "localLoss-pri3": 994,
+        "noTarget-pri3": 2046,
+        "localLoss-pri2": 494,
+        "noTarget-pri2": 519,
+        "colorOrVolume-pri0": 14849,
+        "noTarget-pri0": 4297,
+        "colorOrVolume-pri2": 2138,
+        "colorOrVolume-pri6": 2370,
+        "localLoss-pri6": 247,
+        "noTarget-pri6": 387,
+        "localLoss-pri0": 1563,
+        "colorOrVolume-pri14": 160,
+        "noTarget-pri14": 29,
+        "localLoss-pri14": 24,
+        "colorOrVolume-pri13": 98,
+        "noTarget-pri13": 8,
+        "localTotal": 144,
+        "localLoss-pri13": 14,
+        "source": 8
+      }
+    },
+    {
+      "variant": "area-target",
+      "trialHash": "89af097c588df263fb813323fccab1f2445c709706dea005a41f84aa0847b350",
+      "fields": 2719,
+      "limit": 2350,
+      "unresolved": 0,
+      "source": {
+        "available": true,
+        "basis": "original quantization in current palette",
+        "meanPositiveLoss": 2.124648694933863,
+        "semanticMeanPositiveLoss": 0.42181018328109704,
+        "changedFraction": 0.35295778605430184,
+        "limits": {
+          "meanLoss": 2.4,
+          "semanticMeanLoss": 1.2
+        }
+      },
+      "repair": {
+        "pixels": 109288,
+        "cost": 1672042.1706968404,
+        "semanticCost": 865254.3693156594,
+        "limits": {
+          "pixels": 58081,
+          "cost": 1742438.4,
+          "semanticCost": 871219.2
+        }
+      },
+      "diagnosticMs": 3262.199999999255,
+      "accepted": false,
+      "productionChanged": false,
+      "diagnostics": {
+        "colorOrVolume-pri6": 2554,
+        "noTarget-pri6": 407,
+        "colorOrVolume-pri3": 10826,
+        "noTarget-pri3": 2044,
+        "colorOrVolume-pri0": 15037,
+        "noTarget-pri0": 4469,
+        "localLoss-pri0": 1575,
+        "localLoss-pri3": 962,
+        "colorOrVolume-pri2": 2423,
+        "noTarget-pri2": 536,
+        "localLoss-pri2": 558,
+        "localLoss-pri6": 238,
+        "colorOrVolume-pri14": 160,
+        "noTarget-pri14": 29,
+        "localLoss-pri14": 24,
+        "colorOrVolume-pri13": 102,
+        "noTarget-pri13": 9,
+        "localTotal": 216,
+        "localLoss-pri13": 14
+      }
+    },
+    {
+      "variant": "gain",
+      "trialHash": "565331360f120355e56e88c1382c5366e2716e25f335e7d43a505afef015ab26",
+      "fields": 2729,
+      "limit": 2350,
+      "unresolved": 0,
+      "source": {
+        "available": true,
+        "basis": "original quantization in current palette",
+        "meanPositiveLoss": 2.1329819322300363,
+        "semanticMeanPositiveLoss": 0.4399382513296749,
+        "changedFraction": 0.3541795222143865,
+        "limits": {
+          "meanLoss": 2.4,
+          "semanticMeanLoss": 1.2
+        }
+      },
+      "repair": {
+        "pixels": 109045,
+        "cost": 1600018.7989388714,
+        "semanticCost": 993296.3765100952,
+        "limits": {
+          "pixels": 58081,
+          "cost": 1742438.4,
+          "semanticCost": 871219.2
+        }
+      },
+      "diagnosticMs": 3051.699999999255,
+      "accepted": false,
+      "productionChanged": false,
+      "diagnostics": {
+        "colorOrVolume-pri3": 11181,
+        "localLoss-pri3": 1024,
+        "noTarget-pri3": 2039,
+        "colorOrVolume-pri6": 2565,
+        "noTarget-pri6": 418,
+        "localLoss-pri6": 258,
+        "localLoss-pri0": 1492,
+        "colorOrVolume-pri0": 13318,
+        "noTarget-pri0": 3989,
+        "localLoss-pri2": 511,
+        "colorOrVolume-pri2": 2088,
+        "noTarget-pri2": 495,
+        "colorOrVolume-pri14": 156,
+        "noTarget-pri14": 28,
+        "localLoss-pri14": 24,
+        "colorOrVolume-pri13": 98,
+        "noTarget-pri13": 8,
+        "localTotal": 208,
+        "localLoss-pri13": 14
+      }
+    },
+    {
+      "variant": "legacy",
+      "trialHash": "de59ecb3ad30f4ab99e131d00b3337f2cb0064f7cae62db36778a9e7c54ded20",
+      "fields": 2723,
+      "limit": 2350,
+      "unresolved": 0,
+      "source": {
+        "available": true,
+        "basis": "original quantization in current palette",
+        "meanPositiveLoss": 2.163027386245865,
+        "semanticMeanPositiveLoss": 0.40670290481349514,
+        "changedFraction": 0.3572827596086037,
+        "limits": {
+          "meanLoss": 2.4,
+          "semanticMeanLoss": 1.2
+        }
+      },
+      "repair": {
+        "pixels": 110527,
+        "cost": 1743045.4245699293,
+        "semanticCost": 777561.5276179601,
+        "limits": {
+          "pixels": 58081,
+          "cost": 1742438.4,
+          "semanticCost": 871219.2
+        }
+      },
+      "diagnosticMs": 3120.199999999255,
+      "accepted": false,
+      "productionChanged": false,
+      "diagnostics": {
+        "localLoss-pri0": 1538,
+        "colorOrVolume-pri0": 14704,
+        "noTarget-pri0": 4460,
+        "colorOrVolume-pri3": 10126,
+        "localLoss-pri3": 966,
+        "noTarget-pri3": 1989,
+        "colorOrVolume-pri6": 2083,
+        "localLoss-pri6": 235,
+        "noTarget-pri6": 357,
+        "localLoss-pri2": 479,
+        "noTarget-pri2": 505,
+        "colorOrVolume-pri2": 2071,
+        "colorOrVolume-pri14": 160,
+        "noTarget-pri14": 29,
+        "localLoss-pri14": 24,
+        "colorOrVolume-pri13": 98,
+        "noTarget-pri13": 8,
+        "localTotal": 154,
+        "localLoss-pri13": 14,
+        "source": 8
+      }
+    },
+    {
+      "variant": "source",
+      "trialHash": "cd15b64332af23f063fcf25d991ec5ec437d143b3c673cd077086a1c549636bf",
+      "fields": 2684,
+      "limit": 2350,
+      "unresolved": 0,
+      "source": {
+        "available": true,
+        "basis": "original quantization in current palette",
+        "meanPositiveLoss": 2.1666221303095377,
+        "semanticMeanPositiveLoss": 0.4433303753389048,
+        "changedFraction": 0.36666685031734836,
+        "limits": {
+          "meanLoss": 2.4,
+          "semanticMeanLoss": 1.2
+        }
+      },
+      "repair": {
+        "pixels": 120711,
+        "cost": 1835687.2197859439,
+        "semanticCost": 989486.921910895,
+        "limits": {
+          "pixels": 58081,
+          "cost": 1742438.4,
+          "semanticCost": 871219.2
+        }
+      },
+      "diagnosticMs": 3293.199999999255,
+      "accepted": false,
+      "productionChanged": false,
+      "diagnostics": {
+        "colorOrVolume-pri14": 156,
+        "colorOrVolume-pri3": 9174,
+        "localLoss-pri3": 637,
+        "localLoss-pri2": 382,
+        "colorOrVolume-pri2": 1616,
+        "colorOrVolume-pri0": 10416,
+        "colorOrVolume-pri6": 1986,
+        "localLoss-pri6": 161,
+        "localLoss-pri0": 1007,
+        "localTotal": 78,
+        "noTarget-pri2": 380,
+        "noTarget-pri0": 2952,
+        "noTarget-pri3": 1692,
+        "noTarget-pri6": 308,
+        "noTarget-pri14": 28,
+        "localLoss-pri14": 24,
+        "colorOrVolume-pri13": 98,
+        "noTarget-pri13": 8,
+        "localLoss-pri13": 14
+      }
+    },
+    {
+      "variant": "source-target",
+      "trialHash": "5d4c4ac0cbc203967190da99e6f2f2007f4892554c1aa11103fe2b44931b8c5b",
+      "fields": 2675,
+      "limit": 2350,
+      "unresolved": 0,
+      "source": {
+        "available": true,
+        "basis": "original quantization in current palette",
+        "meanPositiveLoss": 2.161780201933823,
+        "semanticMeanPositiveLoss": 0.4468248197172768,
+        "changedFraction": 0.3669781382228491,
+        "limits": {
+          "meanLoss": 2.4,
+          "semanticMeanLoss": 1.2
+        }
+      },
+      "repair": {
+        "pixels": 121123,
+        "cost": 1832014.5924879815,
+        "semanticCost": 1003959.6754012075,
+        "limits": {
+          "pixels": 58081,
+          "cost": 1742438.4,
+          "semanticCost": 871219.2
+        }
+      },
+      "diagnosticMs": 3344.5,
+      "accepted": false,
+      "productionChanged": false,
+      "diagnostics": {
+        "colorOrVolume-pri14": 156,
+        "colorOrVolume-pri3": 9014,
+        "localLoss-pri3": 605,
+        "localLoss-pri2": 379,
+        "colorOrVolume-pri2": 1713,
+        "colorOrVolume-pri0": 10491,
+        "colorOrVolume-pri6": 1972,
+        "localLoss-pri6": 161,
+        "localLoss-pri0": 979,
+        "localTotal": 84,
+        "noTarget-pri0": 2940,
+        "noTarget-pri2": 378,
+        "noTarget-pri3": 1688,
+        "noTarget-pri6": 308,
+        "noTarget-pri14": 28,
+        "localLoss-pri14": 24,
+        "colorOrVolume-pri13": 98,
+        "noTarget-pri13": 8,
+        "localLoss-pri13": 14
+      }
+    },
+    {
+      "variant": "partition-actual-probe",
+      "trialHash": "c040eb9066803cea9a8ccb22c5f4ef0a6326927ecc453e52d8c735f90f3028b1",
+      "fields": 2662,
+      "limit": 2350,
+      "unresolved": 1,
+      "source": {
+        "available": true,
+        "basis": "original quantization in current palette",
+        "meanPositiveLoss": 1.9379466782308952,
+        "semanticMeanPositiveLoss": 0.39143188328391737,
+        "changedFraction": 0.3343080593265162,
+        "limits": {
+          "meanLoss": 2.4,
+          "semanticMeanLoss": 1.2
+        }
+      },
+      "repair": {
+        "pixels": 57928,
+        "cost": 1288676.2999735614,
+        "semanticCost": 586124.3804498011,
+        "limits": {
+          "pixels": 58081,
+          "cost": 1742438.4,
+          "semanticCost": 871219.2
+        }
+      },
+      "diagnosticMs": 2412.39999999851,
+      "accepted": false,
+      "productionChanged": false,
+      "diagnostics": {
+        "skip": 1507,
+        "budget": 1219,
+        "accepted": 383
+      }
+    },
+    {
+      "variant": "partition-balanced-probe",
+      "trialHash": "f90b524fcbb5db4c26a69e85e3c9d48d3dcb245694bb4bca96e5c8028cf1923a",
+      "fields": 2560,
+      "limit": 2350,
+      "unresolved": 1,
+      "source": {
+        "available": true,
+        "basis": "original quantization in current palette",
+        "meanPositiveLoss": 1.9231173894629419,
+        "semanticMeanPositiveLoss": 0.3879702352722885,
+        "changedFraction": 0.33521988496121297,
+        "limits": {
+          "meanLoss": 2.4,
+          "semanticMeanLoss": 1.2
+        }
+      },
+      "repair": {
+        "pixels": 58061,
+        "cost": 1276902.9655859813,
+        "semanticCost": 675637.6629538975,
+        "limits": {
+          "pixels": 58081,
+          "cost": 1742438.4,
+          "semanticCost": 871219.2
+        }
+      },
+      "diagnosticMs": 3332.89999999851,
+      "accepted": false,
+      "productionChanged": false,
+      "diagnostics": {
+        "accepted": 436,
+        "local": 1791,
+        "repair": 124
+      }
+    },
+    {
+      "variant": "partition-density-probe",
+      "trialHash": "34813804497434d45c99c084e6098e812c3ebd2e71739cf613e5794eaa8f1b27",
+      "fields": 2522,
+      "limit": 2350,
+      "unresolved": 1,
+      "source": {
+        "available": true,
+        "basis": "original quantization in current palette",
+        "meanPositiveLoss": 1.9369925849667653,
+        "semanticMeanPositiveLoss": 0.3961077518187471,
+        "changedFraction": 0.33582868697108603,
+        "limits": {
+          "meanLoss": 2.4,
+          "semanticMeanLoss": 1.2
+        }
+      },
+      "repair": {
+        "pixels": 57997,
+        "cost": 1328223.1702177476,
+        "semanticCost": 871200.3987971873,
+        "limits": {
+          "pixels": 58081,
+          "cost": 1742438.4,
+          "semanticCost": 871219.2
+        }
+      },
+      "diagnosticMs": 3567.89999999851,
+      "accepted": false,
+      "productionChanged": false,
+      "diagnostics": {
+        "local": 1802,
+        "accepted": 473,
+        "repair": 86
+      }
+    },
+    {
+      "variant": "partition-gain-probe",
+      "trialHash": "9ed8d58babc27bfe14df41e9d10576bb4c7b9b641968448ba4168f9b2e23a35d",
+      "fields": 2531,
+      "limit": 2350,
+      "unresolved": 1,
+      "source": {
+        "available": true,
+        "basis": "original quantization in current palette",
+        "meanPositiveLoss": 1.9026584733052418,
+        "semanticMeanPositiveLoss": 0.40165661498253963,
+        "changedFraction": 0.3318673417665726,
+        "limits": {
+          "meanLoss": 2.4,
+          "semanticMeanLoss": 1.2
+        }
+      },
+      "repair": {
+        "pixels": 58015,
+        "cost": 1305383.5181194765,
+        "semanticCost": 1099591.4398692513,
+        "limits": {
+          "pixels": 58081,
+          "cost": 1742438.4,
+          "semanticCost": 871219.2
+        }
+      },
+      "diagnosticMs": 3090.5,
+      "accepted": false,
+      "productionChanged": false,
+      "diagnostics": {
+        "accepted": 462,
+        "budget": 1826,
+        "skip": 821
+      }
+    },
+    {
+      "variant": "partition-probe",
+      "trialHash": "55da2c99f27dbd351c8d5764f7b5b9a0a6a03f1ced00d9a2277994b2fc81250c",
+      "fields": 2912,
+      "limit": 2350,
+      "unresolved": 0,
+      "source": {
+        "available": true,
+        "basis": "original quantization in current palette",
+        "meanPositiveLoss": 1.9093187061028505,
+        "semanticMeanPositiveLoss": 0.39143188328391737,
+        "changedFraction": 0.3269955483074753,
+        "limits": {
+          "meanLoss": 2.4,
+          "semanticMeanLoss": 1.2
+        }
+      },
+      "repair": {
+        "pixels": 58039,
+        "cost": 1085876.6875440408,
+        "semanticCost": 586124.3804498011,
+        "limits": {
+          "pixels": 58081,
+          "cost": 1742438.4,
+          "semanticCost": 871219.2
+        }
+      },
+      "diagnosticMs": 2463,
+      "accepted": false,
+      "productionChanged": false,
+      "diagnostics": {
+        "skip": 1242,
+        "budget": 493,
+        "incomplete": 1228,
+        "accepted": 146
+      }
+    },
+    {
+      "variant": "partition-texture-probe",
+      "trialHash": "ec9772dfa447a13600d9bb85a67a5200ee97e4dd0aabf11adab91e14dca8118b",
+      "fields": 2523,
+      "limit": 2350,
+      "unresolved": 1,
+      "source": {
+        "available": true,
+        "basis": "original quantization in current palette",
+        "meanPositiveLoss": 1.9122111934277184,
+        "semanticMeanPositiveLoss": 0.4026141751898696,
+        "changedFraction": 0.3350160327045134,
+        "limits": {
+          "meanLoss": 2.4,
+          "semanticMeanLoss": 1.2
+        }
+      },
+      "repair": {
+        "pixels": 57950,
+        "cost": 1318291.8855695608,
+        "semanticCost": 1116274.2026886714,
+        "limits": {
+          "pixels": 58081,
+          "cost": 1742438.4,
+          "semanticCost": 871219.2
+        }
+      },
+      "diagnosticMs": 2546.10000000149,
+      "accepted": false,
+      "productionChanged": false,
+      "diagnostics": {
+        "budget": 1865,
+        "accepted": 496,
+        "skip": 748
+      }
+    }
+  ],
+  "additionalQualityFinding": {
+    "scope": "Native label check on an unchanged small region after changes to neighboring regions in a rejected candidate; not final adaptive/SVG QA.",
+    "areaPixelsBefore": 22,
+    "areaPixelsAfter": 22,
+    "changedPixelsInRegion": 0,
+    "unresolvedBefore": 0,
+    "unresolvedAfter": 1,
+    "rawGeometryUnresolvedAfter": 1,
+    "limitsAndFontUnchanged": true
+  }
+}

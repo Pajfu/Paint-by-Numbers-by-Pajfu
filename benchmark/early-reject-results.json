@@ -1,0 +1,45 @@
+{
+  "scope": "Complete frozen group fitting queue 1.2mm. Monotone prefix rejection vs complete directed distance measurements. Accepted candidates still have the identical full certificate. Two alternating pairs after warmup, exact entire candidates/bounds/fallback/order; CPU and wall time. Fit stage only.",
+  "identical": true,
+  "inputHash": "a2570f6645ceac7a79eb521b973083d023123d15b34560d678714b4a113f33e3",
+  "selected": 5877,
+  "samples": [
+    {
+      "earlyDistanceReject": false,
+      "ms": 22888.1843,
+      "cpuMs": 23297,
+      "hash": "31f7021b95029666bec70e0e616be917a7b4ff4c105af4f2dd1dd4d8fdfb673b",
+      "candidates": 5877
+    },
+    {
+      "earlyDistanceReject": true,
+      "ms": 22338.8088,
+      "cpuMs": 22438,
+      "hash": "31f7021b95029666bec70e0e616be917a7b4ff4c105af4f2dd1dd4d8fdfb673b",
+      "candidates": 5877
+    },
+    {
+      "earlyDistanceReject": true,
+      "ms": 22364.776599999997,
+      "cpuMs": 22437,
+      "hash": "31f7021b95029666bec70e0e616be917a7b4ff4c105af4f2dd1dd4d8fdfb673b",
+      "candidates": 5877
+    },
+    {
+      "earlyDistanceReject": false,
+      "ms": 22897.757700000002,
+      "cpuMs": 22969,
+      "hash": "31f7021b95029666bec70e0e616be917a7b4ff4c105af4f2dd1dd4d8fdfb673b",
+      "candidates": 5877
+    }
+  ],
+  "meanMs": {
+    "reference": 22892.971,
+    "earlyReject": 22351.792699999998
+  },
+  "sourceHashes": {
+    "geometry-measure": "e4aca900b6c5160b838fcdb00ed530aa062929f1a3ba4816f9f69e91fbf6828a",
+    "adaptive-contour": "5663d1f9cf47d594f8a5be693212622d2818ab6e772a185d5c2132865ecf951d",
+    "engine-contour-adapter": "5050d872385f8cb3d2fad44e2710b89ed0bc7f0c12b74b4f146d71f6797b19f1"
+  }
+}

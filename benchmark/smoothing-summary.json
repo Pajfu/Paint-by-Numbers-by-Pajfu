@@ -1,0 +1,11 @@
+{
+  "status": "gentle",
+  "fallbackFields": 60,
+  "fields": 2553,
+  "beforeMissing": 0,
+  "afterMissing": 0,
+  "newMissing": 0,
+  "changedPixels": 0,
+  "pointsBefore": 143730,
+  "pointsAfter": 149565
+}

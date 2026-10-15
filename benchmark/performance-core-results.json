@@ -1,0 +1,266 @@
+{
+  "scope": "Exact palette/assignment and label placement A/B, public images and synthetic texture, separate phases, not total generation",
+  "sourceHash": "ef0587e130bd23d8e5e996d20884654bdd21b895f3fdaaa1e33b8f4f6d5929ae",
+  "rows": [
+    {
+      "id": "cats-01",
+      "mode": "before",
+      "ms": 111.84670000000006,
+      "hash": "66ea11d9a6344bba686f976d5f46b5508d323ddc63b88af10d30a907a7ed389d"
+    },
+    {
+      "id": "cats-01",
+      "mode": "after",
+      "ms": 54.05200000000002,
+      "hash": "66ea11d9a6344bba686f976d5f46b5508d323ddc63b88af10d30a907a7ed389d"
+    },
+    {
+      "id": "cats-01",
+      "mode": "after",
+      "ms": 53.45740000000001,
+      "hash": "66ea11d9a6344bba686f976d5f46b5508d323ddc63b88af10d30a907a7ed389d"
+    },
+    {
+      "id": "cats-01",
+      "mode": "before",
+      "ms": 112.0634,
+      "hash": "66ea11d9a6344bba686f976d5f46b5508d323ddc63b88af10d30a907a7ed389d"
+    },
+    {
+      "id": "cats-01-labels",
+      "mode": "before",
+      "ms": 13.057500000000005,
+      "measureCalls": 216,
+      "hash": "557b4dd3e37b3ee7decace691529bba21ad0144c42335b04c2df9691846e4a3b"
+    },
+    {
+      "id": "cats-01-labels",
+      "mode": "after",
+      "ms": 14.483499999999935,
+      "measureCalls": 6,
+      "hash": "557b4dd3e37b3ee7decace691529bba21ad0144c42335b04c2df9691846e4a3b"
+    },
+    {
+      "id": "cats-01-labels",
+      "mode": "after",
+      "ms": 9.449799999999982,
+      "measureCalls": 6,
+      "hash": "557b4dd3e37b3ee7decace691529bba21ad0144c42335b04c2df9691846e4a3b"
+    },
+    {
+      "id": "cats-01-labels",
+      "mode": "before",
+      "ms": 12.290900000000079,
+      "measureCalls": 216,
+      "hash": "557b4dd3e37b3ee7decace691529bba21ad0144c42335b04c2df9691846e4a3b"
+    },
+    {
+      "id": "portraits-01",
+      "mode": "before",
+      "ms": 83.86469999999986,
+      "hash": "81698d489ec912735a0c8bcf4c847863b14611465145e7d9aef6cf63495989e6"
+    },
+    {
+      "id": "portraits-01",
+      "mode": "after",
+      "ms": 53.07309999999984,
+      "hash": "81698d489ec912735a0c8bcf4c847863b14611465145e7d9aef6cf63495989e6"
+    },
+    {
+      "id": "portraits-01",
+      "mode": "after",
+      "ms": 49.63530000000014,
+      "hash": "81698d489ec912735a0c8bcf4c847863b14611465145e7d9aef6cf63495989e6"
+    },
+    {
+      "id": "portraits-01",
+      "mode": "before",
+      "ms": 101.60030000000006,
+      "hash": "81698d489ec912735a0c8bcf4c847863b14611465145e7d9aef6cf63495989e6"
+    },
+    {
+      "id": "portraits-01-labels",
+      "mode": "before",
+      "ms": 10.537399999999934,
+      "measureCalls": 264,
+      "hash": "7aab9cdb76f23d678a327661d8c06b8467601b8488322aeec11dcfacc3bd47c4"
+    },
+    {
+      "id": "portraits-01-labels",
+      "mode": "after",
+      "ms": 12.60180000000014,
+      "measureCalls": 6,
+      "hash": "7aab9cdb76f23d678a327661d8c06b8467601b8488322aeec11dcfacc3bd47c4"
+    },
+    {
+      "id": "portraits-01-labels",
+      "mode": "after",
+      "ms": 14.878000000000156,
+      "measureCalls": 6,
+      "hash": "7aab9cdb76f23d678a327661d8c06b8467601b8488322aeec11dcfacc3bd47c4"
+    },
+    {
+      "id": "portraits-01-labels",
+      "mode": "before",
+      "ms": 8.68269999999984,
+      "measureCalls": 264,
+      "hash": "7aab9cdb76f23d678a327661d8c06b8467601b8488322aeec11dcfacc3bd47c4"
+    },
+    {
+      "id": "texture",
+      "mode": "before",
+      "ms": 65.74579999999992,
+      "hash": "5bb2a0b938c8521f8249bc334c37de2998ead83a988245c5687952c91629cd44"
+    },
+    {
+      "id": "texture",
+      "mode": "after",
+      "ms": 27.267399999999952,
+      "hash": "5bb2a0b938c8521f8249bc334c37de2998ead83a988245c5687952c91629cd44"
+    },
+    {
+      "id": "texture",
+      "mode": "after",
+      "ms": 26.930499999999938,
+      "hash": "5bb2a0b938c8521f8249bc334c37de2998ead83a988245c5687952c91629cd44"
+    },
+    {
+      "id": "texture",
+      "mode": "before",
+      "ms": 60.23949999999991,
+      "hash": "5bb2a0b938c8521f8249bc334c37de2998ead83a988245c5687952c91629cd44"
+    },
+    {
+      "id": "texture-labels",
+      "mode": "before",
+      "ms": 9.877799999999752,
+      "measureCalls": 240,
+      "hash": "5b760952c34ca1bb3970cfc758e2c5d2ce3f8e5367e9ad8fa4963329df6285c5"
+    },
+    {
+      "id": "texture-labels",
+      "mode": "after",
+      "ms": 10.257799999999861,
+      "measureCalls": 6,
+      "hash": "5b760952c34ca1bb3970cfc758e2c5d2ce3f8e5367e9ad8fa4963329df6285c5"
+    },
+    {
+      "id": "texture-labels",
+      "mode": "after",
+      "ms": 8.36010000000033,
+      "measureCalls": 6,
+      "hash": "5b760952c34ca1bb3970cfc758e2c5d2ce3f8e5367e9ad8fa4963329df6285c5"
+    },
+    {
+      "id": "texture-labels",
+      "mode": "before",
+      "ms": 8.038500000000113,
+      "measureCalls": 240,
+      "hash": "5b760952c34ca1bb3970cfc758e2c5d2ce3f8e5367e9ad8fa4963329df6285c5"
+    },
+    {
+      "id": "unique-noise",
+      "mode": "before",
+      "ms": 92.13599999999997,
+      "hash": "66462fe4af77dfc3047179513e67798c55105de7527207c88c524be0888d2604"
+    },
+    {
+      "id": "unique-noise",
+      "mode": "after",
+      "ms": 66.61209999999983,
+      "hash": "66462fe4af77dfc3047179513e67798c55105de7527207c88c524be0888d2604"
+    },
+    {
+      "id": "unique-noise",
+      "mode": "after",
+      "ms": 57.68820000000005,
+      "hash": "66462fe4af77dfc3047179513e67798c55105de7527207c88c524be0888d2604"
+    },
+    {
+      "id": "unique-noise",
+      "mode": "before",
+      "ms": 88.35099999999966,
+      "hash": "66462fe4af77dfc3047179513e67798c55105de7527207c88c524be0888d2604"
+    },
+    {
+      "id": "unique-noise-labels",
+      "mode": "before",
+      "ms": 9.578799999999774,
+      "measureCalls": 240,
+      "hash": "5b760952c34ca1bb3970cfc758e2c5d2ce3f8e5367e9ad8fa4963329df6285c5"
+    },
+    {
+      "id": "unique-noise-labels",
+      "mode": "after",
+      "ms": 8.607700000000023,
+      "measureCalls": 6,
+      "hash": "5b760952c34ca1bb3970cfc758e2c5d2ce3f8e5367e9ad8fa4963329df6285c5"
+    },
+    {
+      "id": "unique-noise-labels",
+      "mode": "after",
+      "ms": 8.462599999999838,
+      "measureCalls": 6,
+      "hash": "5b760952c34ca1bb3970cfc758e2c5d2ce3f8e5367e9ad8fa4963329df6285c5"
+    },
+    {
+      "id": "unique-noise-labels",
+      "mode": "before",
+      "ms": 8.993199999999888,
+      "measureCalls": 240,
+      "hash": "5b760952c34ca1bb3970cfc758e2c5d2ce3f8e5367e9ad8fa4963329df6285c5"
+    },
+    {
+      "id": "large-regions",
+      "mode": "before",
+      "ms": 34.80919999999969,
+      "hash": "ea2df2ee20d9ab82a5a8044f6509ce4e3f127e1e98b7d895e9bac96059ab31c0"
+    },
+    {
+      "id": "large-regions",
+      "mode": "after",
+      "ms": 14.11239999999998,
+      "hash": "ea2df2ee20d9ab82a5a8044f6509ce4e3f127e1e98b7d895e9bac96059ab31c0"
+    },
+    {
+      "id": "large-regions",
+      "mode": "after",
+      "ms": 14.174199999999928,
+      "hash": "ea2df2ee20d9ab82a5a8044f6509ce4e3f127e1e98b7d895e9bac96059ab31c0"
+    },
+    {
+      "id": "large-regions",
+      "mode": "before",
+      "ms": 55.733400000000074,
+      "hash": "ea2df2ee20d9ab82a5a8044f6509ce4e3f127e1e98b7d895e9bac96059ab31c0"
+    },
+    {
+      "id": "large-regions-labels",
+      "mode": "before",
+      "ms": 85.49540000000025,
+      "measureCalls": 8,
+      "hash": "3c111f4de31a2fdda65b49ab44e762e018518f629d84bd876fce58d6fdac6228"
+    },
+    {
+      "id": "large-regions-labels",
+      "mode": "after",
+      "ms": 80.77430000000004,
+      "measureCalls": 6,
+      "hash": "3c111f4de31a2fdda65b49ab44e762e018518f629d84bd876fce58d6fdac6228"
+    },
+    {
+      "id": "large-regions-labels",
+      "mode": "after",
+      "ms": 81.25040000000035,
+      "measureCalls": 6,
+      "hash": "3c111f4de31a2fdda65b49ab44e762e018518f629d84bd876fce58d6fdac6228"
+    },
+    {
+      "id": "large-regions-labels",
+      "mode": "before",
+      "ms": 74.52300000000014,
+      "measureCalls": 8,
+      "hash": "3c111f4de31a2fdda65b49ab44e762e018518f629d84bd876fce58d6fdac6228"
+    }
+  ]
+}

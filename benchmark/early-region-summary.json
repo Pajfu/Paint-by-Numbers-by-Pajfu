@@ -1,0 +1,107 @@
+{
+  "decision": "Experimental early reduction opt-in only; no proven speed benefit. Full cat run incomplete.",
+  "timingCaveat": "Sequential cold off / warm on, concurrent validation load; no controlled speedup claim.",
+  "records": [
+    {
+      "id": "portraits-01",
+      "records": [
+        {
+          "enabled": false,
+          "inputHash": "e941f368f211a2cd90da71f3085ff33b5a667cae3dc0b3dd56b5e4a9b7b24b22",
+          "maskHash": "13f28b9e3579d983dc14cd8bda608e19e763f136bac58f398a71a6fd2e7437e2",
+          "buildMs": 149334.30000001192,
+          "repairMs": 11260.799999982119,
+          "totalMs": 160595.09999999404,
+          "coreMs": 13812,
+          "fields": 2802,
+          "missing": 0,
+          "blocking": 0,
+          "deltaE": 9.32513193930024,
+          "semanticDeltaE": 8.414868791215728,
+          "changedFraction": 0,
+          "earlyThinMerges": 0,
+          "earlyThinCandidates": 0,
+          "consolidationPasses": 90,
+          "repairPasses": 1,
+          "pngHash": "5e886f250782811c9ee7a5dedebe619097b2154f549a6ab4d60bd3fa396d91e7"
+        },
+        {
+          "enabled": true,
+          "inputHash": "e941f368f211a2cd90da71f3085ff33b5a667cae3dc0b3dd56b5e4a9b7b24b22",
+          "maskHash": "13f28b9e3579d983dc14cd8bda608e19e763f136bac58f398a71a6fd2e7437e2",
+          "buildMs": 120301.70000001788,
+          "repairMs": 8977.59999999404,
+          "totalMs": 129279.30000001192,
+          "coreMs": 18518,
+          "fields": 2802,
+          "missing": 0,
+          "blocking": 0,
+          "deltaE": 9.32513193930024,
+          "semanticDeltaE": 8.414868791215728,
+          "changedFraction": 0,
+          "earlyThinMerges": 0,
+          "earlyThinCandidates": 276,
+          "consolidationPasses": 90,
+          "repairPasses": 1,
+          "pngHash": "5e886f250782811c9ee7a5dedebe619097b2154f549a6ab4d60bd3fa396d91e7"
+        }
+      ]
+    },
+    {
+      "id": "dogs-01",
+      "records": [
+        {
+          "enabled": false,
+          "inputHash": "7cec216be82f3a33d4a8eab0f7a0523fcbd7e9861f88e707902538fb83e49f6c",
+          "maskHash": "08a24351e437c43f4331a70c0747a580e74dffe34de08f2e1085d0b1111e328a",
+          "buildMs": 59590.19999998808,
+          "repairMs": 9854.600000023842,
+          "totalMs": 69444.80000001192,
+          "coreMs": 1736,
+          "fields": 4645,
+          "missing": 0,
+          "blocking": 0,
+          "deltaE": 10.249944733521104,
+          "semanticDeltaE": 10.249944733521104,
+          "changedFraction": 0,
+          "earlyThinMerges": 0,
+          "earlyThinCandidates": 0,
+          "consolidationPasses": 24,
+          "repairPasses": 1,
+          "pngHash": "ba1e7e16eaa7451cce260ba8cd513d90796d336897fe5e2b33c50be522166042"
+        },
+        {
+          "enabled": true,
+          "inputHash": "7cec216be82f3a33d4a8eab0f7a0523fcbd7e9861f88e707902538fb83e49f6c",
+          "maskHash": "08a24351e437c43f4331a70c0747a580e74dffe34de08f2e1085d0b1111e328a",
+          "buildMs": 41092.79999998212,
+          "repairMs": 10047.200000017881,
+          "totalMs": 51140,
+          "coreMs": 1998,
+          "fields": 4645,
+          "missing": 0,
+          "blocking": 0,
+          "deltaE": 10.249944733521104,
+          "semanticDeltaE": 10.249944733521104,
+          "changedFraction": 0,
+          "earlyThinMerges": 0,
+          "earlyThinCandidates": 384,
+          "consolidationPasses": 24,
+          "repairPasses": 1,
+          "pngHash": "ba1e7e16eaa7451cce260ba8cd513d90796d336897fe5e2b33c50be522166042"
+        }
+      ]
+    }
+  ],
+  "catRetry": {
+    "status": "interrupted",
+    "phase": "baseline final repair",
+    "comparisonCompleted": false
+  },
+  "optimization": {
+    "fixtureFacetCallsBefore": 15,
+    "fixtureFacetCallsAfter": 9,
+    "pixelsAndLabelsIdentical": true,
+    "wholeImageSpeedupProven": false
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "repository": "drakarah/paintbynumbersgenerator",
+  "commit": "8c717508798525cca25548f1fb52e73025f0661a",
+  "files": [
+    {
+      "name": "main.js",
+      "sha256": "1824b869db7f6fb919fb625333829a5fef83dc65d26551e951925b460c690b4b"
+    },
+    {
+      "name": "LICENSE",
+      "sha256": "83e4dd21429a91fb7cea67a476032a9641425e5355df2e0f589a738b6ec9fd2c"
+    }
+  ]
+}

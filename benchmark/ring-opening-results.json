@@ -1,0 +1,27 @@
+{
+  "scope": "Full frozen poodle brush-opening/fallback review in Edge; two alternating pairs, no image/detection/fitting changes. Exact full graph, all intervals/warnings and validation. Not whole-generation timing or proof of the cause of a historical outlier.",
+  "inputHash": "cad74442fefc31e31f5b928a8fde9d77840dd1043a53d2be848def3b22d5acbf",
+  "htmlHash": "c2921c7d8aed5fb920aa853f89af4a4ab9c367d1aa911b935185b7bd5987b46c",
+  "samples": [
+    {
+      "indexed": false,
+      "ms": 19374.89999999106,
+      "hash": "8adaf1342256ed5943a84261f41a7b93cc1ae8ab692f0fd9d28d81ed54db7210"
+    },
+    {
+      "indexed": true,
+      "ms": 11124.29999999702,
+      "hash": "8adaf1342256ed5943a84261f41a7b93cc1ae8ab692f0fd9d28d81ed54db7210"
+    },
+    {
+      "indexed": true,
+      "ms": 10712.29999999702,
+      "hash": "8adaf1342256ed5943a84261f41a7b93cc1ae8ab692f0fd9d28d81ed54db7210"
+    },
+    {
+      "indexed": false,
+      "ms": 19398.5,
+      "hash": "8adaf1342256ed5943a84261f41a7b93cc1ae8ab692f0fd9d28d81ed54db7210"
+    }
+  ]
+}

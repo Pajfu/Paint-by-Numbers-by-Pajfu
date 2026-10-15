@@ -1,0 +1,284 @@
+{
+  "date": "2026-10-09",
+  "note": "Single runs, cold/warm and load effects; not a repeatable speedup claim. Rendered difference includes contour rendering, not raw segmentation pixels. Baseline and final hashes verified.",
+  "records": [
+    {
+      "id": "dogs-01",
+      "canvas": "45x55",
+      "inputHash": "7cec216be82f3a33d4a8eab0f7a0523fcbd7e9861f88e707902538fb83e49f6c",
+      "maskHash": "08a24351e437c43f4331a70c0747a580e74dffe34de08f2e1085d0b1111e328a",
+      "before": {
+        "fields": 4645,
+        "missing": 0,
+        "labelBlocking": 0,
+        "fieldBudget": null,
+        "deltaE": 10.249944733521104,
+        "semanticWeightedDeltaE": 10.249944733521104,
+        "timingMs": {
+          "total": 68055.19999998808,
+          "build": 57441.09999999404,
+          "repair": 10614.09999999404,
+          "core": {
+            "quantizationMs": 728,
+            "stripCleanupMs": 6,
+            "reductionMs": 834,
+            "refinementMs": 141,
+            "semanticNoiseMs": 264,
+            "microfieldMs": 257,
+            "fieldBudgetMs": 0
+          },
+          "consolidation": {
+            "initializationMs": 1922.2999999821186,
+            "candidateMs": 6520,
+            "validationMs": 22375.899999976158,
+            "featureRepairMs": 2.100000023841858,
+            "totalMs": 31391.899999976158
+          }
+        }
+      },
+      "initialCalibration": {
+        "fields": 1611,
+        "missing": 0,
+        "labelBlocking": 0,
+        "fieldBudget": {
+          "mode": "auto",
+          "limit": 1250,
+          "areaDm2": 24.755371093750004,
+          "density": 50.68798053725967,
+          "structure": 0.37155447429220373,
+          "subjects": 0,
+          "detailFraction": 0,
+          "version": 1,
+          "before": 6704,
+          "actual": 1611,
+          "reduced": {
+            "merged": 4784,
+            "conflicts": 4530,
+            "earlyThinMerges": 0,
+            "earlyThinPixels": 0,
+            "earlyThinCandidates": 0,
+            "budgetPixels": 171567,
+            "budgetLoss": 649203.4665289259
+          },
+          "elapsedMs": 1148,
+          "exceeded": true
+        },
+        "deltaE": 10.541926150401272,
+        "semanticWeightedDeltaE": 10.541926150401272,
+        "timingMs": {
+          "total": 23077.09999999404,
+          "build": 15521.199999988079,
+          "repair": 7555.9000000059605,
+          "core": {
+            "quantizationMs": 550,
+            "stripCleanupMs": 5,
+            "reductionMs": 704,
+            "refinementMs": 107,
+            "semanticNoiseMs": 188,
+            "microfieldMs": 209,
+            "fieldBudgetMs": 1148
+          },
+          "consolidation": {
+            "initializationMs": 903.0999999940395,
+            "candidateMs": 1635.6000000238419,
+            "validationMs": 6053.000000059605,
+            "featureRepairMs": 0.5,
+            "totalMs": 8776.40000000596
+          }
+        }
+      },
+      "after": {
+        "fields": 1611,
+        "missing": 0,
+        "labelBlocking": 0,
+        "fieldBudget": {
+          "mode": "auto",
+          "limit": 1650,
+          "areaDm2": 24.755371093750004,
+          "density": 66.68798053725966,
+          "structure": 0.37155447429220373,
+          "subjects": 0,
+          "detailFraction": 0,
+          "version": 1,
+          "before": 6704,
+          "actual": 1611,
+          "reduced": {
+            "merged": 4784,
+            "conflicts": 4530,
+            "earlyThinMerges": 0,
+            "earlyThinPixels": 0,
+            "earlyThinCandidates": 0,
+            "budgetPixels": 171567,
+            "budgetLoss": 649203.4665289259
+          },
+          "elapsedMs": 1227,
+          "exceeded": false
+        },
+        "deltaE": 10.541926150401272,
+        "semanticWeightedDeltaE": 10.541926150401272,
+        "timingMs": {
+          "total": 34067.5,
+          "build": 25350.70000001788,
+          "repair": 8716.799999982119,
+          "core": {
+            "quantizationMs": 547,
+            "stripCleanupMs": 5,
+            "reductionMs": 718,
+            "refinementMs": 113,
+            "semanticNoiseMs": 212,
+            "microfieldMs": 234,
+            "fieldBudgetMs": 1227
+          },
+          "consolidation": {
+            "initializationMs": 909.5999999940395,
+            "candidateMs": 1569.5,
+            "validationMs": 6236.300000041723,
+            "featureRepairMs": 0.5,
+            "totalMs": 8902
+          }
+        }
+      },
+      "renderedChangedPixelFraction": 0.20249687686455847,
+      "withinBudget": true
+    },
+    {
+      "id": "portraits-01",
+      "canvas": "45x65",
+      "inputHash": "fd11582358a530c31798b7cfa9057453c4944835956cea68ebf10347ac09b461",
+      "maskHash": "4939ba9420f37902b4ba490a23d6efd5fa11ef22476e37259cf14a14aca76423",
+      "before": {
+        "fields": 3287,
+        "missing": 0,
+        "labelBlocking": 0,
+        "fieldBudget": null,
+        "deltaE": 9.019871518736585,
+        "semanticWeightedDeltaE": 8.225483001479228,
+        "timingMs": {
+          "total": 104247.5,
+          "build": 82563.59999999404,
+          "repair": 21683.90000000596,
+          "core": {
+            "quantizationMs": 580,
+            "stripCleanupMs": 4,
+            "reductionMs": 10999,
+            "refinementMs": 151,
+            "semanticNoiseMs": 224,
+            "microfieldMs": 340,
+            "fieldBudgetMs": 0
+          },
+          "consolidation": {
+            "initializationMs": 1102.9000000059605,
+            "candidateMs": 5059.500000119209,
+            "validationMs": 48197.89999991655,
+            "featureRepairMs": 836,
+            "totalMs": 56589.09999999404
+          }
+        }
+      },
+      "initialCalibration": {
+        "fields": 1361,
+        "missing": 0,
+        "labelBlocking": 0,
+        "fieldBudget": {
+          "mode": "auto",
+          "limit": 1550,
+          "areaDm2": 29.253173828124996,
+          "density": 53.01473396455582,
+          "structure": 0.21591130330238822,
+          "subjects": 1,
+          "detailFraction": 0.1025666101022567,
+          "version": 1,
+          "before": 4238,
+          "actual": 1361,
+          "reduced": {
+            "merged": 2689,
+            "conflicts": 128,
+            "earlyThinMerges": 0,
+            "earlyThinPixels": 0,
+            "earlyThinCandidates": 0,
+            "budgetPixels": 72629,
+            "budgetLoss": 181314.60560976205
+          },
+          "elapsedMs": 1088,
+          "exceeded": false
+        },
+        "deltaE": 9.133608334378456,
+        "semanticWeightedDeltaE": 8.31349146286293,
+        "timingMs": {
+          "total": 31613.100000023842,
+          "build": 22188.20000001788,
+          "repair": 9424.90000000596,
+          "core": {
+            "quantizationMs": 498,
+            "stripCleanupMs": 4,
+            "reductionMs": 10651,
+            "refinementMs": 153,
+            "semanticNoiseMs": 233,
+            "microfieldMs": 314,
+            "fieldBudgetMs": 1088
+          },
+          "consolidation": {
+            "initializationMs": 745.3999999761581,
+            "candidateMs": 1469.7999999523163,
+            "validationMs": 3644.100000023842,
+            "featureRepairMs": 0.5,
+            "totalMs": 5983.299999982119
+          }
+        }
+      },
+      "after": {
+        "fields": 1726,
+        "missing": 0,
+        "labelBlocking": 0,
+        "fieldBudget": {
+          "mode": "auto",
+          "limit": 2000,
+          "areaDm2": 29.253173828124996,
+          "density": 69.01473396455583,
+          "structure": 0.21591130330238822,
+          "subjects": 1,
+          "detailFraction": 0.1025666101022567,
+          "version": 1,
+          "before": 4238,
+          "actual": 1726,
+          "reduced": {
+            "merged": 2238,
+            "conflicts": 66,
+            "earlyThinMerges": 0,
+            "earlyThinPixels": 0,
+            "earlyThinCandidates": 0,
+            "budgetPixels": 52861,
+            "budgetLoss": 130539.34269083319
+          },
+          "elapsedMs": 1023,
+          "exceeded": false
+        },
+        "deltaE": 9.095185946704209,
+        "semanticWeightedDeltaE": 8.287144717859936,
+        "timingMs": {
+          "total": 46599.70000001788,
+          "build": 36488.80000001192,
+          "repair": 10110.90000000596,
+          "core": {
+            "quantizationMs": 501,
+            "stripCleanupMs": 3,
+            "reductionMs": 11483,
+            "refinementMs": 117,
+            "semanticNoiseMs": 187,
+            "microfieldMs": 334,
+            "fieldBudgetMs": 1023
+          },
+          "consolidation": {
+            "initializationMs": 1103.800000011921,
+            "candidateMs": 2418.8999999165535,
+            "validationMs": 7555.600000053644,
+            "featureRepairMs": 872.6999999880791,
+            "totalMs": 12193
+          }
+        }
+      },
+      "renderedChangedPixelFraction": 0.08597055712270804,
+      "withinBudget": true
+    }
+  ]
+}

@@ -1,0 +1,153 @@
+# Malowanie po numerach
+
+Lokalny generator Paint by Numbers: dobiera farby, tworzy pola i wspólne kontury, dopasowuje numery oraz pozwala poprawić wynik przed drukiem. Podgląd z problemami można zapisać; eksport szablonu wymaga przejścia kontroli jakości.
+
+## Uruchomienie
+
+Wydanie **2.0.0**: pobierz `malowanie-po-numerach.html` z [wydań projektu](https://github.com/Pajfu/MalowaniePoNumerachCodex/releases/tag/v2.0.0). Branch `main` zawiera wersję wydaną; dalsze zmiany rozwijamy na osobnych branchach.
+
+Otwórz `malowanie-po-numerach.html` w Edge lub Chrome. Serwer nie jest potrzebny. Podstawowy silnik pracuje lokalnie. Detekcja twarzy i zwierząt pobiera bibliotekę, WASM i modele MediaPipe z sieci; sama analiza odbywa się lokalnie. Ręczny przepływ AI jest osobną funkcją wymagającą świadomego użycia.
+
+## Przygotowanie obrazu
+
+1. Kliknij **Wybierz obraz**. Zapisany projekt `.pbn` możesz otworzyć przyciskiem w nagłówku.
+2. Wybierz fizyczny rozmiar płótna (w tym 55×75 cm), sprawdź proponowaną orientację i ustaw kadr. Kliknij **Zatwierdź kadr**. Obrót i zoom są przy obrazie; dodatkowe narzędzia są zwinięte.
+3. Wybierz profil **Picarta Standard / Szczegółowy** i poziom trudności. Analiza automatycznie zastosuje rekomendowaną liczbę kolorów (18–29). Nie zmieni już zatwierdzonego kadru. Kolory, paletę i pozostałe opcje znajdziesz pod **Dostosuj ustawienia**.
+4. Kliknij duży **Generuj wzór**. Po zakończeniu pojawi się edytor. Sprawdź wygląd i problemy pól; możesz zmienić farbę, scalić/podzielić pole, chronić detal lub przesunąć numer. Dostępne są Cofnij/Ponów (20 zmian). Przyciski **Pola i numery / Ukończony obraz** przełączają podgląd w edytorze, zachowując zoom i przesunięcie. Ukończony obraz pokazuje bieżące kolory bez konturów i numerów; edycja kliknięciem jest w tym widoku wyłączona. Samo przełączenie nie przelicza wzoru ani nie kończy oczekującej serii poprawek.
+5. Wybierz **Przejdź do eksportu**. Program zakończy oczekującą serię zmian i sprawdzi wzór. Przy blokadzie pokaże pola do poprawy. Lokalne ostrzeżenie pędzla nie musi blokować eksportu.
+6. Na ekranie eksportu wybierz podgląd, DPI i PNG/SVG lub druk A4/A3. **Wróć do edycji** zachowuje powiększenie i przesunięcie obrazu. Projekt `.pbn` zapiszesz przyciskiem w nagłówku.
+
+Analiza porównuje do ośmiu palet w zakresie **18–29 kolorów**, przy niezmienionej wybranej trudności. Cel to około **18 / 20 / 23 / 26 / 29 kolorów** dla poziomów Bardzo łatwy / Łatwy / Standardowy / Trudny / Ekspercki. Wśród wariantów o błędzie kolorów i ważnych detali zbliżonym do najlepszego preferuje liczbę najbliższą celowi, przy remisie mniejszą. Dla wymagającego zdjęcia może odejść od celu w zakresie 18–29, aby zachować jakość. Wyższa trudność daje mniejszą tolerancję dodatkowego błędu. Jest to heurystyka na małej kopii, nie certyfikat wyglądu ani końcowej malowalności. Próg małych pól w próbce jest przeliczany proporcjonalnie do kwadratu rozdzielczości względem pełnego obrazu. Faktyczny wynik może użyć mniej farb niż ustawiony limit, szczególnie gdy dostępna paleta ma mniej niż 18 farb. Ręczny wybór nadal obejmuje 6–38.
+
+Orientacja jest dobierana według proporcji zdjęcia i płótna, tak aby zachować większą część zdjęcia. Przy remisie pozostaje dotychczasowa; program nie gwarantuje tą heurystyką zachowania każdego ważnego obiektu na brzegu kadru. Ręczny wybór orientacji i orientacja zapisanego projektu są respektowane przy kolejnej analizie. **Przelicz rekomendowane ustawienia** ponawia dobór po zmianie kadru lub innych parametrów. Rekomendacje nie uruchamiają generowania. Anulowanie, błąd lub zmiana wejścia w trakcie analizy nie publikuje nowych kolorów. Zatwierdzony kadr nie jest zmieniany podczas analizy.
+
+Górny pasek prowadzi przez cztery etapy: kadr, ustawienia, edycję i eksport. Stały boczny panel zastępują ustawienia kontekstowe i okno opcji dodatkowych. Podczas analizy kadru i generowania widać nazwę etapu oraz przycisk anulowania. Pasek pokazuje zmierzony postęp bieżącego etapu albo oczekiwanie; nie udaje procentu całego zadania. Podsumowanie wzoru oddziela blokady eksportu od uwag. Pełne dane są w zwijanych szczegółach oraz raporcie pól.
+
+Lokalna naprawa kształtu pokazuje liczbę sprawdzonych pól i prób. W trudnym przypadku kończy poszukiwanie po ograniczonej liczbie kosztownych prób i pokazuje podgląd do edycji wraz z powodem zatrzymania. Nierozwiązane problemy nadal blokują eksport szablonu.
+
+W edytorze użyj kółka myszy lub przycisków +/− (50–800%). **Dopasuj** przywraca widok całego obrazu w obszarze edycji. Przesuwanie działa po włączeniu **Przesuwaj**, z wciśniętym Shift lub środkowym przyciskiem myszy. Powiększenie nie zmienia pól ani plików eksportu. Kliknięcie pola otwiera wybór farby: próbnik jest u góry, najpierw pokazane są kolory bezpośrednio sąsiadujących pól, następnie pozostałe użyte i reszta dostępnej palety. Próbnik może dodać dotąd nieużytą farbę z palety projektu. Edycję można cofnąć.
+
+**Wyklucz kolor z kolejnej generacji** nie przemalowuje obecnego wyniku. Wykluczenia działają przy ponownym generowaniu, zachowują się podczas bieżącej sesji i są zapisywane w projekcie. Wielkość liter RGB nie ma znaczenia. W palecie farb wykluczany jest dokładny RGB; przy kolorach swobodnych odrzucane są również bliskie odcienie. Jeśli nie zostaje żaden dozwolony kolor, generowanie zgłasza błąd. Przywracanie kolorów jest w zwijanej **Liście kolorów**. Przyciski PNG/SVG, druk, paleta i raport są w sekcji **Pobierz wzór**.
+
+Panel wyboru farby pozostaje otwarty podczas edycji i odświeża się po wybraniu kolejnego pola, zmianie koloru oraz Cofnij/Ponów. Przesuń go za nagłówek, a rozmiar zmień dolnym prawym rogiem. Położenie i rozmiar pozostają zachowane podczas pracy. Zamknij przyciskiem × lub Escape; ponowne kliknięcie pola otwiera panel. Przejście do innego widoku albo wczytanie nowego wyniku zamyka panel.
+
+**Kolory edytujesz serią:** przemalowanie jest natychmiastowe, bez ponownego wygładzania i pełnej kontroli po każdym kliknięciu. Wygładzony podgląd zachowuje dotychczasowy podział pól, a numery są robocze; karta pokazuje „Edycja — kontrola końcowa oczekuje”. **Zakończ edycję** przelicza ewentualne scalenia, kontury, numery i ocenę malowalności raz dla całej serii. SVG, PNG, druk i raport uruchomią to automatycznie przed pobraniem; nie wykonują automatycznego przemalowywania ręcznych zmian. Ponowny eksport bez edycji nie powtarza fittingu, ale nadal przechodzi kontrolę eksportu. Anulowanie/błąd przeliczenia zachowuje wszystkie poprawki i pozwala ponowić próbę. Projekt można zapisać także w trakcie serii; otwarcie odtwarza roboczy podział i wygładzenie bez zaufania zapisanym cache. Cofnij/Ponów w bieżącej sesji korzysta z zachowanych widoków. Narzędzia zmiany geometrii (podział, łączenie, przesunięcie numeru, ochrona) najpierw kończą oczekującą serię kolorów.
+
+Detekcja grupowa sprawdza do 25 powiększonych fragmentów, przenosi cechy do pełnego kadru i usuwa duplikaty. Nowe wykrycie z fragmentów wymaga potwierdzenia w dwóch widokach oraz ostrzejszego progu modelu. Bliski pojedynczy portret zachowuje szybką ścieżkę. Modele są pobierane raz na sesję; analiza nadal odbywa się lokalnie. Po aktualizacji odśwież aplikację i wygeneruj obraz ponownie, aby przeliczyć maski.
+
+W trybie automatycznym program porównuje ludzkie siatki twarzy z wykrytymi psami/kotami. Może odrzucić siatkę silnie zawartą w obszarze zwierzęcia, jeśli detektor nie potwierdza tam osoby. Wskazanie sceny z ludźmi zachowuje ludzkie wykrycia. To heurystyka; mieszane sceny z ludźmi i zwierzętami nadal wymagają oceny.
+
+Ta sama ostrożna reguła działa w awaryjnej detekcji twarzy. Odrzucenie fałszywego wykrycia nie usuwa maski zachowanej twarzy w nakładającym się obszarze.
+
+Ręczna ochrona dotyczy całego połączonego pola. Przy ponownym generowaniu wymaga tego samego kadru i rozdzielczości. Automatyczne rozpoznawanie cech jest pomocą, nie gwarancją poprawności każdej twarzy/zwierzęcia.
+
+Ostrzeżenia o utracie rozróżnienia kolorów oka są odświeżane po końcowych naprawach oraz po edycji i wczytaniu projektu, bez ponownej detekcji. To ograniczona kontrola widocznych oczu, nie potwierdzenie zachowania wszystkich ich części. Starszy projekt bez zapisanych danych detekcji nie otrzymuje takiego potwierdzenia.
+
+Jeśli eksport blokuje konkretne pole, rozwiń **Pola wymagające poprawy**. Pod powiększeniem wybierz farbę jednego z sąsiadów, aby przemalować tylko to pole, bez szukania go na głównym obrazie. Możesz poprawić kilka pól; lista z ostatniej kontroli pozostaje oznaczona jako robocza. **Sprawdź poprawki** przygotowuje końcowe kontury, numery i ocenę eksportu. Sama zmiana koloru nie potwierdza usunięcia problemu. Działa **Cofnij/Ponów**.
+
+## Profile, palety i limit pól
+
+- **Picarta standard:** dłuższy bok do 1024 px, próg małych pól 16 px (regulowany).
+- **Picarta szczegółowy:** do 2000 px, próg 13 px. Mniejsze obrazy nie są powiększane.
+- **Własny:** rozdzielczość robocza w px/cm i szczegółowość; DPI eksportu jest niezależne od siatki roboczej.
+
+Progi pól są etapem segmentacji, nie gwarancją malowalności. Końcowe przygotowanie dodatkowo sprawdza mikropola, numery i geometrię.
+
+Przed końcowymi naprawami program może również scalić drobne, mało kontrastowe zwykłe pola, które już mieszczą numer. Wymaga małej zmiany względem zdjęcia i słabej granicy źródłowej; ponownie sprawdza numer i geometrię scalenia. Ważne cechy i ręcznie chronione pola są wyłączone z tego dodatkowego porządkowania. Samo ostrzeżenie o małej powierzchni nie wymusza scalenia.
+
+Domyślnie używana jest **Picarta — 117 unikalnych RGB** z 118 wpisów źródłowych (`palettes/picarta.json`). Kolory nie są kodami katalogowymi producenta. Program dobiera kolory w LAB; rekomendowaną liczbę wyznacza analiza wybranej trudności, a wynik może użyć mniej farb. Lista kolorów jest początkowo zwinięta. Można importować/eksportować paletę JSON z nazwami i kodami albo świadomie włączyć kolory swobodne. Numery farb pozostają stabilne w zapisanym projekcie.
+
+**Poziom trudności / szczegółowość** steruje uproszczeniem słabo kontrastujących podziałów, a także automatycznym limitem pól zależnym od powierzchni płótna i kadru. Przed budżetem i późniejszymi naprawami niższe poziomy mogą scalać również pola z czytelnym numerem, jeśli zmiana daje niewielki błąd względem zdjęcia. Standardowy upraszcza ostrożnie; Ekspercki pomija ten dodatkowy etap, zachowując dotychczasowe podziały. Oczy i inne oznaczone cechy anatomiczne, skóra oraz ręcznie chronione pola nie podlegają temu dodatkowemu uproszczeniu. Nie łączy ono osobnych większych części przez nowy mostek. Wielkość fragmentów jest oceniana w mm²; wspólne limity zmian źródła i końcowa kontrola numerów/malowalności nadal obowiązują.
+
+Bardzo łatwy używa 60% limitu, Łatwy 80%, Standardowy 100%, Trudny 125%, a Ekspercki 150%. Nominalny limit jest zaokrąglany do 50 pól, w zakresie 200–9000. To limit, nie zadana liczba: program nie dodaje sztucznie pól. Dwa poziomy mogą nadal dać identyczny wynik, gdy brak bezpiecznych, mało istotnych podziałów do usunięcia. W profilu Własnym poziom zmienia też dotychczasową szczegółowość bazowej segmentacji. Liczba kolorów, rozdzielczość, minimalny numer i pędzel pozostają osobnymi ustawieniami. Progi uproszczenia i mnożniki są kalibracją produktu, nie potwierdzoną skalą trudności malowania.
+
+Jeśli jedynym problemem gotowego obrazu jest przekroczenie **automatycznego limitu**, program zachowuje wygląd i automatycznie ustawia poziom **Ekspercki**. Wyjaśnienie jest widoczne przy wyniku, a użyty poziom i pierwotny wybór są zapisywane w projekcie. Nie trzeba ponownie generować obrazu. Jeśli nawet nominalny limit ekspercki jest za niski, zostaje jawnie dopasowany do tego obrazu, z zaokrągleniem w górę do 50 pól. To wyjątek dla wyniku, który przeszedł kontrolę numerów, mikropól i malowalności; pozostałe blokady eksportu nadal obowiązują.
+
+W zaawansowanych ustawieniach **Własny limit** przyjmuje 1–10000 i zastępuje limit z poziomu trudności. Pozostaje wiążący: nieosiągnięcie własnego limitu nadal wymaga zmiany ustawienia. Zmiana ustawień działa przy ponownym generowaniu. Wyższy poziom nie omija kontroli numerów, malowalności ani ręcznej ochrony.
+
+Przy ograniczaniu liczby pól program uwzględnia również miejsce na numer: mierzy cyfry dla wybranego minimum fontu i rozmiaru płótna, a następnie preferuje usuwanie pól bez potwierdzonego miejsca na taką obwiednię. Uwzględnia też różnicę względem obrazu źródłowego, geometrię i ważne cechy. Ta wczesna ocena pomaga wybrać scalenie; ostateczną czytelność nadal sprawdza kontrola rzeczywistych numerów w końcowych konturach.
+
+Przy przekroczeniu budżetu może też sprawdzić wariant wykorzystujący obwiednie konkretnych numerów farb. Wybiera go tylko po potwierdzeniu mniejszej liczby brakujących numerów, bez zwiększenia średniego błędu koloru względem źródła, nowych ostrzeżeń semantycznych ani utraty czytelności ważnych/ręcznie chronionych pól. W przeciwnym razie zachowuje dotychczasowy wynik. Ten dodatkowy wybór kosztuje czas; nie jest gwarancją usunięcia potrzeby późniejszych napraw.
+
+## Kontury, numery i eksport
+
+Opcja **Powtarzaj numer w dużych częściach połączonego pola — testowe** jest domyślnie wyłączona. Po włączeniu i ponownym wygenerowaniu dodaje ten sam numer w dużych częściach oddzielonych wąskim połączeniem, jeśli numer mieści się w końcowym konturze. Dotyczy podglądu, PNG, SVG i druku; zapisuje się w projekcie. Wyłącza końcową, opcjonalną naprawę samych przewężeń. Nie usuwa ostrzeżeń pędzla ani nie zastępuje kontroli brakujących numerów; pozostałe naprawy produkcyjne nadal działają.
+
+Domyślne wygładzanie: **Adaptacyjne krzywe**, tolerancja **1,2 mm**. Zapisane projekty zachowują swój tryb i tolerancję. Dostępne są łagodniejsze warianty i testowe „Dłuższe odcinki”. Tolerancja ogranicza uproszczenie konturu; ważne granice i miejsca na numery mają zabezpieczenia. Wygładzanie nie usuwa topologicznych przewężeń pola.
+
+Przy większej liczbie granic dopasowywanie adaptacyjnych krzywych automatycznie wykorzystuje do czterech wątków obliczeniowych, zależnie od możliwości przeglądarki i komputera. Małe zadania pozostają jednowątkowe. Kontrola bezpieczeństwa zachowuje dotychczasową kolejność i pełny zakres; błąd dodatkowego wątku uruchamia ponowne dopasowanie dotychczasową metodą. Anulowanie zamyka wszystkie wątki danego zadania. Nie trzeba niczego instalować ani włączać.
+
+**Adaptacyjne krzywe** dopasowują wspólne proste i krzywe w fizycznej tolerancji 0–1,2 mm. Większa tolerancja pozwala na większe uproszczenie; nie wymusza większego zaokrąglenia. Wybierz ten tryb przed generowaniem albo użyj **Testuj nowe kontury na bieżącym obrazie**, aby porównać kontury bez ponownej segmentacji. Obliczenia działają lokalnie w tle i można je anulować; mogą potrwać kilka minut. Etap kontroli pokazuje liczbę sprawdzonych granic, a potem osobno końcową walidację. Zmiana niespełniająca kontroli geometrii lub numerów zachowuje bazową granicę. Podgląd, PNG, SVG i druk używają tych samych krzywych. Zmiana koloru, scalenie, podział, przesunięcie numeru oraz Cofnij/Ponów automatycznie odświeżają adaptacyjne kontury z wybraną tolerancją. Do zakończenia kontroli widoczny jest poprzedni obraz; anulowanie lub błąd pozostawia go bez zmian. Program nie uruchamia przy tym automatycznych napraw przemalowujących ręczną edycję. Jeśli geometria i numery pozostają identyczne, wykorzystuje już sprawdzone krzywe. Projekt zapisuje wybór trybu i gotowe krzywe. Po wczytaniu geometria jest niezależnie sprawdzana; zgodny zapis pozwala pominąć ponowne dopasowywanie. Małe pole może otrzymać krzywe, jeśli kontrolowana obwiednia numeru zapewnia miejsce na pędzel; ręczna ochrona pozostaje bezwarunkowa. Silnik uwzględnia numery podczas dopasowania, a pętle stykające się z innymi granicami zachowują nieruchomy punkt styku. Jeśli szerokie wygładzenie nie jest możliwe, próbuje lokalnie wygładzić pozostałą granicę; nieudana kontrola zachowuje poprzedni kontur. Końcowa kontrola pędzla ocenia również rzeczywiste krzywe i zachowuje bazowe kontury w razie potwierdzonego nowego pogorszenia dostępności. Takie zachowanie jest lokalne; cała geometria po zmianie jest ponownie walidowana.
+
+Domyślne minimum numeru to **4,5 pt**, pędzel referencyjny **1 mm**. Samodzielne 6 i 9 mają kreskę tylko po obrocie; jest uwzględniana w dopasowaniu. Brak krzyżyków i atlasu zastępującego numery. Pomiar pędzla jest przybliżeniem geometrycznym; obejrzyj wynik w docelowej skali.
+
+Przed uznaniem całego pola za zbyt wąskie program dodatkowo sprawdza, czy rzeczywiście mieści ono pędzel. Niepewny pomiar jest zgłaszany osobno i wymaga sprawdzenia przed eksportem; sam nie powoduje automatycznego przemalowania pola. Potwierdzenie miejsca na pędzel nie usuwa uwag o trudniejszych fragmentach pola.
+
+Jeżeli detekcja dostarczy wiarygodnych pikseli, program kontroluje również kontrast między częściami oka oraz kontrast brwi, ust, nosa, zębów i okularów z otoczeniem. Dla zwierząt sprawdza zmierzone oczy i nos. Ta kontrola pomaga zachować cechę podczas scalania; nie wymaga zachowania każdej tonalnej plamki. Brak pewnych danych pozostaje jawnym ograniczeniem.
+
+Długie cienkie wypustki i paski są oddzielnymi uwagami dotyczącymi pędzla. Program może skrócić zwykłą wypustkę, jeśli poprawia to dostępność bez utraty numerów, ważnych cech lub ręcznej ochrony. Same uwagi nie blokują eksportu. Raport pól zawiera bieżące rozliczenie zmiany względem zdjęcia i czasy etapów; odsetek zmienionych pikseli sam w sobie nie oznacza pogorszenia obrazu.
+
+Po adaptacyjnym wygładzeniu program dodatkowo sprawdza **miejsce na pędzel w finalnym konturze**. Potwierdza, czy pole mieści dysk o średnicy wybranego pędzla; wynik graniczny zgłasza jako niepewny. Oddzielna analiza finalnych krzywych ocenia cienkie fragmenty, przewężenia i zakres powierzchni niedostępnej dla takiego dysku. To model referencyjny: końcówka spiczastego pędzla może pomalować więcej. Wyniki graniczne nie stają się automatycznie problemami produkcyjnymi. Sam brak takiego potwierdzenia nie wprowadza nowej blokady eksportu. Wynik jest widoczny w podsumowaniu, raporcie pól i metadanych SVG.
+
+SVG ma fizyczne wymiary. PNG to jeden pełny plik z metadanymi DPI, z limitem 100 mln pikseli i 32767 px na bok; dostępna pamięć może dodatkowo ograniczać eksport. Program nie obniża po cichu DPI. Druk A4/A3 zawiera legendę i skalę 50 mm: drukuj w 100%, bez nagłówków/stopki przeglądarki.
+
+Projekt `.pbn` przechowuje obrazy, kadr, ustawienia, palety, mapy pól, numery, ochronę i historię edycji. Aktualny format **v3** kompresuje mapy i historię oraz zapisuje identyczny obraz roboczy i oryginał tylko raz. Starsze wersje projektu nie są obsługiwane; próba ich otwarcia pozostawia bieżący projekt bez zmian. Eksport PNG/SVG nie zastępuje projektu. Plik projektu zawiera prywatne zdjęcia — nie dodawaj go do Git. Podsumowanie pokazuje czas ostatniego pełnego generowania; projekt i raport pól zachowują też czasy przygotowania, konturów i podglądu. Sam czas rdzenia nie oznacza czasu całego procesu.
+
+Nowy zapis zawiera także lekki podgląd PNG, wyświetlany podczas otwierania. Edycja i eksport są dostępne po zakończeniu kontroli. Gotowy wynik adaptacyjny zapisuje również krzywe i pozycje numerów: przy zgodnej wersji silnika i identycznych danych można pominąć ponowne dopasowywanie krzywych. Program nadal odbudowuje mapę i numery, mierzy font oraz niezależnie sprawdza wspólne granice, ręczną ochronę, fizyczną tolerancję i miejsce na pędzel. Zapisane sumy kontrolne nie zastępują tych zabezpieczeń. Nieaktualny lub uszkodzony cache powoduje pełne przeliczenie; nie zmienia kryteriów jakości. Starszy plik v3 trzeba raz otworzyć i zapisać ponownie, aby skorzystać z przyspieszenia. Oczekująca seria edycji zapisuje podgląd, ale finalne krzywe przygotowuje dopiero po zakończeniu edycji. Dodatkowe dane zwiększają rozmiar projektu i koszt zapisywania.
+
+## Build i testy
+
+Źródła są w `src/`; nie edytuj wygenerowanego HTML. Node.js 24 i pnpm 11:
+
+```sh
+pnpm install --frozen-lockfile
+node scripts/build.cjs
+node --test tests/*.test.cjs
+node tests/browser.cjs
+node tests/production-browser.cjs
+node tests/brush-certificate-browser.cjs
+node tests/workflow-browser.cjs
+node tests/recommendation-browser.cjs
+node tests/visual-detail-browser.cjs
+node tests/batch-edit-browser.cjs
+node tests/project-fast-open-browser.cjs
+node tests/problem-edit-browser.cjs
+node tests/guided-workflow-browser.cjs
+node tests/exports.cjs
+node tests/adaptive-browser.cjs
+node tests/face-search-browser.cjs
+node tests/semantic-final-browser.cjs
+node tests/region-contract-browser.cjs
+node tests/repair-refresh-browser.cjs
+node tests/manual-contours-browser.cjs
+node tests/glyph-ink-browser.cjs
+node tests/number-aware-budget-browser.cjs
+node tests/pet-face-browser.cjs
+node tests/final-geometry-reuse-browser.cjs
+```
+
+Testy przeglądarkowe korzystają z lokalnego Edge; główne testy CI obsługują `PBN_BROWSER=chromium` po `pnpm exec playwright install chromium`. Testy detekcji wymagają dostępnych modeli. Bieżące ograniczenia, invariants i jeden następny task: [PROJECT-STATE.md](PROJECT-STATE.md).
+
+## CLI
+
+```sh
+node scripts/cli.cjs input.jpg output.svg settings.json
+node scripts/cli.cjs --batch jobs.json
+node scripts/browser-cli.cjs input.jpg output.svg recipe.json
+```
+
+Szybki CLI rdzenia używa uproszczonego przygotowania obrazu i pomiaru fontu, bez MediaPipe; jego ustawienia nie są kontrolkami UI. Przykład: `{"widthCm":45,"heightCm":65,"px":10,"colors":20,"detail":3,"seed":42,"brushMm":1,"maxFacets":1500,"toleranceMm":0.25}`. Batch to tablica `{input,output,settings}`. Obok SVG powstaje raport JSON.
+
+`browser-cli` uruchamia pełny przepływ UI przez Playwright. Przepis: `{"controls":{"size":"45x55","production-profile":"1024","field-budget-mode":"auto","nc":30,"seed":42}}`. Opcjonalne `crop`, `palette`, `excluded` ustawiają pozostałe wejścia; `.pbn` eksportuje zapisany projekt.
+
+## Dane porównawcze
+
+`benchmark/manifest.json` zawiera 40 publicznych zdjęć, źródła, licencje i SHA-256. [Atrybucje](benchmark/ATTRIBUTION.md) pozostają obowiązujące niezależnie od licencji kodu. `baseline/` zachowuje historyczny silnik; JSON-y i skrypty benchmarkowe służą reprodukcji, a wyniki historyczne nie są oceną bieżącego generatora. [Wybrane ograniczenia dowodów](benchmark/REPORT.md).
+
+```sh
+node benchmark/fetch-reference.cjs
+node benchmark/import-local.cjs
+node benchmark/run.cjs
+```
+
+Importer domyślnie czyta `DodatkoweReferencje` w katalogu nadrzędnym repo i nie zmienia oryginałów. Prywatne referencje i lokalne wyniki pozostają ignorowane przez Git. Pełny benchmark/galerię uruchamiaj celowo, nie jako rutynowy test każdej zmiany dokumentacji.

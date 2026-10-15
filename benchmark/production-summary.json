@@ -1,0 +1,83 @@
+{
+  "note": "Private input images and per-image records excluded. Color fidelity alone is not a verdict on visual or painting quality.",
+  "summaries": [
+    {
+      "profile": "standard",
+      "config": {
+        "resolution": 1024,
+        "minFacetPixels": 16
+      },
+      "requestedColors": 30,
+      "referenceColorSpace": "RGB",
+      "referenceRemovalOrder": "smallest-first",
+      "maximumFacets": 100000,
+      "semanticDetection": false,
+      "completeComparisons": 17,
+      "errors": [
+        {
+          "engine": "reference",
+          "error": "Engine exceeded 180 seconds"
+        }
+      ],
+      "engines": {
+        "v2": {
+          "samples": 17,
+          "meanDeltaE76": 9.868853689683181,
+          "meanFacets": 3567.529411764706,
+          "meanUsedColors": 30,
+          "outsidePaletteEntries": 0
+        },
+        "reference": {
+          "samples": 17,
+          "meanDeltaE76": 11.30431957144809,
+          "meanFacets": 3420.470588235294,
+          "meanUsedColors": 23.941176470588236,
+          "outsidePaletteEntries": 0
+        }
+      },
+      "relativeMeanColorErrorReduction": 0.12698383769957633,
+      "coreSha256": "d98a5be288802f05550778f49e52367f01cfab723546f66f871db36ec6ce745d",
+      "paletteSha256": "122db3bf8dbb27c9347f9c875d026bb2ff4244352bc4b469cb2589adcf91f7f0",
+      "privateReportSha256": "c53475b47c0a21047d259fabe07090f8bbd893ec1b502fa20ce7c7773947ab89"
+    },
+    {
+      "profile": "detailed",
+      "config": {
+        "resolution": 2000,
+        "minFacetPixels": 13
+      },
+      "requestedColors": 30,
+      "referenceColorSpace": "RGB",
+      "referenceRemovalOrder": "smallest-first",
+      "maximumFacets": 100000,
+      "semanticDetection": false,
+      "completeComparisons": 1,
+      "errors": [
+        {
+          "engine": "reference",
+          "error": "Engine exceeded 180 seconds"
+        }
+      ],
+      "engines": {
+        "v2": {
+          "samples": 1,
+          "meanDeltaE76": 10.158081997818833,
+          "meanFacets": 6385,
+          "meanUsedColors": 30,
+          "outsidePaletteEntries": 0
+        },
+        "reference": {
+          "samples": 1,
+          "meanDeltaE76": 11.095837031194096,
+          "meanFacets": 5356,
+          "meanUsedColors": 21,
+          "outsidePaletteEntries": 0
+        }
+      },
+      "relativeMeanColorErrorReduction": 0.08451413180807543,
+      "coreSha256": "d98a5be288802f05550778f49e52367f01cfab723546f66f871db36ec6ce745d",
+      "paletteSha256": "122db3bf8dbb27c9347f9c875d026bb2ff4244352bc4b469cb2589adcf91f7f0",
+      "privateReportSha256": "ef953057d5785818abb049a232352d9474e84526259a4fe9e73c7a6450ce4a8d"
+    }
+  ]
+}

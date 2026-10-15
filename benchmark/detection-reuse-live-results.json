@@ -1,0 +1,34 @@
+{
+  "htmlHash": "ccd4dce8b115beee0d82b51f326a7d497e0c455b5abe2f4a577e902f23ba790f",
+  "scope": "Actual CPU models, public photos, complete exact feature/mask comparison with uncached inference; not a detection accuracy certificate",
+  "rows": [
+    {
+      "id": "portraits-01",
+      "identical": true,
+      "objects": 1,
+      "mode": "MediaPipe Face Landmarker",
+      "eyebrows": 1731
+    },
+    {
+      "id": "glasses-05",
+      "identical": true,
+      "objects": 1,
+      "mode": "MediaPipe Face Landmarker",
+      "eyebrows": 2446
+    },
+    {
+      "id": "cats-01",
+      "identical": true,
+      "objects": 1,
+      "mode": "MediaPipe Object Detector (EfficientDet-Lite0)",
+      "eyebrows": null
+    },
+    {
+      "id": "dogs-05",
+      "identical": true,
+      "objects": 1,
+      "mode": "MediaPipe Object Detector (EfficientDet-Lite0)",
+      "eyebrows": null
+    }
+  ]
+}

@@ -1,0 +1,394 @@
+{
+  "status": "diagnostic checkpoint; not production acceptance",
+  "changes": "Label-only comparison uses exactly the same raster, palette, numbering and geometry. Full production repair is not rerun after candidate label placement.",
+  "cases": [
+    {
+      "id": "user-65",
+      "scope": "historical final map; not exact screenshot",
+      "provenance": {
+        "buildHash": "105e0a687f279c1c4c69affec720fd8176220846267787a28d138ebe0decbcb9",
+        "inputHash": "8e0a3342b37b5df1ffd12ecd2f2522e92ee596761a5d2aa439806343b09a13df",
+        "settingsHash": "d5136d79afcc18f00256680bdc5d9cc139a985dc2e6b8fcb71c8e47950881b92",
+        "workspaceHead": "d05e0eaf18017fc802842bb212d37c216fcf763e",
+        "dirty": true,
+        "candidateCoreHash": "70bab11c5836f5c76d849514a2020264742648d7ed340d283497e40aadb5b2e2",
+        "probeHash": "07d4524bfe18d30c5415c9e34872d05eda85c8865f8871a5492e02dfa5dfe90b"
+      },
+      "preparedRasterHash": "df9e0177e55492f3f73d6c2779c46c6edd9425fef39604ba0243ffbbbde28568",
+      "semanticMaskHash": "ad0df92ee50bf8eec582753f93eb51bd6f91f9f5a1d1ab4d10b15c51abe547a9",
+      "W": 1024,
+      "H": 1024,
+      "seed": 42,
+      "profile": "1024",
+      "detector": {
+        "faces": 5,
+        "mode": "MediaPipe Face Landmarker | standard segmentation (zwierzęta: Detektor nie znalazł zwierząt)",
+        "priorityHistogram": {
+          "0": 850548,
+          "1": 168539,
+          "4": 10118,
+          "5": 1924,
+          "7": 1982,
+          "8": 5121,
+          "9": 567,
+          "10": 7342,
+          "12": 1893,
+          "15": 542
+        }
+      },
+      "mapMetrics": {
+        "fields": 1830,
+        "singletons": 0,
+        "hardMicrofields": 0,
+        "unresolvedLabel": 306,
+        "labelCoverage": 0.8327868852459016,
+        "areaCounts": {
+          "1": 0,
+          "2": 0,
+          "3": 28,
+          "6.45": 153
+        },
+        "averageCompactness": 0.23434686074929895,
+        "deltaE": 8.38011068134415,
+        "semanticWeightedDeltaE": 8.64443849781337,
+        "sourceEdgeRecall": 0.5266193111663108,
+        "weakBoundaryFraction": 0.28976626470150363,
+        "sourceEdgeDefinition": "adjacent prepared LAB deltaE>=10; weak<3; diagnostic proxy, not perceptual validation",
+        "blockingTotal": 306,
+        "counts": {
+          "unresolvedLabel": 306,
+          "belowMinArea": 153,
+          "brushTooNarrow": 110,
+          "brushInaccessible": 744,
+          "thinTail": 525,
+          "semanticConflict": 0,
+          "mixedSemanticField": 280,
+          "manualProtectionConflict": 0,
+          "changeBudgetExceeded": 0,
+          "noSafeMerge": 0
+        },
+        "microfields": {
+          "totalFields": 1830,
+          "singletons": 0,
+          "semanticSingletons": 0,
+          "ordinarySingletons": 0,
+          "nonManualSingletons": 0,
+          "hardMicrofields": 0,
+          "semanticHardMicrofields": 0,
+          "remainingHardMicrofields": 0,
+          "manualConflicts": 0
+        },
+        "fitMargin": {
+          "min": 0.007812499999999972,
+          "p10": 0.3203124999999999,
+          "mean": 0.918824844160105
+        },
+        "stopReason": "roundLimit"
+      },
+      "labelComparison": {
+        "before": 306,
+        "after": 210,
+        "changedPixels": 0,
+        "oblique": 1
+      },
+      "numberingExperiment": {
+        "oneDigitPotential": 274,
+        "twoDigit": 736,
+        "greedyUnresolved": 307,
+        "changedPixels": 0,
+        "heuristic": "rank benefit of 1 vs 22, then verify actual digits; not global optimum"
+      }
+    },
+    {
+      "id": "user-65",
+      "scope": "current baseline before production repair",
+      "provenance": {
+        "buildHash": "16ecee4e9babd43e293252c93e3af5ce3bf3ab9fed210ac99713adc62b639e34",
+        "inputHash": "8e0a3342b37b5df1ffd12ecd2f2522e92ee596761a5d2aa439806343b09a13df",
+        "settingsHash": "d5136d79afcc18f00256680bdc5d9cc139a985dc2e6b8fcb71c8e47950881b92",
+        "workspaceHead": "d05e0eaf18017fc802842bb212d37c216fcf763e",
+        "dirty": true,
+        "candidateCoreHash": "70bab11c5836f5c76d849514a2020264742648d7ed340d283497e40aadb5b2e2",
+        "probeHash": "07d4524bfe18d30c5415c9e34872d05eda85c8865f8871a5492e02dfa5dfe90b"
+      },
+      "preparedRasterHash": "df9e0177e55492f3f73d6c2779c46c6edd9425fef39604ba0243ffbbbde28568",
+      "semanticMaskHash": "ad0df92ee50bf8eec582753f93eb51bd6f91f9f5a1d1ab4d10b15c51abe547a9",
+      "W": 1024,
+      "H": 1024,
+      "seed": 42,
+      "profile": "1024",
+      "detector": {
+        "faces": 5,
+        "mode": "MediaPipe Face Landmarker | standard segmentation (zwierzęta: Detektor nie znalazł zwierząt)",
+        "priorityHistogram": {
+          "0": 850548,
+          "1": 168539,
+          "4": 10118,
+          "5": 1924,
+          "7": 1982,
+          "8": 5121,
+          "9": 567,
+          "10": 7342,
+          "12": 1893,
+          "15": 542
+        }
+      },
+      "mapMetrics": {
+        "fields": 3175,
+        "singletons": 0,
+        "hardMicrofields": 0,
+        "unresolvedLabel": 592,
+        "labelCoverage": 0.8135433070866142,
+        "areaCounts": {
+          "1": 0,
+          "2": 0,
+          "3": 0,
+          "6.45": 130
+        },
+        "averageCompactness": 0.2676412523942612,
+        "deltaE": 8.232848773069911,
+        "semanticWeightedDeltaE": 8.513011206142167,
+        "sourceEdgeRecall": 0.5713746168707602,
+        "weakBoundaryFraction": 0.3039487813278765,
+        "sourceEdgeDefinition": "adjacent prepared LAB deltaE>=10; weak<3; diagnostic proxy, not perceptual validation",
+        "blockingTotal": 592,
+        "counts": {
+          "hardMicrofield": 0,
+          "wholeFieldUnpaintable": 96,
+          "unresolvedLabel": 592,
+          "belowMinArea": 130,
+          "brushTooNarrow": 96,
+          "brushInaccessible": 1901,
+          "thinTail": 768,
+          "semanticConflict": 0,
+          "mixedSemanticField": 191,
+          "manualProtectionConflict": 0,
+          "changeBudgetExceeded": 0,
+          "noSafeMerge": 0,
+          "fidelityExceeded": 0
+        },
+        "microfields": {
+          "totalFields": 3175,
+          "singletons": 0,
+          "semanticSingletons": 0,
+          "ordinarySingletons": 0,
+          "nonManualSingletons": 0,
+          "hardMicrofields": 0,
+          "semanticHardMicrofields": 0,
+          "remainingHardMicrofields": 0,
+          "manualConflicts": 0
+        },
+        "fitMargin": {
+          "min": 0.007812499999999972,
+          "p10": 0.007812499999999972,
+          "mean": 0.58042670828494
+        }
+      },
+      "labelComparison": {
+        "before": 592,
+        "after": 553,
+        "changedPixels": 0,
+        "oblique": 27
+      },
+      "numberingExperiment": {
+        "oneDigitPotential": 265,
+        "twoDigit": 1381,
+        "greedyUnresolved": 537,
+        "changedPixels": 0,
+        "heuristic": "rank benefit of 1 vs 22, then verify actual digits; not global optimum"
+      }
+    },
+    {
+      "id": "portraits-01",
+      "scope": "current baseline before production repair",
+      "provenance": {
+        "buildHash": "16ecee4e9babd43e293252c93e3af5ce3bf3ab9fed210ac99713adc62b639e34",
+        "inputHash": "0b26966cfd3250c9a5d4b9054dfb14d926261393ad91e3a9936c67c1d16e6bfa",
+        "settingsHash": "4c12974c3e70f63e6ceb67bc1edc58bd4016a9b5f3ac53fe1d7f0fce1999315a",
+        "workspaceHead": "d05e0eaf18017fc802842bb212d37c216fcf763e",
+        "dirty": true,
+        "candidateCoreHash": "70bab11c5836f5c76d849514a2020264742648d7ed340d283497e40aadb5b2e2",
+        "probeHash": "62ff820abb0aebe13f8a4309b9d192df39787c2b37bc80c0e28c29a2936fd2cd"
+      },
+      "preparedRasterHash": "f8d8c74f3750ede0d515f7c72ba15543ac7726bfd5c5c039aecb11a456dffb48",
+      "semanticMaskHash": "8ee73b25ac7b9c340702f94a06780b5a5bcc9e7b201ed3707e97d6e1df0b41b6",
+      "W": 838,
+      "H": 1024,
+      "seed": 42,
+      "profile": "1024",
+      "detector": {
+        "faces": 1,
+        "mode": "MediaPipe Face Landmarker",
+        "priorityHistogram": {
+          "0": 479797,
+          "1": 313153,
+          "4": 28434,
+          "7": 4194,
+          "8": 3067,
+          "9": 634,
+          "10": 24118,
+          "12": 3627,
+          "15": 1088
+        }
+      },
+      "mapMetrics": {
+        "fields": 3641,
+        "singletons": 0,
+        "hardMicrofields": 0,
+        "unresolvedLabel": 1401,
+        "labelCoverage": 0.61521560010986,
+        "areaCounts": {
+          "1": 0,
+          "2": 0,
+          "3": 0,
+          "6.45": 994
+        },
+        "averageCompactness": 0.31086986963157404,
+        "deltaE": 9.785705962945569,
+        "semanticWeightedDeltaE": 9.413936159240473,
+        "sourceEdgeRecall": 0.3166193330230526,
+        "weakBoundaryFraction": 0.2786915498407596,
+        "sourceEdgeDefinition": "adjacent prepared LAB deltaE>=10; weak<3; diagnostic proxy, not perceptual validation",
+        "blockingTotal": 1401,
+        "counts": {
+          "hardMicrofield": 0,
+          "wholeFieldUnpaintable": 95,
+          "unresolvedLabel": 1401,
+          "belowMinArea": 994,
+          "brushTooNarrow": 95,
+          "brushInaccessible": 2697,
+          "thinTail": 558,
+          "semanticConflict": 0,
+          "mixedSemanticField": 179,
+          "manualProtectionConflict": 0,
+          "changeBudgetExceeded": 0,
+          "noSafeMerge": 0,
+          "fidelityExceeded": 0
+        },
+        "microfields": {
+          "totalFields": 3641,
+          "singletons": 0,
+          "semanticSingletons": 0,
+          "ordinarySingletons": 0,
+          "nonManualSingletons": 0,
+          "hardMicrofields": 0,
+          "semanticHardMicrofields": 0,
+          "remainingHardMicrofields": 0,
+          "manualConflicts": 0
+        },
+        "fitMargin": {
+          "min": 0,
+          "p10": 0.08593749999999997,
+          "mean": 0.35175781249999993
+        }
+      },
+      "labelComparison": {
+        "before": 1401,
+        "after": 1255,
+        "changedPixels": 0,
+        "oblique": 61
+      },
+      "numberingExperiment": {
+        "oneDigitPotential": 1177,
+        "twoDigit": 1986,
+        "greedyUnresolved": 1401,
+        "changedPixels": 0,
+        "heuristic": "rank benefit of 1 vs 22, then verify actual digits; not global optimum"
+      }
+    },
+    {
+      "id": "cats-01",
+      "scope": "current baseline before production repair",
+      "provenance": {
+        "buildHash": "16ecee4e9babd43e293252c93e3af5ce3bf3ab9fed210ac99713adc62b639e34",
+        "inputHash": "9b46595fdf92b4a91d380e6b94721da5a68ec18ace40f4829a29db357d79bda5",
+        "settingsHash": "0250d5cff0c6077850baa5a49b3504d7cbcfd91957e812d65283b8eea4adcb23",
+        "workspaceHead": "d05e0eaf18017fc802842bb212d37c216fcf763e",
+        "dirty": true,
+        "candidateCoreHash": "70bab11c5836f5c76d849514a2020264742648d7ed340d283497e40aadb5b2e2",
+        "probeHash": "62ff820abb0aebe13f8a4309b9d192df39787c2b37bc80c0e28c29a2936fd2cd"
+      },
+      "preparedRasterHash": "260a32d6f1157629d7c3b4e9de12876fd69aa03bb0c550fdf59a39d8ca39cf58",
+      "semanticMaskHash": "2a0a85392ee9c2095c3d7e82dc552db0413709481e8e938c14e5a7ce46ecd1a4",
+      "W": 838,
+      "H": 1024,
+      "seed": 42,
+      "profile": "1024",
+      "detector": {
+        "faces": 0,
+        "mode": "MediaPipe Object Detector (EfficientDet-Lite0)",
+        "priorityHistogram": {
+          "0": 617635,
+          "2": 128145,
+          "3": 111146,
+          "13": 375,
+          "14": 811
+        }
+      },
+      "mapMetrics": {
+        "fields": 4867,
+        "singletons": 0,
+        "hardMicrofields": 0,
+        "unresolvedLabel": 1828,
+        "labelCoverage": 0.6244092870351345,
+        "areaCounts": {
+          "1": 0,
+          "2": 0,
+          "3": 0,
+          "6.45": 1251
+        },
+        "averageCompactness": 0.3242004589830089,
+        "deltaE": 9.273650642976744,
+        "semanticWeightedDeltaE": 10.131035489246743,
+        "sourceEdgeRecall": 0.3186435340627168,
+        "weakBoundaryFraction": 0.3063675251760093,
+        "sourceEdgeDefinition": "adjacent prepared LAB deltaE>=10; weak<3; diagnostic proxy, not perceptual validation",
+        "blockingTotal": 1828,
+        "counts": {
+          "hardMicrofield": 0,
+          "wholeFieldUnpaintable": 90,
+          "unresolvedLabel": 1828,
+          "belowMinArea": 1251,
+          "brushTooNarrow": 90,
+          "brushInaccessible": 3534,
+          "thinTail": 571,
+          "semanticConflict": 0,
+          "mixedSemanticField": 812,
+          "manualProtectionConflict": 0,
+          "changeBudgetExceeded": 0,
+          "noSafeMerge": 0,
+          "fidelityExceeded": 0
+        },
+        "microfields": {
+          "totalFields": 4867,
+          "singletons": 0,
+          "semanticSingletons": 0,
+          "ordinarySingletons": 0,
+          "nonManualSingletons": 0,
+          "hardMicrofields": 0,
+          "semanticHardMicrofields": 0,
+          "remainingHardMicrofields": 0,
+          "manualConflicts": 0
+        },
+        "fitMargin": {
+          "min": 0,
+          "p10": 0.03906249999999997,
+          "mean": 0.3471588104639684
+        }
+      },
+      "labelComparison": {
+        "before": 1828,
+        "after": 1606,
+        "changedPixels": 0,
+        "oblique": 84
+      },
+      "numberingExperiment": {
+        "oneDigitPotential": 1358,
+        "twoDigit": 2527,
+        "greedyUnresolved": 1828,
+        "changedPixels": 0,
+        "heuristic": "rank benefit of 1 vs 22, then verify actual digits; not global optimum"
+      }
+    }
+  ]
+}

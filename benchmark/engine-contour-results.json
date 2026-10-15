@@ -1,0 +1,76 @@
+{
+  "scope": "Synthetic 40 mm map processed by actual rf and Edge Canvas font metrics. Isolated SVG, not production export. No photo or brush certification. Validation time includes repeated baseline checks.",
+  "hashes": {
+    "lib/engine-contour-adapter.cjs": "fd8a83e3164399107cfbcb058f537b161d65f69a1fd54dc68da3afac29d7f5ed",
+    "lib/contour-graph.cjs": "a7cdd69037fd849ab77e0a4751edbe49de0aac1aa43d6f289e5cb7dce2d52b0e",
+    "lib/contour-spatial-index.cjs": "e00b41349fc9f450b992ec9a41ed0d0a49b2b1b1ae7544f46b5e40c0adfb2c70",
+    "lib/adaptive-contour.cjs": "8b0d412e2cd137c03c4ec647c651f2ea777180cf6c9b04298765e5457a354659",
+    "lib/continuous-guide.cjs": "e9ba21827a29f4e75c077308200396e18ff8b71f2daddf6fc8f08e186d8b6432",
+    "lib/closed-contour.cjs": "88a2d5913c43f1db0632bbd1ec445288d742e516810680b51b709e63a1cf3bc9",
+    "../src/engine/core.js": "9245af42f8463c988d34c948828151cddcb71f2370931e4ea2b2faf14e5563da",
+    "../src/export/vector.js": "61c2ca8a36b4ada088d30f894924ec6cac63168667c99775cf78946fbc23d41c"
+  },
+  "rows": [
+    {
+      "px": 16,
+      "fields": 4,
+      "chains": 5,
+      "holes": 2,
+      "readableLabels": 4,
+      "unresolved": 0,
+      "rotatedLabels": 1,
+      "decisions": [
+        {
+          "id": 2,
+          "ok": true
+        },
+        {
+          "id": 4,
+          "ok": true
+        }
+      ],
+      "deliberateRejection": {
+        "id": 2,
+        "ok": false,
+        "reason": "intersectionOrUncertain"
+      },
+      "snapshotMs": 87.61559999999997,
+      "adapterMs": 1.338799999999992,
+      "baselineValidationMs": 17.996200000000044,
+      "fitMs": 167.84090000000003,
+      "validationMs": 17.380499999999984,
+      "svgQaAndPreviewMs": 162.90930000000003
+    },
+    {
+      "px": 40,
+      "fields": 4,
+      "chains": 5,
+      "holes": 2,
+      "readableLabels": 4,
+      "unresolved": 0,
+      "rotatedLabels": 1,
+      "decisions": [
+        {
+          "id": 2,
+          "ok": true
+        },
+        {
+          "id": 4,
+          "ok": true
+        }
+      ],
+      "deliberateRejection": {
+        "id": 2,
+        "ok": false,
+        "reason": "intersectionOrUncertain"
+      },
+      "snapshotMs": 154.5163,
+      "adapterMs": 0.41229999999995925,
+      "baselineValidationMs": 11.075000000000045,
+      "fitMs": 231.30079999999998,
+      "validationMs": 20.421999999999798,
+      "svgQaAndPreviewMs": 133.82409999999982
+    }
+  ],
+  "totalMs": 1304.8000000000002
+}

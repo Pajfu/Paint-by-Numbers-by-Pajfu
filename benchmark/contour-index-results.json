@@ -1,0 +1,122 @@
+{
+  "scope": "Whole graph validation on synthetic separated closed fields and labels. Six alternating paired runs after warm-up, not full generator performance. Dense overlapping boxes retain worst-case quadratic work.",
+  "hashes": {
+    "lib/contour-graph.cjs": "bb782a0945d6582d0da0ef51e425249759e982dbd86a006a4bc3ffdcf100a1b8",
+    "lib/contour-spatial-index.cjs": "e3fefbd2764c2dd69062288550ef01f49181ee78d5e23686a35abd719abad884",
+    "../tests/fixtures/contour-grid.cjs": "1ff1124c00888a3d334b291ead595b2cfed4e0dcf5ccf7f6c09dee61384e8ae8"
+  },
+  "rows": [
+    {
+      "fields": 16,
+      "segments": 64,
+      "timesMs": {
+        "all": [
+          3.427199999999999,
+          2.4782999999999973,
+          3.134699999999995,
+          2.8633999999999986,
+          2.0989000000000004,
+          4.050699999999999
+        ],
+        "indexed": [
+          1.5143999999999949,
+          2.0305999999999997,
+          1.9199999999999946,
+          1.7301000000000002,
+          0.9881999999999991,
+          0.930800000000005
+        ]
+      },
+      "medianMs": {
+        "all": 2.999049999999997,
+        "indexed": 1.6222499999999975
+      },
+      "stats": {
+        "all": {
+          "possiblePairs": 2016,
+          "exactPairChecks": 2016
+        },
+        "indexed": {
+          "possiblePairs": 2016,
+          "boxNodesVisited": 448,
+          "exactPairChecks": 64
+        }
+      }
+    },
+    {
+      "fields": 64,
+      "segments": 256,
+      "timesMs": {
+        "all": [
+          16.61869999999999,
+          22.761499999999998,
+          20.77680000000001,
+          20.34880000000001,
+          16.4418,
+          17.2149
+        ],
+        "indexed": [
+          4.734099999999998,
+          5.307599999999994,
+          5.606400000000008,
+          4.8408000000000015,
+          4.4313999999999965,
+          4.789499999999975
+        ]
+      },
+      "medianMs": {
+        "all": 18.781850000000006,
+        "indexed": 4.8151499999999885
+      },
+      "stats": {
+        "all": {
+          "possiblePairs": 32640,
+          "exactPairChecks": 32640
+        },
+        "indexed": {
+          "possiblePairs": 32640,
+          "boxNodesVisited": 2816,
+          "exactPairChecks": 256
+        }
+      }
+    },
+    {
+      "fields": 128,
+      "segments": 512,
+      "timesMs": {
+        "all": [
+          60.42470000000003,
+          56.90300000000002,
+          55.913700000000006,
+          55.56459999999993,
+          55.95489999999995,
+          58.756399999999985
+        ],
+        "indexed": [
+          14.1216,
+          13.464200000000005,
+          12.31090000000006,
+          12.258600000000001,
+          13.323099999999954,
+          13.655700000000024
+        ]
+      },
+      "medianMs": {
+        "all": 56.428949999999986,
+        "indexed": 13.39364999999998
+      },
+      "stats": {
+        "all": {
+          "possiblePairs": 130816,
+          "exactPairChecks": 130816
+        },
+        "indexed": {
+          "possiblePairs": 130816,
+          "boxNodesVisited": 6656,
+          "exactPairChecks": 512
+        }
+      }
+    }
+  ],
+  "totalMs": 717.8666
+}

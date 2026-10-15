@@ -1,0 +1,233 @@
+{
+  "inputHash": "1abff731963e0e2eab6f4487157463e28181c51f3a83568b6a57e8fea0fd0a71",
+  "crop": {
+    "x": 275,
+    "y": 305,
+    "side": 96
+  },
+  "detailMode": true,
+  "toleranceMm": 0.4,
+  "scope": "Cropped existing color map; boundary fields truncated and labels placed anew in crop. Not evidence that original full-image labels or all semantic features survive. No quantization/repair. Private previews local only.",
+  "timings": {
+    "snapshotMs": 2520.8871,
+    "adapterMs": 7.437199999999848,
+    "baselineValidationMs": 299.0475000000001,
+    "fitMs": 160.9398000000001,
+    "validationMs": 2232.2137
+  },
+  "changedMapPixels": 0,
+  "mapHash": "22388d0fa7b5cb6198e61d680bb57d7d3aec7d34deffa350f5cf025bd8378f01",
+  "fields": 111,
+  "readableLabels": 98,
+  "unresolved": 13,
+  "selection": "Closed loops first, then length; automatic priorities allowed for isolated visual audit, manual locks hard; 12 selected max",
+  "selectedChains": [
+    160,
+    109,
+    72,
+    138,
+    182,
+    61,
+    78,
+    189,
+    105,
+    143,
+    97,
+    114
+  ],
+  "decisions": [
+    {
+      "id": 160,
+      "ok": true
+    },
+    {
+      "id": 109,
+      "ok": false,
+      "reason": "labelOutside"
+    },
+    {
+      "id": 72,
+      "ok": true
+    },
+    {
+      "id": 138,
+      "ok": true
+    },
+    {
+      "id": 182,
+      "ok": true
+    },
+    {
+      "id": 61,
+      "ok": true
+    },
+    {
+      "id": 78,
+      "ok": true
+    },
+    {
+      "id": 189,
+      "ok": true
+    },
+    {
+      "id": 105,
+      "ok": true
+    },
+    {
+      "id": 143,
+      "ok": true
+    },
+    {
+      "id": 97,
+      "ok": true
+    },
+    {
+      "id": 114,
+      "ok": false,
+      "reason": "labelOutside"
+    }
+  ],
+  "candidates": 12,
+  "maxCertifiedErrorMm": 0.39959632332545086,
+  "changedChains": [
+    61,
+    72,
+    78,
+    97,
+    105,
+    138,
+    143,
+    160,
+    182,
+    189
+  ],
+  "newUnresolved": 0,
+  "acceptedMetrics": [
+    {
+      "id": 160,
+      "closed": false,
+      "beforeSegments": 52,
+      "afterSegments": 28,
+      "turningBefore": 1545.9984379662428,
+      "turningAfter": 1088.445794186188,
+      "errorUpperMm": 0.39940411172402907
+    },
+    {
+      "id": 72,
+      "closed": false,
+      "beforeSegments": 45,
+      "afterSegments": 29,
+      "turningBefore": 1521.751758073522,
+      "turningAfter": 311.31193654021433,
+      "errorUpperMm": 0.3656716872733211
+    },
+    {
+      "id": 138,
+      "closed": false,
+      "beforeSegments": 43,
+      "afterSegments": 28,
+      "turningBefore": 1328.3487895809474,
+      "turningAfter": 305.02679773176635,
+      "errorUpperMm": 0.3320096128742152
+    },
+    {
+      "id": 182,
+      "closed": false,
+      "beforeSegments": 43,
+      "afterSegments": 29,
+      "turningBefore": 1327.3336331768012,
+      "turningAfter": 1163.5485222127145,
+      "errorUpperMm": 0.34978591652265395
+    },
+    {
+      "id": 61,
+      "closed": false,
+      "beforeSegments": 39,
+      "afterSegments": 24,
+      "turningBefore": 1045.7573437051944,
+      "turningAfter": 824.2191617964104,
+      "errorUpperMm": 0.3771046167445302
+    },
+    {
+      "id": 78,
+      "closed": false,
+      "beforeSegments": 38,
+      "afterSegments": 25,
+      "turningBefore": 1065.9924025693697,
+      "turningAfter": 92.35463843674684,
+      "errorUpperMm": 0.3983476216308009
+    },
+    {
+      "id": 189,
+      "closed": false,
+      "beforeSegments": 38,
+      "afterSegments": 25,
+      "turningBefore": 1013.9246292873531,
+      "turningAfter": 853.6943237589586,
+      "errorUpperMm": 0.35623245810711435
+    },
+    {
+      "id": 105,
+      "closed": false,
+      "beforeSegments": 37,
+      "afterSegments": 24,
+      "turningBefore": 1081.0151564041473,
+      "turningAfter": 969.5627612403421,
+      "errorUpperMm": 0.3577381478003414
+    },
+    {
+      "id": 143,
+      "closed": false,
+      "beforeSegments": 36,
+      "afterSegments": 21,
+      "turningBefore": 1133.1405081494652,
+      "turningAfter": 945.4973307148624,
+      "errorUpperMm": 0.39959632332545086
+    },
+    {
+      "id": 97,
+      "closed": false,
+      "beforeSegments": 34,
+      "afterSegments": 16,
+      "turningBefore": 814.7047268273247,
+      "turningAfter": 411.76852412856977,
+      "errorUpperMm": 0.3699515327837313
+    }
+  ],
+  "renderedGlyphQA": [
+    {
+      "ok": false,
+      "reason": "labelBoundary"
+    },
+    {
+      "ok": false,
+      "reason": "labelBoundary"
+    }
+  ],
+  "svgEnvelopeFailures": [
+    [
+      18,
+      23,
+      38,
+      62
+    ],
+    [
+      18,
+      23,
+      38,
+      62
+    ]
+  ],
+  "newSvgEnvelopeFailures": [],
+  "productionReady": false,
+  "preview": "local ignored output",
+  "totalMs": 5928.1176000000005,
+  "hashes": {
+    "lib/engine-contour-adapter.cjs": "c271dc10b0be7e01f802f9bacabbe22f6d62d02c321641f1e3bd1bf16215a547",
+    "lib/contour-graph.cjs": "8fc84d6863c3b4f2846f5ef44a7134f11ca8975edd87ec4d6cd9e0129c7bb238",
+    "lib/adaptive-contour.cjs": "cc10013167ccadb225f016fcf9abb3955d3e58c2976cff77e742cbd8fe4573a2",
+    "lib/closed-contour.cjs": "44a665e3ff5093d30d9a741fe8ef0a6d098c0a418b771b95214b548684b10618",
+    "lib/continuous-guide.cjs": "e9ba21827a29f4e75c077308200396e18ff8b71f2daddf6fc8f08e186d8b6432",
+    "lib/contour-spatial-index.cjs": "e3fefbd2764c2dd69062288550ef01f49181ee78d5e23686a35abd719abad884"
+  }
+}

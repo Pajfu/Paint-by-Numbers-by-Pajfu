@@ -1,0 +1,77 @@
+{
+  "scope": "Baseline full preparation/adaptive/brush/export replay from private final rasters, not a full live-image generation or speedup comparison. Failed count proposals are completely rolled back. Verification timing includes local comparison rendering; no gallery.",
+  "htmlHash": "e7a696459dc084cf2470fbadb5a2d5b66f7dd988cb7ee49c38ba91cc60a54124",
+  "rows": [
+    {
+      "id": "picarta-15",
+      "inputHash": "9a05bd631a6044ba2f64198725787fe58ded16d2162d7ec491891b29a469dbf3",
+      "before": 2247,
+      "after": 2247,
+      "limit": 2150,
+      "ready": false,
+      "unresolved": 0,
+      "blockers": 0,
+      "hardMicrofields": 0,
+      "singletons": 0,
+      "changedPixels": 0,
+      "referenceUnchanged": true,
+      "quantizationUnchanged": true,
+      "source": {
+        "available": true,
+        "basis": "original quantization in current palette",
+        "meanPositiveLoss": 1.4802743942291878,
+        "semanticMeanPositiveLoss": 0.03227900229787254,
+        "changedFraction": 0.24830169032087446,
+        "limits": {
+          "meanLoss": 2.4,
+          "semanticMeanLoss": 1.2
+        }
+      },
+      "brushCores": {
+        "fits": 2247,
+        "tooNarrow": 0,
+        "uncertain": 0
+      },
+      "parallelFit": {
+        "workers": 4,
+        "batches": 16
+      },
+      "browserResources": {
+        "hardwareConcurrency": 32,
+        "deviceMemory": 32
+      },
+      "repairPixels": 10159,
+      "actualRepairPixels": 10159,
+      "timings": {
+        "preparationMs": 65536.19999998808,
+        "stages": [
+          {
+            "phase": "micro",
+            "ms": 4807.699999988079
+          },
+          {
+            "phase": "neck",
+            "ms": 288.90000000596046
+          },
+          {
+            "phase": "tip",
+            "ms": 715.4000000059605
+          }
+        ],
+        "contours": {
+          "adapterMs": 409.09999999403954,
+          "fitMs": 10479,
+          "guardMs": 21782.899999976158,
+          "retryFitMs": 500.4000000357628,
+          "vectorBrushOpeningMs": 19419.100000023842,
+          "renderGeometryMs": 1285.9000000059605,
+          "vectorBrushCoreMs": 4.5999999940395355,
+          "totalMs": 53894.09999999404,
+          "applicationMs": 54589.79999998212
+        },
+        "verificationMs": 525.7000000178814
+      },
+      "svgHash": null
+    }
+  ]
+}

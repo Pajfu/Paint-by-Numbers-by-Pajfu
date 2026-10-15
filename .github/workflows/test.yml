@@ -1,0 +1,42 @@
+name: Engine checks
+on: [push, pull_request]
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # Historical equivalence regressions read committed reference sources.
+          fetch-depth: 0
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11.19.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build && pnpm test
+      - run: git diff --exit-code -- malowanie-po-numerach.html
+      - run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm test:browser
+        env:
+          PBN_BROWSER: chromium
+      - run: node tests/production-browser.cjs
+        env:
+          PBN_BROWSER: chromium
+      - run: node tests/brush-certificate-browser.cjs
+        env:
+          PBN_BROWSER: chromium
+      - run: node tests/workflow-browser.cjs && node tests/guided-workflow-browser.cjs
+        env:
+          PBN_BROWSER: chromium
+      - run: node tests/adaptive-browser.cjs
+        env:
+          PBN_BROWSER: chromium
+      - run: node tests/semantic-final-browser.cjs && node tests/manual-contours-browser.cjs && node tests/glyph-ink-browser.cjs
+        env:
+          PBN_BROWSER: chromium
+      - run: node tests/number-aware-budget-browser.cjs && node tests/pet-face-browser.cjs && node tests/final-geometry-reuse-browser.cjs
+        env:
+          PBN_BROWSER: chromium

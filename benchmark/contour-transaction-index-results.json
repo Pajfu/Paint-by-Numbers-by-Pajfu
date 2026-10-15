@@ -1,0 +1,258 @@
+{
+  "scope": "Same frozen full 2553-field graph and 12 closed candidates. Four alternating pairs after warm-up; fits/retries outside timing, full baseline/final on every run. Exact previous-vs-local geometry, decisions and retry/rollback equality. No image regeneration; not full generator speed or all-boundary certification.",
+  "productionReady": false,
+  "comparison": "Rebuilt flat segment BVH vs private persistent two-level edge/segment index; same local seam validator",
+  "capturedHash": "811d461a05d1e4b837ed7b9f937169f8bce0b6a59648a5c9f2d2cee1a769ad1f",
+  "inputGraphHash": "2225793a0710d1b0a99182dfc4a1b027922a258b682b32819f5eafdc5471a6a2",
+  "hashes": {
+    "contour-seam-probe.cjs": "79abef897c11ded93c3870a9d0023bf7356af788e2b7361deed7b89ea9e90abe",
+    "lib/contour-graph.cjs": "e8b45c9516bb51ada9f1b2a3a78fc31a9c4ec8407f8803ef9fbbfccc4bdba12a",
+    "lib/contour-spatial-index.cjs": "e00b41349fc9f450b992ec9a41ed0d0a49b2b1b1ae7544f46b5e40c0adfb2c70",
+    "lib/contour-transaction-index.cjs": "9ad059b94af360fbce74fb9acdfec2b68f235c41d07a5eccb2181797af33fe75",
+    "lib/engine-contour-adapter.cjs": "fd8a83e3164399107cfbcb058f537b161d65f69a1fd54dc68da3afac29d7f5ed",
+    "lib/adaptive-contour.cjs": "8b0d412e2cd137c03c4ec647c651f2ea777180cf6c9b04298765e5457a354659",
+    "lib/closed-contour.cjs": "88a2d5913c43f1db0632bbd1ec445288d742e516810680b51b709e63a1cf3bc9"
+  },
+  "sourceReport": "real-contour-results-full-final-0.6.json",
+  "fields": 2553,
+  "boundaries": 7126,
+  "selectedChains": [
+    7047,
+    7017,
+    7123,
+    7010,
+    7008,
+    7056,
+    7093,
+    7025,
+    7049,
+    7029,
+    7031,
+    6993
+  ],
+  "candidates": 12,
+  "adapterMs": 519.1033,
+  "fitMs": 636.9433,
+  "retryFitMs": 0,
+  "retryFits": 0,
+  "variants": {
+    "previous": {
+      "transactionIndex": false
+    },
+    "local": {
+      "transactionIndex": true
+    }
+  },
+  "samplesMs": {
+    "previous": [
+      14198.032399999996,
+      14170.759600000005,
+      13990.070799999987,
+      13482.358699999997
+    ],
+    "local": [
+      8657.702400000002,
+      8181.768900000003,
+      7933.2937999999995,
+      8258.334299999988
+    ]
+  },
+  "cpuSamplesMs": {
+    "previous": [
+      15204,
+      15391,
+      15109,
+      14328
+    ],
+    "local": [
+      9077,
+      8656,
+      8156,
+      9094
+    ]
+  },
+  "stageSamplesMs": {
+    "previous": [
+      {
+        "baselineMs": 3198.2505999999994,
+        "initialCopyMs": 283.88950000000114,
+        "candidateCopyMs": 2.7545999999856576,
+        "candidateValidationMs": 7170.751300000011,
+        "finalMs": 3541.378199999999
+      },
+      {
+        "baselineMs": 3218.1213999999964,
+        "initialCopyMs": 358.11729999999807,
+        "candidateCopyMs": 3.441499999971711,
+        "candidateValidationMs": 7167.347600000023,
+        "finalMs": 3422.451199999996
+      },
+      {
+        "baselineMs": 3209.643299999996,
+        "initialCopyMs": 264.0767000000051,
+        "candidateCopyMs": 2.794099999999162,
+        "candidateValidationMs": 7192.281899999987,
+        "finalMs": 3320.1052999999956
+      },
+      {
+        "baselineMs": 3147.8448999999964,
+        "initialCopyMs": 270.4780000000028,
+        "candidateCopyMs": 2.8720000000321306,
+        "candidateValidationMs": 6867.58689999998,
+        "finalMs": 3192.4428000000044
+      }
+    ],
+    "local": [
+      {
+        "baselineMs": 3938.091699999997,
+        "initialCopyMs": 277.2662999999957,
+        "initialIndexMs": 90.79699999999866,
+        "candidateCopyMs": 2.7554000000018277,
+        "candidateValidationMs": 1217.3802999999898,
+        "finalMs": 3130.1866999999984
+      },
+      {
+        "baselineMs": 3232.645899999996,
+        "initialCopyMs": 285.93019999999524,
+        "initialIndexMs": 81.08939999999711,
+        "candidateCopyMs": 3.0600999999951455,
+        "candidateValidationMs": 1245.7481999999945,
+        "finalMs": 3332.292800000003
+      },
+      {
+        "baselineMs": 3211.2660999999935,
+        "initialCopyMs": 281.71010000001115,
+        "initialIndexMs": 85.54140000000189,
+        "candidateCopyMs": 2.511800000007497,
+        "candidateValidationMs": 1164.374100000001,
+        "finalMs": 3186.9614
+      },
+      {
+        "baselineMs": 3216.3035999999993,
+        "initialCopyMs": 273.54469999999856,
+        "initialIndexMs": 80.74779999999737,
+        "candidateCopyMs": 2.7203000000299653,
+        "candidateValidationMs": 1350.7140000000072,
+        "finalMs": 3333.1986999999936
+      }
+    ]
+  },
+  "counts": {
+    "previous": [
+      {
+        "possiblePairs": 139411133254,
+        "indexedQueries": 283136,
+        "boxNodesVisited": 12863360,
+        "exactPairChecks": 297962,
+        "faceChecks": 5130,
+        "seamFaceChecks": 30612,
+        "seamGeometryBuilds": 2573,
+        "seamNodeChecks": 30612,
+        "seamGeometryHits": 28039
+      },
+      {
+        "possiblePairs": 139411133254,
+        "indexedQueries": 283136,
+        "boxNodesVisited": 12863360,
+        "exactPairChecks": 297962,
+        "faceChecks": 5130,
+        "seamFaceChecks": 30612,
+        "seamGeometryBuilds": 2573,
+        "seamNodeChecks": 30612,
+        "seamGeometryHits": 28039
+      },
+      {
+        "possiblePairs": 139411133254,
+        "indexedQueries": 283136,
+        "boxNodesVisited": 12863360,
+        "exactPairChecks": 297962,
+        "faceChecks": 5130,
+        "seamFaceChecks": 30612,
+        "seamGeometryBuilds": 2573,
+        "seamNodeChecks": 30612,
+        "seamGeometryHits": 28039
+      },
+      {
+        "possiblePairs": 139411133254,
+        "indexedQueries": 283136,
+        "boxNodesVisited": 12863360,
+        "exactPairChecks": 297962,
+        "faceChecks": 5130,
+        "seamFaceChecks": 30612,
+        "seamGeometryBuilds": 2573,
+        "seamNodeChecks": 30612,
+        "seamGeometryHits": 28039
+      }
+    ],
+    "local": [
+      {
+        "possiblePairs": 139411133254,
+        "indexedQueries": 283136,
+        "boxNodesVisited": 12863708,
+        "exactPairChecks": 297962,
+        "faceChecks": 5130,
+        "transactionIndexBuilds": 1,
+        "transactionRefits": 12,
+        "transactionQueries": 691,
+        "transactionSegmentTreeBuilds": 37,
+        "seamFaceChecks": 30612,
+        "seamGeometryBuilds": 2573,
+        "seamNodeChecks": 30612,
+        "seamGeometryHits": 28039
+      },
+      {
+        "possiblePairs": 139411133254,
+        "indexedQueries": 283136,
+        "boxNodesVisited": 12863708,
+        "exactPairChecks": 297962,
+        "faceChecks": 5130,
+        "transactionIndexBuilds": 1,
+        "transactionRefits": 12,
+        "transactionQueries": 691,
+        "transactionSegmentTreeBuilds": 37,
+        "seamFaceChecks": 30612,
+        "seamGeometryBuilds": 2573,
+        "seamNodeChecks": 30612,
+        "seamGeometryHits": 28039
+      },
+      {
+        "possiblePairs": 139411133254,
+        "indexedQueries": 283136,
+        "boxNodesVisited": 12863708,
+        "exactPairChecks": 297962,
+        "faceChecks": 5130,
+        "transactionIndexBuilds": 1,
+        "transactionRefits": 12,
+        "transactionQueries": 691,
+        "transactionSegmentTreeBuilds": 37,
+        "seamFaceChecks": 30612,
+        "seamGeometryBuilds": 2573,
+        "seamNodeChecks": 30612,
+        "seamGeometryHits": 28039
+      },
+      {
+        "possiblePairs": 139411133254,
+        "indexedQueries": 283136,
+        "boxNodesVisited": 12863708,
+        "exactPairChecks": 297962,
+        "faceChecks": 5130,
+        "transactionIndexBuilds": 1,
+        "transactionRefits": 12,
+        "transactionQueries": 691,
+        "transactionSegmentTreeBuilds": 37,
+        "seamFaceChecks": 30612,
+        "seamGeometryBuilds": 2573,
+        "seamNodeChecks": 30612,
+        "seamGeometryHits": 28039
+      }
+    ]
+  },
+  "medianMs": {
+    "previous": 14080.415199999996,
+    "local": 8220.051599999995
+  },
+  "accepted": 12,
+  "rejected": 0,
+  "identicalGeometryAndDecisions": true,
+  "totalMs": 115150.1783
+}

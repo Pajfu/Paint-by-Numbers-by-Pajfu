@@ -1,0 +1,157 @@
+{
+  "scope": "Same captured real 111-field graph, 269 candidates. Four alternating runs per variant after warm-up: previous (all indexed queries, linear point distance), focused queries only, optimized (focused + distance boxes). Initial/retry fits cached outside timing. Includes full baseline and final checks on every run. No image regeneration. Not full generator speed or visual certification.",
+  "capturedHash": "1176c134efe45ef941e32e5db8954d1e4cdd558349556268ab337d2129c9f135",
+  "hashes": {
+    "lib/contour-graph.cjs": "58ee20f91b30befac58846e7060f46e699993834128771edb4c6dd9dce1c4c94",
+    "lib/contour-spatial-index.cjs": "b009defb5182747100a04c39471144fbfef459814d3b4afd607205741e2376a4",
+    "lib/engine-contour-adapter.cjs": "fd8a83e3164399107cfbcb058f537b161d65f69a1fd54dc68da3afac29d7f5ed",
+    "lib/adaptive-contour.cjs": "8b0d412e2cd137c03c4ec647c651f2ea777180cf6c9b04298765e5457a354659",
+    "lib/closed-contour.cjs": "88a2d5913c43f1db0632bbd1ec445288d742e516810680b51b709e63a1cf3bc9",
+    "contour-focused-probe.cjs": "ce1ee3a6ce6db1ce69dd237a94bf899523a3c747ef1b2c0424446c673282184e"
+  },
+  "sourceReport": "real-contour-results-eye-all-0.6.json",
+  "candidates": 269,
+  "initialFitMs": 482.69089999999994,
+  "retryFitMs": 121.31590000000028,
+  "retryFits": 51,
+  "samplesMs": {
+    "previous": [
+      11931.931700000001,
+      12040.426899999991,
+      12056.845099999991,
+      12333.013600000006
+    ],
+    "focused": [
+      11408.537199999999,
+      11512.33230000001,
+      11773.118700000006,
+      11671.76390000002
+    ],
+    "optimized": [
+      3349.886699999988,
+      3360.698000000004,
+      3444.9207999999926,
+      3361.6483000000007
+    ]
+  },
+  "cpuSamplesMs": {
+    "previous": [
+      12625,
+      12687,
+      12688,
+      13374
+    ],
+    "focused": [
+      12126,
+      11937,
+      12422,
+      12063
+    ],
+    "optimized": [
+      3719,
+      3437,
+      3484,
+      3719
+    ]
+  },
+  "stageSamplesMs": {
+    "previous": [
+      {
+        "baselineMs": 547.8070999999982,
+        "candidateValidationMs": 8853.81609999996,
+        "finalMs": 903.8117000000057
+      },
+      {
+        "baselineMs": 545.2160999999905,
+        "candidateValidationMs": 8932.142299999905,
+        "finalMs": 911.3858000000037
+      },
+      {
+        "baselineMs": 547.7706999999937,
+        "candidateValidationMs": 8924.678500000082,
+        "finalMs": 929.0960999999952
+      },
+      {
+        "baselineMs": 553.8018999999913,
+        "candidateValidationMs": 9151.541900000011,
+        "finalMs": 931.5192000000097
+      }
+    ],
+    "focused": [
+      {
+        "baselineMs": 539.0153999999966,
+        "candidateValidationMs": 8337.184900000051,
+        "finalMs": 907.0429999999978
+      },
+      {
+        "baselineMs": 551.764599999995,
+        "candidateValidationMs": 8393.959700000021,
+        "finalMs": 917.5999999999913
+      },
+      {
+        "baselineMs": 557.857600000003,
+        "candidateValidationMs": 8602.18040000007,
+        "finalMs": 914.2065000000002
+      },
+      {
+        "baselineMs": 545.625,
+        "candidateValidationMs": 8521.41579999993,
+        "finalMs": 923.0539000000281
+      }
+    ],
+    "optimized": [
+      {
+        "baselineMs": 50.077799999999115,
+        "candidateValidationMs": 1599.6876000001794,
+        "finalMs": 81.64620000000286
+      },
+      {
+        "baselineMs": 49.75689999999304,
+        "candidateValidationMs": 1594.4624000001204,
+        "finalMs": 78.29949999999371
+      },
+      {
+        "baselineMs": 50.18880000000354,
+        "candidateValidationMs": 1641.307700000034,
+        "finalMs": 80.1706000000122
+      },
+      {
+        "baselineMs": 49.945899999991525,
+        "candidateValidationMs": 1594.1271000001143,
+        "finalMs": 79.44769999998971
+      }
+    ]
+  },
+  "medianMs": {
+    "previous": 12048.635999999991,
+    "focused": 11592.048100000015,
+    "optimized": 3361.1731500000024
+  },
+  "counts": {
+    "previous": {
+      "possiblePairs": 478609927,
+      "indexedQueries": 540471,
+      "boxNodesVisited": 12336487,
+      "exactPairChecks": 7397,
+      "faceChecks": 834
+    },
+    "focused": {
+      "possiblePairs": 478609927,
+      "indexedQueries": 5582,
+      "boxNodesVisited": 133476,
+      "exactPairChecks": 7397,
+      "faceChecks": 834
+    },
+    "optimized": {
+      "possiblePairs": 478609927,
+      "indexedQueries": 5582,
+      "boxNodesVisited": 133476,
+      "exactPairChecks": 7397,
+      "faceChecks": 834
+    }
+  },
+  "accepted": 248,
+  "rejected": 21,
+  "identicalDecisionsAndGraph": true,
+  "totalMs": 150543.49620000002
+}

@@ -1,0 +1,20 @@
+[
+  "engine/core.js",
+  "engine/paintability.js",
+  "app/setup.js",
+  "engine/legacy.js",
+  "detection/face-search.js",
+  "detection/features.js",
+  "app/runtime.js",
+  "detection/evidence.js",
+  "engine/pipeline.js",
+  "engine/recommendation-policy.js",
+  "app/recommendation.js",
+  "export/render.js",
+  "export/vector.js",
+  "export/adaptive.js",
+  "app/ai.js",
+  "app/workflow.js",
+  "app/controls.js",
+  "app/project.js"
+]

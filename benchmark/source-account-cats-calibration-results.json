@@ -1,0 +1,400 @@
+{
+  "scope": "Frozen prepared raster calibration only: native core and consolidation, not whole generation or final contour certificate",
+  "sourceRGBHash": "6a4bdea6d48982bf4281f9f7126e6241bbb5b342e2bc4f94881d303d1b9e06c9",
+  "htmlHash": "4729ef0d2113ab12fb7cfe48d9666705baedf65bfb4ccce580bdf0a654a602e3",
+  "idleSleepRequested": true,
+  "policy": "Source account reuse within synchronous consolidation: 1 rebuilds each batch; others reuse with rollback invalidation; full map/labels/QA digest",
+  "records": [
+    {
+      "weight": 1,
+      "coreMs": 11791.899999976158,
+      "consolidationMs": 15745,
+      "consolidatedHash": "9cf6e3552acc73b686314f55accf6c1c4a3aafb5043bc05b9b2724bd7524ca68",
+      "sourceAccountBuilds": 12,
+      "before": {
+        "fields": 2350,
+        "missing": 566,
+        "blocking": 611,
+        "missingByPriority": {
+          "0": 229,
+          "2": 56,
+          "3": 235,
+          "6": 39,
+          "13": 0,
+          "14": 7
+        }
+      },
+      "after": {
+        "fields": 1722,
+        "missing": 2,
+        "blocking": 34
+      },
+      "accepted": 583,
+      "sourceBudget": {
+        "available": true,
+        "basis": "original quantization in current palette",
+        "meanPositiveLoss": 0.8049283899908362,
+        "semanticMeanPositiveLoss": 0.429013002784433,
+        "changedFraction": 0.1563092273448519,
+        "limits": {
+          "meanLoss": 2.4,
+          "semanticMeanLoss": 1.2
+        }
+      },
+      "stageTimings": {
+        "quantizationMs": 407,
+        "stripCleanupMs": 5,
+        "reductionMs": 8234,
+        "refinementMs": 179,
+        "semanticNoiseMs": 228,
+        "microfieldMs": 988,
+        "fieldBudgetMs": 1700,
+        "sourceAccountMs": 47
+      },
+      "budgetCleanup": {
+        "merged": 1114,
+        "conflicts": 1641,
+        "earlyThinMerges": 0,
+        "earlyThinPixels": 0,
+        "earlyThinCandidates": 0,
+        "budgetPixels": 43041,
+        "budgetLoss": 158788.92991401293,
+        "bridgeChecks": 0,
+        "bridgeRejected": 0,
+        "bridgeSkipped": 0,
+        "bridgeScannedPixels": 0,
+        "bridgeMeasuredPixels": 0,
+        "bridgeCacheHits": 0,
+        "glyphChecks": 7114,
+        "groupGlyphChecks": 0,
+        "groupGlyphProofs": 0,
+        "sourceBudget": {
+          "available": true,
+          "basis": "original quantization in current palette",
+          "meanPositiveLoss": 0.8049283899908312,
+          "semanticMeanPositiveLoss": 0.4290130027844322,
+          "changedFraction": 0.1563092273448519,
+          "limits": {
+            "meanLoss": 2.4,
+            "semanticMeanLoss": 1.2
+          }
+        }
+      },
+      "groupGlyphChecks": 7,
+      "groupGlyphProofs": 2,
+      "numberAware": {
+        "candidateMs": 1045,
+        "sourceImproved": true,
+        "sourceAdmissible": true,
+        "candidateEligible": true,
+        "sourceDeltaE": -0.0012081938892585392,
+        "semanticWeightedErrorDelta": -0.0010309786313923844,
+        "selected": true,
+        "baselineUnresolved": 568,
+        "candidateUnresolved": 566,
+        "candidateFields": 2350,
+        "blockingBefore": 614,
+        "blockingAfter": 611,
+        "labelCheckMs": 4036.5999999940395,
+        "importantRegression": false
+      }
+    },
+    {
+      "weight": 2,
+      "coreMs": 11113.700000017881,
+      "consolidationMs": 14465.59999999404,
+      "consolidatedHash": "9cf6e3552acc73b686314f55accf6c1c4a3aafb5043bc05b9b2724bd7524ca68",
+      "sourceAccountBuilds": 1,
+      "before": {
+        "fields": 2350,
+        "missing": 566,
+        "blocking": 611,
+        "missingByPriority": {
+          "0": 229,
+          "2": 56,
+          "3": 235,
+          "6": 39,
+          "13": 0,
+          "14": 7
+        }
+      },
+      "after": {
+        "fields": 1722,
+        "missing": 2,
+        "blocking": 34
+      },
+      "accepted": 583,
+      "sourceBudget": {
+        "available": true,
+        "basis": "original quantization in current palette",
+        "meanPositiveLoss": 0.8049283899908362,
+        "semanticMeanPositiveLoss": 0.429013002784433,
+        "changedFraction": 0.1563092273448519,
+        "limits": {
+          "meanLoss": 2.4,
+          "semanticMeanLoss": 1.2
+        }
+      },
+      "stageTimings": {
+        "quantizationMs": 401,
+        "stripCleanupMs": 3,
+        "reductionMs": 8241,
+        "refinementMs": 146,
+        "semanticNoiseMs": 227,
+        "microfieldMs": 447,
+        "fieldBudgetMs": 1612,
+        "sourceAccountMs": 48
+      },
+      "budgetCleanup": {
+        "merged": 1114,
+        "conflicts": 1641,
+        "earlyThinMerges": 0,
+        "earlyThinPixels": 0,
+        "earlyThinCandidates": 0,
+        "budgetPixels": 43041,
+        "budgetLoss": 158788.92991401293,
+        "bridgeChecks": 0,
+        "bridgeRejected": 0,
+        "bridgeSkipped": 0,
+        "bridgeScannedPixels": 0,
+        "bridgeMeasuredPixels": 0,
+        "bridgeCacheHits": 0,
+        "glyphChecks": 7114,
+        "groupGlyphChecks": 0,
+        "groupGlyphProofs": 0,
+        "sourceBudget": {
+          "available": true,
+          "basis": "original quantization in current palette",
+          "meanPositiveLoss": 0.8049283899908312,
+          "semanticMeanPositiveLoss": 0.4290130027844322,
+          "changedFraction": 0.1563092273448519,
+          "limits": {
+            "meanLoss": 2.4,
+            "semanticMeanLoss": 1.2
+          }
+        }
+      },
+      "groupGlyphChecks": 7,
+      "groupGlyphProofs": 2,
+      "numberAware": {
+        "candidateMs": 1005,
+        "sourceImproved": true,
+        "sourceAdmissible": true,
+        "candidateEligible": true,
+        "sourceDeltaE": -0.0012081938892585392,
+        "semanticWeightedErrorDelta": -0.0010309786313923844,
+        "selected": true,
+        "baselineUnresolved": 568,
+        "candidateUnresolved": 566,
+        "candidateFields": 2350,
+        "blockingBefore": 614,
+        "blockingAfter": 611,
+        "labelCheckMs": 3892.899999976158,
+        "importantRegression": false
+      }
+    },
+    {
+      "weight": 2,
+      "coreMs": 12039.5,
+      "consolidationMs": 14451.59999999404,
+      "consolidatedHash": "9cf6e3552acc73b686314f55accf6c1c4a3aafb5043bc05b9b2724bd7524ca68",
+      "sourceAccountBuilds": 1,
+      "before": {
+        "fields": 2350,
+        "missing": 566,
+        "blocking": 611,
+        "missingByPriority": {
+          "0": 229,
+          "2": 56,
+          "3": 235,
+          "6": 39,
+          "13": 0,
+          "14": 7
+        }
+      },
+      "after": {
+        "fields": 1722,
+        "missing": 2,
+        "blocking": 34
+      },
+      "accepted": 583,
+      "sourceBudget": {
+        "available": true,
+        "basis": "original quantization in current palette",
+        "meanPositiveLoss": 0.8049283899908362,
+        "semanticMeanPositiveLoss": 0.429013002784433,
+        "changedFraction": 0.1563092273448519,
+        "limits": {
+          "meanLoss": 2.4,
+          "semanticMeanLoss": 1.2
+        }
+      },
+      "stageTimings": {
+        "quantizationMs": 454,
+        "stripCleanupMs": 4,
+        "reductionMs": 8938,
+        "refinementMs": 148,
+        "semanticNoiseMs": 244,
+        "microfieldMs": 412,
+        "fieldBudgetMs": 1779,
+        "sourceAccountMs": 55
+      },
+      "budgetCleanup": {
+        "merged": 1114,
+        "conflicts": 1641,
+        "earlyThinMerges": 0,
+        "earlyThinPixels": 0,
+        "earlyThinCandidates": 0,
+        "budgetPixels": 43041,
+        "budgetLoss": 158788.92991401293,
+        "bridgeChecks": 0,
+        "bridgeRejected": 0,
+        "bridgeSkipped": 0,
+        "bridgeScannedPixels": 0,
+        "bridgeMeasuredPixels": 0,
+        "bridgeCacheHits": 0,
+        "glyphChecks": 7114,
+        "groupGlyphChecks": 0,
+        "groupGlyphProofs": 0,
+        "sourceBudget": {
+          "available": true,
+          "basis": "original quantization in current palette",
+          "meanPositiveLoss": 0.8049283899908312,
+          "semanticMeanPositiveLoss": 0.4290130027844322,
+          "changedFraction": 0.1563092273448519,
+          "limits": {
+            "meanLoss": 2.4,
+            "semanticMeanLoss": 1.2
+          }
+        }
+      },
+      "groupGlyphChecks": 7,
+      "groupGlyphProofs": 2,
+      "numberAware": {
+        "candidateMs": 1077,
+        "sourceImproved": true,
+        "sourceAdmissible": true,
+        "candidateEligible": true,
+        "sourceDeltaE": -0.0012081938892585392,
+        "semanticWeightedErrorDelta": -0.0010309786313923844,
+        "selected": true,
+        "baselineUnresolved": 568,
+        "candidateUnresolved": 566,
+        "candidateFields": 2350,
+        "blockingBefore": 614,
+        "blockingAfter": 611,
+        "labelCheckMs": 3773.199999988079,
+        "importantRegression": false
+      }
+    },
+    {
+      "weight": 1,
+      "coreMs": 10837.199999988079,
+      "consolidationMs": 15594.699999988079,
+      "consolidatedHash": "9cf6e3552acc73b686314f55accf6c1c4a3aafb5043bc05b9b2724bd7524ca68",
+      "sourceAccountBuilds": 12,
+      "before": {
+        "fields": 2350,
+        "missing": 566,
+        "blocking": 611,
+        "missingByPriority": {
+          "0": 229,
+          "2": 56,
+          "3": 235,
+          "6": 39,
+          "13": 0,
+          "14": 7
+        }
+      },
+      "after": {
+        "fields": 1722,
+        "missing": 2,
+        "blocking": 34
+      },
+      "accepted": 583,
+      "sourceBudget": {
+        "available": true,
+        "basis": "original quantization in current palette",
+        "meanPositiveLoss": 0.8049283899908362,
+        "semanticMeanPositiveLoss": 0.429013002784433,
+        "changedFraction": 0.1563092273448519,
+        "limits": {
+          "meanLoss": 2.4,
+          "semanticMeanLoss": 1.2
+        }
+      },
+      "stageTimings": {
+        "quantizationMs": 426,
+        "stripCleanupMs": 4,
+        "reductionMs": 7779,
+        "refinementMs": 141,
+        "semanticNoiseMs": 216,
+        "microfieldMs": 1099,
+        "fieldBudgetMs": 1127,
+        "sourceAccountMs": 44
+      },
+      "budgetCleanup": {
+        "merged": 1114,
+        "conflicts": 1641,
+        "earlyThinMerges": 0,
+        "earlyThinPixels": 0,
+        "earlyThinCandidates": 0,
+        "budgetPixels": 43041,
+        "budgetLoss": 158788.92991401293,
+        "bridgeChecks": 0,
+        "bridgeRejected": 0,
+        "bridgeSkipped": 0,
+        "bridgeScannedPixels": 0,
+        "bridgeMeasuredPixels": 0,
+        "bridgeCacheHits": 0,
+        "glyphChecks": 7114,
+        "groupGlyphChecks": 0,
+        "groupGlyphProofs": 0,
+        "sourceBudget": {
+          "available": true,
+          "basis": "original quantization in current palette",
+          "meanPositiveLoss": 0.8049283899908312,
+          "semanticMeanPositiveLoss": 0.4290130027844322,
+          "changedFraction": 0.1563092273448519,
+          "limits": {
+            "meanLoss": 2.4,
+            "semanticMeanLoss": 1.2
+          }
+        }
+      },
+      "groupGlyphChecks": 7,
+      "groupGlyphProofs": 2,
+      "numberAware": {
+        "candidateMs": 526,
+        "sourceImproved": true,
+        "sourceAdmissible": true,
+        "candidateEligible": true,
+        "sourceDeltaE": -0.0012081938892585392,
+        "semanticWeightedErrorDelta": -0.0010309786313923844,
+        "selected": true,
+        "baselineUnresolved": 568,
+        "candidateUnresolved": 566,
+        "candidateFields": 2350,
+        "blockingBefore": 614,
+        "blockingAfter": 611,
+        "labelCheckMs": 3930.4000000059605,
+        "importantRegression": false
+      }
+    }
+  ],
+  "comparison": {
+    "pairs": 2,
+    "referenceMeanMs": 15669.84999999404,
+    "reuseMeanMs": 14458.59999999404,
+    "reductionPercent": 7.729812346643139,
+    "identicalFullMapLabelsQA": true,
+    "referenceBuilds": [
+      12,
+      12
+    ],
+    "reuseBuilds": [
+      1,
+      1
+    ]
+  }
+}

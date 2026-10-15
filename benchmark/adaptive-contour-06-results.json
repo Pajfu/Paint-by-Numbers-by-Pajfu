@@ -1,0 +1,1557 @@
+{
+  "schema": 1,
+  "options": {
+    "toleranceMm": 0.6,
+    "flattenMm": 0.005,
+    "sampleMm": 0.05,
+    "autoCorners": true
+  },
+  "prototypeSha256": "3436989f647bc77768686db4c4ae10c3c33fd21d32a66a07343fba5046bcb70c",
+  "engineSha256": "9245af42f8463c988d34c948828151cddcb71f2370931e4ea2b2faf14e5563da",
+  "scope": "Open synthetic chains only. Pairwise error bounds are not topology, label, semantic or brush certification. Shape-area integration applies only to monotone flattened candidates. Long timing covers the whole geometry graph, prototype timing one chain including its error checker: not comparable speed measurements. No full-image speed claim.",
+  "rows": [
+    {
+      "name": "diagonal",
+      "px": 10,
+      "long": {
+        "segments": 93,
+        "rawPoints": 94,
+        "points": 94,
+        "sampledMaxMm": 0.39999999999999986,
+        "upperBoundMm": 0.44999999999999984,
+        "uncertaintyMm": 0.05,
+        "meanRawVertexDistanceMm": 0.26724420482980243,
+        "lengthMm": 70.22846955019106,
+        "absoluteTurningDeg": 1543.3642189550762,
+        "endpointMaxMm": 0,
+        "signedAreaDriftMm2": [
+          -4.794775687599895e-14,
+          4.794775687599895e-14
+        ],
+        "symmetricDifferencePerFieldMm2": 12.664162298477649,
+        "geometryMs": 1.1038999999999959
+      },
+      "prototype": {
+        "segments": 34,
+        "cubics": 13,
+        "anchors": 2,
+        "fallbackSegments": 9,
+        "fitTrials": 104,
+        "geometryMs": 71.71979999999999,
+        "rawPoints": 94,
+        "points": 248,
+        "sampledMaxMm": 0.5551542543302063,
+        "upperBoundMm": 0.6051542543302063,
+        "uncertaintyMm": 0.05,
+        "meanRawVertexDistanceMm": 0.17387717947327377,
+        "lengthMm": 79.58360002238821,
+        "absoluteTurningDeg": 3780.8591801914426,
+        "endpointMaxMm": 0,
+        "signedAreaDriftMm2": [
+          1.3128370830930138,
+          -1.3128370830930138
+        ],
+        "symmetricDifferencePerFieldMm2": 9.125654559881776,
+        "monotone": true,
+        "certifiedPieceErrorUpperMm": 0.5851542543302063,
+        "measuredCurveErrorUpperMm": 0.5851542543302063,
+        "endpointExact": true
+      },
+      "measurementMs": 22.742100000000008
+    },
+    {
+      "name": "arc",
+      "px": 10,
+      "long": {
+        "segments": 84,
+        "rawPoints": 85,
+        "points": 85,
+        "sampledMaxMm": 0.39999999999999986,
+        "upperBoundMm": 0.44999999999999984,
+        "uncertaintyMm": 0.05,
+        "meanRawVertexDistanceMm": 0.24700937738465023,
+        "lengthMm": 67.40730125515894,
+        "absoluteTurningDeg": 1421.0147914137003,
+        "endpointMaxMm": 0,
+        "signedAreaDriftMm2": [
+          -2.0679865519767366,
+          2.0679865519767366
+        ],
+        "symmetricDifferencePerFieldMm2": 11.944407469510825,
+        "geometryMs": 0.6661000000000001
+      },
+      "prototype": {
+        "segments": 17,
+        "cubics": 6,
+        "anchors": 2,
+        "fallbackSegments": 5,
+        "fitTrials": 50,
+        "geometryMs": 32.961400000000026,
+        "rawPoints": 85,
+        "points": 136,
+        "sampledMaxMm": 0.5475238481215716,
+        "upperBoundMm": 0.5975238481215717,
+        "uncertaintyMm": 0.05,
+        "meanRawVertexDistanceMm": 0.18960317795511816,
+        "lengthMm": 71.79635568201759,
+        "absoluteTurningDeg": 1673.5440322901798,
+        "endpointMaxMm": 0,
+        "signedAreaDriftMm2": [
+          -0.24586767669891432,
+          0.24586767669891432
+        ],
+        "symmetricDifferencePerFieldMm2": 9.01396552182644,
+        "monotone": true,
+        "certifiedPieceErrorUpperMm": 0.5775238481215716,
+        "measuredCurveErrorUpperMm": 0.5775238481215716,
+        "endpointExact": true
+      },
+      "measurementMs": 16.306700000000006
+    },
+    {
+      "name": "wave",
+      "px": 10,
+      "long": {
+        "segments": 122,
+        "rawPoints": 123,
+        "points": 123,
+        "sampledMaxMm": 0.39999999999999986,
+        "upperBoundMm": 0.44999999999999984,
+        "uncertaintyMm": 0.05,
+        "meanRawVertexDistanceMm": 0.2728681933757843,
+        "lengthMm": 90.78513662176672,
+        "absoluteTurningDeg": 3686.983514244965,
+        "endpointMaxMm": 0,
+        "signedAreaDriftMm2": [
+          -2.706168622523819e-14,
+          2.706168622523819e-14
+        ],
+        "symmetricDifferencePerFieldMm2": 17.66688068096346,
+        "geometryMs": 0.634600000000006
+      },
+      "prototype": {
+        "segments": 20,
+        "cubics": 9,
+        "anchors": 10,
+        "fallbackSegments": 7,
+        "fitTrials": 44,
+        "geometryMs": 8.4666,
+        "rawPoints": 123,
+        "points": 254,
+        "sampledMaxMm": 0.5611039213701033,
+        "upperBoundMm": 0.6111039213701034,
+        "uncertaintyMm": 0.05,
+        "meanRawVertexDistanceMm": 0.2912598949217794,
+        "lengthMm": 93.63784617975722,
+        "absoluteTurningDeg": 2077.582068870952,
+        "endpointMaxMm": 0,
+        "signedAreaDriftMm2": [
+          0.7579437783343935,
+          -0.7579437783343935
+        ],
+        "symmetricDifferencePerFieldMm2": 17.674877833585462,
+        "monotone": true,
+        "certifiedPieceErrorUpperMm": 0.5911039213701034,
+        "measuredCurveErrorUpperMm": 0.5911039213701034,
+        "endpointExact": true
+      },
+      "measurementMs": 35.61080000000001
+    },
+    {
+      "name": "noise",
+      "px": 10,
+      "long": {
+        "segments": 104,
+        "rawPoints": 105,
+        "points": 105,
+        "sampledMaxMm": 0.3999999999999996,
+        "upperBoundMm": 0.44999999999999957,
+        "uncertaintyMm": 0.05,
+        "meanRawVertexDistanceMm": 0.3215631064934613,
+        "lengthMm": 69.86125273153023,
+        "absoluteTurningDeg": 3962.8720749104223,
+        "endpointMaxMm": 0,
+        "signedAreaDriftMm2": [
+          -0.06488932300820571,
+          0.06488932300820571
+        ],
+        "symmetricDifferencePerFieldMm2": 17.611263822445505,
+        "geometryMs": 0.3066000000000031
+      },
+      "prototype": {
+        "segments": 50,
+        "cubics": 15,
+        "anchors": 6,
+        "fallbackSegments": 32,
+        "fitTrials": 123,
+        "geometryMs": 23.587400000000002,
+        "rawPoints": 105,
+        "points": 349,
+        "sampledMaxMm": 0.5637249793721468,
+        "upperBoundMm": 0.6137249793721469,
+        "uncertaintyMm": 0.05,
+        "meanRawVertexDistanceMm": 0.12708033523074969,
+        "lengthMm": 94.22484625466629,
+        "absoluteTurningDeg": 6416.863023685197,
+        "endpointMaxMm": 0,
+        "signedAreaDriftMm2": [
+          -0.29551893993559786,
+          0.29551893993559786
+        ],
+        "symmetricDifferencePerFieldMm2": 7.128499394102688,
+        "monotone": true,
+        "certifiedPieceErrorUpperMm": 0.5937249793721469,
+        "measuredCurveErrorUpperMm": 0.5937249793721469,
+        "endpointExact": true
+      },
+      "measurementMs": 34.912799999999976
+    },
+    {
+      "name": "corner",
+      "px": 10,
+      "long": {
+        "segments": 80,
+        "rawPoints": 81,
+        "points": 81,
+        "sampledMaxMm": 2.220446049250313e-16,
+        "upperBoundMm": 0.050000000000000225,
+        "uncertaintyMm": 0.05,
+        "meanRawVertexDistanceMm": 7.19588997442231e-18,
+        "lengthMm": 80.00000000000001,
+        "absoluteTurningDeg": 180,
+        "endpointMaxMm": 0,
+        "signedAreaDriftMm2": [
+          0,
+          0
+        ],
+        "symmetricDifferencePerFieldMm2": 0,
+        "geometryMs": 0.2149000000000001
+      },
+      "prototype": {
+        "segments": 3,
+        "cubics": 0,
+        "anchors": 4,
+        "fallbackSegments": 0,
+        "fitTrials": 3,
+        "geometryMs": 0.9586999999999648,
+        "rawPoints": 81,
+        "points": 4,
+        "sampledMaxMm": 3.552713678800501e-15,
+        "upperBoundMm": 0.050000000000003555,
+        "uncertaintyMm": 0.05,
+        "meanRawVertexDistanceMm": 0,
+        "lengthMm": 80,
+        "absoluteTurningDeg": 180,
+        "endpointMaxMm": 0,
+        "signedAreaDriftMm2": [
+          0,
+          0
+        ],
+        "symmetricDifferencePerFieldMm2": 0,
+        "monotone": true,
+        "certifiedPieceErrorUpperMm": 0.025000000000003554,
+        "measuredCurveErrorUpperMm": 0.030000000000003555,
+        "endpointExact": true
+      },
+      "measurementMs": 6.424199999999985
+    },
+    {
+      "name": "sCurve",
+      "px": 10,
+      "long": {
+        "segments": 100,
+        "rawPoints": 101,
+        "points": 101,
+        "sampledMaxMm": 0.39999999999999986,
+        "upperBoundMm": 0.44999999999999984,
+        "uncertaintyMm": 0.05,
+        "meanRawVertexDistanceMm": 0.28549789742425785,
+        "lengthMm": 75.39700501472753,
+        "absoluteTurningDeg": 1380.046844181732,
+        "endpointMaxMm": 0,
+        "signedAreaDriftMm2": [
+          -0.3395096841793243,
+          0.3395096841793243
+        ],
+        "symmetricDifferencePerFieldMm2": 14.112892482708046,
+        "geometryMs": 0.27309999999999945
+      },
+      "prototype": {
+        "segments": 21,
+        "cubics": 10,
+        "anchors": 2,
+        "fallbackSegments": 4,
+        "fitTrials": 67,
+        "geometryMs": 27.894399999999962,
+        "rawPoints": 101,
+        "points": 218,
+        "sampledMaxMm": 0.5436552014827114,
+        "upperBoundMm": 0.5936552014827114,
+        "uncertaintyMm": 0.05,
+        "meanRawVertexDistanceMm": 0.2315715571835648,
+        "lengthMm": 81.10332444932375,
+        "absoluteTurningDeg": 2114.2169618419916,
+        "endpointMaxMm": 0,
+        "signedAreaDriftMm2": [
+          2.1567248103058234,
+          -2.1567248103058234
+        ],
+        "symmetricDifferencePerFieldMm2": 10.979821894278567,
+        "monotone": true,
+        "certifiedPieceErrorUpperMm": 0.5736552014827114,
+        "measuredCurveErrorUpperMm": 0.5736552014827114,
+        "endpointExact": true
+      },
+      "measurementMs": 20.589699999999993
+    },
+    {
+      "name": "detail",
+      "px": 10,
+      "long": {
+        "segments": 70,
+        "rawPoints": 71,
+        "points": 71,
+        "sampledMaxMm": 0.39999999999999925,
+        "upperBoundMm": 0.44999999999999923,
+        "uncertaintyMm": 0.05,
+        "meanRawVertexDistanceMm": 0.2067239431297238,
+        "lengthMm": 63.03932548506701,
+        "absoluteTurningDeg": 861.4449739973742,
+        "endpointMaxMm": 0,
+        "signedAreaDriftMm2": [
+          0.8745755710812034,
+          -0.8745755710812034
+        ],
+        "symmetricDifferencePerFieldMm2": 11.334485781449953,
+        "geometryMs": 0.20060000000000855
+      },
+      "prototype": {
+        "segments": 4,
+        "cubics": 4,
+        "anchors": 3,
+        "fallbackSegments": 0,
+        "fitTrials": 12,
+        "geometryMs": 4.878399999999999,
+        "rawPoints": 71,
+        "points": 47,
+        "sampledMaxMm": 0.543655201482713,
+        "upperBoundMm": 0.593655201482713,
+        "uncertaintyMm": 0.05,
+        "meanRawVertexDistanceMm": 0.26666471619112475,
+        "lengthMm": 63.15496394474662,
+        "absoluteTurningDeg": 325.5320037596436,
+        "endpointMaxMm": 0,
+        "signedAreaDriftMm2": [
+          -0.9698507785796999,
+          0.9698507785796999
+        ],
+        "symmetricDifferencePerFieldMm2": 15.520952239700215,
+        "monotone": true,
+        "certifiedPieceErrorUpperMm": 0.573655201482713,
+        "measuredCurveErrorUpperMm": 0.573655201482713,
+        "endpointExact": true
+      },
+      "measurementMs": 6.249599999999987
+    },
+    {
+      "name": "diagonal",
+      "px": 16,
+      "long": {
+        "segments": 149,
+        "rawPoints": 150,
+        "points": 150,
+        "sampledMaxMm": 0.3708862869676658,
+        "upperBoundMm": 0.4208862869676658,
+        "uncertaintyMm": 0.05,
+        "meanRawVertexDistanceMm": 0.19928904000188435,
+        "lengthMm": 68.8865877546375,
+        "absoluteTurningDeg": 386.61415349629436,
+        "endpointMaxMm": 0,
+        "signedAreaDriftMm2": [
+          -0.12358444739933598,
+          0.12358444739933598
+        ],
+        "symmetricDifferencePerFieldMm2": 9.840657780916569,
+        "geometryMs": 0.38400000000001455
+      },
+      "prototype": {
+        "segments": 1,
+        "cubics": 0,
+        "anchors": 2,
+        "fallbackSegments": 0,
+        "fitTrials": 1,
+        "geometryMs": 3.8478000000000065,
+        "rawPoints": 150,
+        "points": 2,
+        "sampledMaxMm": 0.5072563372536528,
+        "upperBoundMm": 0.5572563372536529,
+        "uncertaintyMm": 0.05,
+        "meanRawVertexDistanceMm": 0.21566943597391267,
+        "lengthMm": 68.53660062331659,
+        "absoluteTurningDeg": 0,
+        "endpointMaxMm": 0,
+        "signedAreaDriftMm2": [
+          -3.9062499999999956,
+          3.9062499999999956
+        ],
+        "symmetricDifferencePerFieldMm2": 10.839843749999998,
+        "monotone": true,
+        "certifiedPieceErrorUpperMm": 0.5322563372536528,
+        "measuredCurveErrorUpperMm": 0.5372563372536528,
+        "endpointExact": true
+      },
+      "measurementMs": 10.6404
+    },
+    {
+      "name": "arc",
+      "px": 16,
+      "long": {
+        "segments": 134,
+        "rawPoints": 135,
+        "points": 135,
+        "sampledMaxMm": 0.3708862869676683,
+        "upperBoundMm": 0.4208862869676683,
+        "uncertaintyMm": 0.05,
+        "meanRawVertexDistanceMm": 0.1867099466989592,
+        "lengthMm": 65.74317021729416,
+        "absoluteTurningDeg": 379.64152933123853,
+        "endpointMaxMm": 0,
+        "signedAreaDriftMm2": [
+          -1.1328480843731914,
+          1.1328480843731914
+        ],
+        "symmetricDifferencePerFieldMm2": 9.13283812312297,
+        "geometryMs": 0.3919999999999959
+      },
+      "prototype": {
+        "segments": 6,
+        "cubics": 3,
+        "anchors": 2,
+        "fallbackSegments": 1,
+        "fitTrials": 18,
+        "geometryMs": 29.583200000000033,
+        "rawPoints": 135,
+        "points": 66,
+        "sampledMaxMm": 0.5711322178876608,
+        "upperBoundMm": 0.6211322178876608,
+        "uncertaintyMm": 0.05,
+        "meanRawVertexDistanceMm": 0.20091280399869754,
+        "lengthMm": 66.31218235370406,
+        "absoluteTurningDeg": 343.6430602480263,
+        "endpointMaxMm": 0,
+        "signedAreaDriftMm2": [
+          -0.35186351845443764,
+          0.35186351845443764
+        ],
+        "symmetricDifferencePerFieldMm2": 10.549608705616622,
+        "monotone": true,
+        "certifiedPieceErrorUpperMm": 0.5961322178876608,
+        "measuredCurveErrorUpperMm": 0.6011322178876608,
+        "endpointExact": true
+      },
+      "measurementMs": 16.933400000000006
+    },
+    {
+      "name": "wave",
+      "px": 16,
+      "long": {
+        "segments": 190,
+        "rawPoints": 191,
+        "points": 191,
+        "sampledMaxMm": 0.3889087296526017,
+        "upperBoundMm": 0.4389087296526017,
+        "uncertaintyMm": 0.05,
+        "meanRawVertexDistanceMm": 0.22521343470084984,
+        "lengthMm": 86.63814718987099,
+        "absoluteTurningDeg": 1842.767470718264,
+        "endpointMaxMm": 0,
+        "signedAreaDriftMm2": [
+          2.4244495300251856e-14,
+          -2.4244495300251856e-14
+        ],
+        "symmetricDifferencePerFieldMm2": 16.708148515512292,
+        "geometryMs": 0.49430000000000973
+      },
+      "prototype": {
+        "segments": 17,
+        "cubics": 11,
+        "anchors": 2,
+        "fallbackSegments": 0,
+        "fitTrials": 60,
+        "geometryMs": 58.941100000000006,
+        "rawPoints": 191,
+        "points": 256,
+        "sampledMaxMm": 0.5590169943749475,
+        "upperBoundMm": 0.6090169943749475,
+        "uncertaintyMm": 0.05,
+        "meanRawVertexDistanceMm": 0.2023795566395476,
+        "lengthMm": 90.42832716541969,
+        "absoluteTurningDeg": 1549.3905716282584,
+        "endpointMaxMm": 0,
+        "signedAreaDriftMm2": [
+          -0.23493591840986183,
+          0.23493591840986183
+        ],
+        "symmetricDifferencePerFieldMm2": 13.747245956298901,
+        "monotone": true,
+        "certifiedPieceErrorUpperMm": 0.5840169943749475,
+        "measuredCurveErrorUpperMm": 0.5890169943749475,
+        "endpointExact": true
+      },
+      "measurementMs": 48.57580000000007
+    },
+    {
+      "name": "noise",
+      "px": 16,
+      "long": {
+        "segments": 197,
+        "rawPoints": 198,
+        "points": 198,
+        "sampledMaxMm": 0.3889087296526017,
+        "upperBoundMm": 0.4389087296526017,
+        "uncertaintyMm": 0.05,
+        "meanRawVertexDistanceMm": 0.2681001554817013,
+        "lengthMm": 71.71688249361507,
+        "absoluteTurningDeg": 5344.88147087971,
+        "endpointMaxMm": 0,
+        "signedAreaDriftMm2": [
+          0.6093167303349938,
+          -0.6093167303349938
+        ],
+        "symmetricDifferencePerFieldMm2": 17.85781876791061,
+        "geometryMs": 1.4035000000000082
+      },
+      "prototype": {
+        "segments": 29,
+        "cubics": 11,
+        "anchors": 2,
+        "fallbackSegments": 2,
+        "fitTrials": 94,
+        "geometryMs": 97.322,
+        "rawPoints": 198,
+        "points": 287,
+        "sampledMaxMm": 0.5658484127657408,
+        "upperBoundMm": 0.6158484127657409,
+        "uncertaintyMm": 0.05,
+        "meanRawVertexDistanceMm": 0.24101597573835948,
+        "lengthMm": 84.5187269574566,
+        "absoluteTurningDeg": 4822.63656883656,
+        "endpointMaxMm": 0,
+        "signedAreaDriftMm2": [
+          -0.030153595914999887,
+          0.030153595914999887
+        ],
+        "symmetricDifferencePerFieldMm2": 17.70648173132519,
+        "monotone": true,
+        "certifiedPieceErrorUpperMm": 0.5908484127657408,
+        "measuredCurveErrorUpperMm": 0.5958484127657409,
+        "endpointExact": true
+      },
+      "measurementMs": 42.10490000000004
+    },
+    {
+      "name": "corner",
+      "px": 16,
+      "long": {
+        "segments": 128,
+        "rawPoints": 129,
+        "points": 129,
+        "sampledMaxMm": 1.1102230246251565e-16,
+        "upperBoundMm": 0.050000000000000114,
+        "uncertaintyMm": 0.05,
+        "meanRawVertexDistanceMm": 5.6479368985291394e-18,
+        "lengthMm": 80,
+        "absoluteTurningDeg": 180,
+        "endpointMaxMm": 0,
+        "signedAreaDriftMm2": [
+          0,
+          0
+        ],
+        "symmetricDifferencePerFieldMm2": 0,
+        "geometryMs": 0.21050000000002456
+      },
+      "prototype": {
+        "segments": 3,
+        "cubics": 0,
+        "anchors": 4,
+        "fallbackSegments": 0,
+        "fitTrials": 3,
+        "geometryMs": 1.484899999999925,
+        "rawPoints": 129,
+        "points": 4,
+        "sampledMaxMm": 3.552713678800501e-15,
+        "upperBoundMm": 0.050000000000003555,
+        "uncertaintyMm": 0.05,
+        "meanRawVertexDistanceMm": 2.7540416114732565e-17,
+        "lengthMm": 80,
+        "absoluteTurningDeg": 180,
+        "endpointMaxMm": 0,
+        "signedAreaDriftMm2": [
+          0,
+          0
+        ],
+        "symmetricDifferencePerFieldMm2": 0,
+        "monotone": true,
+        "certifiedPieceErrorUpperMm": 0.025000000000003554,
+        "measuredCurveErrorUpperMm": 0.030000000000003555,
+        "endpointExact": true
+      },
+      "measurementMs": 9.447900000000004
+    },
+    {
+      "name": "sCurve",
+      "px": 16,
+      "long": {
+        "segments": 160,
+        "rawPoints": 161,
+        "points": 161,
+        "sampledMaxMm": 0.3841221611971943,
+        "upperBoundMm": 0.43412216119719427,
+        "uncertaintyMm": 0.05,
+        "meanRawVertexDistanceMm": 0.2088947866805573,
+        "lengthMm": 74.08098288958581,
+        "absoluteTurningDeg": 253.52468339021894,
+        "endpointMaxMm": 0,
+        "signedAreaDriftMm2": [
+          -0.141996227736937,
+          0.141996227736937
+        ],
+        "symmetricDifferencePerFieldMm2": 10.351616231741476,
+        "geometryMs": 0.2563000000000102
+      },
+      "prototype": {
+        "segments": 5,
+        "cubics": 2,
+        "anchors": 2,
+        "fallbackSegments": 0,
+        "fitTrials": 15,
+        "geometryMs": 25.101599999999962,
+        "rawPoints": 161,
+        "points": 80,
+        "sampledMaxMm": 0.5689335875708058,
+        "upperBoundMm": 0.6189335875708059,
+        "uncertaintyMm": 0.05,
+        "meanRawVertexDistanceMm": 0.20996567156121645,
+        "lengthMm": 74.53282432175348,
+        "absoluteTurningDeg": 170.59711518626926,
+        "endpointMaxMm": 0,
+        "signedAreaDriftMm2": [
+          -0.2284884078837892,
+          0.2284884078837892
+        ],
+        "symmetricDifferencePerFieldMm2": 12.230320883754585,
+        "monotone": true,
+        "certifiedPieceErrorUpperMm": 0.5989335875708058,
+        "measuredCurveErrorUpperMm": 0.5989335875708058,
+        "endpointExact": true
+      },
+      "measurementMs": 16.74109999999996
+    },
+    {
+      "name": "detail",
+      "px": 16,
+      "long": {
+        "segments": 114,
+        "rawPoints": 115,
+        "points": 115,
+        "sampledMaxMm": 0.38890872965259915,
+        "upperBoundMm": 0.43890872965259914,
+        "uncertaintyMm": 0.05,
+        "meanRawVertexDistanceMm": 0.15746736600590086,
+        "lengthMm": 63.11113858365338,
+        "absoluteTurningDeg": 768.1418411719812,
+        "endpointMaxMm": 0,
+        "signedAreaDriftMm2": [
+          1.1771238203815422,
+          -1.1771238203815422
+        ],
+        "symmetricDifferencePerFieldMm2": 8.712000946614335,
+        "geometryMs": 0.2057999999999538
+      },
+      "prototype": {
+        "segments": 4,
+        "cubics": 1,
+        "anchors": 4,
+        "fallbackSegments": 0,
+        "fitTrials": 7,
+        "geometryMs": 3.168800000000033,
+        "rawPoints": 115,
+        "points": 26,
+        "sampledMaxMm": 0.5538033014381487,
+        "upperBoundMm": 0.6038033014381488,
+        "uncertaintyMm": 0.05,
+        "meanRawVertexDistanceMm": 0.20545531728542116,
+        "lengthMm": 63.95042380795435,
+        "absoluteTurningDeg": 287.96148854191034,
+        "endpointMaxMm": 0,
+        "signedAreaDriftMm2": [
+          -0.228757730340998,
+          0.228757730340998
+        ],
+        "symmetricDifferencePerFieldMm2": 12.33266009138461,
+        "monotone": true,
+        "certifiedPieceErrorUpperMm": 0.5788033014381487,
+        "measuredCurveErrorUpperMm": 0.5838033014381487,
+        "endpointExact": true
+      },
+      "measurementMs": 8.009000000000015
+    },
+    {
+      "name": "diagonal",
+      "px": 20,
+      "long": {
+        "segments": 186,
+        "rawPoints": 187,
+        "points": 187,
+        "sampledMaxMm": 0.2967090295741359,
+        "upperBoundMm": 0.3467090295741359,
+        "uncertaintyMm": 0.05,
+        "meanRawVertexDistanceMm": 0.15960297510487356,
+        "lengthMm": 68.77466303803645,
+        "absoluteTurningDeg": 423.73315182348375,
+        "endpointMaxMm": 0,
+        "signedAreaDriftMm2": [
+          6.841749389252527e-15,
+          -6.841749389252527e-15
+        ],
+        "symmetricDifferencePerFieldMm2": 7.859268509434955,
+        "geometryMs": 0.33799999999996544
+      },
+      "prototype": {
+        "segments": 1,
+        "cubics": 0,
+        "anchors": 2,
+        "fallbackSegments": 0,
+        "fitTrials": 1,
+        "geometryMs": 4.38659999999993,
+        "rawPoints": 187,
+        "points": 2,
+        "sampledMaxMm": 0.3285809657537439,
+        "upperBoundMm": 0.3785809657537439,
+        "uncertaintyMm": 0.05,
+        "meanRawVertexDistanceMm": 0.16868327653668053,
+        "lengthMm": 68.47627326307996,
+        "absoluteTurningDeg": 0,
+        "endpointMaxMm": 0,
+        "signedAreaDriftMm2": [
+          1.7763568394002505e-15,
+          -1.7763568394002505e-15
+        ],
+        "symmetricDifferencePerFieldMm2": 8.250000000000004,
+        "monotone": true,
+        "certifiedPieceErrorUpperMm": 0.3535809657537439,
+        "measuredCurveErrorUpperMm": 0.35858096575374393,
+        "endpointExact": true
+      },
+      "measurementMs": 12.761199999999917
+    },
+    {
+      "name": "arc",
+      "px": 20,
+      "long": {
+        "segments": 168,
+        "rawPoints": 169,
+        "points": 169,
+        "sampledMaxMm": 0.29845742577707685,
+        "upperBoundMm": 0.34845742577707683,
+        "uncertaintyMm": 0.05,
+        "meanRawVertexDistanceMm": 0.1480622741893691,
+        "lengthMm": 65.79803520184208,
+        "absoluteTurningDeg": 380.3657894697336,
+        "endpointMaxMm": 0,
+        "signedAreaDriftMm2": [
+          -0.8447918104682268,
+          0.8447918104682268
+        ],
+        "symmetricDifferencePerFieldMm2": 7.253172895939106,
+        "geometryMs": 0.2782999999999447
+      },
+      "prototype": {
+        "segments": 3,
+        "cubics": 2,
+        "anchors": 2,
+        "fallbackSegments": 0,
+        "fitTrials": 9,
+        "geometryMs": 16.80849999999998,
+        "rawPoints": 169,
+        "points": 51,
+        "sampledMaxMm": 0.488873919268298,
+        "upperBoundMm": 0.538873919268298,
+        "uncertaintyMm": 0.05,
+        "meanRawVertexDistanceMm": 0.16683280929038924,
+        "lengthMm": 65.62455827124523,
+        "absoluteTurningDeg": 64.83621734324502,
+        "endpointMaxMm": 0,
+        "signedAreaDriftMm2": [
+          -0.3247503727547963,
+          0.3247503727547963
+        ],
+        "symmetricDifferencePerFieldMm2": 8.690708220613967,
+        "monotone": true,
+        "certifiedPieceErrorUpperMm": 0.518873919268298,
+        "measuredCurveErrorUpperMm": 0.518873919268298,
+        "endpointExact": true
+      },
+      "measurementMs": 13.040700000000015
+    },
+    {
+      "name": "wave",
+      "px": 20,
+      "long": {
+        "segments": 246,
+        "rawPoints": 247,
+        "points": 247,
+        "sampledMaxMm": 0.3111269837220806,
+        "upperBoundMm": 0.3611269837220806,
+        "uncertaintyMm": 0.05,
+        "meanRawVertexDistanceMm": 0.17630210164007964,
+        "lengthMm": 88.06745350889099,
+        "absoluteTurningDeg": 1772.4868748688546,
+        "endpointMaxMm": 0,
+        "signedAreaDriftMm2": [
+          2.8449465006019636e-16,
+          -2.8449465006019636e-16
+        ],
+        "symmetricDifferencePerFieldMm2": 11.465056398278513,
+        "geometryMs": 0.3365999999999758
+      },
+      "prototype": {
+        "segments": 10,
+        "cubics": 6,
+        "anchors": 2,
+        "fallbackSegments": 0,
+        "fitTrials": 34,
+        "geometryMs": 39.39919999999995,
+        "rawPoints": 247,
+        "points": 215,
+        "sampledMaxMm": 0.5654408026399823,
+        "upperBoundMm": 0.6154408026399824,
+        "uncertaintyMm": 0.05,
+        "meanRawVertexDistanceMm": 0.19257853758911433,
+        "lengthMm": 88.70204867281328,
+        "absoluteTurningDeg": 1007.1375070734666,
+        "endpointMaxMm": 0,
+        "signedAreaDriftMm2": [
+          1.0809711239137167,
+          -1.0809711239137167
+        ],
+        "symmetricDifferencePerFieldMm2": 13.787201120307042,
+        "monotone": true,
+        "certifiedPieceErrorUpperMm": 0.5954408026399823,
+        "measuredCurveErrorUpperMm": 0.5954408026399823,
+        "endpointExact": true
+      },
+      "measurementMs": 39.78309999999999
+    },
+    {
+      "name": "noise",
+      "px": 20,
+      "long": {
+        "segments": 260,
+        "rawPoints": 261,
+        "points": 261,
+        "sampledMaxMm": 0.3111269837220806,
+        "upperBoundMm": 0.3611269837220806,
+        "uncertaintyMm": 0.05,
+        "meanRawVertexDistanceMm": 0.19539523839841996,
+        "lengthMm": 79.84519540511374,
+        "absoluteTurningDeg": 9000.224532085778,
+        "endpointMaxMm": 0,
+        "signedAreaDriftMm2": [
+          -0.8858607570823919,
+          0.8858607570823919
+        ],
+        "symmetricDifferencePerFieldMm2": 14.336046301939119,
+        "geometryMs": 1.0290999999999713
+      },
+      "prototype": {
+        "segments": 116,
+        "cubics": 11,
+        "anchors": 2,
+        "fallbackSegments": 93,
+        "fitTrials": 82,
+        "geometryMs": 148.97050000000013,
+        "rawPoints": 261,
+        "points": 415,
+        "sampledMaxMm": 0.5547001962252291,
+        "upperBoundMm": 0.6047001962252292,
+        "uncertaintyMm": 0.05,
+        "meanRawVertexDistanceMm": 0.12192913839798884,
+        "lengthMm": 105.67553050725927,
+        "absoluteTurningDeg": 11393.919213455743,
+        "endpointMaxMm": 0,
+        "signedAreaDriftMm2": [
+          -0.601027582168835,
+          0.601027582168835
+        ],
+        "symmetricDifferencePerFieldMm2": 9.771932739647234,
+        "monotone": true,
+        "certifiedPieceErrorUpperMm": 0.5797001962252292,
+        "measuredCurveErrorUpperMm": 0.5847001962252292,
+        "endpointExact": true
+      },
+      "measurementMs": 56.73500000000013
+    },
+    {
+      "name": "corner",
+      "px": 20,
+      "long": {
+        "segments": 160,
+        "rawPoints": 161,
+        "points": 161,
+        "sampledMaxMm": 1.1102230246251565e-16,
+        "upperBoundMm": 0.050000000000000114,
+        "uncertaintyMm": 0.05,
+        "meanRawVertexDistanceMm": 3.472140621947367e-18,
+        "lengthMm": 80,
+        "absoluteTurningDeg": 180,
+        "endpointMaxMm": 0,
+        "signedAreaDriftMm2": [
+          0,
+          0
+        ],
+        "symmetricDifferencePerFieldMm2": 0,
+        "geometryMs": 0.6313999999999851
+      },
+      "prototype": {
+        "segments": 3,
+        "cubics": 0,
+        "anchors": 4,
+        "fallbackSegments": 0,
+        "fitTrials": 3,
+        "geometryMs": 2.24570000000017,
+        "rawPoints": 161,
+        "points": 4,
+        "sampledMaxMm": 3.552713678800501e-15,
+        "upperBoundMm": 0.050000000000003555,
+        "uncertaintyMm": 0.05,
+        "meanRawVertexDistanceMm": 2.2066544588822986e-17,
+        "lengthMm": 80,
+        "absoluteTurningDeg": 180,
+        "endpointMaxMm": 0,
+        "signedAreaDriftMm2": [
+          0,
+          0
+        ],
+        "symmetricDifferencePerFieldMm2": 0,
+        "monotone": true,
+        "certifiedPieceErrorUpperMm": 0.025000000000003554,
+        "measuredCurveErrorUpperMm": 0.030000000000003555,
+        "endpointExact": true
+      },
+      "measurementMs": 11.751199999999926
+    },
+    {
+      "name": "sCurve",
+      "px": 20,
+      "long": {
+        "segments": 200,
+        "rawPoints": 201,
+        "points": 201,
+        "sampledMaxMm": 0.3095583031126706,
+        "upperBoundMm": 0.35955830311267056,
+        "uncertaintyMm": 0.05,
+        "meanRawVertexDistanceMm": 0.16722125935689144,
+        "lengthMm": 74.05782260692148,
+        "absoluteTurningDeg": 417.0406115534664,
+        "endpointMaxMm": 0,
+        "signedAreaDriftMm2": [
+          -0.09025240039280108,
+          0.09025240039280108
+        ],
+        "symmetricDifferencePerFieldMm2": 8.127261518930283,
+        "geometryMs": 0.7414000000001124
+      },
+      "prototype": {
+        "segments": 2,
+        "cubics": 2,
+        "anchors": 2,
+        "fallbackSegments": 0,
+        "fitTrials": 6,
+        "geometryMs": 20.58439999999996,
+        "rawPoints": 201,
+        "points": 109,
+        "sampledMaxMm": 0.5358103412284645,
+        "upperBoundMm": 0.5858103412284645,
+        "uncertaintyMm": 0.05,
+        "meanRawVertexDistanceMm": 0.19292752442655045,
+        "lengthMm": 73.98625459514675,
+        "absoluteTurningDeg": 174.3201816238811,
+        "endpointMaxMm": 0,
+        "signedAreaDriftMm2": [
+          0.9672331617830432,
+          -0.9672331617830432
+        ],
+        "symmetricDifferencePerFieldMm2": 11.2040500028237,
+        "monotone": true,
+        "certifiedPieceErrorUpperMm": 0.5658103412284645,
+        "measuredCurveErrorUpperMm": 0.5658103412284645,
+        "endpointExact": true
+      },
+      "measurementMs": 20.880300000000034
+    },
+    {
+      "name": "detail",
+      "px": 20,
+      "long": {
+        "segments": 142,
+        "rawPoints": 143,
+        "points": 143,
+        "sampledMaxMm": 0.3111269837220793,
+        "upperBoundMm": 0.3611269837220793,
+        "uncertaintyMm": 0.05,
+        "meanRawVertexDistanceMm": 0.12256490154354746,
+        "lengthMm": 62.74040433909197,
+        "absoluteTurningDeg": 685.6819667882845,
+        "endpointMaxMm": 0,
+        "signedAreaDriftMm2": [
+          0.3169359999999975,
+          -0.3169359999999975
+        ],
+        "symmetricDifferencePerFieldMm2": 6.605791885637001,
+        "geometryMs": 0.5702000000001135
+      },
+      "prototype": {
+        "segments": 4,
+        "cubics": 0,
+        "anchors": 3,
+        "fallbackSegments": 0,
+        "fitTrials": 8,
+        "geometryMs": 5.526499999999942,
+        "rawPoints": 143,
+        "points": 5,
+        "sampledMaxMm": 0.5121475197315839,
+        "upperBoundMm": 0.562147519731584,
+        "uncertaintyMm": 0.05,
+        "meanRawVertexDistanceMm": 0.16469667885959763,
+        "lengthMm": 63.09146309015833,
+        "absoluteTurningDeg": 219.2759218010823,
+        "endpointMaxMm": 0,
+        "signedAreaDriftMm2": [
+          -5.5,
+          5.5
+        ],
+        "symmetricDifferencePerFieldMm2": 9.65789473684211,
+        "monotone": true,
+        "certifiedPieceErrorUpperMm": 0.5371475197315839,
+        "measuredCurveErrorUpperMm": 0.5421475197315839,
+        "endpointExact": true
+      },
+      "measurementMs": 9.219100000000026
+    },
+    {
+      "name": "diagonal",
+      "px": 40,
+      "long": {
+        "segments": 372,
+        "rawPoints": 373,
+        "points": 373,
+        "sampledMaxMm": 0.1483545147870685,
+        "upperBoundMm": 0.1983545147870685,
+        "uncertaintyMm": 0.05,
+        "meanRawVertexDistanceMm": 0.08016719238998085,
+        "lengthMm": 68.64107375368745,
+        "absoluteTurningDeg": 539.7214188738601,
+        "endpointMaxMm": 0,
+        "signedAreaDriftMm2": [
+          9.683226442902537e-15,
+          -9.683226442902537e-15
+        ],
+        "symmetricDifferencePerFieldMm2": 3.9353443943968274,
+        "geometryMs": 1.0312999999998738
+      },
+      "prototype": {
+        "segments": 1,
+        "cubics": 0,
+        "anchors": 2,
+        "fallbackSegments": 0,
+        "fitTrials": 1,
+        "geometryMs": 8.473100000000159,
+        "rawPoints": 373,
+        "points": 2,
+        "sampledMaxMm": 0.16429048287687287,
+        "upperBoundMm": 0.21429048287687286,
+        "uncertaintyMm": 0.05,
+        "meanRawVertexDistanceMm": 0.08456775526101683,
+        "lengthMm": 68.47627326307996,
+        "absoluteTurningDeg": 0,
+        "endpointMaxMm": 0,
+        "signedAreaDriftMm2": [
+          0,
+          0
+        ],
+        "symmetricDifferencePerFieldMm2": 4.125,
+        "monotone": true,
+        "certifiedPieceErrorUpperMm": 0.18929048287687286,
+        "measuredCurveErrorUpperMm": 0.19429048287687287,
+        "endpointExact": true
+      },
+      "measurementMs": 27.007100000000037
+    },
+    {
+      "name": "arc",
+      "px": 40,
+      "long": {
+        "segments": 336,
+        "rawPoints": 337,
+        "points": 337,
+        "sampledMaxMm": 0.14878347941186584,
+        "upperBoundMm": 0.19878347941186586,
+        "uncertaintyMm": 0.05,
+        "meanRawVertexDistanceMm": 0.07442796536779969,
+        "lengthMm": 65.6664010149403,
+        "absoluteTurningDeg": 423.9350612136514,
+        "endpointMaxMm": 0,
+        "signedAreaDriftMm2": [
+          -0.21119795261704774,
+          0.21119795261704774
+        ],
+        "symmetricDifferencePerFieldMm2": 3.630742675275688,
+        "geometryMs": 0.9227000000000771
+      },
+      "prototype": {
+        "segments": 2,
+        "cubics": 2,
+        "anchors": 2,
+        "fallbackSegments": 0,
+        "fitTrials": 6,
+        "geometryMs": 26.54860000000008,
+        "rawPoints": 337,
+        "points": 67,
+        "sampledMaxMm": 0.33997052089525087,
+        "upperBoundMm": 0.38997052089525086,
+        "uncertaintyMm": 0.05,
+        "meanRawVertexDistanceMm": 0.1021824277945927,
+        "lengthMm": 65.48048767731076,
+        "absoluteTurningDeg": 64.13820202986018,
+        "endpointMaxMm": 0,
+        "signedAreaDriftMm2": [
+          -3.4674158703653495,
+          3.4674158703653495
+        ],
+        "symmetricDifferencePerFieldMm2": 5.822580879181926,
+        "monotone": true,
+        "certifiedPieceErrorUpperMm": 0.3699705208952509,
+        "measuredCurveErrorUpperMm": 0.3699705208952509,
+        "endpointExact": true
+      },
+      "measurementMs": 30.31009999999992
+    },
+    {
+      "name": "wave",
+      "px": 40,
+      "long": {
+        "segments": 494,
+        "rawPoints": 495,
+        "points": 495,
+        "sampledMaxMm": 0.1550071588827101,
+        "upperBoundMm": 0.2050071588827101,
+        "uncertaintyMm": 0.05,
+        "meanRawVertexDistanceMm": 0.08753310830480546,
+        "lengthMm": 89.55898946637122,
+        "absoluteTurningDeg": 1556.5555015990576,
+        "endpointMaxMm": 0,
+        "signedAreaDriftMm2": [
+          3.4226094181022404e-14,
+          -3.4226094181022404e-14
+        ],
+        "symmetricDifferencePerFieldMm2": 5.379444487889952,
+        "geometryMs": 1.3425999999999476
+      },
+      "prototype": {
+        "segments": 11,
+        "cubics": 5,
+        "anchors": 2,
+        "fallbackSegments": 0,
+        "fitTrials": 36,
+        "geometryMs": 70.40000000000009,
+        "rawPoints": 495,
+        "points": 203,
+        "sampledMaxMm": 0.5398618130615209,
+        "upperBoundMm": 0.589861813061521,
+        "uncertaintyMm": 0.05,
+        "meanRawVertexDistanceMm": 0.13415582774636897,
+        "lengthMm": 88.54130371671624,
+        "absoluteTurningDeg": 938.2411421201214,
+        "endpointMaxMm": 0,
+        "signedAreaDriftMm2": [
+          0.6869832641235287,
+          -0.6869832641235287
+        ],
+        "symmetricDifferencePerFieldMm2": 10.849248310287823,
+        "monotone": true,
+        "certifiedPieceErrorUpperMm": 0.564861813061521,
+        "measuredCurveErrorUpperMm": 0.569861813061521,
+        "endpointExact": true
+      },
+      "measurementMs": 74.33770000000004
+    },
+    {
+      "name": "noise",
+      "px": 40,
+      "long": {
+        "segments": 542,
+        "rawPoints": 543,
+        "points": 543,
+        "sampledMaxMm": 0.1555634918610403,
+        "upperBoundMm": 0.20556349186104028,
+        "uncertaintyMm": 0.05,
+        "meanRawVertexDistanceMm": 0.09364895925512635,
+        "lengthMm": 92.561500279864,
+        "absoluteTurningDeg": 17361.722218154748,
+        "endpointMaxMm": 0,
+        "signedAreaDriftMm2": [
+          0.10787728336128735,
+          -0.10787728336128735
+        ],
+        "symmetricDifferencePerFieldMm2": 7.872263534004687,
+        "geometryMs": 0.9746999999999844
+      },
+      "prototype": {
+        "segments": 339,
+        "cubics": 3,
+        "anchors": 2,
+        "fallbackSegments": 316,
+        "fitTrials": 74,
+        "geometryMs": 397.3136999999999,
+        "rawPoints": 543,
+        "points": 421,
+        "sampledMaxMm": 0.3704212254457262,
+        "upperBoundMm": 0.4204212254457262,
+        "uncertaintyMm": 0.05,
+        "meanRawVertexDistanceMm": 0.05181795022874335,
+        "lengthMm": 118.93578582661874,
+        "absoluteTurningDeg": 24374.872944025807,
+        "endpointMaxMm": 0,
+        "signedAreaDriftMm2": [
+          -0.156250000000019,
+          0.156250000000019
+        ],
+        "symmetricDifferencePerFieldMm2": 4.349615814858646,
+        "monotone": true,
+        "certifiedPieceErrorUpperMm": 0.4004212254457262,
+        "measuredCurveErrorUpperMm": 0.4004212254457262,
+        "endpointExact": true
+      },
+      "measurementMs": 112.61199999999985
+    },
+    {
+      "name": "corner",
+      "px": 40,
+      "long": {
+        "segments": 320,
+        "rawPoints": 321,
+        "points": 321,
+        "sampledMaxMm": 5.551115123125783e-17,
+        "upperBoundMm": 0.05000000000000006,
+        "uncertaintyMm": 0.05,
+        "meanRawVertexDistanceMm": 1.1078452105147833e-18,
+        "lengthMm": 80.00000000000001,
+        "absoluteTurningDeg": 180,
+        "endpointMaxMm": 0,
+        "signedAreaDriftMm2": [
+          0,
+          0
+        ],
+        "symmetricDifferencePerFieldMm2": 0,
+        "geometryMs": 0.6466000000000349
+      },
+      "prototype": {
+        "segments": 3,
+        "cubics": 0,
+        "anchors": 4,
+        "fallbackSegments": 0,
+        "fitTrials": 3,
+        "geometryMs": 3.0855999999998858,
+        "rawPoints": 321,
+        "points": 4,
+        "sampledMaxMm": 3.552713678800501e-15,
+        "upperBoundMm": 0.050000000000003555,
+        "uncertaintyMm": 0.05,
+        "meanRawVertexDistanceMm": 1.6601465788787386e-17,
+        "lengthMm": 80,
+        "absoluteTurningDeg": 180,
+        "endpointMaxMm": 0,
+        "signedAreaDriftMm2": [
+          0,
+          0
+        ],
+        "symmetricDifferencePerFieldMm2": 0,
+        "monotone": true,
+        "certifiedPieceErrorUpperMm": 0.025000000000003554,
+        "measuredCurveErrorUpperMm": 0.030000000000003555,
+        "endpointExact": true
+      },
+      "measurementMs": 25.924200000000155
+    },
+    {
+      "name": "sCurve",
+      "px": 40,
+      "long": {
+        "segments": 400,
+        "rawPoints": 401,
+        "points": 401,
+        "sampledMaxMm": 0.15164710820147187,
+        "upperBoundMm": 0.20164710820147186,
+        "uncertaintyMm": 0.05,
+        "meanRawVertexDistanceMm": 0.08162973355605915,
+        "lengthMm": 74.06801050422953,
+        "absoluteTurningDeg": 335.79455909892675,
+        "endpointMaxMm": 0,
+        "signedAreaDriftMm2": [
+          -0.008757908751645128,
+          0.008757908751645128
+        ],
+        "symmetricDifferencePerFieldMm2": 3.8527363524854894,
+        "geometryMs": 0.8980000000001382
+      },
+      "prototype": {
+        "segments": 2,
+        "cubics": 2,
+        "anchors": 2,
+        "fallbackSegments": 0,
+        "fitTrials": 6,
+        "geometryMs": 33.72440000000006,
+        "rawPoints": 401,
+        "points": 110,
+        "sampledMaxMm": 0.4442888261149273,
+        "upperBoundMm": 0.4942888261149273,
+        "uncertaintyMm": 0.05,
+        "meanRawVertexDistanceMm": 0.12649023188881248,
+        "lengthMm": 73.9054123290198,
+        "absoluteTurningDeg": 173.39183945366173,
+        "endpointMaxMm": 0,
+        "signedAreaDriftMm2": [
+          0.5446415449102421,
+          -0.5446415449102421
+        ],
+        "symmetricDifferencePerFieldMm2": 8.561708804553218,
+        "monotone": true,
+        "certifiedPieceErrorUpperMm": 0.47428882611492734,
+        "measuredCurveErrorUpperMm": 0.47428882611492734,
+        "endpointExact": true
+      },
+      "measurementMs": 40.18870000000015
+    },
+    {
+      "name": "detail",
+      "px": 40,
+      "long": {
+        "segments": 284,
+        "rawPoints": 285,
+        "points": 285,
+        "sampledMaxMm": 0.15556349186103965,
+        "upperBoundMm": 0.20556349186103967,
+        "uncertaintyMm": 0.05,
+        "meanRawVertexDistanceMm": 0.05989174606407932,
+        "lengthMm": 63.359261077666694,
+        "absoluteTurningDeg": 860.4871533934397,
+        "endpointMaxMm": 0,
+        "signedAreaDriftMm2": [
+          0.14540560000000743,
+          -0.14540560000000743
+        ],
+        "symmetricDifferencePerFieldMm2": 3.268688476455735,
+        "geometryMs": 0.6975000000002183
+      },
+      "prototype": {
+        "segments": 4,
+        "cubics": 0,
+        "anchors": 3,
+        "fallbackSegments": 0,
+        "fitTrials": 8,
+        "geometryMs": 9.696600000000217,
+        "rawPoints": 285,
+        "points": 5,
+        "sampledMaxMm": 0.22360679774997896,
+        "upperBoundMm": 0.273606797749979,
+        "uncertaintyMm": 0.05,
+        "meanRawVertexDistanceMm": 0.08132849669653747,
+        "lengthMm": 63.53431400841043,
+        "absoluteTurningDeg": 244.94238458169696,
+        "endpointMaxMm": 0,
+        "signedAreaDriftMm2": [
+          -0.3749999999999982,
+          0.3749999999999982
+        ],
+        "symmetricDifferencePerFieldMm2": 4.816557017543868,
+        "monotone": true,
+        "certifiedPieceErrorUpperMm": 0.24860679774997896,
+        "measuredCurveErrorUpperMm": 0.25360679774997896,
+        "endpointExact": true
+      },
+      "measurementMs": 20.29639999999972
+    }
+  ],
+  "resolutionComparisons": [
+    {
+      "name": "diagonal",
+      "px": 10,
+      "referencePx": 40,
+      "sampledMaxMm": 0.6571619315074878,
+      "upperBoundMm": 0.6821619315074878,
+      "uncertaintyMm": 0.025
+    },
+    {
+      "name": "diagonal",
+      "px": 16,
+      "referencePx": 40,
+      "sampledMaxMm": 0.125,
+      "upperBoundMm": 0.15,
+      "uncertaintyMm": 0.025
+    },
+    {
+      "name": "diagonal",
+      "px": 20,
+      "referencePx": 40,
+      "sampledMaxMm": 1.464821375527116e-14,
+      "upperBoundMm": 0.02500000000001465,
+      "uncertaintyMm": 0.025
+    },
+    {
+      "name": "arc",
+      "px": 10,
+      "referencePx": 40,
+      "sampledMaxMm": 0.783766997329571,
+      "upperBoundMm": 0.808766997329571,
+      "uncertaintyMm": 0.025
+    },
+    {
+      "name": "arc",
+      "px": 16,
+      "referencePx": 40,
+      "sampledMaxMm": 0.5004001280781524,
+      "upperBoundMm": 0.5254001280781524,
+      "uncertaintyMm": 0.025
+    },
+    {
+      "name": "arc",
+      "px": 20,
+      "referencePx": 40,
+      "sampledMaxMm": 0.45865547330926043,
+      "upperBoundMm": 0.48365547330926045,
+      "uncertaintyMm": 0.025
+    },
+    {
+      "name": "wave",
+      "px": 10,
+      "referencePx": 40,
+      "sampledMaxMm": 0.75,
+      "upperBoundMm": 0.775,
+      "uncertaintyMm": 0.025
+    },
+    {
+      "name": "wave",
+      "px": 16,
+      "referencePx": 40,
+      "sampledMaxMm": 0.6658295694425423,
+      "upperBoundMm": 0.6908295694425424,
+      "uncertaintyMm": 0.025
+    },
+    {
+      "name": "wave",
+      "px": 20,
+      "referencePx": 40,
+      "sampledMaxMm": 0.6298387819051077,
+      "upperBoundMm": 0.6548387819051077,
+      "uncertaintyMm": 0.025
+    },
+    {
+      "name": "noise",
+      "px": 10,
+      "referencePx": 40,
+      "sampledMaxMm": 1,
+      "upperBoundMm": 1.025,
+      "uncertaintyMm": 0.025
+    },
+    {
+      "name": "noise",
+      "px": 16,
+      "referencePx": 40,
+      "sampledMaxMm": 0.9845762382123892,
+      "upperBoundMm": 1.0095762382123892,
+      "uncertaintyMm": 0.025
+    },
+    {
+      "name": "noise",
+      "px": 20,
+      "referencePx": 40,
+      "sampledMaxMm": 0.5864609735809625,
+      "upperBoundMm": 0.6114609735809625,
+      "uncertaintyMm": 0.025
+    },
+    {
+      "name": "corner",
+      "px": 10,
+      "referencePx": 40,
+      "sampledMaxMm": 3.552713678800501e-15,
+      "upperBoundMm": 0.025000000000003554,
+      "uncertaintyMm": 0.025
+    },
+    {
+      "name": "corner",
+      "px": 16,
+      "referencePx": 40,
+      "sampledMaxMm": 3.552713678800501e-15,
+      "upperBoundMm": 0.025000000000003554,
+      "uncertaintyMm": 0.025
+    },
+    {
+      "name": "corner",
+      "px": 20,
+      "referencePx": 40,
+      "sampledMaxMm": 3.552713678800501e-15,
+      "upperBoundMm": 0.025000000000003554,
+      "uncertaintyMm": 0.025
+    },
+    {
+      "name": "sCurve",
+      "px": 10,
+      "referencePx": 40,
+      "sampledMaxMm": 0.8283418211482011,
+      "upperBoundMm": 0.8533418211482011,
+      "uncertaintyMm": 0.025
+    },
+    {
+      "name": "sCurve",
+      "px": 16,
+      "referencePx": 40,
+      "sampledMaxMm": 0.6427255325544992,
+      "upperBoundMm": 0.6677255325544992,
+      "uncertaintyMm": 0.025
+    },
+    {
+      "name": "sCurve",
+      "px": 20,
+      "referencePx": 40,
+      "sampledMaxMm": 0.5201931075545595,
+      "upperBoundMm": 0.5451931075545595,
+      "uncertaintyMm": 0.025
+    },
+    {
+      "name": "detail",
+      "px": 10,
+      "referencePx": 40,
+      "sampledMaxMm": 0.75,
+      "upperBoundMm": 0.775,
+      "uncertaintyMm": 0.025
+    },
+    {
+      "name": "detail",
+      "px": 16,
+      "referencePx": 40,
+      "sampledMaxMm": 0.47162110914189936,
+      "upperBoundMm": 0.4966211091418994,
+      "uncertaintyMm": 0.025
+    },
+    {
+      "name": "detail",
+      "px": 20,
+      "referencePx": 40,
+      "sampledMaxMm": 0.6081751796812559,
+      "upperBoundMm": 0.6331751796812559,
+      "uncertaintyMm": 0.025
+    }
+  ],
+  "totalMs": 2240.1464
+}

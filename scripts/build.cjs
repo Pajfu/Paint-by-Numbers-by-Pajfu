@@ -1,0 +1,59 @@
+const fs = require("node:fs"),
+  path = require("node:path"),
+  vm = require("node:vm");
+const root = path.join(__dirname, "..");
+const modules = JSON.parse(
+  fs.readFileSync(path.join(root, "src/modules.json"), "utf8"),
+);
+const picarta = JSON.parse(
+  fs.readFileSync(path.join(root, "palettes/picarta.json"), "utf8"),
+);
+const crypto = require("node:crypto"),
+  contourCode = require("./contour-bundle.cjs").contourBundle(),
+  contourRevision = crypto
+    .createHash("sha256")
+    .update(
+      contourCode +
+        [
+          "engine/core.js",
+          "export/vector.js",
+          "export/adaptive.js",
+          "app/project.js",
+        ]
+          .map((f) =>
+            fs
+              .readFileSync(path.join(root, "src", f), "utf8")
+              .replace(/\r\n/g, "\n"),
+          )
+          .join("\n"),
+    )
+    .digest("hex");
+let code =
+  contourCode +
+  "const CONTOUR_CACHE_REVISION = " +
+  JSON.stringify(contourRevision) +
+  ";\n" +
+  "const PICARTA = " +
+  JSON.stringify(picarta) +
+  ";\n" +
+  modules
+    .map(
+      (f) =>
+        "\n// Source: " +
+        f +
+        "\n" +
+        fs
+          .readFileSync(path.join(root, "src", f), "utf8")
+          .replace(/\r\n/g, "\n"),
+    )
+    .join("\n");
+new vm.Script(code);
+const html = fs
+  .readFileSync(path.join(root, "src/template.html"), "utf8")
+  .replace(/\r\n/g, "\n")
+  .replace(
+    "<!-- APP_SCRIPTS -->",
+    "<script>\n" + code.replace(/<\/script/gi, "<\\/script") + "\n</script>",
+  );
+fs.writeFileSync(path.join(root, "malowanie-po-numerach.html"), html);
+console.log("Built portable HTML (" + Buffer.byteLength(html) + " bytes).");

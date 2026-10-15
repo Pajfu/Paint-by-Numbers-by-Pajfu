@@ -1,0 +1,53 @@
+{
+  "scope": "Synthetic native UI: fixed-level 18–29 color probes, Standard target 23 and Expert target 29; landscape/manual orientation, manual override/cache, generation on click, cancellation rollback and stale rejection. One analysis timing, not a speedup or photo-quality approval.",
+  "htmlHash": "a29230b232b69366e14c64363477390e96888169efdbf573e03458fc944b101c",
+  "first": {
+    "nc": 23,
+    "dt": "3",
+    "land": true,
+    "generated": false,
+    "all": true,
+    "scaledFacets": true,
+    "count": 8,
+    "applied": true,
+    "timing": {
+      "analysisMs": 468.20000000298023,
+      "totalMs": 6803.399999991059,
+      "candidates": [
+        {
+          "colors": 18,
+          "ms": 590.0999999940395
+        },
+        {
+          "colors": 20,
+          "ms": 601.5
+        },
+        {
+          "colors": 22,
+          "ms": 876.2999999970198
+        },
+        {
+          "colors": 23,
+          "ms": 733.3999999910593
+        },
+        {
+          "colors": 24,
+          "ms": 758.5
+        },
+        {
+          "colors": 26,
+          "ms": 939.7000000029802
+        },
+        {
+          "colors": 27,
+          "ms": 1097.6000000089407
+        },
+        {
+          "colors": 29,
+          "ms": 696.7999999970198
+        }
+      ]
+    },
+    "reference": 18
+  }
+}

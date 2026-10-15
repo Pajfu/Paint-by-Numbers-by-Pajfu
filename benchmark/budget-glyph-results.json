@@ -1,0 +1,98 @@
+{
+  "scope": "Measured widest native Canvas number/rotated 6/9 envelope plus existing 0.15mm margin. Positive integer-box occupancy proofs retained through whole-region unions. Missing certificate is a candidate preference, never a blocker. Same prepared input and actual post-core Canvas labels; no final contours/repair in this probe.",
+  "adopted": true,
+  "glyphFootprintExperiment": true,
+  "rows": [
+    {
+      "id": "group-standard",
+      "inputHash": "d65640ab4119da65c615794f603f37070e65091abd1b00348bebe808aff104e2",
+      "samples": [
+        {
+          "experimental": false,
+          "glyphChecks": 0,
+          "earlyThinMerges": 0,
+          "coreMs": 1794.8999999985099,
+          "fields": 2450,
+          "unresolved": 313,
+          "hard": 0,
+          "meanDeltaE": 9.4617466122389,
+          "semanticWarnings": [],
+          "brushFraction": 0.05990914800775741
+        },
+        {
+          "experimental": true,
+          "glyphChecks": 7704,
+          "earlyThinMerges": 0,
+          "coreMs": 2568.60000000149,
+          "fields": 2450,
+          "unresolved": 276,
+          "hard": 0,
+          "meanDeltaE": 9.457233870042195,
+          "semanticWarnings": [],
+          "brushFraction": 0.059942549475493656
+        }
+      ]
+    },
+    {
+      "id": "animal-portrait",
+      "inputHash": "39bc15a84aee8d38e5b8116c1bc2ae02a1a56014a2f96d79a7c35bb904698cc6",
+      "samples": [
+        {
+          "experimental": false,
+          "glyphChecks": 0,
+          "earlyThinMerges": 0,
+          "coreMs": 2732.39999999851,
+          "fields": 1071,
+          "unresolved": 25,
+          "hard": 0,
+          "meanDeltaE": 6.985847928226385,
+          "semanticWarnings": [],
+          "brushFraction": 0.018765789242992964
+        },
+        {
+          "experimental": true,
+          "glyphChecks": 0,
+          "earlyThinMerges": 0,
+          "coreMs": 2363,
+          "fields": 1071,
+          "unresolved": 25,
+          "hard": 0,
+          "meanDeltaE": 6.985847928226385,
+          "semanticWarnings": [],
+          "brushFraction": 0.018765789242992964
+        }
+      ]
+    },
+    {
+      "id": "animal-scene",
+      "inputHash": "bb7046ae3dcc3eafa72e4b04d24212b4708b904db87f45463c07d293a6427004",
+      "samples": [
+        {
+          "experimental": false,
+          "glyphChecks": 0,
+          "earlyThinMerges": 0,
+          "coreMs": 7394.89999999851,
+          "fields": 2350,
+          "unresolved": 512,
+          "hard": 0,
+          "meanDeltaE": 12.052126125066277,
+          "semanticWarnings": [],
+          "brushFraction": 0.06832976132757405
+        },
+        {
+          "experimental": true,
+          "glyphChecks": 7358,
+          "earlyThinMerges": 0,
+          "coreMs": 7143.20000000298,
+          "fields": 2350,
+          "unresolved": 513,
+          "hard": 0,
+          "meanDeltaE": 12.05157788358753,
+          "semanticWarnings": [],
+          "brushFraction": 0.06774368608956277
+        }
+      ]
+    }
+  ],
+  "htmlHash": "d34e744aac0368a7e7ff749d3811f314bfe3ca4bf1805cb6a98a08b9ef4b78cc"
+}

@@ -1,0 +1,184 @@
+{
+  "scope": "Two alternating paired full-queue guard measurements after warm-up, same frozen user project and cached fits/retries. Strict control-hull axis bounds before expensive SAT allocation; EPS predicates, trial decisions, rollback, full baseline/final unchanged. No new segmentation or gallery. Fit and retry costs excluded from guard timing.",
+  "inputHash": "6efb8bad96a8a9357551c3af1a7e9e77fead66c927ad57d8168d692097ba54b9",
+  "fields": 1322,
+  "edges": 3552,
+  "candidates": 3331,
+  "accepted": 3107,
+  "exactProvidedSvg": true,
+  "identicalFullGeometryAndDecisions": true,
+  "graphHash": "1ead67a7c25549ec951722676a06afd56a4fbd8bae68af0abdd9ef41da6e8920",
+  "fitMs": 41485.385200000004,
+  "retryMs": 10788.033800000136,
+  "samples": {
+    "previous": [
+      {
+        "ms": 57951.394,
+        "timings": {
+          "initialCopyMs": 175.29199999998673,
+          "baselineMs": 2090.7430000000168,
+          "initialIndexMs": 190.86980000001495,
+          "initialStructureMs": 2.2271999999939,
+          "candidateCopyMs": 457.1252000007662,
+          "candidateValidationMs": 51923.94980000079,
+          "finalMs": 2959.837900000013
+        },
+        "stats": {
+          "structuralEdgesChecked": 10740,
+          "structuralSegmentsChecked": 194058,
+          "structuralNodesChecked": 4901,
+          "possiblePairs": 6818738324124,
+          "indexedQueries": 194058,
+          "boxNodesVisited": 6712862,
+          "exactPairChecks": 220510,
+          "faceChecks": 9828,
+          "baselineGeometryBuilds": 3966,
+          "ringIndexBuilds": 11218,
+          "ringIndexQueries": 641084,
+          "ringSegmentsVisited": 6012584,
+          "transactionIndexBuilds": 1,
+          "structureBuilds": 1,
+          "structureTrials": 3636,
+          "transactionRefits": 3636,
+          "transactionQueries": 42106,
+          "transactionSegmentTreeBuilds": 6707,
+          "seamFaceChecks": 133790,
+          "seamGeometryBuilds": 1508,
+          "seamNodeChecks": 133790,
+          "seamGeometryHits": 132282,
+          "baselineGeometryHits": 7370
+        }
+      },
+      {
+        "ms": 93760.87930000003,
+        "timings": {
+          "initialCopyMs": 359.12059999996563,
+          "baselineMs": 3046.193900000013,
+          "initialIndexMs": 139.6698000000324,
+          "initialStructureMs": 2.9996000000392087,
+          "candidateCopyMs": 808.9495000015013,
+          "candidateValidationMs": 85141.47289999976,
+          "finalMs": 4016.898200000054
+        },
+        "stats": {
+          "structuralEdgesChecked": 10740,
+          "structuralSegmentsChecked": 194058,
+          "structuralNodesChecked": 4901,
+          "possiblePairs": 6818738324124,
+          "indexedQueries": 194058,
+          "boxNodesVisited": 6712862,
+          "exactPairChecks": 220510,
+          "faceChecks": 9828,
+          "baselineGeometryBuilds": 3966,
+          "ringIndexBuilds": 11218,
+          "ringIndexQueries": 641084,
+          "ringSegmentsVisited": 6012584,
+          "transactionIndexBuilds": 1,
+          "structureBuilds": 1,
+          "structureTrials": 3636,
+          "transactionRefits": 3636,
+          "transactionQueries": 42106,
+          "transactionSegmentTreeBuilds": 6707,
+          "seamFaceChecks": 133790,
+          "seamGeometryBuilds": 1508,
+          "seamNodeChecks": 133790,
+          "seamGeometryHits": 132282,
+          "baselineGeometryHits": 7370
+        }
+      }
+    ],
+    "fast": [
+      {
+        "ms": 57275.456399999995,
+        "timings": {
+          "initialCopyMs": 279.5326000000059,
+          "baselineMs": 2110.220100000006,
+          "initialIndexMs": 176.8914999999979,
+          "initialStructureMs": 2.7041000000026543,
+          "candidateCopyMs": 706.5545000015409,
+          "candidateValidationMs": 50862.17780000076,
+          "finalMs": 2958.5120999999926
+        },
+        "stats": {
+          "structuralEdgesChecked": 10740,
+          "structuralSegmentsChecked": 194058,
+          "structuralNodesChecked": 4901,
+          "possiblePairs": 6818738324124,
+          "indexedQueries": 194058,
+          "boxNodesVisited": 6712862,
+          "exactPairChecks": 220510,
+          "faceChecks": 9828,
+          "baselineGeometryBuilds": 3966,
+          "ringIndexBuilds": 11218,
+          "ringIndexQueries": 641084,
+          "ringSegmentsVisited": 6012584,
+          "transactionIndexBuilds": 1,
+          "structureBuilds": 1,
+          "structureTrials": 3636,
+          "transactionRefits": 3636,
+          "transactionQueries": 42106,
+          "transactionSegmentTreeBuilds": 6707,
+          "seamFaceChecks": 133790,
+          "seamGeometryBuilds": 1508,
+          "seamNodeChecks": 133790,
+          "seamGeometryHits": 132282,
+          "baselineGeometryHits": 7370
+        }
+      },
+      {
+        "ms": 52476.78100000002,
+        "timings": {
+          "initialCopyMs": 338.7355000000098,
+          "baselineMs": 2385.181099999987,
+          "initialIndexMs": 109.09240000002319,
+          "initialStructureMs": 2.4015999999828637,
+          "candidateCopyMs": 588.0311000018846,
+          "candidateValidationMs": 45560.27750000259,
+          "finalMs": 3308.056900000025
+        },
+        "stats": {
+          "structuralEdgesChecked": 10740,
+          "structuralSegmentsChecked": 194058,
+          "structuralNodesChecked": 4901,
+          "possiblePairs": 6818738324124,
+          "indexedQueries": 194058,
+          "boxNodesVisited": 6712862,
+          "exactPairChecks": 220510,
+          "faceChecks": 9828,
+          "baselineGeometryBuilds": 3966,
+          "ringIndexBuilds": 11218,
+          "ringIndexQueries": 641084,
+          "ringSegmentsVisited": 6012584,
+          "transactionIndexBuilds": 1,
+          "structureBuilds": 1,
+          "structureTrials": 3636,
+          "transactionRefits": 3636,
+          "transactionQueries": 42106,
+          "transactionSegmentTreeBuilds": 6707,
+          "seamFaceChecks": 133790,
+          "seamGeometryBuilds": 1508,
+          "seamNodeChecks": 133790,
+          "seamGeometryHits": 132282,
+          "baselineGeometryHits": 7370
+        }
+      }
+    ]
+  },
+  "medianMs": {
+    "previous": 75856.13665000001,
+    "fast": 54876.118700000006
+  },
+  "hashes": {
+    "benchmark/contour-collision-probe.cjs": "ba548b557691cf6117d907dfe14e7df7da96b24fc0514f80f3f9f8ea2171c01a",
+    "src/engine/contours/geometry-measure.cjs": "e055c2778fd681a0a9b5fef4caa9a1fcfd4a3b3b83172a08868a982ad42d1820",
+    "src/engine/contours/continuous-guide.cjs": "e9ba21827a29f4e75c077308200396e18ff8b71f2daddf6fc8f08e186d8b6432",
+    "src/engine/contours/adaptive-contour.cjs": "4456507f2e602343866e6ec9f57360af83daad2ecc223499784a3c147ddc1913",
+    "src/engine/contours/closed-contour.cjs": "b71fdcff029cd51ceabd0f5b7bd62b01f2457c8133fbe04351b0ffe09a4455ce",
+    "src/engine/contours/contour-spatial-index.cjs": "e00b41349fc9f450b992ec9a41ed0d0a49b2b1b1ae7544f46b5e40c0adfb2c70",
+    "src/engine/contours/contour-transaction-index.cjs": "b975234eb53b70a50a5703daff948239bcf0bb125d4a0dc7183e87530f9531af",
+    "src/engine/contours/contour-ring-index.cjs": "c4ee39fb30f12993dbc3bd6877c7b6679687a831376aac0c9baa28b183e0160b",
+    "src/engine/contours/contour-graph.cjs": "a55f65122723ac8ce47bbc9512062684e431033ac317207c4cad58163b16b12e",
+    "src/engine/contours/engine-contour-adapter.cjs": "3bcc6edea8e17d3fdc5e8983b0af875e47b2fb268083fc9630458fde348b2004",
+    "src/engine/contours/controller.cjs": "d2489678d6c89a6cf18d31024cd5e05837a497bd9590b8ba1ec93f2067fc19c1"
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "scope": "Synthetic native Edge audit regressions B02–B09. Controlled async/model/canvas failures, no photo gallery or speedup claim.",
+  "htmlHash": "a29230b232b69366e14c64363477390e96888169efdbf573e03458fc944b101c",
+  "checks": [
+    "cancel-project-read",
+    "cancel-project-image",
+    "cancel-project-contours",
+    "drop-during-generation",
+    "reject-stale-generation",
+    "history-contour-roundtrip",
+    "palette-id-consistency",
+    "recommendation-settings-cache",
+    "zoom-quality-after-edit-undo",
+    "png-allocation-error",
+    "png-encoding-error",
+    "palette-png-encoding-error",
+    "png-single-operation-and-retry",
+    "cancel-animal-before-inference"
+  ],
+  "passed": true
+}

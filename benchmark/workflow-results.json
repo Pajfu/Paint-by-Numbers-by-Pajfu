@@ -1,0 +1,130 @@
+{
+  "scope": "Native UI integration on synthetic input. Timings are actual generation observations, not a speed comparison or real-photo quality assessment. No gallery.",
+  "htmlHash": "55642b9e8854dfb8631cc9ad5de4c27f584d6bb6028f32ab4d94628edb0cb528",
+  "checks": [
+    "zoom-pan-hit-undo",
+    "neighbor-first-picker",
+    "persistent-draggable-resizable-panel",
+    "exclusion-profile-seed-project-session-free",
+    "analysis-progress-cancel",
+    "single-png",
+    "responsive"
+  ],
+  "generations": [
+    {
+      "profile": "1024",
+      "seed": "42",
+      "free": false,
+      "excluded": [],
+      "fields": 4,
+      "colors": 3,
+      "timings": {
+        "buildMs": 960.0999999940395,
+        "preparationMs": 957.7000000029802,
+        "finalizeMs": 0,
+        "previewMs": 17.5,
+        "totalMs": 1937.0999999940395
+      },
+      "coreStages": {
+        "quantizationMs": 13,
+        "stripCleanupMs": 2,
+        "reductionMs": 44,
+        "refinementMs": 37,
+        "semanticNoiseMs": 90,
+        "microfieldMs": 61,
+        "textureCleanupMs": 2,
+        "visualDetailMs": 38,
+        "fieldBudgetMs": 39,
+        "sourceAccountMs": 14
+      }
+    },
+    {
+      "profile": "1024",
+      "seed": "42",
+      "free": false,
+      "excluded": [
+        "#dcaa50"
+      ],
+      "fields": 2,
+      "colors": 2,
+      "timings": {
+        "buildMs": 723.4000000059605,
+        "preparationMs": 881,
+        "finalizeMs": 0,
+        "previewMs": 16.200000002980232,
+        "totalMs": 1623.0999999940395
+      },
+      "coreStages": {
+        "quantizationMs": 10,
+        "stripCleanupMs": 2,
+        "reductionMs": 45,
+        "refinementMs": 33,
+        "semanticNoiseMs": 63,
+        "microfieldMs": 50,
+        "textureCleanupMs": 1,
+        "visualDetailMs": 40,
+        "fieldBudgetMs": 36,
+        "sourceAccountMs": 12
+      }
+    },
+    {
+      "profile": "2000",
+      "seed": "87",
+      "free": false,
+      "excluded": [
+        "#dcaa50"
+      ],
+      "fields": 4,
+      "colors": 3,
+      "timings": {
+        "buildMs": 934.9000000059605,
+        "preparationMs": 921.7000000029802,
+        "finalizeMs": 0,
+        "previewMs": 18.200000002980232,
+        "totalMs": 1876.6000000089407
+      },
+      "coreStages": {
+        "quantizationMs": 87,
+        "stripCleanupMs": 2,
+        "reductionMs": 44,
+        "refinementMs": 38,
+        "semanticNoiseMs": 88,
+        "microfieldMs": 54,
+        "textureCleanupMs": 1,
+        "visualDetailMs": 39,
+        "fieldBudgetMs": 35,
+        "sourceAccountMs": 13
+      }
+    },
+    {
+      "profile": "2000",
+      "seed": "87",
+      "free": true,
+      "excluded": [
+        "#dcaa50"
+      ],
+      "fields": 2,
+      "colors": 2,
+      "timings": {
+        "buildMs": 741.5,
+        "preparationMs": 888.2000000029802,
+        "finalizeMs": 0,
+        "previewMs": 16.099999994039536,
+        "totalMs": 1648.699999988079
+      },
+      "coreStages": {
+        "quantizationMs": 10,
+        "stripCleanupMs": 3,
+        "reductionMs": 42,
+        "refinementMs": 31,
+        "semanticNoiseMs": 63,
+        "microfieldMs": 50,
+        "textureCleanupMs": 1,
+        "visualDetailMs": 39,
+        "fieldBudgetMs": 37,
+        "sourceAccountMs": 12
+      }
+    }
+  ],
+  "passed": true
+}

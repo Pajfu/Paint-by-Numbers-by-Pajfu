@@ -1,0 +1,194 @@
+{
+  "scope": "Frozen prepared raster calibration only: native core and consolidation, not whole generation or final contour certificate",
+  "sourceRGBHash": "ac42a7bb5cb81d8d0a646a1c803e1832e0d727d3b380bcb19e7c1a84abdd43f3",
+  "htmlHash": "036fc15163cab4be59639556ca69cde9b4bb59909186e507d2143bc6109ac1e4",
+  "records": [
+    {
+      "weight": 1,
+      "coreMs": 3166.300000011921,
+      "consolidationMs": 10716.29999999702,
+      "before": {
+        "fields": 2450,
+        "missing": 336,
+        "blocking": 354
+      },
+      "after": {
+        "fields": 2074,
+        "missing": 1,
+        "blocking": 17
+      },
+      "accepted": 349,
+      "sourceBudget": {
+        "available": true,
+        "basis": "original quantization in current palette",
+        "meanPositiveLoss": 0.8260679041313731,
+        "semanticMeanPositiveLoss": 0.0543277882294418,
+        "changedFraction": 0.15732986600846263,
+        "limits": {
+          "meanLoss": 2.4,
+          "semanticMeanLoss": 1.2
+        }
+      },
+      "stageTimings": {
+        "quantizationMs": 442,
+        "stripCleanupMs": 5,
+        "reductionMs": 1019,
+        "refinementMs": 161,
+        "semanticNoiseMs": 249,
+        "microfieldMs": 264,
+        "fieldBudgetMs": 977,
+        "sourceAccountMs": 44
+      }
+    },
+    {
+      "weight": 2,
+      "coreMs": 3080,
+      "consolidationMs": 10432.09999999404,
+      "before": {
+        "fields": 2449,
+        "missing": 322,
+        "blocking": 342
+      },
+      "after": {
+        "fields": 2090,
+        "missing": 1,
+        "blocking": 17
+      },
+      "accepted": 338,
+      "sourceBudget": {
+        "available": true,
+        "basis": "original quantization in current palette",
+        "meanPositiveLoss": 0.8230734383216851,
+        "semanticMeanPositiveLoss": 0.05510931888154752,
+        "changedFraction": 0.15503928288081806,
+        "limits": {
+          "meanLoss": 2.4,
+          "semanticMeanLoss": 1.2
+        }
+      },
+      "stageTimings": {
+        "quantizationMs": 483,
+        "stripCleanupMs": 4,
+        "reductionMs": 932,
+        "refinementMs": 140,
+        "semanticNoiseMs": 221,
+        "microfieldMs": 291,
+        "fieldBudgetMs": 959,
+        "sourceAccountMs": 49
+      }
+    },
+    {
+      "weight": 3,
+      "coreMs": 3110.2000000029802,
+      "consolidationMs": 10191.79999999702,
+      "before": {
+        "fields": 2450,
+        "missing": 326,
+        "blocking": 349
+      },
+      "after": {
+        "fields": 2086,
+        "missing": 1,
+        "blocking": 21
+      },
+      "accepted": 337,
+      "sourceBudget": {
+        "available": true,
+        "basis": "original quantization in current palette",
+        "meanPositiveLoss": 0.8170685407829946,
+        "semanticMeanPositiveLoss": 0.053646202155817856,
+        "changedFraction": 0.1549469984132581,
+        "limits": {
+          "meanLoss": 2.4,
+          "semanticMeanLoss": 1.2
+        }
+      },
+      "stageTimings": {
+        "quantizationMs": 500,
+        "stripCleanupMs": 5,
+        "reductionMs": 934,
+        "refinementMs": 151,
+        "semanticNoiseMs": 219,
+        "microfieldMs": 262,
+        "fieldBudgetMs": 992,
+        "sourceAccountMs": 47
+      }
+    },
+    {
+      "weight": 4,
+      "coreMs": 3000,
+      "consolidationMs": 10540.5,
+      "before": {
+        "fields": 2450,
+        "missing": 329,
+        "blocking": 355
+      },
+      "after": {
+        "fields": 2087,
+        "missing": 1,
+        "blocking": 24
+      },
+      "accepted": 341,
+      "sourceBudget": {
+        "available": true,
+        "basis": "original quantization in current palette",
+        "meanPositiveLoss": 0.8246536187997775,
+        "semanticMeanPositiveLoss": 0.05244360255446747,
+        "changedFraction": 0.15570868961565584,
+        "limits": {
+          "meanLoss": 2.4,
+          "semanticMeanLoss": 1.2
+        }
+      },
+      "stageTimings": {
+        "quantizationMs": 453,
+        "stripCleanupMs": 4,
+        "reductionMs": 1003,
+        "refinementMs": 154,
+        "semanticNoiseMs": 228,
+        "microfieldMs": 290,
+        "fieldBudgetMs": 822,
+        "sourceAccountMs": 45
+      }
+    },
+    {
+      "weight": 6,
+      "coreMs": 2945.1000000089407,
+      "consolidationMs": 10282.70000000298,
+      "before": {
+        "fields": 2449,
+        "missing": 328,
+        "blocking": 351
+      },
+      "after": {
+        "fields": 2088,
+        "missing": 1,
+        "blocking": 20
+      },
+      "accepted": 336,
+      "sourceBudget": {
+        "available": true,
+        "basis": "original quantization in current palette",
+        "meanPositiveLoss": 0.8264046515179742,
+        "semanticMeanPositiveLoss": 0.05175752939449953,
+        "changedFraction": 0.15559436706629054,
+        "limits": {
+          "meanLoss": 2.4,
+          "semanticMeanLoss": 1.2
+        }
+      },
+      "stageTimings": {
+        "quantizationMs": 430,
+        "stripCleanupMs": 4,
+        "reductionMs": 921,
+        "refinementMs": 138,
+        "semanticNoiseMs": 229,
+        "microfieldMs": 254,
+        "fieldBudgetMs": 924,
+        "sourceAccountMs": 44
+      }
+    }
+  ],
+  "policy": "Only ordinary source fields without a positive glyph certificate receive the candidate weight. All semantic/manual/source gates unchanged. Weight 1 is previous policy.",
+  "selectedCandidateWeight": 2
+}
