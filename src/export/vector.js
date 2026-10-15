@@ -223,7 +223,7 @@ function productionReadiness(r, silent = false) {
   if (r.fieldBudget && r.a.n > r.fieldBudget.limit) {
     if (!silent)
       msg(
-        `Limit pól nieosiągnięty: ${r.a.n} / ${r.fieldBudget.limit}. Ochrona lub limit zmian wyglądu zatrzymały redukcję. Zwiększ własny limit albo sprawdź ochronę pól.`,
+        `Limit pól nieosiągnięty: ${r.a.n} / ${r.fieldBudget.limit}. Ochrona lub limit zmian wyglądu zatrzymały redukcję. Wybierz wyższy poziom trudności lub własny limit i wygeneruj wzór ponownie.`,
       );
     return false;
   }
@@ -769,7 +769,7 @@ function renderQualityDetails() {
     : null;
   $("quality-detail").textContent =
     (R.fieldBudget
-      ? `Limit ${R.fieldBudget.mode === "auto" ? "automatyczny" : "własny"}: ${R.fieldBudget.limit} · ${R.a.n > R.fieldBudget.limit ? "PRZEKROCZONY — eksport zablokowany" : "osiągnięty"}${R.fieldBudget.mode === "auto" ? ` (${R.fieldBudget.areaDm2.toFixed(1)} dm², rozpoznane obiekty: ${R.fieldBudget.subjects})` : ""} · `
+      ? `Limit ${R.fieldBudget.mode === "auto" ? "automatyczny" : "własny"}: ${R.fieldBudget.limit} · ${R.a.n > R.fieldBudget.limit ? "PRZEKROCZONY — eksport zablokowany" : "osiągnięty"}${R.fieldBudget.mode === "auto" ? ` (${R.fieldBudget.areaDm2.toFixed(1)} dm², rozpoznane obiekty: ${R.fieldBudget.subjects}; poziom: ${PBN.difficultyPreset(R.fieldBudget.difficulty).label})` : ""} · `
       : "") +
     `Pola: ${q.facets} · numery w polach: ${(q.labelCoverage * 100).toFixed(1)}% · ${problems.length ? problems.length + " pól do poprawy (czerwone w edytorze); eksport zablokowany" : "numery mieszczą się w polach; sprawdź ocenę pędzla"}${R.generationTiming?.totalMs ? ` · ostatnie generowanie: ${(R.generationTiming.totalMs / 1000).toFixed(1)} s (całość)` : ` · ${R.stats?.totalMs || 0} ms (rdzeń)`}` +
     (R.smoothing === "adaptive"

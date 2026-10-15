@@ -779,8 +779,15 @@
         ><input type="range" id="nc" min="6" max="38" value="30" />
       </div>
       <div>
-        <label>Szczegółowość pól — profil własny (1–5): <b id="dtv"></b></label
-        ><input type="range" id="dt" min="1" max="5" value="3" />
+        <label for="dt">Poziom trudności / szczegółowość</label>
+        <select id="dt" aria-describedby="difficulty-hint">
+          <option value="1">Bardzo łatwy — mniej pól</option>
+          <option value="2">Łatwy</option>
+          <option value="3" selected>Standardowy — dotychczasowy limit</option>
+          <option value="4">Trudny — więcej szczegółów</option>
+          <option value="5">Ekspercki — najwięcej szczegółów</option>
+        </select>
+        <small id="difficulty-hint" aria-live="polite"></small>
       </div>
       <button id="sgb">Analizuj kadr / Sugeruj ustawienia</button>
       <div id="sgo" hidden style="font-size: 11px">
@@ -994,9 +1001,10 @@
             value="1500"
         /></label>
         <small>
-          Limit działa przy ponownym generowaniu. Automatyczny uwzględnia płótno
-          i kadr. Gdy osiągnięcie limitu naruszyłoby ochronę lub dopuszczalną
-          zmianę wyglądu, program pokaże konflikt.
+          Limit działa przy ponownym generowaniu. Automatyczny uwzględnia
+          płótno, kadr i poziom trudności. Własny zastępuje wyliczony limit. Gdy
+          osiągnięcie limitu naruszyłoby ochronę lub dopuszczalną zmianę
+          wyglądu, program pokaże konflikt.
         </small>
         <label
           >Wygładzanie krawędzi<select id="smoothing">
@@ -1258,8 +1266,6 @@
               <button id="aio">Przywróć oryginał</button>
             </div>
           </details>
-          <h4 style="margin-top: 14px">Poziom trudności</h4>
-          <div class="seg" id="sg"></div>
           <button class="p" id="go2">Generuj wzór</button>
         </div>
       </div>
@@ -6871,6 +6877,19 @@ function createPBN() {
     }
     return true;
   }
+  function difficultyPreset(level = 3) {
+    level = Number(level);
+    if (!Number.isInteger(level) || level < 1 || level > 5)
+      throw Error("Poziom trudności musi wynosić od 1 do 5.");
+    const [label, factor] = [
+      ["Bardzo łatwy", 0.6],
+      ["Łatwy", 0.8],
+      ["Standardowy", 1],
+      ["Trudny", 1.25],
+      ["Ekspercki", 1.5],
+    ][level - 1];
+    return { level, label, factor };
+  }
   function sceneFieldBudget(W, H, opts, L) {
     if (!["auto", "custom"].includes(opts.fieldBudgetMode)) return null;
     const areaDm2 = (W * H) / (opts.px * opts.px * 100);
@@ -6926,15 +6945,24 @@ function createPBN() {
       18 * structure +
       Math.min(16, Math.max(0, subjects - 1) * 4) +
       Math.min(10, detailFraction * 50);
+    const difficulty = difficultyPreset(opts.difficulty),
+      baseLimit = clamp(Math.round((areaDm2 * density) / 50) * 50, 200, 6000);
     return {
       mode: "auto",
-      limit: clamp(Math.round((areaDm2 * density) / 50) * 50, 200, 6000),
+      limit: clamp(
+        Math.round((baseLimit * difficulty.factor) / 50) * 50,
+        200,
+        9000,
+      ),
+      baseLimit,
+      difficulty: difficulty.level,
+      difficultyFactor: difficulty.factor,
       areaDm2,
       density,
       structure,
       subjects,
       detailFraction,
-      version: 1,
+      version: 2,
     };
   }
   function reduce(cm, W, H, palette, opts) {
@@ -10635,6 +10663,7 @@ function createPBN() {
     reduceGeometry,
     physicalBudget,
     sceneFieldBudget,
+    difficultyPreset,
     process,
     rdp,
     geometry,
@@ -13233,14 +13262,6 @@ const dm = (k, l) => {
   const [w, h, a, b] = SZ[k];
   return l ? [h, w, b, a] : [w, h, a, b];
 };
-const LV = [
-    ["Bardzo łatwy", 10],
-    ["Łatwy", 16],
-    ["Średni", 20],
-    ["Trudny", 24],
-    ["Bardzo trudny", 32],
-  ],
-  MA = [4, 2.5, 1.5, 0.9, 0.5];
 const TB = [
   ["crop", "Kadr"],
   ["pv", "Podgląd / edycja"],
@@ -13270,7 +13291,6 @@ let img,
   R,
   hist = [],
   crop = { x: 0.5, y: 0.5, z: 1 },
-  lv = 2,
   tab = "crop",
   hv = -1;
 const MINF = (px) => (6 / 72) * 2.54 * px,
@@ -17617,6 +17637,7 @@ async function build(seed, px, ov) {
       seed,
       colors: nc0,
       detail: d,
+      difficulty: d,
       px,
       pri,
       semanticEvidence,
@@ -18121,8 +18142,9 @@ function showSug(V) {
         : V.confidence >= 0.5
           ? "średnia"
           : "niska",
-    q = (x) => (x ? `${x.nc} kolorów / szczegółowość ${x.dt}` : "");
-  let t = `Sugerowane ustawienia:\nKolory: ${R2.nc}\nSzczegółowość: ${R2.dt}\n\n${V.text}\nStabilność rankingu (heurystyka): ${lv} (${V.confidence})`;
+    q = (x) =>
+      x ? `${x.nc} kolorów / ${PBN.difficultyPreset(x.dt).label}` : "";
+  let t = `Sugerowane ustawienia:\nKolory: ${R2.nc}\nPoziom trudności: ${PBN.difficultyPreset(R2.dt).label}\n\n${V.text}\nStabilność rankingu (heurystyka): ${lv} (${V.confidence})`;
   if (!V.free && V.optimal > V.avail)
     t += `\n\nOptymalnie: ${V.optimal} kolorów\nDostępne w aktywnej palecie: ${V.avail}\nUżyta sugestia: ${R2.nc}`;
   if ($("detdbg").checked) {
@@ -18145,7 +18167,9 @@ function showSug(V) {
       $("nc").value = x.nc;
       $("dt").value = x.dt;
       upd();
-      msg(`Ustawiono: ${x.nc} kolorów, szczegółowość ${x.dt}`);
+      msg(
+        `Ustawiono: ${x.nc} kolorów, poziom ${PBN.difficultyPreset(x.dt).label}`,
+      );
     };
     o.append(bt);
   });
@@ -18435,7 +18459,7 @@ function productionReadiness(r, silent = false) {
   if (r.fieldBudget && r.a.n > r.fieldBudget.limit) {
     if (!silent)
       msg(
-        `Limit pól nieosiągnięty: ${r.a.n} / ${r.fieldBudget.limit}. Ochrona lub limit zmian wyglądu zatrzymały redukcję. Zwiększ własny limit albo sprawdź ochronę pól.`,
+        `Limit pól nieosiągnięty: ${r.a.n} / ${r.fieldBudget.limit}. Ochrona lub limit zmian wyglądu zatrzymały redukcję. Wybierz wyższy poziom trudności lub własny limit i wygeneruj wzór ponownie.`,
       );
     return false;
   }
@@ -18981,7 +19005,7 @@ function renderQualityDetails() {
     : null;
   $("quality-detail").textContent =
     (R.fieldBudget
-      ? `Limit ${R.fieldBudget.mode === "auto" ? "automatyczny" : "własny"}: ${R.fieldBudget.limit} · ${R.a.n > R.fieldBudget.limit ? "PRZEKROCZONY — eksport zablokowany" : "osiągnięty"}${R.fieldBudget.mode === "auto" ? ` (${R.fieldBudget.areaDm2.toFixed(1)} dm², rozpoznane obiekty: ${R.fieldBudget.subjects})` : ""} · `
+      ? `Limit ${R.fieldBudget.mode === "auto" ? "automatyczny" : "własny"}: ${R.fieldBudget.limit} · ${R.a.n > R.fieldBudget.limit ? "PRZEKROCZONY — eksport zablokowany" : "osiągnięty"}${R.fieldBudget.mode === "auto" ? ` (${R.fieldBudget.areaDm2.toFixed(1)} dm², rozpoznane obiekty: ${R.fieldBudget.subjects}; poziom: ${PBN.difficultyPreset(R.fieldBudget.difficulty).label})` : ""} · `
       : "") +
     `Pola: ${q.facets} · numery w polach: ${(q.labelCoverage * 100).toFixed(1)}% · ${problems.length ? problems.length + " pól do poprawy (czerwone w edytorze); eksport zablokowany" : "numery mieszczą się w polach; sprawdź ocenę pędzla"}${R.generationTiming?.totalMs ? ` · ostatnie generowanie: ${(R.generationTiming.totalMs / 1000).toFixed(1)} s (całość)` : ` · ${R.stats?.totalMs || 0} ms (rdzeń)`}` +
     (R.smoothing === "adaptive"
@@ -20324,7 +20348,10 @@ $("vb").onclick = () =>
       r.labels = null;
       lens(c);
       const d = document.createElement("div");
-      d.append(c, `seed ${r.seed} · ${u} kolorów · szcz. ${r.dt}`);
+      d.append(
+        c,
+        `seed ${r.seed} · ${u} kolorów · ${PBN.difficultyPreset(r.dt).label}`,
+      );
       d.onclick = () => {
         if (operationBusy) return;
         $("seed").value = r.seed;
@@ -20498,26 +20525,20 @@ $("rn").onclick = () => ($("seed").value = (Math.random() * 1e6) | 0);
 $("go").onclick = $("go2").onclick = () => exclusive(gen);
 function upd() {
   $("ncv").textContent = $("nc").value;
-  $("dtv").textContent = $("dt").value;
-  [...$("sg").children].forEach((b, i) => b.classList.toggle("on", i === lv));
+  const difficulty = PBN.difficultyPreset($("dt").value);
+  $("difficulty-hint").textContent =
+    ($("field-budget-mode").value === "custom"
+      ? "Obowiązuje własny limit pól."
+      : `Limit pól: ${Math.round(difficulty.factor * 100)}% limitu dla tego płótna i kadru; dokładną liczbę wyliczamy podczas generowania.`) +
+    " Mniej pól oznacza prostszy wzór; wyższy poziom pozwala zachować więcej szczegółów. Kolory wybierasz osobno. Zmiana działa przy ponownym generowaniu; czytelność numerów i ochrona detali pozostają wymagane.";
 }
 $("nc").oninput = $("dt").oninput = upd;
+$("dt").onchange = $("field-budget-mode").onchange = upd;
 TB.forEach(([k, n]) => {
   const b = document.createElement("button");
   b.textContent = n;
   b.onclick = () => tabTo(k);
   $("tb").append(b);
-});
-LV.forEach(([n, c], i) => {
-  const b = document.createElement("button");
-  b.textContent = `${n} (${c})`;
-  b.onclick = () => {
-    lv = i;
-    $("nc").value = c;
-    $("dt").value = i + 1;
-    upd();
-  };
-  $("sg").append(b);
 });
 Object.keys(SZ).forEach((k) =>
   $("size").add(new Option(k.replace("x", " × ") + " cm", k)),

@@ -359,6 +359,7 @@ async function build(seed, px, ov) {
       seed,
       colors: nc0,
       detail: d,
+      difficulty: d,
       px,
       pri,
       semanticEvidence,

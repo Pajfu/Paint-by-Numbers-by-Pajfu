@@ -456,7 +456,10 @@ $("vb").onclick = () =>
       r.labels = null;
       lens(c);
       const d = document.createElement("div");
-      d.append(c, `seed ${r.seed} · ${u} kolorów · szcz. ${r.dt}`);
+      d.append(
+        c,
+        `seed ${r.seed} · ${u} kolorów · ${PBN.difficultyPreset(r.dt).label}`,
+      );
       d.onclick = () => {
         if (operationBusy) return;
         $("seed").value = r.seed;
@@ -630,26 +633,20 @@ $("rn").onclick = () => ($("seed").value = (Math.random() * 1e6) | 0);
 $("go").onclick = $("go2").onclick = () => exclusive(gen);
 function upd() {
   $("ncv").textContent = $("nc").value;
-  $("dtv").textContent = $("dt").value;
-  [...$("sg").children].forEach((b, i) => b.classList.toggle("on", i === lv));
+  const difficulty = PBN.difficultyPreset($("dt").value);
+  $("difficulty-hint").textContent =
+    ($("field-budget-mode").value === "custom"
+      ? "Obowiązuje własny limit pól."
+      : `Limit pól: ${Math.round(difficulty.factor * 100)}% limitu dla tego płótna i kadru; dokładną liczbę wyliczamy podczas generowania.`) +
+    " Mniej pól oznacza prostszy wzór; wyższy poziom pozwala zachować więcej szczegółów. Kolory wybierasz osobno. Zmiana działa przy ponownym generowaniu; czytelność numerów i ochrona detali pozostają wymagane.";
 }
 $("nc").oninput = $("dt").oninput = upd;
+$("dt").onchange = $("field-budget-mode").onchange = upd;
 TB.forEach(([k, n]) => {
   const b = document.createElement("button");
   b.textContent = n;
   b.onclick = () => tabTo(k);
   $("tb").append(b);
-});
-LV.forEach(([n, c], i) => {
-  const b = document.createElement("button");
-  b.textContent = `${n} (${c})`;
-  b.onclick = () => {
-    lv = i;
-    $("nc").value = c;
-    $("dt").value = i + 1;
-    upd();
-  };
-  $("sg").append(b);
 });
 Object.keys(SZ).forEach((k) =>
   $("size").add(new Option(k.replace("x", " × ") + " cm", k)),

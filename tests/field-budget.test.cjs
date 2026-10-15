@@ -16,6 +16,98 @@ test("Automatic budget grows with canvas and subjects, not output pixel density"
       budget(450, 550, 10, { sceneFaces: 1 }).limit,
   );
 });
+test("Difficulty scales the scene budget; standard preserves the original limit", () => {
+  const normal = budget(450, 650, 10, { sceneFaces: 2 });
+  assert.equal(normal.limit, normal.baseLimit);
+  assert.equal(normal.difficulty, 3);
+  const limits = [];
+  for (let difficulty = 1; difficulty <= 5; difficulty++) {
+    const a = budget(450, 650, 10, { difficulty, sceneFaces: 2 }),
+      b = budget(900, 1300, 20, { difficulty, sceneFaces: 2 });
+    assert.equal(a.limit, b.limit);
+    assert.equal(a.baseLimit, normal.limit);
+    assert.equal(a.difficultyFactor, P.difficultyPreset(difficulty).factor);
+    limits.push(a.limit);
+  }
+  assert(limits.every((v, i) => !i || v > limits[i - 1]));
+  assert.equal(
+    budget(450, 650, 10, { difficulty: 5 }).limit,
+    Math.round((budget(450, 650, 10).limit * 1.5) / 50) * 50,
+  );
+  assert.throws(() => budget(50, 50, 10, { difficulty: 6 }));
+  assert.throws(() => P.difficultyPreset(1.5));
+  assert.throws(() => P.difficultyPreset("wrong"));
+  assert.equal(P.difficultyPreset("3").label, "Standardowy");
+});
+test("Custom budget overrides difficulty and expert keeps a finite upper bound", () => {
+  for (let difficulty = 1; difficulty <= 5; difficulty++)
+    assert.equal(
+      budget(100, 100, 10, {
+        difficulty,
+        fieldBudgetMode: "custom",
+        fieldBudgetLimit: 1777,
+      }).limit,
+      1777,
+    );
+  assert.equal(budget(100, 100, 0.1, { difficulty: 5 }).limit, 9000);
+});
+test("Explicit standard difficulty preserves default core map, source and palette", () => {
+  const W = 60,
+    H = 60,
+    data = new Uint8ClampedArray(W * H * 4);
+  for (let p = 0; p < W * H; p++) {
+    const value = p % W < 30 ? 100 : 130;
+    data.set([value, value + 5, value, 255], p * 4);
+  }
+  const opts = {
+      px: 10,
+      colors: 2,
+      seed: 42,
+      detail: 3,
+      minFacetPixels: 16,
+      fieldBudgetMode: "auto",
+    },
+    a = P.process(data, W, H, opts),
+    b = P.process(data, W, H, { ...opts, difficulty: 3 });
+  for (const key of ["cm", "originalCM", "sourceRGB", "pal"])
+    assert.deepEqual(b[key], a[key]);
+  assert.equal(b.fieldBudget.limit, a.fieldBudget.limit);
+});
+test("Difficulty affects actual Picarta segmentation, without changing quantization or colors", () => {
+  const W = 200,
+    H = 200,
+    data = new Uint8ClampedArray(W * H * 4);
+  for (let y = 0; y < H; y++)
+    for (let x = 0; x < W; x++) {
+      const value =
+        x % 10 >= 3 && x % 10 < 7 && y % 10 >= 3 && y % 10 < 7 ? 110 : 100;
+      data.set([value, value, value, 255], (y * W + x) * 4);
+    }
+  const run = (difficulty) =>
+      P.process(data, W, H, {
+        seed: 42,
+        colors: 2,
+        px: 10,
+        detail: 3,
+        minFacetPixels: 0,
+        refineColors: false,
+        microfieldCleanup: false,
+        fieldBudgetMode: "auto",
+        difficulty,
+      }),
+    a = run(1),
+    b = run(3),
+    c = run(5);
+  assert(a.fieldBudget.actual < b.fieldBudget.actual);
+  assert(b.fieldBudget.actual < c.fieldBudget.actual);
+  for (const r of [a, b, c]) {
+    assert(r.fieldBudget.actual <= r.fieldBudget.limit);
+    assert.deepEqual(r.originalCM, b.originalCM);
+    assert.deepEqual(r.pal, b.pal);
+    assert(r.fieldBudget.reduced.sourceBudget.meanPositiveLoss <= 2.4);
+    assert(r.fieldBudget.reduced.sourceBudget.semanticMeanPositiveLoss <= 1.2);
+  }
+});
 test("Pixel noise averages away and custom limits are validated", () => {
   const W = 100,
     H = 100,

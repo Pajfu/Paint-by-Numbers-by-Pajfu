@@ -779,8 +779,15 @@
         ><input type="range" id="nc" min="6" max="38" value="30" />
       </div>
       <div>
-        <label>Szczegółowość pól — profil własny (1–5): <b id="dtv"></b></label
-        ><input type="range" id="dt" min="1" max="5" value="3" />
+        <label for="dt">Poziom trudności / szczegółowość</label>
+        <select id="dt" aria-describedby="difficulty-hint">
+          <option value="1">Bardzo łatwy — mniej pól</option>
+          <option value="2">Łatwy</option>
+          <option value="3" selected>Standardowy — dotychczasowy limit</option>
+          <option value="4">Trudny — więcej szczegółów</option>
+          <option value="5">Ekspercki — najwięcej szczegółów</option>
+        </select>
+        <small id="difficulty-hint" aria-live="polite"></small>
       </div>
       <button id="sgb">Analizuj kadr / Sugeruj ustawienia</button>
       <div id="sgo" hidden style="font-size: 11px">
@@ -994,9 +1001,10 @@
             value="1500"
         /></label>
         <small>
-          Limit działa przy ponownym generowaniu. Automatyczny uwzględnia płótno
-          i kadr. Gdy osiągnięcie limitu naruszyłoby ochronę lub dopuszczalną
-          zmianę wyglądu, program pokaże konflikt.
+          Limit działa przy ponownym generowaniu. Automatyczny uwzględnia
+          płótno, kadr i poziom trudności. Własny zastępuje wyliczony limit. Gdy
+          osiągnięcie limitu naruszyłoby ochronę lub dopuszczalną zmianę
+          wyglądu, program pokaże konflikt.
         </small>
         <label
           >Wygładzanie krawędzi<select id="smoothing">
@@ -1258,8 +1266,6 @@
               <button id="aio">Przywróć oryginał</button>
             </div>
           </details>
-          <h4 style="margin-top: 14px">Poziom trudności</h4>
-          <div class="seg" id="sg"></div>
           <button class="p" id="go2">Generuj wzór</button>
         </div>
       </div>

@@ -386,8 +386,9 @@ function showSug(V) {
         : V.confidence >= 0.5
           ? "średnia"
           : "niska",
-    q = (x) => (x ? `${x.nc} kolorów / szczegółowość ${x.dt}` : "");
-  let t = `Sugerowane ustawienia:\nKolory: ${R2.nc}\nSzczegółowość: ${R2.dt}\n\n${V.text}\nStabilność rankingu (heurystyka): ${lv} (${V.confidence})`;
+    q = (x) =>
+      x ? `${x.nc} kolorów / ${PBN.difficultyPreset(x.dt).label}` : "";
+  let t = `Sugerowane ustawienia:\nKolory: ${R2.nc}\nPoziom trudności: ${PBN.difficultyPreset(R2.dt).label}\n\n${V.text}\nStabilność rankingu (heurystyka): ${lv} (${V.confidence})`;
   if (!V.free && V.optimal > V.avail)
     t += `\n\nOptymalnie: ${V.optimal} kolorów\nDostępne w aktywnej palecie: ${V.avail}\nUżyta sugestia: ${R2.nc}`;
   if ($("detdbg").checked) {
@@ -410,7 +411,9 @@ function showSug(V) {
       $("nc").value = x.nc;
       $("dt").value = x.dt;
       upd();
-      msg(`Ustawiono: ${x.nc} kolorów, szczegółowość ${x.dt}`);
+      msg(
+        `Ustawiono: ${x.nc} kolorów, poziom ${PBN.difficultyPreset(x.dt).label}`,
+      );
     };
     o.append(bt);
   });
