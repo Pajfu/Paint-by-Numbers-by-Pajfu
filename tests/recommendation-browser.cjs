@@ -70,7 +70,9 @@ const { chromium } = require("playwright"),
       dt: $("dt").value,
       land: $("land").checked,
       generated: !!R,
-      all: recommendationBuilds.every((v) => v.nc <= 29 && v.dt === 3),
+      all: recommendationBuilds.every(
+        (v) => v.nc >= 18 && v.nc <= 29 && v.dt === 3,
+      ),
       scaledFacets: recommendationBuilds.every(
         (v) =>
           v.recommendationFacetPixels ===
@@ -81,7 +83,7 @@ const { chromium } = require("playwright"),
       timing: sugCache.v.timing,
       reference: sugCache.v.reference.nc,
     }));
-    assert(first.nc >= 6 && first.nc <= 29);
+    assert.equal(first.nc, 23);
     assert(first.scaledFacets);
     assert.equal(first.dt, "3");
     assert(
@@ -137,6 +139,7 @@ const { chromium } = require("playwright"),
       { timeout: 90000 },
     );
     assert.equal(await p.locator("#land").isChecked(), false);
+    assert.equal(await p.locator("#nc").inputValue(), "29");
     assert(
       await p.evaluate(() =>
         recommendationBuilds
@@ -205,7 +208,7 @@ const { chromium } = require("playwright"),
       JSON.stringify(
         {
           scope:
-            "Synthetic native UI: waits for difficulty, fixed-level native probes, automatic application <=29 colors and landscape selection, manual override/cache, explicit orientation retained, generation only on click, cancellation rollback and stale result rejection. One analysis timing, not a generation speedup or photo-quality approval.",
+            "Synthetic native UI: fixed-level 18–29 color probes, Standard target 23 and Expert target 29; landscape/manual orientation, manual override/cache, generation on click, cancellation rollback and stale rejection. One analysis timing, not a speedup or photo-quality approval.",
           htmlHash: crypto
             .createHash("sha256")
             .update(fs.readFileSync("malowanie-po-numerach.html"))
@@ -217,7 +220,7 @@ const { chromium } = require("playwright"),
       ) + "\n",
     );
     console.log(
-      "PASS recommendations: choice-first, fixed difficulty, <=29 colors automatically applied, landscape/manual orientation, manual colors/cache, generation, cancellation and stale rejection",
+      "PASS recommendations: fixed difficulty, 18–29 colors, Standard 23 / Expert 29, orientation, manual colors/cache, generation, cancellation and stale rejection",
     );
   } finally {
     await browser.close();
