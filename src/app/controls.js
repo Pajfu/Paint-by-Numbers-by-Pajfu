@@ -14,13 +14,31 @@ function rpv() {
   return withPreviewReview(R, renderPreview);
 }
 function renderPreview() {
+  updateQuality();
+  renderEditorCanvas();
+  refreshColorPanel();
+  ruc();
+  const g = R.dbg;
+  $("dbgw").hidden = !g;
+  if (g) {
+    $("dbgp").replaceChildren(g.canvas);
+    $("dbgt").textContent = g.text;
+  }
+}
+// A display switch only: reuse the current smooth partition, including drafts.
+// Do not finalize edits or rerun production QA to hide the lines and numbers.
+function renderEditorCanvas() {
   const viewport = $("editor-viewport"),
     retainedScroll =
       editorView.source === R
         ? { left: viewport.scrollLeft, top: viewport.scrollTop }
         : null;
-  updateQuality();
-  const c = paint(R, editorRenderScale(R), "pv", $("fr").checked);
+  const c = paint(
+    R,
+    editorRenderScale(R),
+    editorPaintMode(),
+    !editorView.finished && $("fr").checked,
+  );
   c.id = "pv";
   const o = $("ov");
   o.width = c.width;
@@ -32,14 +50,6 @@ function renderPreview() {
     viewport.scrollTop = retainedScroll.top;
   }
   hv = -1;
-  refreshColorPanel();
-  ruc();
-  const g = R.dbg;
-  $("dbgw").hidden = !g;
-  if (g) {
-    $("dbgp").replaceChildren(g.canvas);
-    $("dbgt").textContent = g.text;
-  }
 }
 function tabTo(t) {
   const changed = tab !== t;
@@ -250,7 +260,7 @@ function drawFieldHover(id) {
 }
 const stk = $("stk");
 stk.onpointermove = (e) => {
-  if (!R || tab !== "pv") return;
+  if (!R || tab !== "pv" || editorView.finished) return;
   const r = at(e);
   if (r === hv) return;
   drawFieldHover(r);
@@ -259,7 +269,7 @@ stk.onpointerleave = () => {
   if (R && hv >= 0) drawFieldHover(-1);
 };
 stk.onclick = (e) => {
-  if (!R) return;
+  if (!R || editorView.finished) return;
   const r = at(e);
   if (r >= 0) {
     selCol = hex(R.pal[R.cm[R.a.od[R.a.off[r]]]].c);
@@ -283,7 +293,7 @@ function undo() {
 }
 function refreshColorPanel() {
   if ($("pop").hidden) return;
-  if (colorPanel.source !== R || tab !== "pv") {
+  if (colorPanel.source !== R || tab !== "pv" || editorView.finished) {
     $("pop").hidden = true;
     return;
   }

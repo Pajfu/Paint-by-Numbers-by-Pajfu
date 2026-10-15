@@ -970,16 +970,201 @@
       body[data-stage="start"] .workspace-header p {
         display: none;
       }
+      .start-brand {
+        display: none;
+      }
+      body[data-stage="start"] {
+        background:
+          radial-gradient(ellipse at 85% 45%, #87704418, transparent 52%),
+          radial-gradient(ellipse at 5% 95%, #6b765a12, transparent 48%),
+          var(--bg);
+      }
+      body[data-stage="start"] main {
+        max-width: 1380px;
+        padding: 32px 56px;
+      }
+      body[data-stage="start"] .workspace-header {
+        padding-bottom: 25px;
+        border-bottom: 1px solid #e9d6ad20;
+      }
+      body[data-stage="start"] .workspace-title {
+        display: none;
+      }
+      body[data-stage="start"] .start-brand {
+        display: block;
+        font:
+          23px Georgia,
+          serif;
+        color: #ead9b5;
+      }
+      body[data-stage="start"] #load-project {
+        background: transparent;
+        border-color: #e9d6ad35;
+        padding: 11px 18px;
+        border-radius: 30px;
+      }
       body[data-stage="start"] .empty-state {
         max-width: none;
         width: 100%;
         background: transparent;
-        min-height: 65vh;
-        display: flex;
-        flex-direction: column;
+        min-height: min(760px, calc(100svh - 145px));
+        display: grid;
+        grid-template-columns: 1.05fr 1fr;
+        gap: 30px;
         align-items: center;
-        justify-content: center;
+        padding: 30px 0;
+        margin: 0;
         border: 0;
+      }
+      .start-copy {
+        position: relative;
+        z-index: 1;
+      }
+      .start-eyebrow {
+        display: block;
+        color: #d6bb7b;
+        font-size: 11px;
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        margin-bottom: 24px;
+      }
+      .start-copy h1 {
+        color: #f3eadb;
+        font:
+          400 clamp(42px, 5.3vw, 72px)/1.08 Georgia,
+          serif;
+        letter-spacing: -0.045em;
+      }
+      .start-copy h1 em {
+        color: #dfc180;
+        font-weight: 400;
+      }
+      .empty-state .start-description {
+        max-width: 370px;
+        margin: 25px 0 32px;
+        color: #b9b1a3;
+        font-size: 16px;
+        line-height: 1.8;
+      }
+      #upload-image {
+        display: inline-flex;
+        align-items: center;
+        gap: 28px;
+        min-height: 58px;
+        padding: 16px 26px;
+        border-radius: 9px;
+        border: 1px solid #f3d890;
+        background: #e6c47e;
+        color: #282015;
+        box-shadow: 0 5px 28px #e6c47e14;
+        transition:
+          background 0.18s,
+          transform 0.18s;
+      }
+      #upload-image:hover {
+        background: #f3d89b;
+        transform: translateY(-2px);
+      }
+      #upload-image:focus-visible {
+        outline: 3px solid #f8edcf;
+        outline-offset: 5px;
+      }
+      #upload-image svg {
+        width: 21px;
+        height: 21px;
+      }
+      .start-copy .start-drop-hint {
+        display: block;
+        color: #999183;
+        margin-top: 16px;
+        font-size: 12px;
+      }
+      .start-art {
+        width: 100%;
+        max-width: 550px;
+        justify-self: center;
+        pointer-events: none;
+      }
+      .start-art svg {
+        display: block;
+        width: 100%;
+        height: auto;
+        overflow: visible;
+      }
+      .editor-preview-switch {
+        display: flex;
+        gap: 4px;
+        margin-right: 12px;
+      }
+      .editor-preview-switch button[aria-pressed="true"] {
+        color: var(--a);
+        border-color: var(--a);
+        background: #e8c54710;
+      }
+      #stk[data-finished="true"] {
+        cursor: default;
+      }
+      #stk[data-finished="true"] #ov {
+        visibility: hidden;
+      }
+      @media (max-width: 900px) {
+        body[data-stage="start"] main {
+          padding: 24px;
+        }
+        body[data-stage="start"] .empty-state {
+          gap: 10px;
+        }
+      }
+      @media (max-width: 600px) {
+        body[data-stage="start"] main {
+          padding: 20px;
+        }
+        body[data-stage="start"] .workspace-header {
+          gap: 16px;
+        }
+        body[data-stage="start"] .start-brand {
+          font-size: 20px;
+        }
+        body[data-stage="start"] .project-actions {
+          margin-left: auto;
+        }
+        body[data-stage="start"] #load-project {
+          padding: 9px 12px;
+          font-size: 12px;
+        }
+        body[data-stage="start"] .empty-state {
+          grid-template-columns: 1fr;
+          padding-top: 38px;
+          gap: 20px;
+        }
+        .start-eyebrow {
+          margin-bottom: 18px;
+        }
+        .start-copy h1 {
+          font-size: clamp(40px, 9vw, 54px);
+        }
+        .empty-state .start-description {
+          font-size: 15px;
+          margin: 20px 0 24px;
+        }
+        .start-art {
+          max-width: 380px;
+        }
+        .editor-preview-switch {
+          flex-basis: 100%;
+          margin: 0 0 4px;
+        }
+        .editor-preview-switch button {
+          flex: 1;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        #upload-image {
+          transition: none;
+        }
+        #upload-image:hover {
+          transform: none;
+        }
       }
       #workspace.opening-project > #settings-panel,
       #workspace.opening-project > #editor-next,
@@ -1326,7 +1511,10 @@
     <main id="workspace">
       <header class="workspace-header">
         <div>
-          <h2>Przygotuj wzór do malowania</h2>
+          <span class="start-brand"
+            >Malowanie po numerach<span aria-hidden="true"> ✦</span></span
+          >
+          <h2 class="workspace-title">Przygotuj wzór do malowania</h2>
           <p>Przygotuj, dopracuj i zapisz obraz do malowania.</p>
         </div>
         <div class="project-actions" id="project-actions">
@@ -1438,9 +1626,172 @@
       </div>
       <div class="pn on" id="p-crop">
         <div id="crop-empty" class="empty-state">
-          <button class="p step-primary" id="upload-image">
-            Wybierz obraz
-          </button>
+          <div class="start-copy">
+            <span class="start-eyebrow">Twoja mała pracownia</span>
+            <h1>
+              Twoje zdjęcie.<br />Kolor po kolorze,<br /><em>Twój obraz.</em>
+            </h1>
+            <p class="start-description">
+              Zamień ulubione zdjęcie we wzór do malowania po numerach. Od
+              pierwszego kadru do ostatniego pociągnięcia pędzla.
+            </p>
+            <button class="p step-primary" id="upload-image">
+              Wybierz obraz
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.6"
+                aria-hidden="true"
+                focusable="false"
+              >
+                <path d="M4 12h15m-6-6 6 6-6 6" />
+              </svg>
+            </button>
+            <small class="start-drop-hint"
+              >Możesz też przeciągnąć tutaj zdjęcie.</small
+            >
+          </div>
+          <div class="start-art" aria-hidden="true">
+            <svg viewBox="0 0 560 590" focusable="false">
+              <defs>
+                <filter
+                  id="start-shadow"
+                  x="-40%"
+                  y="-30%"
+                  width="180%"
+                  height="180%"
+                >
+                  <feDropShadow
+                    dx="0"
+                    dy="18"
+                    stdDeviation="20"
+                    flood-color="#000"
+                    flood-opacity=".3"
+                  />
+                </filter>
+                <clipPath id="start-canvas">
+                  <rect x="71" y="63" width="392" height="448" rx="3" />
+                </clipPath>
+                <clipPath id="start-pattern">
+                  <rect x="267" y="63" width="196" height="448" />
+                </clipPath>
+                <path
+                  id="start-sky"
+                  d="M71 63H463V300C392 306 329 251 255 281S129 266 71 295Z"
+                />
+                <path
+                  id="start-sun"
+                  d="M203 172a52 52 0 1 0 104 0 52 52 0 1 0-104 0"
+                />
+                <path
+                  id="start-hill"
+                  d="M71 295C129 266 181 311 255 281S392 306 463 300V400H71Z"
+                />
+                <path
+                  id="start-mid"
+                  d="M71 356C148 318 176 323 237 357S374 370 463 331V459H71Z"
+                />
+                <path
+                  id="start-front"
+                  d="M71 433C143 382 216 391 284 416S389 455 463 418V511H71Z"
+                />
+                <path
+                  id="start-river"
+                  d="M279 344C242 376 295 379 316 405S268 443 207 459 159 489 178 511H264C205 479 284 470 330 445S359 405 316 385 274 368 291 346Z"
+                />
+              </defs>
+              <circle
+                cx="284"
+                cy="283"
+                r="237"
+                fill="none"
+                stroke="#ddcba619"
+              />
+              <path
+                d="M35 175h18m-9-9v18m444 249h18m-9-9v18"
+                stroke="#ddcba660"
+                fill="none"
+              />
+              <g transform="rotate(-6 280 295)">
+                <rect
+                  x="54"
+                  y="45"
+                  width="426"
+                  height="487"
+                  rx="5"
+                  fill="#e9decb"
+                  filter="url(#start-shadow)"
+                />
+                <g clip-path="url(#start-canvas)">
+                  <use href="#start-sky" fill="#dfba80" />
+                  <use href="#start-sun" fill="#f5e6c8" />
+                  <use href="#start-hill" fill="#8c9980" />
+                  <use href="#start-mid" fill="#556f61" />
+                  <use href="#start-front" fill="#2d4b41" />
+                  <use href="#start-river" fill="#b7cdc3" />
+                  <g
+                    clip-path="url(#start-pattern)"
+                    fill="#f6f0e3"
+                    stroke="#8d8370"
+                    stroke-width="1.15"
+                    stroke-linejoin="round"
+                  >
+                    <use href="#start-sky" />
+                    <use href="#start-sun" />
+                    <use href="#start-hill" />
+                    <use href="#start-mid" />
+                    <use href="#start-front" />
+                    <use href="#start-river" />
+                  </g>
+                  <path
+                    d="M267 63V511"
+                    stroke="#e3d5bd"
+                    stroke-width="1"
+                    stroke-dasharray="3 5"
+                  />
+                  <g
+                    fill="#8d8370"
+                    font-family="Georgia,serif"
+                    font-size="16"
+                    text-anchor="middle"
+                  >
+                    <text x="380" y="180">1</text>
+                    <text x="286" y="177">2</text>
+                    <text x="350" y="321">3</text>
+                    <text x="403" y="388">4</text>
+                    <text x="389" y="486">5</text>
+                    <text x="320" y="425">6</text>
+                  </g>
+                </g>
+                <text
+                  x="267"
+                  y="523"
+                  text-anchor="middle"
+                  fill="#96876d"
+                  font-family="system-ui,sans-serif"
+                  font-size="7"
+                  letter-spacing="3"
+                >
+                  TWÓJ OBRAZ. TWOJE KOLORY.
+                </text>
+              </g>
+              <g transform="translate(290 501) rotate(5)">
+                <rect
+                  width="208"
+                  height="59"
+                  rx="14"
+                  fill="#26271f"
+                  stroke="#d4c4a32b"
+                />
+                <circle cx="29" cy="29" r="13" fill="#dfba80" />
+                <circle cx="66" cy="29" r="13" fill="#f5e6c8" />
+                <circle cx="103" cy="29" r="13" fill="#8c9980" />
+                <circle cx="140" cy="29" r="13" fill="#556f61" />
+                <circle cx="177" cy="29" r="13" fill="#b7cdc3" />
+              </g>
+            </svg>
+          </div>
         </div>
         <div id="crop-content" hidden>
           <div id="crop-meta"></div>
@@ -1577,6 +1928,18 @@
       </div>
       <div class="pn" id="p-pv">
         <div class="view-toolbar" aria-label="Powiększenie edytora">
+          <div
+            class="editor-preview-switch"
+            role="group"
+            aria-label="Widok obrazu"
+          >
+            <button id="editor-show-fields" aria-pressed="true">
+              Pola i numery
+            </button>
+            <button id="editor-show-finished" aria-pressed="false">
+              Ukończony obraz
+            </button>
+          </div>
           <button id="zoom-out" aria-label="Oddal obraz">−</button
           ><output id="zoom-level">100%</output
           ><button id="zoom-in" aria-label="Przybliż obraz">+</button
@@ -1587,7 +1950,7 @@
         <div id="editor-viewport" tabindex="0" aria-label="Obraz do edycji">
           <div id="stk"><canvas id="ov"></canvas></div>
         </div>
-        <small
+        <small id="editor-view-hint"
           >Najedź na pole i kliknij, aby zmienić jego kolor na inny z
           palety.</small
         >

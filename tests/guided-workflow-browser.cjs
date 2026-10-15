@@ -36,7 +36,7 @@ const { chromium } = require("playwright"),
       // responsive layout. Keep its real viewport while testing pan retention.
       page.screenshot({
         path: path.join(out, name + ".png"),
-        fullPage: name !== "04-edit",
+        fullPage: !name.startsWith("04-"),
       });
     assert.equal(await stage(), "start");
     assert(await page.locator("#upload-image").isVisible());
@@ -44,6 +44,16 @@ const { chromium } = require("playwright"),
     assert(await page.locator("aside").isHidden());
     assert(await page.locator(".workflow").isHidden());
     await shot("01-start");
+    await page.setViewportSize({ width: 390, height: 844 });
+    assert(await page.locator("#upload-image").isVisible());
+    assert(await page.locator("#load-project").isVisible());
+    assert(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    );
+    await shot("01-start-mobile");
+    await page.setViewportSize({ width: 1440, height: 1000 });
     await page.evaluate(() => {
       $("sc").value = "none";
     });
@@ -119,6 +129,90 @@ const { chromium } = require("playwright"),
       apply(f.id, R.a.fields[neighbor].color);
     });
     assert(await page.evaluate(() => R.editorPending));
+    // Finished preview is view-only, including a pending recolor. It must not
+    // trigger repair/curve fitting or make any edit tool act on the preview.
+    const previewSnapshot = await page.evaluate(() => {
+      window.previewResult = R;
+      window.previewGeometry = R.geometry;
+      window.previewHist = hist.length;
+      window.previewCm = Array.from(R.cm);
+      window.previewPalette = JSON.stringify(R.pal);
+      window.previewExpected = paint(
+        R,
+        editorRenderScale(R),
+        "done",
+      ).toDataURL();
+      return {
+        zoom: editorView.zoom,
+        left: $("editor-viewport").scrollLeft,
+        top: $("editor-viewport").scrollTop,
+      };
+    });
+    await page.locator("#editor-show-finished").click();
+    assert.equal(await stage(), "edit");
+    assert.equal(
+      await page.locator("#editor-show-finished").getAttribute("aria-pressed"),
+      "true",
+    );
+    assert(
+      await page.evaluate(() => $("pv").toDataURL() === window.previewExpected),
+    );
+    assert.deepEqual(
+      await page.evaluate(() => ({
+        zoom: editorView.zoom,
+        left: $("editor-viewport").scrollLeft,
+        top: $("editor-viewport").scrollTop,
+      })),
+      previewSnapshot,
+    );
+    // Include a destructive geometry tool, not only color selection.
+    await page.evaluate(() => {
+      $("edit-tool").value = "protect";
+    });
+    await page
+      .locator("#editor-viewport")
+      .click({ position: { x: 90, y: 90 } });
+    assert(await page.locator("#pop").isHidden());
+    assert(
+      await page.evaluate(
+        () =>
+          R === window.previewResult &&
+          R.geometry === window.previewGeometry &&
+          R.editorPending &&
+          hist.length === window.previewHist &&
+          JSON.stringify(R.cm) ===
+            JSON.stringify(Uint8Array.from(window.previewCm)) &&
+          JSON.stringify(R.pal) === window.previewPalette,
+      ),
+    );
+    await shot("04-finished-preview");
+    await page.locator("#zoom-in").click();
+    assert(
+      await page.evaluate(
+        () =>
+          $("pv").toDataURL() ===
+          paint(R, editorRenderScale(R), "done").toDataURL(),
+      ),
+    );
+    await page.locator("#zoom-out").click();
+    await page.locator("#editor-show-fields").click();
+    await page.evaluate(() => {
+      $("edit-tool").value = "color";
+    });
+    assert.equal(
+      await page.locator("#editor-show-fields").getAttribute("aria-pressed"),
+      "true",
+    );
+    await page
+      .locator("#editor-viewport")
+      .click({ position: { x: 90, y: 90 } });
+    assert(await page.locator("#pop").isVisible());
+    await page.locator("#close-color").click();
+    // Restore the original pan after intentionally changing zoom above.
+    await page.evaluate((scroll) => {
+      $("editor-viewport").scrollLeft = scroll.left;
+      $("editor-viewport").scrollTop = scroll.top;
+    }, scroll);
     await shot("04-edit");
     await page.locator("#to-export").click();
     await page.waitForFunction(() => !operationBusy);
@@ -218,6 +312,8 @@ const { chromium } = require("playwright"),
             "automatic-recommendation",
             "manual-colors",
             "pending-edit-export",
+            "finished-preview-no-mutation-or-finalization",
+            "finished-preview-zoom-and-pan",
             "fresh-svg",
             "return-zoom-scroll",
             "project-settings-no-reanalysis",

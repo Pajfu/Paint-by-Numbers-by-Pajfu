@@ -758,6 +758,7 @@ stk.onclick = async (e) => {
   if (
     operationBusy ||
     !R ||
+    editorView.finished ||
     editorView.suppressClick ||
     editorView.mode === "pan"
   )
