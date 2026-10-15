@@ -53,7 +53,9 @@ Przed końcowymi naprawami program może również scalić drobne, mało kontras
 
 Domyślnie używana jest **Picarta — 117 unikalnych RGB** z 118 wpisów źródłowych (`palettes/picarta.json`). Kolory nie są kodami katalogowymi producenta. Program dobiera kolory w LAB, z domyślnym limitem 30; wynik może użyć mniej. Lista kolorów jest początkowo zwinięta. Można importować/eksportować paletę JSON z nazwami i kodami albo świadomie włączyć kolory swobodne. Numery farb pozostają stabilne w zapisanym projekcie.
 
-**Poziom trudności / szczegółowość** zmienia automatyczny limit pól zależny od powierzchni płótna i kadru. Bardzo łatwy używa 60% limitu, Łatwy 80%, Standardowy 100% (dotychczasowy wynik), Trudny 125%, a Ekspercki 150%. Nominalny limit jest zaokrąglany do 50 pól, w zakresie 200–9000. To limit, nie zadana liczba: program nie dodaje sztucznie pól. Niższy poziom silniej upraszcza mało istotne szczegóły, jeśli pozwala na to kontrola jakości; wyższy pozwala zachować ich więcej. W profilu Własnym poziom zmienia też dotychczasową szczegółowość bazowej segmentacji. Liczba kolorów, rozdzielczość, minimalny numer i pędzel pozostają osobnymi ustawieniami. Mnożniki są ustawieniami produktu, nie potwierdzoną skalą trudności malowania.
+**Poziom trudności / szczegółowość** steruje uproszczeniem słabo kontrastujących podziałów, a także automatycznym limitem pól zależnym od powierzchni płótna i kadru. Przed budżetem i późniejszymi naprawami niższe poziomy mogą scalać również pola z czytelnym numerem, jeśli zmiana daje niewielki błąd względem zdjęcia. Standardowy upraszcza ostrożnie; Ekspercki pomija ten dodatkowy etap, zachowując dotychczasowe podziały. Oczy i inne oznaczone cechy anatomiczne, skóra oraz ręcznie chronione pola nie podlegają temu dodatkowemu uproszczeniu. Nie łączy ono osobnych większych części przez nowy mostek. Wielkość fragmentów jest oceniana w mm²; wspólne limity zmian źródła i końcowa kontrola numerów/malowalności nadal obowiązują.
+
+Bardzo łatwy używa 60% limitu, Łatwy 80%, Standardowy 100%, Trudny 125%, a Ekspercki 150%. Nominalny limit jest zaokrąglany do 50 pól, w zakresie 200–9000. To limit, nie zadana liczba: program nie dodaje sztucznie pól. Dwa poziomy mogą nadal dać identyczny wynik, gdy brak bezpiecznych, mało istotnych podziałów do usunięcia. W profilu Własnym poziom zmienia też dotychczasową szczegółowość bazowej segmentacji. Liczba kolorów, rozdzielczość, minimalny numer i pędzel pozostają osobnymi ustawieniami. Progi uproszczenia i mnożniki są kalibracją produktu, nie potwierdzoną skalą trudności malowania.
 
 Jeśli jedynym problemem gotowego obrazu jest przekroczenie **automatycznego limitu**, program zachowuje wygląd i automatycznie ustawia poziom **Ekspercki**. Wyjaśnienie jest widoczne przy wyniku, a użyty poziom i pierwotny wybór są zapisywane w projekcie. Nie trzeba ponownie generować obrazu. Jeśli nawet nominalny limit ekspercki jest za niski, zostaje jawnie dopasowany do tego obrazu, z zaokrągleniem w górę do 50 pól. To wyjątek dla wyniku, który przeszedł kontrolę numerów, mikropól i malowalności; pozostałe blokady eksportu nadal obowiązują.
 
@@ -100,6 +102,7 @@ node tests/production-browser.cjs
 node tests/brush-certificate-browser.cjs
 node tests/workflow-browser.cjs
 node tests/recommendation-browser.cjs
+node tests/visual-detail-browser.cjs
 node tests/batch-edit-browser.cjs
 node tests/exports.cjs
 node tests/adaptive-browser.cjs

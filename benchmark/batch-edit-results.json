@@ -1,12 +1,12 @@
 {
   "scope": "Synthetic native Edge comparison of three edits using the retained eager path versus batch editing in the same build. One run each, excludes fixture preparation. Not a full-image generation speedup. Final SVG/map/geometry exact; no automatic region repair.",
-  "htmlHash": "f86087815be6d2815ec4140f78be262bc171d387ad70586465971516a22f183b",
+  "htmlHash": "627b9e6626db8522df1b25e18373ef9a369b4fb9126b4b2cb0e15bba8ee8cb6e",
   "rows": [
     {
       "batched": false,
-      "editMs": 389.1000000014901,
+      "editMs": 370,
       "finalizeMs": 0,
-      "totalMs": 389.1000000014901,
+      "totalMs": 370,
       "beforeFinish": {
         "jobs": 3,
         "refreshes": 3,
@@ -20,9 +20,9 @@
     },
     {
       "batched": true,
-      "editMs": 8.700000002980232,
-      "finalizeMs": 98.59999999403954,
-      "totalMs": 107.29999999701977,
+      "editMs": 8.399999998509884,
+      "finalizeMs": 107.79999999701977,
+      "totalMs": 116.19999999552965,
       "beforeFinish": {
         "jobs": 0,
         "refreshes": 0,

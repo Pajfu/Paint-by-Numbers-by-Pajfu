@@ -1,6 +1,6 @@
 {
   "scope": "Synthetic native UI: waits for difficulty, fixed-level native probes, automatic application <=29 colors and landscape selection, manual override/cache, explicit orientation retained, generation only on click, cancellation rollback and stale result rejection. One analysis timing, not a generation speedup or photo-quality approval.",
-  "htmlHash": "eb3d0f85dbdab9c4f299d36400d025847d2f39baf60f4507522fd67a9c93f974",
+  "htmlHash": "627b9e6626db8522df1b25e18373ef9a369b4fb9126b4b2cb0e15bba8ee8cb6e",
   "first": {
     "nc": 6,
     "dt": "3",
@@ -11,44 +11,44 @@
     "count": 9,
     "applied": true,
     "timing": {
-      "analysisMs": 77.39999999850988,
-      "totalMs": 3167.8000000044703,
+      "analysisMs": 238.10000000149012,
+      "totalMs": 6625.80000000447,
       "candidates": [
         {
           "colors": 6,
-          "ms": 395.6000000014901
+          "ms": 525.1000000014901
         },
         {
           "colors": 9,
-          "ms": 365.6000000014901
+          "ms": 500.19999999552965
         },
         {
           "colors": 12,
-          "ms": 349.20000000298023
+          "ms": 566
         },
         {
           "colors": 15,
-          "ms": 306.5
+          "ms": 495.1000000014901
         },
         {
           "colors": 18,
-          "ms": 393.90000000596046
+          "ms": 697.5
         },
         {
           "colors": 21,
-          "ms": 308.5
+          "ms": 832.6000000014901
         },
         {
           "colors": 24,
-          "ms": 330
+          "ms": 866.8000000044703
         },
         {
           "colors": 27,
-          "ms": 295.70000000298023
+          "ms": 916.5
         },
         {
           "colors": 29,
-          "ms": 331.5
+          "ms": 967.1999999955297
         }
       ]
     },

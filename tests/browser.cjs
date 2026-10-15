@@ -42,11 +42,24 @@ const root = path.join(__dirname, "..");
     await page.check("#free");
     await page.selectOption("#px", "10");
     await page.locator("#go").click();
-    await page.waitForFunction(
-      () => typeof R !== "undefined" && !!R && !operationBusy,
-      {},
-      { timeout: 120000 },
-    );
+    try {
+      await page.waitForFunction(
+        () => typeof R !== "undefined" && !!R && !operationBusy,
+        {},
+        { timeout: 120000 },
+      );
+    } catch (error) {
+      console.error(
+        "Generation timeout diagnostic",
+        await page.evaluate(() => ({
+          status: $("st").textContent,
+          busy: operationBusy,
+          hasResult: !!R,
+          profile: $("production-profile").value,
+        })),
+      );
+      throw error;
+    }
     const summary = await page.evaluate(() => ({
       quality: R.quality,
       colors: R.used.length,
