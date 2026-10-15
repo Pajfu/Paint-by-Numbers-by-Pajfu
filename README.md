@@ -11,7 +11,7 @@ Otwórz `malowanie-po-numerach.html` w Edge lub Chrome. Serwer nie jest potrzebn
 1. Kliknij **Wybierz obraz**. Zapisany projekt `.pbn` możesz otworzyć przyciskiem w nagłówku.
 2. Wybierz fizyczny rozmiar płótna (w tym 55×75 cm), sprawdź proponowaną orientację i ustaw kadr. Kliknij **Zatwierdź kadr**. Obrót i zoom są przy obrazie; dodatkowe narzędzia są zwinięte.
 3. Wybierz profil **Picarta Standard / Szczegółowy** i poziom trudności. Analiza automatycznie zastosuje rekomendowaną liczbę kolorów (18–29). Nie zmieni już zatwierdzonego kadru. Kolory, paletę i pozostałe opcje znajdziesz pod **Dostosuj ustawienia**.
-4. Kliknij duży **Generuj wzór**. Po zakończeniu pojawi się edytor. Sprawdź wygląd i problemy pól; możesz zmienić farbę, scalić/podzielić pole, chronić detal lub przesunąć numer. Dostępne są Cofnij/Ponów (20 zmian).
+4. Kliknij duży **Generuj wzór**. Po zakończeniu pojawi się edytor. Sprawdź wygląd i problemy pól; możesz zmienić farbę, scalić/podzielić pole, chronić detal lub przesunąć numer. Dostępne są Cofnij/Ponów (20 zmian). Przyciski **Pola i numery / Ukończony obraz** przełączają podgląd w edytorze, zachowując zoom i przesunięcie. Ukończony obraz pokazuje bieżące kolory bez konturów i numerów; edycja kliknięciem jest w tym widoku wyłączona. Samo przełączenie nie przelicza wzoru ani nie kończy oczekującej serii poprawek.
 5. Wybierz **Przejdź do eksportu**. Program zakończy oczekującą serię zmian i sprawdzi wzór. Przy blokadzie pokaże pola do poprawy. Lokalne ostrzeżenie pędzla nie musi blokować eksportu.
 6. Na ekranie eksportu wybierz podgląd, DPI i PNG/SVG lub druk A4/A3. **Wróć do edycji** zachowuje powiększenie i przesunięcie obrazu. Projekt `.pbn` zapiszesz przyciskiem w nagłówku.
 

@@ -970,16 +970,201 @@
       body[data-stage="start"] .workspace-header p {
         display: none;
       }
+      .start-brand {
+        display: none;
+      }
+      body[data-stage="start"] {
+        background:
+          radial-gradient(ellipse at 85% 45%, #87704418, transparent 52%),
+          radial-gradient(ellipse at 5% 95%, #6b765a12, transparent 48%),
+          var(--bg);
+      }
+      body[data-stage="start"] main {
+        max-width: 1380px;
+        padding: 32px 56px;
+      }
+      body[data-stage="start"] .workspace-header {
+        padding-bottom: 25px;
+        border-bottom: 1px solid #e9d6ad20;
+      }
+      body[data-stage="start"] .workspace-title {
+        display: none;
+      }
+      body[data-stage="start"] .start-brand {
+        display: block;
+        font:
+          23px Georgia,
+          serif;
+        color: #ead9b5;
+      }
+      body[data-stage="start"] #load-project {
+        background: transparent;
+        border-color: #e9d6ad35;
+        padding: 11px 18px;
+        border-radius: 30px;
+      }
       body[data-stage="start"] .empty-state {
         max-width: none;
         width: 100%;
         background: transparent;
-        min-height: 65vh;
-        display: flex;
-        flex-direction: column;
+        min-height: min(760px, calc(100svh - 145px));
+        display: grid;
+        grid-template-columns: 1.05fr 1fr;
+        gap: 30px;
         align-items: center;
-        justify-content: center;
+        padding: 30px 0;
+        margin: 0;
         border: 0;
+      }
+      .start-copy {
+        position: relative;
+        z-index: 1;
+      }
+      .start-eyebrow {
+        display: block;
+        color: #d6bb7b;
+        font-size: 11px;
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        margin-bottom: 24px;
+      }
+      .start-copy h1 {
+        color: #f3eadb;
+        font:
+          400 clamp(42px, 5.3vw, 72px)/1.08 Georgia,
+          serif;
+        letter-spacing: -0.045em;
+      }
+      .start-copy h1 em {
+        color: #dfc180;
+        font-weight: 400;
+      }
+      .empty-state .start-description {
+        max-width: 370px;
+        margin: 25px 0 32px;
+        color: #b9b1a3;
+        font-size: 16px;
+        line-height: 1.8;
+      }
+      #upload-image {
+        display: inline-flex;
+        align-items: center;
+        gap: 28px;
+        min-height: 58px;
+        padding: 16px 26px;
+        border-radius: 9px;
+        border: 1px solid #f3d890;
+        background: #e6c47e;
+        color: #282015;
+        box-shadow: 0 5px 28px #e6c47e14;
+        transition:
+          background 0.18s,
+          transform 0.18s;
+      }
+      #upload-image:hover {
+        background: #f3d89b;
+        transform: translateY(-2px);
+      }
+      #upload-image:focus-visible {
+        outline: 3px solid #f8edcf;
+        outline-offset: 5px;
+      }
+      #upload-image svg {
+        width: 21px;
+        height: 21px;
+      }
+      .start-copy .start-drop-hint {
+        display: block;
+        color: #999183;
+        margin-top: 16px;
+        font-size: 12px;
+      }
+      .start-art {
+        width: 100%;
+        max-width: 550px;
+        justify-self: center;
+        pointer-events: none;
+      }
+      .start-art svg {
+        display: block;
+        width: 100%;
+        height: auto;
+        overflow: visible;
+      }
+      .editor-preview-switch {
+        display: flex;
+        gap: 4px;
+        margin-right: 12px;
+      }
+      .editor-preview-switch button[aria-pressed="true"] {
+        color: var(--a);
+        border-color: var(--a);
+        background: #e8c54710;
+      }
+      #stk[data-finished="true"] {
+        cursor: default;
+      }
+      #stk[data-finished="true"] #ov {
+        visibility: hidden;
+      }
+      @media (max-width: 900px) {
+        body[data-stage="start"] main {
+          padding: 24px;
+        }
+        body[data-stage="start"] .empty-state {
+          gap: 10px;
+        }
+      }
+      @media (max-width: 600px) {
+        body[data-stage="start"] main {
+          padding: 20px;
+        }
+        body[data-stage="start"] .workspace-header {
+          gap: 16px;
+        }
+        body[data-stage="start"] .start-brand {
+          font-size: 20px;
+        }
+        body[data-stage="start"] .project-actions {
+          margin-left: auto;
+        }
+        body[data-stage="start"] #load-project {
+          padding: 9px 12px;
+          font-size: 12px;
+        }
+        body[data-stage="start"] .empty-state {
+          grid-template-columns: 1fr;
+          padding-top: 38px;
+          gap: 20px;
+        }
+        .start-eyebrow {
+          margin-bottom: 18px;
+        }
+        .start-copy h1 {
+          font-size: clamp(40px, 9vw, 54px);
+        }
+        .empty-state .start-description {
+          font-size: 15px;
+          margin: 20px 0 24px;
+        }
+        .start-art {
+          max-width: 380px;
+        }
+        .editor-preview-switch {
+          flex-basis: 100%;
+          margin: 0 0 4px;
+        }
+        .editor-preview-switch button {
+          flex: 1;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        #upload-image {
+          transition: none;
+        }
+        #upload-image:hover {
+          transform: none;
+        }
       }
       #workspace.opening-project > #settings-panel,
       #workspace.opening-project > #editor-next,
@@ -1326,7 +1511,10 @@
     <main id="workspace">
       <header class="workspace-header">
         <div>
-          <h2>Przygotuj wzór do malowania</h2>
+          <span class="start-brand"
+            >Malowanie po numerach<span aria-hidden="true"> ✦</span></span
+          >
+          <h2 class="workspace-title">Przygotuj wzór do malowania</h2>
           <p>Przygotuj, dopracuj i zapisz obraz do malowania.</p>
         </div>
         <div class="project-actions" id="project-actions">
@@ -1438,9 +1626,172 @@
       </div>
       <div class="pn on" id="p-crop">
         <div id="crop-empty" class="empty-state">
-          <button class="p step-primary" id="upload-image">
-            Wybierz obraz
-          </button>
+          <div class="start-copy">
+            <span class="start-eyebrow">Twoja mała pracownia</span>
+            <h1>
+              Twoje zdjęcie.<br />Kolor po kolorze,<br /><em>Twój obraz.</em>
+            </h1>
+            <p class="start-description">
+              Zamień ulubione zdjęcie we wzór do malowania po numerach. Od
+              pierwszego kadru do ostatniego pociągnięcia pędzla.
+            </p>
+            <button class="p step-primary" id="upload-image">
+              Wybierz obraz
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.6"
+                aria-hidden="true"
+                focusable="false"
+              >
+                <path d="M4 12h15m-6-6 6 6-6 6" />
+              </svg>
+            </button>
+            <small class="start-drop-hint"
+              >Możesz też przeciągnąć tutaj zdjęcie.</small
+            >
+          </div>
+          <div class="start-art" aria-hidden="true">
+            <svg viewBox="0 0 560 590" focusable="false">
+              <defs>
+                <filter
+                  id="start-shadow"
+                  x="-40%"
+                  y="-30%"
+                  width="180%"
+                  height="180%"
+                >
+                  <feDropShadow
+                    dx="0"
+                    dy="18"
+                    stdDeviation="20"
+                    flood-color="#000"
+                    flood-opacity=".3"
+                  />
+                </filter>
+                <clipPath id="start-canvas">
+                  <rect x="71" y="63" width="392" height="448" rx="3" />
+                </clipPath>
+                <clipPath id="start-pattern">
+                  <rect x="267" y="63" width="196" height="448" />
+                </clipPath>
+                <path
+                  id="start-sky"
+                  d="M71 63H463V300C392 306 329 251 255 281S129 266 71 295Z"
+                />
+                <path
+                  id="start-sun"
+                  d="M203 172a52 52 0 1 0 104 0 52 52 0 1 0-104 0"
+                />
+                <path
+                  id="start-hill"
+                  d="M71 295C129 266 181 311 255 281S392 306 463 300V400H71Z"
+                />
+                <path
+                  id="start-mid"
+                  d="M71 356C148 318 176 323 237 357S374 370 463 331V459H71Z"
+                />
+                <path
+                  id="start-front"
+                  d="M71 433C143 382 216 391 284 416S389 455 463 418V511H71Z"
+                />
+                <path
+                  id="start-river"
+                  d="M279 344C242 376 295 379 316 405S268 443 207 459 159 489 178 511H264C205 479 284 470 330 445S359 405 316 385 274 368 291 346Z"
+                />
+              </defs>
+              <circle
+                cx="284"
+                cy="283"
+                r="237"
+                fill="none"
+                stroke="#ddcba619"
+              />
+              <path
+                d="M35 175h18m-9-9v18m444 249h18m-9-9v18"
+                stroke="#ddcba660"
+                fill="none"
+              />
+              <g transform="rotate(-6 280 295)">
+                <rect
+                  x="54"
+                  y="45"
+                  width="426"
+                  height="487"
+                  rx="5"
+                  fill="#e9decb"
+                  filter="url(#start-shadow)"
+                />
+                <g clip-path="url(#start-canvas)">
+                  <use href="#start-sky" fill="#dfba80" />
+                  <use href="#start-sun" fill="#f5e6c8" />
+                  <use href="#start-hill" fill="#8c9980" />
+                  <use href="#start-mid" fill="#556f61" />
+                  <use href="#start-front" fill="#2d4b41" />
+                  <use href="#start-river" fill="#b7cdc3" />
+                  <g
+                    clip-path="url(#start-pattern)"
+                    fill="#f6f0e3"
+                    stroke="#8d8370"
+                    stroke-width="1.15"
+                    stroke-linejoin="round"
+                  >
+                    <use href="#start-sky" />
+                    <use href="#start-sun" />
+                    <use href="#start-hill" />
+                    <use href="#start-mid" />
+                    <use href="#start-front" />
+                    <use href="#start-river" />
+                  </g>
+                  <path
+                    d="M267 63V511"
+                    stroke="#e3d5bd"
+                    stroke-width="1"
+                    stroke-dasharray="3 5"
+                  />
+                  <g
+                    fill="#8d8370"
+                    font-family="Georgia,serif"
+                    font-size="16"
+                    text-anchor="middle"
+                  >
+                    <text x="380" y="180">1</text>
+                    <text x="286" y="177">2</text>
+                    <text x="350" y="321">3</text>
+                    <text x="403" y="388">4</text>
+                    <text x="389" y="486">5</text>
+                    <text x="320" y="425">6</text>
+                  </g>
+                </g>
+                <text
+                  x="267"
+                  y="523"
+                  text-anchor="middle"
+                  fill="#96876d"
+                  font-family="system-ui,sans-serif"
+                  font-size="7"
+                  letter-spacing="3"
+                >
+                  TWÓJ OBRAZ. TWOJE KOLORY.
+                </text>
+              </g>
+              <g transform="translate(290 501) rotate(5)">
+                <rect
+                  width="208"
+                  height="59"
+                  rx="14"
+                  fill="#26271f"
+                  stroke="#d4c4a32b"
+                />
+                <circle cx="29" cy="29" r="13" fill="#dfba80" />
+                <circle cx="66" cy="29" r="13" fill="#f5e6c8" />
+                <circle cx="103" cy="29" r="13" fill="#8c9980" />
+                <circle cx="140" cy="29" r="13" fill="#556f61" />
+                <circle cx="177" cy="29" r="13" fill="#b7cdc3" />
+              </g>
+            </svg>
+          </div>
         </div>
         <div id="crop-content" hidden>
           <div id="crop-meta"></div>
@@ -1577,6 +1928,18 @@
       </div>
       <div class="pn" id="p-pv">
         <div class="view-toolbar" aria-label="Powiększenie edytora">
+          <div
+            class="editor-preview-switch"
+            role="group"
+            aria-label="Widok obrazu"
+          >
+            <button id="editor-show-fields" aria-pressed="true">
+              Pola i numery
+            </button>
+            <button id="editor-show-finished" aria-pressed="false">
+              Ukończony obraz
+            </button>
+          </div>
           <button id="zoom-out" aria-label="Oddal obraz">−</button
           ><output id="zoom-level">100%</output
           ><button id="zoom-in" aria-label="Przybliż obraz">+</button
@@ -1587,7 +1950,7 @@
         <div id="editor-viewport" tabindex="0" aria-label="Obraz do edycji">
           <div id="stk"><canvas id="ov"></canvas></div>
         </div>
-        <small
+        <small id="editor-view-hint"
           >Najedź na pole i kliknij, aby zmienić jego kolor na inny z
           palety.</small
         >
@@ -6484,7 +6847,7 @@ module.exports = {
       if(!Object.hasOwn(factories,id))throw Error('Unknown contour module: '+id);
       const module=cache[id]={exports:{}};factories[id](module,module.exports,load);return module.exports;}
     return load('controller.cjs');}
-const CONTOUR_CACHE_REVISION = "b885e864e027751e3893a20ab4b757ada4fd66601da2513a4f7cf167e68fca3f";
+const CONTOUR_CACHE_REVISION = "83e4f38630b02d55878b9489ed82380e050f0a027db2a0a808a9830726f703a5";
 const PICARTA = {"format":"pbn-palette","version":1,"name":"Picarta — paleta główna","source":"KoloryPicarta.txt — lista użytkownika","sourceSha256":"c00717a40196ec2839b06e149deb85fec30037f630e8381b06357e8718f82910","note":"Rows are positions in the supplied list, not manufacturer paint codes. Identical RGB entries share one paint ID.","duplicates":[{"line":115,"duplicateOf":97,"c":[21,125,75]}],"colors":[{"id":"picarta-016e46","c":[1,110,70],"on":true,"name":"Picarta RGB 1,110,70","code":"","sourceRows":[1]},{"id":"picarta-656e6f","c":[101,110,111],"on":true,"name":"Picarta RGB 101,110,111","code":"","sourceRows":[2]},{"id":"picarta-657169","c":[101,113,105],"on":true,"name":"Picarta RGB 101,113,105","code":"","sourceRows":[3]},{"id":"picarta-6a3c2b","c":[106,60,43],"on":true,"name":"Picarta RGB 106,60,43","code":"","sourceRows":[4]},{"id":"picarta-6c9166","c":[108,145,102],"on":true,"name":"Picarta RGB 108,145,102","code":"","sourceRows":[5]},{"id":"picarta-717b7a","c":[113,123,122],"on":true,"name":"Picarta RGB 113,123,122","code":"","sourceRows":[6]},{"id":"picarta-7a3f23","c":[122,63,35],"on":true,"name":"Picarta RGB 122,63,35","code":"","sourceRows":[7]},{"id":"picarta-7a4e3c","c":[122,78,60],"on":true,"name":"Picarta RGB 122,78,60","code":"","sourceRows":[8]},{"id":"picarta-85341d","c":[133,52,29],"on":true,"name":"Picarta RGB 133,52,29","code":"","sourceRows":[9]},{"id":"picarta-868d8b","c":[134,141,139],"on":true,"name":"Picarta RGB 134,141,139","code":"","sourceRows":[10]},{"id":"picarta-895f4f","c":[137,95,79],"on":true,"name":"Picarta RGB 137,95,79","code":"","sourceRows":[11]},{"id":"picarta-8ec0da","c":[142,192,218],"on":true,"name":"Picarta RGB 142,192,218","code":"","sourceRows":[12]},{"id":"picarta-907cb3","c":[144,124,179],"on":true,"name":"Picarta RGB 144,124,179","code":"","sourceRows":[13]},{"id":"picarta-919694","c":[145,150,148],"on":true,"name":"Picarta RGB 145,150,148","code":"","sourceRows":[14]},{"id":"picarta-987463","c":[152,116,99],"on":true,"name":"Picarta RGB 152,116,99","code":"","sourceRows":[15]},{"id":"picarta-984e22","c":[152,78,34],"on":true,"name":"Picarta RGB 152,78,34","code":"","sourceRows":[16]},{"id":"picarta-9fbc9b","c":[159,188,155],"on":true,"name":"Picarta RGB 159,188,155","code":"","sourceRows":[17]},{"id":"picarta-a15c2f","c":[161,92,47],"on":true,"name":"Picarta RGB 161,92,47","code":"","sourceRows":[18]},{"id":"picarta-a66537","c":[166,101,55],"on":true,"name":"Picarta RGB 166,101,55","code":"","sourceRows":[19]},{"id":"picarta-113738","c":[17,55,56],"on":true,"name":"Picarta RGB 17,55,56","code":"","sourceRows":[20]},{"id":"picarta-aa801c","c":[170,128,28],"on":true,"name":"Picarta RGB 170,128,28","code":"","sourceRows":[21]},{"id":"picarta-aeb1ac","c":[174,177,172],"on":true,"name":"Picarta RGB 174,177,172","code":"","sourceRows":[22]},{"id":"picarta-ae3533","c":[174,53,51],"on":true,"name":"Picarta RGB 174,53,51","code":"","sourceRows":[23]},{"id":"picarta-af9283","c":[175,146,131],"on":true,"name":"Picarta RGB 175,146,131","code":"","sourceRows":[24]},{"id":"picarta-af9ec4","c":[175,158,196],"on":true,"name":"Picarta RGB 175,158,196","code":"","sourceRows":[25]},{"id":"picarta-b17245","c":[177,114,69],"on":true,"name":"Picarta RGB 177,114,69","code":"","sourceRows":[26]},{"id":"picarta-b14e7e","c":[177,78,126],"on":true,"name":"Picarta RGB 177,78,126","code":"","sourceRows":[27]},{"id":"picarta-b94044","c":[185,64,68],"on":true,"name":"Picarta RGB 185,64,68","code":"","sourceRows":[28]},{"id":"picarta-bb885f","c":[187,136,95],"on":true,"name":"Picarta RGB 187,136,95","code":"","sourceRows":[29]},{"id":"picarta-bbbeb5","c":[187,190,181],"on":true,"name":"Picarta RGB 187,190,181","code":"","sourceRows":[30]},{"id":"picarta-bfa99a","c":[191,169,154],"on":true,"name":"Picarta RGB 191,169,154","code":"","sourceRows":[31]},{"id":"picarta-c26e92","c":[194,110,146],"on":true,"name":"Picarta RGB 194,110,146","code":"","sourceRows":[32]},{"id":"picarta-c24f56","c":[194,79,86],"on":true,"name":"Picarta RGB 194,79,86","code":"","sourceRows":[33]},{"id":"picarta-c3a245","c":[195,162,69],"on":true,"name":"Picarta RGB 195,162,69","code":"","sourceRows":[34]},{"id":"picarta-146fb3","c":[20,111,179],"on":true,"name":"Picarta RGB 20,111,179","code":"","sourceRows":[35]},{"id":"picarta-14196d","c":[20,25,109],"on":true,"name":"Picarta RGB 20,25,109","code":"","sourceRows":[36]},{"id":"picarta-c99a75","c":[201,154,117],"on":true,"name":"Picarta RGB 201,154,117","code":"","sourceRows":[37]},{"id":"picarta-ca656c","c":[202,101,108],"on":true,"name":"Picarta RGB 202,101,108","code":"","sourceRows":[38]},{"id":"picarta-cbb036","c":[203,176,54],"on":true,"name":"Picarta RGB 203,176,54","code":"","sourceRows":[39]},{"id":"picarta-cbcec8","c":[203,206,200],"on":true,"name":"Picarta RGB 203,206,200","code":"","sourceRows":[40]},{"id":"picarta-cec1b4","c":[206,193,180],"on":true,"name":"Picarta RGB 206,193,180","code":"","sourceRows":[41]},{"id":"picarta-d0c5b9","c":[208,197,185],"on":true,"name":"Picarta RGB 208,197,185","code":"","sourceRows":[42]},{"id":"picarta-d1aa8c","c":[209,170,140],"on":true,"name":"Picarta RGB 209,170,140","code":"","sourceRows":[43]},{"id":"picarta-154872","c":[21,72,114],"on":true,"name":"Picarta RGB 21,72,114","code":"","sourceRows":[44]},{"id":"picarta-d26a23","c":[210,106,35],"on":true,"name":"Picarta RGB 210,106,35","code":"","sourceRows":[45]},{"id":"picarta-d3d5cc","c":[211,213,204],"on":true,"name":"Picarta RGB 211,213,204","code":"","sourceRows":[46]},{"id":"picarta-d6cec4","c":[214,206,196],"on":true,"name":"Picarta RGB 214,206,196","code":"","sourceRows":[47]},{"id":"picarta-d8cd82","c":[216,205,130],"on":true,"name":"Picarta RGB 216,205,130","code":"","sourceRows":[48]},{"id":"picarta-d9baa4","c":[217,186,164],"on":true,"name":"Picarta RGB 217,186,164","code":"","sourceRows":[49]},{"id":"picarta-dbcc3d","c":[219,204,61],"on":true,"name":"Picarta RGB 219,204,61","code":"","sourceRows":[50]},{"id":"picarta-dbdbcf","c":[219,219,207],"on":true,"name":"Picarta RGB 219,219,207","code":"","sourceRows":[51]},{"id":"picarta-dcc9b6","c":[220,201,182],"on":true,"name":"Picarta RGB 220,201,182","code":"","sourceRows":[52]},{"id":"picarta-dcd6bc","c":[220,214,188],"on":true,"name":"Picarta RGB 220,214,188","code":"","sourceRows":[53]},{"id":"picarta-ddb736","c":[221,183,54],"on":true,"name":"Picarta RGB 221,183,54","code":"","sourceRows":[54]},{"id":"picarta-ddd7cb","c":[221,215,203],"on":true,"name":"Picarta RGB 221,215,203","code":"","sourceRows":[55]},{"id":"picarta-182860","c":[24,40,96],"on":true,"name":"Picarta RGB 24,40,96","code":"","sourceRows":[56]},{"id":"picarta-1a1c1a","c":[26,28,26],"on":true,"name":"Picarta RGB 26,28,26","code":"","sourceRows":[57]},{"id":"picarta-272e23","c":[39,46,35],"on":true,"name":"Picarta RGB 39,46,35","code":"","sourceRows":[58]},{"id":"picarta-28a5af","c":[40,165,175],"on":true,"name":"Picarta RGB 40,165,175","code":"","sourceRows":[59]},{"id":"picarta-282828","c":[40,40,40],"on":true,"name":"Picarta RGB 40,40,40","code":"","sourceRows":[60]},{"id":"picarta-2e51b1","c":[46,81,177],"on":true,"name":"Picarta RGB 46,81,177","code":"","sourceRows":[61]},{"id":"picarta-2f3d25","c":[47,61,37],"on":true,"name":"Picarta RGB 47,61,37","code":"","sourceRows":[62]},{"id":"picarta-303639","c":[48,54,57],"on":true,"name":"Picarta RGB 48,54,57","code":"","sourceRows":[63]},{"id":"picarta-35291c","c":[53,41,28],"on":true,"name":"Picarta RGB 53,41,28","code":"","sourceRows":[64]},{"id":"picarta-37261c","c":[55,38,28],"on":true,"name":"Picarta RGB 55,38,28","code":"","sourceRows":[65]},{"id":"picarta-383e3f","c":[56,62,63],"on":true,"name":"Picarta RGB 56,62,63","code":"","sourceRows":[66]},{"id":"picarta-3a6731","c":[58,103,49],"on":true,"name":"Picarta RGB 58,103,49","code":"","sourceRows":[67]},{"id":"picarta-3a3276","c":[58,50,118],"on":true,"name":"Picarta RGB 58,50,118","code":"","sourceRows":[68]},{"id":"picarta-414d45","c":[65,77,69],"on":true,"name":"Picarta RGB 65,77,69","code":"","sourceRows":[69]},{"id":"picarta-4391c8","c":[67,145,200],"on":true,"name":"Picarta RGB 67,145,200","code":"","sourceRows":[70]},{"id":"picarta-439abe","c":[67,154,190],"on":true,"name":"Picarta RGB 67,154,190","code":"","sourceRows":[71]},{"id":"picarta-474d4d","c":[71,77,77],"on":true,"name":"Picarta RGB 71,77,77","code":"","sourceRows":[72]},{"id":"picarta-085543","c":[8,85,67],"on":true,"name":"Picarta RGB 8,85,67","code":"","sourceRows":[73]},{"id":"picarta-085e6d","c":[8,94,109],"on":true,"name":"Picarta RGB 8,94,109","code":"","sourceRows":[74]},{"id":"picarta-525b5c","c":[82,91,92],"on":true,"name":"Picarta RGB 82,91,92","code":"","sourceRows":[75]},{"id":"picarta-536057","c":[83,96,87],"on":true,"name":"Picarta RGB 83,96,87","code":"","sourceRows":[76]},{"id":"picarta-543f34","c":[84,63,52],"on":true,"name":"Picarta RGB 84,63,52","code":"","sourceRows":[77]},{"id":"picarta-56211c","c":[86,33,28],"on":true,"name":"Picarta RGB 86,33,28","code":"","sourceRows":[78]},{"id":"picarta-562a1d","c":[86,42,29],"on":true,"name":"Picarta RGB 86,42,29","code":"","sourceRows":[79]},{"id":"picarta-596365","c":[89,99,101],"on":true,"name":"Picarta RGB 89,99,101","code":"","sourceRows":[80]},{"id":"picarta-5c503b","c":[92,80,59],"on":true,"name":"Picarta RGB 92,80,59","code":"","sourceRows":[81]},{"id":"picarta-63311f","c":[99,49,31],"on":true,"name":"Picarta RGB 99,49,31","code":"","sourceRows":[82]},{"id":"picarta-6a7f33","c":[106,127,51],"on":true,"name":"Picarta RGB 106,127,51","code":"","sourceRows":[83]},{"id":"picarta-838c34","c":[131,140,52],"on":true,"name":"Picarta RGB 131,140,52","code":"","sourceRows":[84]},{"id":"picarta-9b9834","c":[155,152,52],"on":true,"name":"Picarta RGB 155,152,52","code":"","sourceRows":[85]},{"id":"picarta-7642cb","c":[118,66,203],"on":true,"name":"Picarta RGB 118,66,203","code":"","sourceRows":[86]},{"id":"picarta-fa47f4","c":[250,71,244],"on":true,"name":"Picarta RGB 250,71,244","code":"","sourceRows":[87]},{"id":"picarta-046787","c":[4,103,135],"on":true,"name":"Picarta RGB 4,103,135","code":"","sourceRows":[88]},{"id":"picarta-b1d2e3","c":[177,210,227],"on":true,"name":"Picarta RGB 177,210,227","code":"","sourceRows":[89]},{"id":"picarta-d3e5ef","c":[211,229,239],"on":true,"name":"Picarta RGB 211,229,239","code":"","sourceRows":[90]},{"id":"picarta-9fc6e3","c":[159,198,227],"on":true,"name":"Picarta RGB 159,198,227","code":"","sourceRows":[91]},{"id":"picarta-036f54","c":[3,111,84],"on":true,"name":"Picarta RGB 3,111,84","code":"","sourceRows":[92]},{"id":"picarta-69a68b","c":[105,166,139],"on":true,"name":"Picarta RGB 105,166,139","code":"","sourceRows":[93]},{"id":"picarta-245342","c":[36,83,66],"on":true,"name":"Picarta RGB 36,83,66","code":"","sourceRows":[94]},{"id":"picarta-4b9a91","c":[75,154,145],"on":true,"name":"Picarta RGB 75,154,145","code":"","sourceRows":[95]},{"id":"picarta-51af63","c":[81,175,99],"on":true,"name":"Picarta RGB 81,175,99","code":"","sourceRows":[96]},{"id":"picarta-157d4b","c":[21,125,75],"on":true,"name":"Picarta RGB 21,125,75","code":"","sourceRows":[97,115]},{"id":"picarta-9a875d","c":[154,135,93],"on":true,"name":"Picarta RGB 154,135,93","code":"","sourceRows":[98]},{"id":"picarta-115d3f","c":[17,93,63],"on":true,"name":"Picarta RGB 17,93,63","code":"","sourceRows":[99]},{"id":"picarta-991d19","c":[153,29,25],"on":true,"name":"Picarta RGB 153,29,25","code":"","sourceRows":[100]},{"id":"picarta-308fae","c":[48,143,174],"on":true,"name":"Picarta RGB 48,143,174","code":"","sourceRows":[101]},{"id":"picarta-757d50","c":[117,125,80],"on":true,"name":"Picarta RGB 117,125,80","code":"","sourceRows":[102]},{"id":"picarta-0250a4","c":[2,80,164],"on":true,"name":"Picarta RGB 2,80,164","code":"","sourceRows":[103]},{"id":"picarta-b3847a","c":[179,132,122],"on":true,"name":"Picarta RGB 179,132,122","code":"","sourceRows":[104]},{"id":"picarta-3ca079","c":[60,160,121],"on":true,"name":"Picarta RGB 60,160,121","code":"","sourceRows":[105]},{"id":"picarta-9f6f73","c":[159,111,115],"on":true,"name":"Picarta RGB 159,111,115","code":"","sourceRows":[106]},{"id":"picarta-1047b0","c":[16,71,176],"on":true,"name":"Picarta RGB 16,71,176","code":"","sourceRows":[107]},{"id":"picarta-0576a2","c":[5,118,162],"on":true,"name":"Picarta RGB 5,118,162","code":"","sourceRows":[108]},{"id":"picarta-085a9d","c":[8,90,157],"on":true,"name":"Picarta RGB 8,90,157","code":"","sourceRows":[109]},{"id":"picarta-097685","c":[9,118,133],"on":true,"name":"Picarta RGB 9,118,133","code":"","sourceRows":[110]},{"id":"picarta-765187","c":[118,81,135],"on":true,"name":"Picarta RGB 118,81,135","code":"","sourceRows":[111]},{"id":"picarta-03a8ad","c":[3,168,173],"on":true,"name":"Picarta RGB 3,168,173","code":"","sourceRows":[112]},{"id":"picarta-0283b4","c":[2,131,180],"on":true,"name":"Picarta RGB 2,131,180","code":"","sourceRows":[113]},{"id":"picarta-0a7786","c":[10,119,134],"on":true,"name":"Picarta RGB 10,119,134","code":"","sourceRows":[114]},{"id":"picarta-b26eac","c":[178,110,172],"on":true,"name":"Picarta RGB 178,110,172","code":"","sourceRows":[116]},{"id":"picarta-0267ba","c":[2,103,186],"on":true,"name":"Picarta RGB 2,103,186","code":"","sourceRows":[117]},{"id":"picarta-488b9f","c":[72,139,159],"on":true,"name":"Picarta RGB 72,139,159","code":"","sourceRows":[118]}]};
 
 // Source: engine/core.js
@@ -20503,10 +20866,22 @@ $("to-export").onclick = enterWorkflowExport;
 const editorView = {
   zoom: 1,
   mode: "edit",
+  finished: false,
   suppressClick: false,
   source: null,
   base: 0,
 };
+function editorPaintMode() {
+  return editorView.finished ? "done" : "pv";
+}
+function setEditorFinished(finished) {
+  if (!R || operationBusy || editorView.finished === finished) return;
+  editorView.finished = finished;
+  if (finished) $("pop").hidden = true;
+  renderEditorCanvas();
+}
+$("editor-show-fields").onclick = () => setEditorFinished(false);
+$("editor-show-finished").onclick = () => setEditorFinished(true);
 // Panel position/size belongs to the view, not the saved painting or geometry.
 const colorPanel = { source: null, pixel: -1, positioned: false, drag: null };
 function clampColorPanel() {
@@ -20756,6 +21131,18 @@ function editorRenderScale(r) {
 }
 function syncEditorView() {
   if (!R || !$("pv")) return;
+  $("stk").dataset.finished = String(editorView.finished);
+  $("editor-show-fields").setAttribute(
+    "aria-pressed",
+    String(!editorView.finished),
+  );
+  $("editor-show-finished").setAttribute(
+    "aria-pressed",
+    String(editorView.finished),
+  );
+  $("editor-view-hint").textContent = editorView.finished
+    ? "Podgląd bez konturów i numerów. Aby edytować pola, wybierz „Pola i numery”."
+    : "Najedź na pole i kliknij, aby zmienić jego kolor na inny z palety.";
   const viewport = $("editor-viewport");
   if (editorView.source !== R) {
     editorView.source = R;
@@ -20787,7 +21174,12 @@ function setEditorZoom(next, clientX, clientY) {
   const current = $("pv"),
     desired = editorRenderScale(R);
   if (current && desired * R.W > current.width * 1.25) {
-    const c = paint(R, desired, "pv", $("fr").checked);
+    const c = paint(
+      R,
+      desired,
+      editorPaintMode(),
+      !editorView.finished && $("fr").checked,
+    );
     c.id = "pv";
     current.replaceWith(c);
     $("ov").width = c.width;
@@ -20949,13 +21341,31 @@ function rpv() {
   return withPreviewReview(R, renderPreview);
 }
 function renderPreview() {
+  updateQuality();
+  renderEditorCanvas();
+  refreshColorPanel();
+  ruc();
+  const g = R.dbg;
+  $("dbgw").hidden = !g;
+  if (g) {
+    $("dbgp").replaceChildren(g.canvas);
+    $("dbgt").textContent = g.text;
+  }
+}
+// A display switch only: reuse the current smooth partition, including drafts.
+// Do not finalize edits or rerun production QA to hide the lines and numbers.
+function renderEditorCanvas() {
   const viewport = $("editor-viewport"),
     retainedScroll =
       editorView.source === R
         ? { left: viewport.scrollLeft, top: viewport.scrollTop }
         : null;
-  updateQuality();
-  const c = paint(R, editorRenderScale(R), "pv", $("fr").checked);
+  const c = paint(
+    R,
+    editorRenderScale(R),
+    editorPaintMode(),
+    !editorView.finished && $("fr").checked,
+  );
   c.id = "pv";
   const o = $("ov");
   o.width = c.width;
@@ -20967,14 +21377,6 @@ function renderPreview() {
     viewport.scrollTop = retainedScroll.top;
   }
   hv = -1;
-  refreshColorPanel();
-  ruc();
-  const g = R.dbg;
-  $("dbgw").hidden = !g;
-  if (g) {
-    $("dbgp").replaceChildren(g.canvas);
-    $("dbgt").textContent = g.text;
-  }
 }
 function tabTo(t) {
   const changed = tab !== t;
@@ -21185,7 +21587,7 @@ function drawFieldHover(id) {
 }
 const stk = $("stk");
 stk.onpointermove = (e) => {
-  if (!R || tab !== "pv") return;
+  if (!R || tab !== "pv" || editorView.finished) return;
   const r = at(e);
   if (r === hv) return;
   drawFieldHover(r);
@@ -21194,7 +21596,7 @@ stk.onpointerleave = () => {
   if (R && hv >= 0) drawFieldHover(-1);
 };
 stk.onclick = (e) => {
-  if (!R) return;
+  if (!R || editorView.finished) return;
   const r = at(e);
   if (r >= 0) {
     selCol = hex(R.pal[R.cm[R.a.od[R.a.off[r]]]].c);
@@ -21218,7 +21620,7 @@ function undo() {
 }
 function refreshColorPanel() {
   if ($("pop").hidden) return;
-  if (colorPanel.source !== R || tab !== "pv") {
+  if (colorPanel.source !== R || tab !== "pv" || editorView.finished) {
     $("pop").hidden = true;
     return;
   }
@@ -22441,6 +22843,7 @@ stk.onclick = async (e) => {
   if (
     operationBusy ||
     !R ||
+    editorView.finished ||
     editorView.suppressClick ||
     editorView.mode === "pan"
   )

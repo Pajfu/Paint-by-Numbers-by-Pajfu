@@ -100,10 +100,22 @@ $("to-export").onclick = enterWorkflowExport;
 const editorView = {
   zoom: 1,
   mode: "edit",
+  finished: false,
   suppressClick: false,
   source: null,
   base: 0,
 };
+function editorPaintMode() {
+  return editorView.finished ? "done" : "pv";
+}
+function setEditorFinished(finished) {
+  if (!R || operationBusy || editorView.finished === finished) return;
+  editorView.finished = finished;
+  if (finished) $("pop").hidden = true;
+  renderEditorCanvas();
+}
+$("editor-show-fields").onclick = () => setEditorFinished(false);
+$("editor-show-finished").onclick = () => setEditorFinished(true);
 // Panel position/size belongs to the view, not the saved painting or geometry.
 const colorPanel = { source: null, pixel: -1, positioned: false, drag: null };
 function clampColorPanel() {
@@ -353,6 +365,18 @@ function editorRenderScale(r) {
 }
 function syncEditorView() {
   if (!R || !$("pv")) return;
+  $("stk").dataset.finished = String(editorView.finished);
+  $("editor-show-fields").setAttribute(
+    "aria-pressed",
+    String(!editorView.finished),
+  );
+  $("editor-show-finished").setAttribute(
+    "aria-pressed",
+    String(editorView.finished),
+  );
+  $("editor-view-hint").textContent = editorView.finished
+    ? "Podgląd bez konturów i numerów. Aby edytować pola, wybierz „Pola i numery”."
+    : "Najedź na pole i kliknij, aby zmienić jego kolor na inny z palety.";
   const viewport = $("editor-viewport");
   if (editorView.source !== R) {
     editorView.source = R;
@@ -384,7 +408,12 @@ function setEditorZoom(next, clientX, clientY) {
   const current = $("pv"),
     desired = editorRenderScale(R);
   if (current && desired * R.W > current.width * 1.25) {
-    const c = paint(R, desired, "pv", $("fr").checked);
+    const c = paint(
+      R,
+      desired,
+      editorPaintMode(),
+      !editorView.finished && $("fr").checked,
+    );
     c.id = "pv";
     current.replaceWith(c);
     $("ov").width = c.width;
