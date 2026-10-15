@@ -329,6 +329,20 @@ document.querySelectorAll("[data-workflow]").forEach(
     }),
 );
 function renderQualitySummary(r) {
+  if (r.editorPending) {
+    $("quality").hidden = false;
+    $("quality").className = "quality-card";
+    $("quality-title").textContent = "Edycja — kontrola końcowa oczekuje";
+    $("quality-metrics").textContent =
+      "Zmiany kolorów są widoczne. Kontury i numery w podglądzie są robocze.";
+    $("quality-blockers").textContent =
+      "Zakończ edycję lub wybierz eksport, aby raz przeliczyć całą serię zmian.";
+    $("quality-warnings").textContent = "";
+    $("difficulty-notice").hidden = true;
+    $("export-state").textContent =
+      "Przed pobraniem program przygotuje końcowe kontury i sprawdzi wzór.";
+    return;
+  }
   const ready = productionReadiness(r, true),
     d = r.paintabilityDiagnostic,
     vector = r.geometry.adaptive
