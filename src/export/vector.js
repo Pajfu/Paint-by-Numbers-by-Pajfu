@@ -218,6 +218,11 @@ function productionReady(r, silent = false) {
 }
 function productionReadiness(r, silent = false) {
   if (!r) return false;
+  if (r.editorPending) {
+    if (!silent)
+      msg("Zakończ edycję, aby przeliczyć kontury i kontrolę wzoru.");
+    return false;
+  }
   refreshProductionSemantics(r);
   if (!r.geometry) rf(r);
   // Also enforce the invariant for loaded/edited projects that have not just
@@ -629,7 +634,7 @@ function drawResult(ctx, r, mode) {
       if (mark) ctx.fillRect(mark.x, mark.y, mark.width, mark.height);
       ctx.restore();
     }
-    if (mode === "pv")
+    if (mode === "pv" && !r.editorPending)
       for (const id of productionProblems(r)) {
         ctx.fillStyle = "rgba(220,35,70,.35)";
         ctx.fill(
@@ -740,8 +745,9 @@ async function exportPNG(mode, name) {
   }
 }
 async function writePNG(mode, name) {
+  if (!(await finishEditorEdits())) return false;
   if (!productionReady(R)) return false;
-  const r = R,
+  const r = { ...R },
     dpi = +$("dpi").value,
     scale = dpi / 2.54 / r.px,
     width = Math.round(r.W * scale),
@@ -790,6 +796,13 @@ function updateQuality() {
   return withPreviewReview(R, renderQualityDetails);
 }
 function renderQualityDetails() {
+  if (R.editorPending) {
+    $("quality-detail").textContent =
+      "Podgląd roboczy zachowuje wygładzone granice sprzed serii zmian. Po zakończeniu edycji połączymy pola tego samego koloru i przeliczymy numery, kontury oraz kontrolę malowalności. Ręczne kolory pozostaną zachowane.";
+    $("production-issues").hidden = true;
+    renderQualitySummary(R);
+    return;
+  }
   refreshProductionSemantics(R);
   productionReadiness(R, true);
   const q = R.quality;

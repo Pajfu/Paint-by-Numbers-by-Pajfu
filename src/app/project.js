@@ -1,5 +1,19 @@
+const editorSnapshotViews = new WeakMap();
+const editorViewKeys = [
+  "a",
+  "geometry",
+  "labels",
+  "extraLabels",
+  "num",
+  "cnt",
+  "used",
+  "quality",
+  "adaptiveState",
+  "_adaptiveBaselineKey",
+  "smoothingStatus",
+];
 function editSnapshot() {
-  return {
+  const snapshot = {
     cm: packByteMap(R.cm),
     protect: packByteMap(R.protect),
     pal: structuredClone(R.pal),
@@ -14,7 +28,14 @@ function editSnapshot() {
     repairReferenceCM: packByteMap(R.repairReferenceCM),
     repairBlocked: structuredClone(R.repairBlocked || {}),
     settings: structuredClone(R.settings || {}),
+    editorPending: !!R.editorPending,
+    editorPartition: packByteMap(R.editorPartition),
   };
+  editorSnapshotViews.set(
+    snapshot,
+    Object.fromEntries(editorViewKeys.map((k) => [k, R[k]])),
+  );
+  return snapshot;
 }
 function rememberEdit() {
   hist.push(editSnapshot());
@@ -23,7 +44,7 @@ function rememberEdit() {
 }
 // Keep the last validated picture live while the edited raster receives fresh
 // adaptive curves. Editing must not run automatic region/paintability repair.
-function publishEditorResult(candidate, commit) {
+function publishEditorResult(candidate, commit, preview = false) {
   if (!R || operationBusy) return;
   const previous = R,
     publish = () => {
@@ -39,15 +60,18 @@ function publishEditorResult(candidate, commit) {
         if (R[key] !== undefined) $(id).value = R[key];
       rpv();
     };
-  if (candidate.smoothing !== "adaptive") {
+  if (preview) {
+    publish();
+    return;
+  }
+  if (!candidate.editorPending && candidate.smoothing !== "adaptive") {
     rf(candidate);
     publish();
     return;
   }
   return exclusive(async (token) => {
     try {
-      rf(candidate);
-      await prepareAdaptiveContours(candidate, token);
+      await prepareEditorState(candidate, token);
       checkOperation(token);
       if (candidate.adaptiveError && candidate.toleranceMm > 0)
         throw Error(
@@ -61,7 +85,120 @@ function publishEditorResult(candidate, commit) {
     }
   }, "Aktualizacja konturów po edycji");
 }
-function editResult(mutate) {
+function editorColorPreview(candidate, base) {
+  candidate.pal.forEach((p) => {
+    p.id ||= "paint-" + hex(p.c).slice(1);
+    p.l ||= lab(...p.c);
+  });
+  candidate.numberById = PBN.stableNumbers(candidate.pal, candidate.numberById);
+  candidate.num = Object.fromEntries(
+    candidate.pal.map((p, i) => [i, candidate.numberById[p.id]]),
+  );
+  candidate.cnt = new Array(candidate.pal.length).fill(0);
+  for (const c of candidate.cm) candidate.cnt[c]++;
+  const firstById = new Map();
+  candidate.pal.forEach((paint, i) => {
+    if (!candidate.cnt[i]) return;
+    if (firstById.has(paint.id)) {
+      candidate.cnt[firstById.get(paint.id)] += candidate.cnt[i];
+      candidate.cnt[i] = 0;
+    } else firstById.set(paint.id, i);
+  });
+  candidate.used = candidate.cnt
+    .map((n, i) => (n ? i : -1))
+    .filter((i) => i >= 0)
+    .sort((a, b) => candidate.num[a] - candidate.num[b]);
+  candidate.a = {
+    ...base.a,
+    fields: base.a.fields.map((f) => ({
+      ...f,
+      color: candidate.cm[base.a.pos[f.id]],
+    })),
+  };
+  candidate.geometry = base.geometry;
+  candidate.labels = base.labels.map((l) => ({
+    ...l,
+    text: String(candidate.num[candidate.a.fields[l.r].color]),
+  }));
+  candidate.extraLabels = (base.extraLabels || []).map((l) => ({
+    ...l,
+    text: String(candidate.num[candidate.a.fields[l.r].color]),
+  }));
+  candidate.editorPending = true;
+  candidate.editorPartition = base.editorPartition || base.cm;
+}
+async function prepareEditorState(candidate, token) {
+  if (candidate.editorPending && candidate.editorPartition) {
+    const base = {
+      ...candidate,
+      cm: candidate.editorPartition,
+      editorPending: false,
+    };
+    delete base.editorPartition;
+    rf(base);
+    for (const field of base.a.fields) {
+      const color = candidate.cm[base.a.pos[field.id]];
+      for (let q = base.a.off[field.id]; q < base.a.off[field.id + 1]; q++)
+        if (candidate.cm[base.a.od[q]] !== color)
+          throw Error(
+            "Nieprawidłowa mapa robocza edycji: niezgodny podział pól.",
+          );
+    }
+    await prepareAdaptiveContours(base, token);
+    checkOperation(token);
+    editorColorPreview(candidate, base);
+  } else {
+    rf(candidate);
+    await prepareAdaptiveContours(candidate, token);
+  }
+}
+async function finishEditorEdits() {
+  if (!R) return false;
+  if (!R.editorPending) return true;
+  if (operationBusy) return false;
+  const previous = R;
+  let completed = false;
+  await exclusive(async (token) => {
+    const started = performance.now(),
+      candidate = { ...previous, editorPending: false, labelOverrides: {} };
+    delete candidate.editorPartition;
+    const next = PBN.facets(
+      candidate.cm,
+      candidate.W,
+      candidate.H,
+      candidate.pri,
+    );
+    for (const [id, label] of Object.entries(previous.labelOverrides || {})) {
+      const pixel = previous.a.pos[+id];
+      if (pixel !== undefined)
+        candidate.labelOverrides[next.id[pixel]] ||= { ...label };
+    }
+    rf(candidate);
+    await prepareAdaptiveContours(candidate, token);
+    checkOperation(token);
+    if (
+      candidate.smoothing === "adaptive" &&
+      candidate.adaptiveError &&
+      candidate.toleranceMm > 0
+    )
+      throw Error("Nie udało się wygładzić edycji: " + candidate.adaptiveError);
+    productionReady(candidate, true);
+    if (R !== previous)
+      throw Error("Obraz zmienił się podczas kontroli edycji.");
+    candidate.editorTiming = {
+      totalMs: performance.now() - started,
+      contours: candidate.adaptiveState?.report.timings,
+    };
+    Object.assign(R, candidate);
+    delete R.editorPartition;
+    rpv();
+    completed = true;
+    msg("Edycja przeliczona; sprawdź końcowy podgląd i ocenę wzoru.");
+  }, "Zakończenie edycji");
+  return completed;
+}
+$("finish-edit").onclick = () => finishEditorEdits();
+function editResult(mutate, deferColor = false) {
   if (!R || operationBusy) return;
   const candidate = {
     ...R,
@@ -72,7 +209,8 @@ function editResult(mutate) {
     labelOverrides: structuredClone(R.labelOverrides || {}),
   };
   mutate(candidate);
-  return publishEditorResult(candidate, rememberEdit);
+  if (deferColor) editorColorPreview(candidate, R);
+  return publishEditorResult(candidate, rememberEdit, deferColor);
 }
 function restoreEdit(s, commit = () => {}) {
   const candidate = {
@@ -84,8 +222,11 @@ function restoreEdit(s, commit = () => {}) {
     pal: structuredClone(s.pal),
     numberById: s.numberById ? { ...s.numberById } : undefined,
     labelOverrides: structuredClone(s.labelOverrides || {}),
+    editorPartition: unpackByteMap(s.editorPartition),
   };
-  return publishEditorResult(candidate, commit);
+  const view = editorSnapshotViews.get(s);
+  if (view) Object.assign(candidate, view);
+  return publishEditorResult(candidate, commit, !!view);
 }
 function imageURL(source) {
   if (!source) return null;
@@ -108,7 +249,7 @@ function loadDataImage(url) {
 }
 function resultData(r, packed = false) {
   if (!r) return null;
-  refreshSemanticWarnings(r);
+  if (!r.editorPending) refreshSemanticWarnings(r);
   const keys = [
     "W",
     "H",
@@ -134,6 +275,8 @@ function resultData(r, packed = false) {
     "stats",
     "generationTiming",
     "settings",
+    "editorPending",
+    "editorTiming",
     "pal",
     "availablePalette",
     "semanticWarnings",
@@ -149,7 +292,14 @@ function resultData(r, packed = false) {
       binary += String.fromCharCode(...r.sourceRGB.subarray(i, i + 32768));
     o.sourceRGB64 = btoa(binary);
   }
-  for (const k of ["cm", "pri", "protect", "originalCM", "repairReferenceCM"])
+  for (const k of [
+    "cm",
+    "pri",
+    "protect",
+    "originalCM",
+    "repairReferenceCM",
+    "editorPartition",
+  ])
     if (r[k]) o[k] = packed ? byteMapJSON(r[k]) : Array.from(r[k]);
   return o;
 }
@@ -161,6 +311,7 @@ function projectData() {
       cm: byteMapJSON(s.cm),
       protect: byteMapJSON(s.protect),
       repairReferenceCM: byteMapJSON(s.repairReferenceCM),
+      editorPartition: byteMapJSON(s.editorPartition),
     });
   return {
     format: "pbn-project",
@@ -293,7 +444,14 @@ function decodeResult(r) {
     r.cm.some((v) => !Number.isInteger(v) || v < 0 || v >= r.pal.length)
   )
     throw Error("Nieprawidłowa mapa pól.");
-  for (const k of ["cm", "pri", "protect", "originalCM", "repairReferenceCM"])
+  for (const k of [
+    "cm",
+    "pri",
+    "protect",
+    "originalCM",
+    "repairReferenceCM",
+    "editorPartition",
+  ])
     if (r[k]) {
       if (
         r[k].length !== n ||
@@ -302,13 +460,17 @@ function decodeResult(r) {
             !Number.isInteger(v) ||
             v < 0 ||
             v > 255 ||
-            ((k === "originalCM" || k === "repairReferenceCM") &&
+            ((k === "originalCM" ||
+              k === "repairReferenceCM" ||
+              k === "editorPartition") &&
               v >= r.pal.length),
         )
       )
         throw Error("Nieprawidłowa mapa " + k);
       r[k] = Uint8Array.from(r[k]);
     }
+  if (r.editorPending && !r.editorPartition)
+    throw Error("Brak mapy roboczej edycji.");
   r.originalCM ||= r.cm.slice();
   if (r.repairState) {
     for (const k of ["pixels", "cost", "semanticCost"])
@@ -337,6 +499,7 @@ async function openProject(file, token = operation) {
       "protect",
       "originalCM",
       "repairReferenceCM",
+      "editorPartition",
     ])
       if (entry[key]) entry[key] = projectByteMap(entry[key], length);
   };
@@ -381,6 +544,8 @@ async function openProject(file, token = operation) {
         repairState: h.repairState,
         repairBlocked: {},
         settings: h.settings,
+        editorPending: !!h.editorPending,
+        editorPartition: packByteMap(h.editorPartition),
       };
     });
   };
@@ -389,8 +554,7 @@ async function openProject(file, token = operation) {
   // Prepare owned data before publishing any project/global/control changes.
   // Cancellation (including during adaptive fitting) leaves the old project live.
   if (result) {
-    rf(result);
-    await prepareAdaptiveContours(result, token);
+    await prepareEditorState(result, token);
   }
   checkOperation(token);
   // Projects saved before production profiles retain their original processing.
@@ -482,7 +646,7 @@ $("edit-tool").onchange = () => {
   editorFirst = null;
 };
 const originalFieldClick = stk.onclick;
-stk.onclick = (e) => {
+stk.onclick = async (e) => {
   if (
     operationBusy ||
     !R ||
@@ -490,8 +654,10 @@ stk.onclick = (e) => {
     editorView.mode === "pan"
   )
     return;
-  const tool = $("edit-tool").value,
-    r = at(e);
+  const tool = $("edit-tool").value;
+  if (tool !== "color" && R.editorPending && !(await finishEditorEdits()))
+    return;
+  const r = at(e);
   if (r < 0) return;
   if (tool === "color") return originalFieldClick(e);
   const b = $("pv").getBoundingClientRect(),
@@ -595,7 +761,7 @@ $("global-color").onclick = () => {
           p.code = paint.code || "";
         }
       }
-  });
+  }, true);
 };
 $("export-palette").onclick = () => {
   const values = R ? R.pal : pal;
@@ -639,6 +805,8 @@ $("palette-file").onchange = async (e) => {
   }
 };
 function printTiles(format) {
+  if (R?.editorPending)
+    return finishEditorEdits().then((ok) => ok && printTiles(format));
   if (!productionReady(R)) return false;
   const r = R,
     [w, h] = format === "A3" ? [297, 420] : [210, 297],
@@ -778,8 +946,9 @@ $("problem-field").onchange = showProblemField;
 issueInspector.ontoggle = showProblemField;
 repairButton.id = "repair-production";
 repairButton.textContent = "Dopasuj pola do numerów";
-repairButton.onclick = () =>
-  exclusive(async () => {
+repairButton.onclick = async () => {
+  if (!(await finishEditorEdits())) return;
+  return exclusive(async () => {
     if (!R) return;
     const candidate = {
       ...R,
@@ -802,13 +971,14 @@ repairButton.onclick = () =>
           : `Pozostało ${productionProblems(R).length} pól. Chronione detale i silne kontrasty nie zostały usunięte.`,
     );
   });
+};
 $("bar").append(repairButton);
 
 // Supplement the palette legend with a machine-readable quality report.
 const reportButton = document.createElement("button");
 reportButton.textContent = "Raport pól";
-reportButton.onclick = () => {
-  if (R)
+reportButton.onclick = async () => {
+  if (R && (await finishEditorEdits()))
     dl(
       new Blob(
         [
@@ -818,6 +988,7 @@ reportButton.onclick = () => {
               semanticQA: R.semanticQA,
               semanticWarnings: R.semanticWarnings,
               generationTiming: R.generationTiming,
+              editorTiming: R.editorTiming,
               coreStageTimings: R.stats?.stageTimings,
               sourceChangeBudget: PBN.sourceLedger(R).report(),
               tailRepair: R.tailRepair,

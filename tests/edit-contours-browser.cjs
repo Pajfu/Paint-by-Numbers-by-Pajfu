@@ -82,7 +82,9 @@ const { chromium } = require("playwright"),
         throw Error("Editing may not repair the image");
       };
       const checks = [];
-      const check = (label) => {
+      const check = async (label) => {
+        if (R.editorPending && !(await finishEditorEdits()))
+          throw Error("Edit finalization failed");
         const svg = svgDocument(R),
           doc = new DOMParser().parseFromString(svg, "image/svg+xml");
         const fills = [...doc.querySelectorAll("#kolory path")].map((n) =>
@@ -115,16 +117,16 @@ const { chromium } = require("playwright"),
       try {
         // Recolour an isolated region without changing its raster shape.
         await apply(R.a.id[pixel], 2);
-        check("existing paint");
+        await check("existing paint");
         if (!R.geometry.adaptive) return { lostSmoothingAfterEdit: true };
         const changedGeometry = JSON.stringify(R.geometry);
         await undo();
-        check("undo");
+        await check("undo");
         const undoExact =
           JSON.stringify(R.geometry) === originalGeometry &&
           R.cm.every((c, i) => c === originalMap[i]);
         await $("redo").onclick();
-        check("redo");
+        await check("redo");
         const redoExact = JSON.stringify(R.geometry) === changedGeometry;
         await undo();
 
@@ -133,20 +135,20 @@ const { chromium } = require("playwright"),
           '.paint-choice[data-color="#5050b4"]',
         );
         await newButton.onclick();
-        check("new inventory paint");
+        await check("new inventory paint");
         const newPaint = R.pal[R.cm[pixel]].id === "new-paint";
         await undo();
         // The colour picker uses the same safe editing path.
         $("pk").value = "#46825a";
         await $("pk").onchange({ target: $("pk") });
-        check("picker");
+        await check("picker");
         await undo();
 
         // A real merge changes topology; all remaining boundaries stay smooth.
         const neighborPixel = 60 * W + 60,
           prior = Array.from(R.cm);
         await apply(R.a.id[neighborPixel], 2);
-        check("adjacent merge");
+        await check("adjacent merge");
         const merged = R.a.n < 4;
         await undo();
         const mergedUndo = R.cm.every((c, i) => c === prior[i]);
@@ -165,9 +167,10 @@ const { chromium } = require("playwright"),
           window.prompt = savedPrompt;
           R.availablePalette = inventory;
         }
-        check("global palette");
+        await check("global palette");
         const paletteReuse = state === R.adaptiveState;
         await undo();
+        await apply(R.a.id[pixel], 2);
         const beforeCancel = JSON.stringify({
             cm: Array.from(R.cm),
             geometry: R.geometry,
@@ -181,7 +184,7 @@ const { chromium } = require("playwright"),
           return pending;
         };
         try {
-          await apply(R.a.id[pixel], 2);
+          await finishEditorEdits();
         } finally {
           runAdaptiveWorker = oldWorker;
         }
@@ -193,26 +196,34 @@ const { chromium } = require("playwright"),
             hist: hist.length,
             redo: redoStack.length,
           });
-        check("cancel");
+        await check("cancel");
+        await undo();
+        await apply(R.a.id[pixel], 2);
+        const beforeFailure = JSON.stringify({
+          cm: Array.from(R.cm),
+          geometry: R.geometry,
+          hist: hist.length,
+          redo: redoStack.length,
+        });
         runAdaptiveWorker = async () => {
           throw Error("controlled contour failure");
         };
         try {
-          await apply(R.a.id[pixel], 2);
+          await finishEditorEdits();
         } finally {
           runAdaptiveWorker = oldWorker;
         }
         const failureExact =
-          beforeCancel ===
+          beforeFailure ===
           JSON.stringify({
             cm: Array.from(R.cm),
             geometry: R.geometry,
             hist: hist.length,
             redo: redoStack.length,
           });
-        check("failure rollback");
+        await check("failure rollback");
         await apply(R.a.id[pixel], 2);
-        check("retry");
+        await check("retry");
         await undo();
         const clickAt = (x, y) => {
           const box = $("pv").getBoundingClientRect();
@@ -224,17 +235,17 @@ const { chromium } = require("playwright"),
         $("edit-tool").value = "merge";
         clickAt(60, 60);
         await clickAt(100, 60);
-        check("merge tool");
+        await check("merge tool");
         await undo();
         $("edit-tool").value = "label";
         const labelField = R.a.id[60 * W + 60],
           label = R.labels[labelField];
         clickAt(60, 60);
         await clickAt(label.x, label.y);
-        check("label tool");
+        await check("label tool");
         const override = JSON.stringify(R.labelOverrides);
         await apply(R.a.id[pixel], 2);
-        check("paint with manual label");
+        await check("paint with manual label");
         const manualLabelRetained =
           override === JSON.stringify(R.labelOverrides);
         await undo();
@@ -242,7 +253,7 @@ const { chromium } = require("playwright"),
         $("edit-tool").value = "split";
         clickAt(60, 10);
         await clickAt(60, 110);
-        check("split tool");
+        await check("split tool");
         const split = R.a.n > 4;
         await undo();
         $("edit-tool").value = "color";

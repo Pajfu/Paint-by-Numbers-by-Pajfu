@@ -1,13 +1,13 @@
 {
   "scope": "Synthetic native Edge: visible SVG geometry vs hit testing, real adaptive curves, holes/junctions, native zoom/pan/click/paint/Undo and hover. No photo generation or speedup claim.",
-  "htmlHash": "7080c10a33fcd408b0306a677bd510cb59072dfe61bc2daa82d8b629fe488b77",
+  "htmlHash": "61e6b3951d3fb8f09c709bbca982ee4162e73c0fbf46a40b8a2fdce71dfa8ebe",
   "results": [
     {
       "smoothing": "off",
       "mismatch": 0,
       "shifted": [],
       "queries": 14400,
-      "queryMs": 34.300000000046566,
+      "queryMs": 36.600000001490116,
       "checks": [
         {
           "x": 30,
@@ -54,7 +54,7 @@
       "mismatch": 0,
       "shifted": [],
       "queries": 14400,
-      "queryMs": 38.89999999990687,
+      "queryMs": 43.100000001490116,
       "checks": [
         {
           "x": 30,
@@ -150,7 +150,7 @@
         }
       ],
       "queries": 14400,
-      "queryMs": 30.5,
+      "queryMs": 34.899999998509884,
       "checks": [
         {
           "x": 30,
@@ -198,8 +198,8 @@
     "queries": 5000,
     "pathTests": 5000,
     "mismatch": 0,
-    "buildMs": 1.9000000001396984,
-    "queryMs": 3.5999999998603016,
+    "buildMs": 2.2999999970197678,
+    "queryMs": 3.9000000059604645,
     "reused": true,
     "invalidated": true
   },

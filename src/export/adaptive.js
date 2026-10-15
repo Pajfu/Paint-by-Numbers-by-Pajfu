@@ -116,8 +116,9 @@ async function prepareAdaptiveContours(r, token = operation) {
     r.adaptiveError = error.message;
   }
 }
-$("adaptive-contour-apply").onclick = () =>
-  exclusive(async (token) => {
+$("adaptive-contour-apply").onclick = async () => {
+  if (R?.editorPending && !(await finishEditorEdits())) return;
+  return exclusive(async (token) => {
     if (!R) return msg("Najpierw wygeneruj obraz.");
     const previous = R,
       candidate = {
@@ -138,3 +139,4 @@ $("adaptive-contour-apply").onclick = () =>
         "Adaptacyjne kontury gotowe; mapa i numery bez zmian.",
     );
   });
+};

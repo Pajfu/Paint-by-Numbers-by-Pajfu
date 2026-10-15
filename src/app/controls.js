@@ -248,7 +248,7 @@ function apply(r, c) {
   return editResult((candidate) => {
     const a = R.a;
     for (let q = a.off[r]; q < a.off[r + 1]; q++) candidate.cm[a.od[q]] = c;
-  });
+  }, true);
 }
 function undo() {
   if (operationBusy || !hist.length) return;
@@ -304,7 +304,7 @@ function pop(e, r, pixel = R.a.od[R.a.off[r]]) {
         const i = candidate.pal.length - 1;
         for (let j = R.a.off[r]; j < R.a.off[r + 1]; j++)
           candidate.cm[R.a.od[j]] = i;
-      });
+      }, true);
     }
   }
   function group(title, colors, neighbor = false) {
@@ -697,7 +697,8 @@ Object.keys(SZ).forEach((k) =>
   b.textContent = n;
   b.onclick = async () => {
     try {
-      if (n === "Cofnij zmianę" || productionReady(R)) return await f();
+      if (n === "Cofnij zmianę") return await f();
+      if ((await finishEditorEdits()) && productionReady(R)) return await f();
     } catch (error) {
       msg(error.message);
     }

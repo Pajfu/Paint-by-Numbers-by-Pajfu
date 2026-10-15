@@ -24,6 +24,8 @@ W edytorze użyj kółka myszy lub przycisków +/− (50–800%). **Dopasuj** pr
 
 Panel wyboru farby pozostaje otwarty podczas edycji i odświeża się po wybraniu kolejnego pola, zmianie koloru oraz Cofnij/Ponów. Przesuń go za nagłówek, a rozmiar zmień dolnym prawym rogiem. Położenie i rozmiar pozostają zachowane podczas pracy. Zamknij przyciskiem × lub Escape; ponowne kliknięcie pola otwiera panel. Przejście do innego widoku albo wczytanie nowego wyniku zamyka panel.
 
+**Kolory edytujesz serią:** przemalowanie jest natychmiastowe, bez ponownego wygładzania i pełnej kontroli po każdym kliknięciu. Wygładzony podgląd zachowuje dotychczasowy podział pól, a numery są robocze; karta pokazuje „Edycja — kontrola końcowa oczekuje”. **Zakończ edycję** przelicza ewentualne scalenia, kontury, numery i ocenę malowalności raz dla całej serii. SVG, PNG, druk i raport uruchomią to automatycznie przed pobraniem; nie wykonują automatycznego przemalowywania ręcznych zmian. Ponowny eksport bez edycji nie powtarza fittingu, ale nadal przechodzi kontrolę eksportu. Anulowanie/błąd przeliczenia zachowuje wszystkie poprawki i pozwala ponowić próbę. Projekt można zapisać także w trakcie serii; otwarcie odtwarza roboczy podział i wygładzenie bez zaufania zapisanym cache. Cofnij/Ponów w bieżącej sesji korzysta z zachowanych widoków. Narzędzia zmiany geometrii (podział, łączenie, przesunięcie numeru, ochrona) najpierw kończą oczekującą serię kolorów.
+
 Detekcja grupowa sprawdza do 25 powiększonych fragmentów, przenosi cechy do pełnego kadru i usuwa duplikaty. Nowe wykrycie z fragmentów wymaga potwierdzenia w dwóch widokach oraz ostrzejszego progu modelu. Bliski pojedynczy portret zachowuje szybką ścieżkę. Modele są pobierane raz na sesję; analiza nadal odbywa się lokalnie. Po aktualizacji odśwież aplikację i wygeneruj obraz ponownie, aby przeliczyć maski.
 
 W trybie automatycznym program porównuje ludzkie siatki twarzy z wykrytymi psami/kotami. Może odrzucić siatkę silnie zawartą w obszarze zwierzęcia, jeśli detektor nie potwierdza tam osoby. Wskazanie sceny z ludźmi zachowuje ludzkie wykrycia. To heurystyka; mieszane sceny z ludźmi i zwierzętami nadal wymagają oceny.
@@ -92,6 +94,7 @@ node tests/browser.cjs
 node tests/production-browser.cjs
 node tests/brush-certificate-browser.cjs
 node tests/workflow-browser.cjs
+node tests/batch-edit-browser.cjs
 node tests/exports.cjs
 node tests/adaptive-browser.cjs
 node tests/face-search-browser.cjs
