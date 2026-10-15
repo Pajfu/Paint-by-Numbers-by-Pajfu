@@ -4,6 +4,8 @@ Lokalny generator Paint by Numbers: dobiera farby, tworzy pola i wspólne kontur
 
 ## Uruchomienie
 
+Wydanie **2.0.0**: pobierz `malowanie-po-numerach.html` z [wydań projektu](https://github.com/Pajfu/MalowaniePoNumerachCodex/releases/tag/v2.0.0). Branch `main` zawiera wersję wydaną; dalsze zmiany rozwijamy na osobnych branchach.
+
 Otwórz `malowanie-po-numerach.html` w Edge lub Chrome. Serwer nie jest potrzebny. Podstawowy silnik pracuje lokalnie. Detekcja twarzy i zwierząt pobiera bibliotekę, WASM i modele MediaPipe z sieci; sama analiza odbywa się lokalnie. Ręczny przepływ AI jest osobną funkcją wymagającą świadomego użycia.
 
 ## Przygotowanie obrazu
