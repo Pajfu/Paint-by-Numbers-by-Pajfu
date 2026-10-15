@@ -362,6 +362,9 @@ function renderQualitySummary(r) {
     : blockers.length
       ? blockers.join(". ") + ". Eksport zablokowany."
       : "Kontrola produkcyjna wymaga sprawdzenia. Rozwiń szczegóły wzoru.";
+  const notice = difficultyAdjustmentNotice(r);
+  $("difficulty-notice").hidden = !notice;
+  $("difficulty-notice").textContent = notice;
   $("quality-warnings").textContent = warnings
     ? `Uwagi bez blokady: ${warnings} pól. Obejrzyj trudniejsze fragmenty przed drukiem.`
     : "Brak dodatkowych uwag do pól.";

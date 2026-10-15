@@ -220,13 +220,6 @@ function productionReadiness(r, silent = false) {
   if (!r) return false;
   refreshProductionSemantics(r);
   if (!r.geometry) rf(r);
-  if (r.fieldBudget && r.a.n > r.fieldBudget.limit) {
-    if (!silent)
-      msg(
-        `Limit pól nieosiągnięty: ${r.a.n} / ${r.fieldBudget.limit}. Ochrona lub limit zmian wyglądu zatrzymały redukcję. Wybierz wyższy poziom trudności lub własny limit i wygeneruj wzór ponownie.`,
-      );
-    return false;
-  }
   // Also enforce the invariant for loaded/edited projects that have not just
   // passed through prepareProduction. Automatic priority never bypasses it.
   const review = previewReview?.result === r ? previewReview : null;
@@ -255,7 +248,41 @@ function productionReadiness(r, silent = false) {
         ? `Eksport zablokowany: pomiar pędzla pozostaje niepewny w ${uncertainBrush} polach. Nie są one automatycznie przemalowywane z powodu niepewnego pomiaru. Sprawdź zaznaczone pola; łącznie pól wymagających reakcji: ${problems.length}.`
         : `Eksport zablokowany: ${problems.length} pól nie mieści numeru lub jest niedostępne dla pędzla na całej powierzchni. Popraw pola zaznaczone w edytorze. Lokalne ostrzeżenia nie blokują eksportu.`,
     );
-  return problems.length === 0;
+  if (problems.length) return false;
+  if (r.fieldBudget && r.a.n > r.fieldBudget.limit) {
+    const adjusted = PBN.expertFieldBudget(r.fieldBudget, r.a.n);
+    if (!adjusted) {
+      if (!silent)
+        msg(
+          `Własny limit pól nieosiągnięty: ${r.a.n} / ${r.fieldBudget.limit}. Zwiększ własny limit albo wybierz limit automatyczny.`,
+        );
+      return false;
+    }
+    const previousLevel = r.fieldBudget.difficulty ?? r.dt ?? 3;
+    r.fieldBudget = adjusted;
+    r.dt = 5;
+    r.settings = { ...r.settings, dt: { ...r.settings?.dt, value: "5" } };
+    if (r === R && +$("dt").value === previousLevel) {
+      $("dt").value = "5";
+      upd();
+    }
+  }
+  return true;
+}
+function difficultyAdjustmentNotice(r) {
+  const b = r?.fieldBudget,
+    a = b?.adjustment;
+  if (!a) return "";
+  const requested = PBN.difficultyPreset(a.requestedDifficulty).label;
+  return (
+    (a.requestedDifficulty < 5
+      ? `Nie udało się przygotować obrazu na poziomie „${requested}” w limicie ${a.requestedLimit} pól bez pogorszenia wyglądu. Zachowano obraz i automatycznie zmieniono poziom trudności na „Ekspercki”.`
+      : `Obraz wymaga więcej pól niż pozwalał limit ${a.requestedLimit}. Zachowano obraz na poziomie „Ekspercki”.`) +
+    ` Wynik: ${r.a.n} pól, limit ${b.limit}.` +
+    (a.extraAllowance
+      ? " Limit ekspercki dodatkowo dopasowano do tego obrazu."
+      : "")
+  );
 }
 async function prepareProduction(r) {
   if (!r._microResolving) {
@@ -280,6 +307,8 @@ async function prepareProduction(r) {
       const accountStarted = performance.now();
       r.stats.sourceBudget = PBN.sourceLedger(r).report();
       r.stats.finalSourceAccountMs = performance.now() - accountStarted;
+      if (r.fieldBudget?.mode === "auto" && r.a.n > r.fieldBudget.limit)
+        productionReady(r, true);
       // Keep a generated preview even when manual geometry prevents cleanup.
       // productionReady still rejects unresolved microfields for template export.
       return result;
@@ -762,6 +791,7 @@ function updateQuality() {
 }
 function renderQualityDetails() {
   refreshProductionSemantics(R);
+  productionReadiness(R, true);
   const q = R.quality;
   const problems = productionProblems(R);
   const vector = R.geometry.adaptive

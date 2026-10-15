@@ -97,6 +97,8 @@ const hash = (v) => crypto.createHash("sha256").update(v).digest("hex"),
             before,
             after: r.a.n,
             limit: r.fieldBudget.limit,
+            difficulty: r.dt,
+            adjustment: r.fieldBudget.adjustment,
             ready,
             unresolved: r.quality.unresolvedLabels,
             blockers: diagnostic.blockingTotal,
@@ -133,7 +135,11 @@ const hash = (v) => crypto.createHash("sha256").update(v).digest("hex"),
             image: c.toDataURL("image/png"),
           };
         }, snapshot);
-        const out = path.join(__dirname, "outputs/repair-preflight");
+        const out = path.join(
+          __dirname,
+          "outputs/optimization-review/automatic-expert-2026-10-15",
+        );
+        fs.mkdirSync(out, { recursive: true });
         if (!baseline)
           fs.writeFileSync(
             path.join(out, id + "-final-budget-comparison.png"),
@@ -160,10 +166,14 @@ const hash = (v) => crypto.createHash("sha256").update(v).digest("hex"),
           assert(result.changedPixels > 0);
           assert(result.svg);
         } else {
-          assert(!result.ready);
+          assert(result.ready);
           assert(!result.report.accepted);
           assert.equal(result.changedPixels, 0);
           assert.equal(result.report.stopReason, "fieldLimitUnreachable");
+          assert.equal(result.limit, 3550);
+          assert.equal(result.difficulty, 5);
+          assert.equal(result.adjustment.requestedLimit, 2350);
+          assert.equal(result.adjustment.requestedDifficulty, 3);
         }
         result.svgHash = result.svg ? hash(result.svg) : null;
         delete result.svg;
@@ -178,7 +188,11 @@ const hash = (v) => crypto.createHash("sha256").update(v).digest("hex"),
           JSON.stringify(
             {
               scope:
-                (baseline ? "Baseline" : "Current") + " full preparation/adaptive/brush/export replay from private final rasters, not a full live-image generation or speedup comparison. Failed count proposals are completely rolled back. Verification timing includes local comparison rendering; no gallery.",
+                (baseline ? "Baseline" : "Current") +
+                " full preparation/adaptive/brush/export replay from private final rasters, not a full live-image generation or speedup comparison. Failed count proposals are completely rolled back. Verification timing includes local comparison rendering; no gallery." +
+                (baseline
+                  ? ""
+                  : " Automatic count-only conflicts promote an otherwise valid image to Expert; geometry and quality checks remain unchanged."),
               htmlHash: hash(fs.readFileSync(html)),
               rows,
             },

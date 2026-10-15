@@ -1,6 +1,6 @@
 {
-  "scope": "Current full preparation/adaptive/brush/export replay from private final rasters, not a full live-image generation or speedup comparison. Failed count proposals are completely rolled back. Verification timing includes local comparison rendering; no gallery.",
-  "htmlHash": "5cf6e38797491afa479b9731d820498aaf3c90559db8ae34e0549cdd653c1a31",
+  "scope": "Current full preparation/adaptive/brush/export replay from private final rasters, not a full live-image generation or speedup comparison. Failed count proposals are completely rolled back. Verification timing includes local comparison rendering; no gallery. Automatic count-only conflicts promote an otherwise valid image to Expert; geometry and quality checks remain unchanged.",
+  "htmlHash": "8ce9e04de12db25db7e16823b4bac8722dd2c4e0af233854def83ecfa3ea22cf",
   "rows": [
     {
       "id": "picarta-15",
@@ -8,6 +8,7 @@
       "before": 2247,
       "after": 2150,
       "limit": 2150,
+      "difficulty": 3,
       "ready": true,
       "unresolved": 0,
       "blockers": 0,
@@ -75,42 +76,42 @@
           }
         },
         "stopReason": "complete",
-        "elapsedMs": 3292.199999999255
+        "elapsedMs": 2995.2000000029802
       },
       "repairPixels": 49132,
       "actualRepairPixels": 49132,
       "timings": {
-        "preparationMs": 51441.10000000149,
+        "preparationMs": 50730.5,
         "stages": [
           {
             "phase": "micro",
-            "ms": 3472.10000000149
+            "ms": 3709.6999999955297
           },
           {
             "phase": "neck",
-            "ms": 239.20000000298023
+            "ms": 196.19999999552965
           },
           {
             "phase": "tip",
-            "ms": 628.5
+            "ms": 524.5
           },
           {
             "phase": "budget",
-            "ms": 3292.10000000149
+            "ms": 2995.10000000149
           }
         ],
         "contours": {
-          "adapterMs": 338.30000000074506,
-          "fitMs": 7368.5,
-          "guardMs": 15749.799999985844,
-          "retryFitMs": 459.40000001341105,
-          "vectorBrushOpeningMs": 12991.300000000745,
-          "renderGeometryMs": 994,
-          "vectorBrushCoreMs": 6,
-          "totalMs": 37919.60000000149,
-          "applicationMs": 38514.199999999255
+          "adapterMs": 264.19999999552965,
+          "fitMs": 7924.70000000298,
+          "guardMs": 15395.100000038743,
+          "retryFitMs": 472.29999995976686,
+          "vectorBrushOpeningMs": 12600.60000000149,
+          "renderGeometryMs": 897.8999999985099,
+          "vectorBrushCoreMs": 3.2999999970197678,
+          "totalMs": 37568.69999999553,
+          "applicationMs": 38120.20000000298
         },
-        "verificationMs": 606.6999999992549
+        "verificationMs": 479.09999999403954
       },
       "svgHash": "b173035016f63321274f1c8c8112328f391e712ea36e687c88d55b628f63c84b"
     },
@@ -119,8 +120,16 @@
       "inputHash": "8c5aee1142f69bc73c261ac967fa770afbb133b29c95a06a5cc07d88516f53f0",
       "before": 3109,
       "after": 3109,
-      "limit": 2350,
-      "ready": false,
+      "limit": 3550,
+      "difficulty": 5,
+      "adjustment": {
+        "requestedDifficulty": 3,
+        "requestedLimit": 2350,
+        "expertLimit": 3550,
+        "extraAllowance": false,
+        "reason": "preserveValidatedImage"
+      },
+      "ready": true,
       "unresolved": 0,
       "blockers": 0,
       "hardMicrofields": 0,
@@ -187,44 +196,44 @@
           }
         },
         "stopReason": "fieldLimitUnreachable",
-        "elapsedMs": 3227.699999999255
+        "elapsedMs": 2778.6999999955297
       },
       "repairPixels": 19596,
       "actualRepairPixels": 19596,
       "timings": {
-        "preparationMs": 66550.60000000149,
+        "preparationMs": 61959.20000000298,
         "stages": [
           {
             "phase": "micro",
-            "ms": 4356
+            "ms": 3979
           },
           {
             "phase": "neck",
-            "ms": 252.70000000298023
+            "ms": 268.29999999701977
           },
           {
             "phase": "tip",
-            "ms": 497.5
+            "ms": 407.6000000014901
           },
           {
             "phase": "budget",
-            "ms": 3227.60000000149
+            "ms": 2778.5999999940395
           }
         ],
         "contours": {
-          "adapterMs": 700.1000000014901,
-          "fitMs": 9838.900000002235,
-          "guardMs": 24161.199999999255,
-          "retryFitMs": 729.5,
-          "vectorBrushOpeningMs": 15056.5,
-          "renderGeometryMs": 1664.2999999970198,
-          "vectorBrushCoreMs": 8.100000001490116,
-          "totalMs": 52172.5,
-          "applicationMs": 53143.199999999255
+          "adapterMs": 563.6000000014901,
+          "fitMs": 10242.60000000149,
+          "guardMs": 21018.79999999702,
+          "retryFitMs": 703.7000000029802,
+          "vectorBrushOpeningMs": 14837.10000000149,
+          "renderGeometryMs": 1371.2000000029802,
+          "vectorBrushCoreMs": 8.099999994039536,
+          "totalMs": 48761.69999999553,
+          "applicationMs": 49612.10000000149
         },
-        "verificationMs": 418.3999999985099
+        "verificationMs": 522.6999999955297
       },
-      "svgHash": null
+      "svgHash": "dc3830395a5e68220b70003e4098659811bbf68a7be264ee906ca0e8e5758de9"
     }
   ]
 }
