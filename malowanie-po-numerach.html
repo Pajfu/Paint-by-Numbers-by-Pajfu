@@ -6895,6 +6895,39 @@ function createPBN() {
     ][level - 1];
     return { level, label, factor };
   }
+  // Product calibration, not paintability minima. Area is physical; source
+  // limits only tighten the existing shared account, never reset or relax it.
+  function difficultyDetailPolicy(level) {
+    level = difficultyPreset(level).level;
+    const [areaMm2, maxMeanLoss, maxBoundaryMean, changedFraction] = [
+      [180, 3, 8, 0.06],
+      [120, 2.5, 7, 0.04],
+      [80, 2, 6, 0.025],
+      [35, 1, 4, 0.01],
+      [0, 0, 0, 0],
+    ][level - 1];
+    return { level, areaMm2, maxMeanLoss, maxBoundaryMean, changedFraction };
+  }
+  function simplifyVisualDetail(cm, W, H, pal, opts) {
+    if (opts.difficulty === undefined || opts.difficultyCleanup === false)
+      return null;
+    const policy = difficultyDetailPolicy(opts.difficulty);
+    if (!policy.areaMm2 || !opts.glyphFootprint || !opts.sourceLabs)
+      return { policy, merged: 0, changedPixels: 0 };
+    const result = reduce(cm, W, H, pal, {
+      ...opts,
+      visualDetailLevel: policy.level,
+      textureMode: true,
+      regionAwareReduction: true,
+      regionObjective: true,
+      budgetOnly: false,
+      minAreaMm2: undefined,
+      fieldsPerDm2: undefined,
+      minFacetPixels: 0,
+      maxFacets: W * H + 1,
+    });
+    return { policy, ...result, changedPixels: result.earlyThinPixels };
+  }
   function sceneFieldBudget(W, H, opts, L) {
     if (!["auto", "custom"].includes(opts.fieldBudgetMode)) return null;
     const areaDm2 = (W * H) / (opts.px * opts.px * 100);
@@ -7013,7 +7046,11 @@ function createPBN() {
       opts.minAreaMm2 !== undefined || opts.fieldsPerDm2 !== undefined
         ? physicalBudget(W, H, opts)
         : null;
-    const textureMode = opts.textureMode === true,
+    const visualPolicy =
+        opts.visualDetailLevel === undefined
+          ? null
+          : difficultyDetailPolicy(opts.visualDetailLevel),
+      textureMode = opts.textureMode === true,
       pri = opts.pri,
       measuredPreservation = measuredFeatureGuard({
         cm,
@@ -7110,11 +7147,24 @@ function createPBN() {
           if (feature.kind === 3 && feature.supported)
             for (const p of feature.pixels) texturePixels[p] = feature.id;
       const textureOwner = (f) => {
-        if (!texturePixels || f.priority !== 3) return 0;
+        if (
+          !texturePixels ||
+          (visualPolicy
+            ? f.priority === 1 || f.priority >= 4
+            : f.priority !== 3)
+        )
+          return 0;
         if (f.textureVersion === f.version) return f.textureOwner;
-        let owner = texturePixels[f.head];
+        const tag = pri?.[f.head] || 0;
+        let owner =
+          visualPolicy && tag !== 3 ? -(tag + 1) : texturePixels[f.head];
         for (let p = f.head; owner && p >= 0; p = next[p])
-          if (texturePixels[p] !== owner) owner = 0;
+          if (
+            visualPolicy && tag !== 3
+              ? (pri?.[p] || 0) !== tag
+              : texturePixels[p] !== owner
+          )
+            owner = 0;
         f.textureVersion = f.version;
         return (f.textureOwner = owner);
       };
@@ -7441,13 +7491,15 @@ function createPBN() {
             !pixelMode ||
             opts.regionAwareReduction !== true ||
             !opts.sourceLabs ||
-            (textureMode ? f.glyphKnown : f.priority >= 3) ||
+            (textureMode ? !visualPolicy && f.glyphKnown : f.priority >= 3) ||
             f.locked ||
             f.area >
               (textureMode
-                ? (opts.textureAreaMm2 || 12) * (px / 10) ** 2
+                ? (visualPolicy?.areaMm2 ?? opts.textureAreaMm2 ?? 12) *
+                  (px / 10) ** 2
                 : Math.max(64, minArea * 32)) ||
-            earlyThinPixels + f.area > cm.length * 0.005
+            earlyThinPixels + f.area >
+              cm.length * (visualPolicy?.changedFraction ?? 0.005)
           )
             continue;
           if (!textureMode) {
@@ -7840,7 +7892,10 @@ function createPBN() {
                 textureChecks.boundaryMeanMin ?? Infinity,
                 boundary / edges,
               );
-              if (loss / f.area > 3 || boundary / edges > 5)
+              if (
+                loss / f.area > (visualPolicy?.maxMeanLoss ?? 3) ||
+                boundary / edges > (visualPolicy?.maxBoundaryMean ?? 5)
+              )
                 textureChecks.sourceRejected++;
             }
             const decision = evaluateRegionChange({
@@ -7859,8 +7914,8 @@ function createPBN() {
               // Same local loss cap as semantic budget edits, with a stricter
               // measured edge cap and the shared cumulative source account.
               sourceLimits: {
-                maxMeanLoss: textureMode ? 3 : 1,
-                maxBoundaryMean: 5,
+                maxMeanLoss: visualPolicy?.maxMeanLoss ?? (textureMode ? 3 : 1),
+                maxBoundaryMean: visualPolicy?.maxBoundaryMean ?? 5,
               },
             });
             if (!decision.admissible) continue;
@@ -8959,6 +9014,13 @@ function createPBN() {
           })
         : null;
     trace("textureCleanup", q.cm);
+    const detailStart = clock();
+    const visualDetail = simplifyVisualDetail(q.cm, W, H, q.pal, {
+      ...options,
+      originalCM,
+      sourceLabs: L,
+    });
+    trace("visualDetail", q.cm);
     const budgetStart = clock();
     const fieldBudget = sceneFieldBudget(W, H, options, L);
     let numberHintById, budgetCandidate;
@@ -9094,7 +9156,8 @@ function createPBN() {
           refinementMs: noiseStart - refinementStart,
           semanticNoiseMs: microStart - noiseStart,
           microfieldMs: textureStart - microStart,
-          textureCleanupMs: budgetStart - textureStart,
+          textureCleanupMs: detailStart - textureStart,
+          visualDetailMs: budgetStart - detailStart,
           fieldBudgetMs: fieldBudget?.elapsedMs || 0,
           sourceAccountMs,
         },
@@ -9104,6 +9167,7 @@ function createPBN() {
         microfields,
         semanticNoise,
         textureCleanup,
+        visualDetail,
         ...reduction,
         ...refinement,
         sourceBudget,
@@ -10705,6 +10769,8 @@ function createPBN() {
     physicalBudget,
     sceneFieldBudget,
     difficultyPreset,
+    difficultyDetailPolicy,
+    simplifyVisualDetail,
     expertFieldBudget,
     process,
     rdp,
@@ -20743,7 +20809,7 @@ function upd() {
     ($("field-budget-mode").value === "custom"
       ? "Obowiązuje własny limit pól."
       : `Limit pól: ${Math.round(difficulty.factor * 100)}% limitu dla tego płótna i kadru; dokładną liczbę wyliczamy podczas generowania.`) +
-    " Mniej pól oznacza prostszy wzór; wyższy poziom pozwala zachować więcej szczegółów. Kolory wybierasz osobno. Zmiana działa przy ponownym generowaniu; czytelność numerów i ochrona detali pozostają wymagane.";
+    " Niższy poziom mocniej upraszcza słabą teksturę; Ekspercki zachowuje więcej podziałów. Kolory dobieramy osobno. Zmiana działa przy ponownym generowaniu; czytelność numerów i ochrona detali pozostają wymagane.";
 }
 $("nc").oninput = $("dt").oninput = upd;
 $("dt").onchange = $("field-budget-mode").onchange = upd;

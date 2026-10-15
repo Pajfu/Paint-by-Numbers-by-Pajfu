@@ -652,7 +652,7 @@ function upd() {
     ($("field-budget-mode").value === "custom"
       ? "Obowiązuje własny limit pól."
       : `Limit pól: ${Math.round(difficulty.factor * 100)}% limitu dla tego płótna i kadru; dokładną liczbę wyliczamy podczas generowania.`) +
-    " Mniej pól oznacza prostszy wzór; wyższy poziom pozwala zachować więcej szczegółów. Kolory wybierasz osobno. Zmiana działa przy ponownym generowaniu; czytelność numerów i ochrona detali pozostają wymagane.";
+    " Niższy poziom mocniej upraszcza słabą teksturę; Ekspercki zachowuje więcej podziałów. Kolory dobieramy osobno. Zmiana działa przy ponownym generowaniu; czytelność numerów i ochrona detali pozostają wymagane.";
 }
 $("nc").oninput = $("dt").oninput = upd;
 $("dt").onchange = $("field-budget-mode").onchange = upd;
