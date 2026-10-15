@@ -25,10 +25,14 @@ const root = path.join(__dirname, "..");
       $("dt").value = "3";
       upd();
     });
-    await p.selectOption("#sc", "none");
-    await p.selectOption("#production-profile", "physical");
-    await p.check("#free");
-    await p.selectOption("#px", "10");
+    await p.evaluate(() => {
+      $("sc").value = "none";
+      $("production-profile").value = "physical";
+      $("production-profile").dispatchEvent(new Event("change"));
+      $("free").checked = true;
+      $("px").value = 10;
+      tabTo("settings");
+    });
     await p.click("#go");
     await p.waitForFunction(
       () => !!R && !operationBusy,
@@ -137,6 +141,7 @@ const root = path.join(__dirname, "..");
       printBackground: true,
     });
     await printPage.close();
+    await p.evaluate(() => tabTo("tpl"));
     await p.click("#tb button:last-child");
     await p.locator("#vn").fill("2");
     await p.click("#vb");

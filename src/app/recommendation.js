@@ -4,22 +4,66 @@
 let sugCache = { k: null, v: null };
 let recommendationOrientationManual = false;
 function resetRecommendationChoice() {
+  if ($("settings-drawer").open) $("settings-drawer").close();
   recommendationOrientationManual = false;
+  workflowView.cropKey = null;
+  workflowView.settingsMode = "";
+  const [w, h] = dm($("size").value, false);
+  $("land").checked = RecommendationPolicy.orientation(
+    img.naturalWidth,
+    img.naturalHeight,
+    w,
+    h,
+    $("land").checked,
+  );
   $("dt").value = "";
   $("sgo").hidden = true;
   sugCache = { k: null, v: null };
   upd();
+  dc();
+  syncWorkflowLayout("crop");
   msg(
-    "Wczytano zdjęcie. Wybierz poziom trudności — ustawienia dobierzemy automatycznie.",
+    "Wybierz płótno i zatwierdź kadr. Potem dobierzemy ustawienia do wybranej trudności.",
   );
 }
 $("land").addEventListener("change", () => {
   recommendationOrientationManual = true;
 });
+$("size").addEventListener("change", () => {
+  if (img && tab === "crop" && !recommendationOrientationManual) {
+    const [w, h] = dm($("size").value, false);
+    $("land").checked = RecommendationPolicy.orientation(
+      img.naturalWidth,
+      img.naturalHeight,
+      w,
+      h,
+      $("land").checked,
+    );
+    dc();
+  }
+});
 $("dt").addEventListener("change", () => {
-  if (img && $("dt").value && !operationBusy) return exclusive(suggestSettings);
+  if (
+    img &&
+    $("dt").value &&
+    !operationBusy &&
+    workflowView.cropKey === workflowFrameKey()
+  )
+    return exclusive(suggestSettings);
+});
+$("production-profile").addEventListener("change", () => {
+  syncSettingsSummary();
+  if (
+    img &&
+    $("dt").value &&
+    !operationBusy &&
+    workflowView.cropKey === workflowFrameKey()
+  )
+    return exclusive(suggestSettings);
 });
 $("nc").addEventListener("input", () => {
+  workflowView.settingsMode = "manual";
+  syncSettingsSummary();
   if (!operationBusy && !$("sgo").hidden)
     $("sgr").textContent =
       "Liczba kolorów zmieniona ręcznie. Możesz generować lub ponownie przeliczyć rekomendacje.";
@@ -325,7 +369,10 @@ async function suggestSettings() {
   const b = $("sgb");
   b.disabled = true;
   try {
-    if (!recommendationOrientationManual) {
+    if (
+      !recommendationOrientationManual &&
+      workflowView.cropKey !== workflowFrameKey()
+    ) {
       const [w, h] = dm($("size").value, false);
       $("land").checked = RecommendationPolicy.orientation(
         img.naturalWidth,
@@ -438,6 +485,7 @@ async function suggestSettings() {
   }
 }
 function showSug(V, orientationChanged = false) {
+  workflowView.settingsMode = "auto";
   const best = V.recommended;
   $("sgt").textContent =
     `Ustawienia dobrane i zastosowane:\nKolory: do ${best.nc} (w próbce użyto ${best.actualColors})\nTrudność: ${PBN.difficultyPreset(V.requestedDifficulty).label}\nOrientacja: ${$("land").checked ? "pozioma" : "pionowa"}${orientationChanged ? " — dopasowana do proporcji zdjęcia" : recommendationOrientationManual ? " — wybrana ręcznie" : ""}\n\n${V.text}\nAnaliza na małej kopii; końcowa kontrola nastąpi po generowaniu.`;
@@ -447,6 +495,7 @@ function showSug(V, orientationChanged = false) {
   $("sgr").textContent =
     "Możesz kliknąć Generuj albo ręcznie zmienić ustawienia.";
   $("sgo").hidden = false;
+  syncSettingsSummary();
   msg(
     "Rekomendacje zastosowane. Kliknij Generuj lub zmień ustawienia ręcznie.",
   );

@@ -18,6 +18,7 @@ const { chromium } = require("playwright"),
         .evaluate((el) => el.open),
       false,
     );
+    await page.evaluate(() => openWorkflowSettings());
     await page
       .locator("details")
       .filter({ has: page.locator("#smoothing") })

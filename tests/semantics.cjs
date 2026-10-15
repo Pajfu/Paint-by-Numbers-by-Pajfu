@@ -59,11 +59,17 @@ const cases = pairs
           crop.z = Math.min(1, ratio / (w / h), w / h / ratio);
           dc();
         });
+      await page.evaluate(() => openWorkflowSettings());
       if (picarta) await page.uncheck("#free");
       else await page.check("#free");
-      await page.selectOption("#px", "10");
+      await page.locator("#px").evaluate((e) => {
+        e.value = "10";
+      });
       if (!pairs) {
-        await page.selectOption("#production-profile", "physical");
+        await page.evaluate(() => {
+          $("production-profile").value = "physical";
+          $("production-profile").dispatchEvent(new Event("change"));
+        });
         await page.locator("#nc").fill("20");
         await page
           .locator("#max-facets")
@@ -82,6 +88,8 @@ const cases = pairs
         e.open = true;
       });
       await page.check("#detdbg");
+      await page.locator("#settings-done").click();
+      await page.evaluate(() => tabTo("settings"));
       await page.locator("#go").click();
       await page.waitForFunction(() => !operationBusy, {}, { timeout: 180000 });
       const record = await page.evaluate(() => ({

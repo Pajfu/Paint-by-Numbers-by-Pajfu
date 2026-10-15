@@ -28,8 +28,10 @@ const { chromium } = require("playwright"),
     await p.goto(
       pathToFileURL(path.resolve("malowanie-po-numerach.html")).href,
     );
-    await p.selectOption("#size", "45x65");
-    await p.selectOption("#sc", "none");
+    await p.evaluate(() => {
+      $("size").value = "45x65";
+      $("sc").value = "none";
+    });
     await p.evaluate(() => {
       $("smoothing").value = "off";
       const old = build;
@@ -57,6 +59,7 @@ const { chromium } = require("playwright"),
         buffer: image,
       });
       await p.waitForFunction((n) => !!img && imgSeq > n, previous);
+      await p.locator("#go2").click();
     };
     await load();
     assert.equal(await p.locator("#dt").inputValue(), "");
@@ -118,7 +121,9 @@ const { chromium } = require("playwright"),
         path.join(out, id + ".png"),
         Buffer.from(data.split(",")[1], "base64"),
       );
+    await p.locator("#settings-customize").click();
     await p.locator("#nc").fill("37");
+    await p.locator("#settings-done").click();
     assert.equal(await p.locator("#nc").inputValue(), "37");
     assert.equal(
       await p.evaluate(() => recommendationBuilds.length),
@@ -131,7 +136,10 @@ const { chromium } = require("playwright"),
       await p.evaluate(() => recommendationBuilds.length),
       first.count,
     );
+    await p.locator("#back-to-crop").click();
     await p.uncheck("#land");
+    await p.locator("#go2").click();
+    await p.waitForFunction(() => !operationBusy, null, { timeout: 90000 });
     await p.selectOption("#dt", "5");
     await p.waitForFunction(
       () => !operationBusy && sugCache.v?.requestedDifficulty === 5,
@@ -161,6 +169,7 @@ const { chromium } = require("playwright"),
     await load();
     await p.evaluate(() => {
       $("land").checked = false;
+      workflowView.cropKey = workflowFrameKey();
       $("nc").value = 25;
       window.originalAnalyze = analyzeFrame;
       window.analysisGate = false;

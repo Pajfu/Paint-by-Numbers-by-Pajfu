@@ -1,5 +1,102 @@
 // View-only workflow state. Never serialized as generator settings or geometry.
 $("upload-image").onclick = () => $("fi").click();
+const workflowView = { cropKey: null, editorScroll: null, settingsMode: "" };
+function workflowFrameKey() {
+  return img ? imgSeq + "|" + crKey() : null;
+}
+function syncSettingsSummary() {
+  if (!$("settings-summary")) return;
+  const difficulty = $("dt").value,
+    [w, h] = dm($("size").value, $("land").checked);
+  $("settings-summary").textContent = difficulty
+    ? `${PBN.difficultyPreset(difficulty).label} · do ${$("nc").value} kolorów · płótno ${w} × ${h} cm. ${{ project: "Ustawienia z zapisanego projektu.", manual: "Ustawienia zmienione ręcznie.", auto: "Rekomendacje zastosowane." }[workflowView.settingsMode] || "Wybierz rekomendacje lub dostosuj ustawienia ręcznie."}`
+    : "Wybierz poziom trudności, aby automatycznie dobrać ustawienia.";
+  $("go").closest(".sidebar-footer").hidden = !difficulty;
+  if ($("difficulty-summary"))
+    $("difficulty-summary").textContent =
+      {
+        1: "Najprostszy wariant: mniej pól i wyraźne uproszczenie drobnych podziałów.",
+        2: "Łatwiejsze malowanie, z mniejszą liczbą drobnych szczegółów.",
+        3: "Równowaga między wyglądem obrazu a wygodą malowania.",
+        4: "Więcej szczegółów i pól; wymaga większej cierpliwości.",
+        5: "Najwięcej szczegółów i drobnych pól — do wymagających obrazów.",
+      }[difficulty] || "Wybierz trudność. Analiza uruchomi się automatycznie.";
+}
+function syncWorkflowLayout(t = tab) {
+  if (workflowView.editorScroll?.source !== R) workflowView.editorScroll = null;
+  const stage =
+    t === "crop"
+      ? img
+        ? "crop"
+        : "start"
+      : t === "settings"
+        ? "settings"
+        : t === "pv"
+          ? "edit"
+          : "export";
+  document.body.dataset.stage = stage;
+  $("settings-panel").hidden = stage !== "settings";
+  document.querySelector(".workflow").hidden = stage === "start";
+  $("open-settings").hidden = !img && !R;
+  $("change-image").hidden = !img && !R;
+  $("save-project").hidden = !img && !R;
+  $("tb").hidden = stage !== "export";
+  $("bar").hidden = !R || stage !== "export";
+  $("export-panel").hidden = !R || stage !== "export";
+  $("export-panel").open = stage === "export";
+  $("export-heading").hidden = !R || stage !== "export";
+  $("editor-next").hidden = !R || stage !== "edit";
+  $("editor-tools").hidden = !R || stage !== "edit";
+  $("quality").hidden = !R || !["edit", "export"].includes(stage);
+  if (stage !== "edit" && $("production-issues"))
+    $("production-issues").hidden = true;
+  document.querySelectorAll("[data-workflow]").forEach((b) => {
+    b.disabled =
+      operationBusy ||
+      (b.dataset.workflow === "settings"
+        ? !img
+        : ["edit", "export"].includes(b.dataset.workflow)
+          ? !R
+          : !img);
+  });
+  updateWorkflowStep(stage === "start" ? "crop" : stage);
+  syncSettingsSummary();
+}
+function confirmWorkflowCrop() {
+  if (!img || operationBusy) return;
+  const changed = workflowView.cropKey !== workflowFrameKey();
+  workflowView.cropKey = workflowFrameKey();
+  tabTo("settings");
+  if (!$("dt").value) $("dt").focus({ preventScroll: true });
+  if (changed && $("dt").value) return exclusive(suggestSettings);
+}
+async function enterWorkflowExport() {
+  if (!R || operationBusy) return;
+  if (!(await finishEditorEdits())) return;
+  if (!productionReady(R)) {
+    tabTo("pv");
+    issueInspector.open = true;
+    showProblemField();
+    $("quality").scrollIntoView({ block: "start", behavior: "smooth" });
+    return;
+  }
+  tabTo("tpl");
+  $("export-heading").scrollIntoView({ block: "start", behavior: "smooth" });
+}
+function openWorkflowSettings() {
+  if (operationBusy) return;
+  $("settings-drawer").showModal();
+}
+$("open-settings").onclick = $("settings-customize").onclick =
+  openWorkflowSettings;
+$("close-settings").onclick = $("settings-done").onclick = () => {
+  $("settings-drawer").close();
+  syncSettingsSummary();
+};
+$("change-image").onclick = () => $("fi").click();
+$("back-to-crop").onclick = () => tabTo("crop");
+$("back-to-editor").onclick = () => tabTo("pv");
+$("to-export").onclick = enterWorkflowExport;
 const editorView = {
   zoom: 1,
   mode: "edit",
@@ -54,6 +151,9 @@ colorPanelHandle.addEventListener("pointercancel", endColorPanelDrag);
 colorPanelHandle.addEventListener("lostpointercapture", endColorPanelDrag);
 new ResizeObserver(clampColorPanel).observe($("pop"));
 window.addEventListener("resize", clampColorPanel);
+window.addEventListener("resize", () => {
+  if (img && tab === "crop") dc();
+});
 const taskProgress = {
   active: false,
   kind: "",
@@ -73,7 +173,8 @@ function updateWorkflowStep(step) {
   });
 }
 function startTaskProgress(kind) {
-  if (kind === "Generowanie wzoru") updateWorkflowStep("generate");
+  if ($("settings-drawer").open) $("settings-drawer").close();
+  if (kind === "Generowanie wzoru") updateWorkflowStep("settings");
   else if (kind === "Analiza kadru") updateWorkflowStep("settings");
   Object.assign(taskProgress, {
     active: true,
@@ -159,6 +260,58 @@ function finishWorkflowLayout() {
   };
   $("production-profile").addEventListener("change", profileVisibility);
   profileVisibility();
+  finishGuidedWorkflowLayout();
+}
+function finishGuidedWorkflowLayout() {
+  const aside = document.querySelector("body > aside"),
+    size = $("size").parentElement,
+    profile = $("production-profile").parentElement,
+    difficulty = $("dt").parentElement,
+    projectRow = $("save-project").parentElement;
+  $("crop-meta").append(size, $("land").closest("label"));
+  $("basic-settings").append(profile, difficulty);
+  const difficultySummary = document.createElement("small");
+  difficultySummary.id = "difficulty-summary";
+  difficulty.append(difficultySummary);
+  $("settings-start").after($("difficulty-hint"));
+  $("production-profile").options[0].textContent = "Picarta Standard";
+  $("production-profile").options[1].textContent = "Picarta Szczegółowy";
+  $("production-profile").options[2].textContent = "Własny — zaawansowane";
+  $("dt").querySelector('[value="3"]').textContent = "Standardowy — zalecany";
+  profile.querySelector("small").textContent =
+    "Standard do większości obrazów. Szczegółowy do bogatych w detale zdjęć; jego przygotowanie może potrwać dłużej.";
+  $("project-actions").prepend($("load-project"), $("save-project"));
+  projectRow.remove();
+  $("workspace").append($("fi"), $("project-file"));
+  $("fi").hidden = true;
+  $("settings-panel").append($("go").closest(".sidebar-footer"));
+  $("go").classList.add("step-primary");
+  $("go2").onclick = confirmWorkflowCrop;
+  $("recommendation-details").append($("sgo"));
+  $("settings-panel").querySelector(".step-actions").append($("sgb"));
+  $("export-options").prepend($("dpi").parentElement);
+  $("task-progress").after($("st"));
+  const cropOptions = document.createElement("details"),
+    cropTitle = document.createElement("summary"),
+    cropControls = $("zm").closest(".r").parentElement;
+  cropOptions.id = "crop-extra";
+  cropTitle.textContent = "Więcej narzędzi kadrowania i przygotowania obrazu";
+  cropOptions.append(cropTitle);
+  cropControls.before($("zm").closest(".r"));
+  cropOptions.append(cropControls, $("aiq"));
+  $("go2").parentElement.before(cropOptions);
+  // Empty sidebar sections belonged to controls now placed in their steps.
+  for (const heading of [...aside.querySelectorAll("h1,h4")])
+    if (
+      heading.compareDocumentPosition($("settings-start")) &
+      Node.DOCUMENT_POSITION_FOLLOWING
+    )
+      heading.remove();
+  $("settings-start").textContent = "Ustawienia dodatkowe";
+  $("advanced-settings-body").append(aside);
+  $("editor-tools").querySelector(".editor-extra").append(repairButton);
+  [...$("tb").children].slice(0, 2).forEach((b) => (b.hidden = true));
+  syncWorkflowLayout();
 }
 function finishTaskProgress(error = null) {
   if (!taskProgress.active) return;
@@ -176,6 +329,7 @@ function finishTaskProgress(error = null) {
   $("task-stage").textContent =
     error?.message || $("st").textContent || "Gotowe";
   $("task-count").textContent = `${elapsed.toFixed(1)} s`;
+  syncWorkflowLayout();
 }
 function editorBase(r) {
   return Math.max(
@@ -309,23 +463,10 @@ document.querySelectorAll("[data-workflow]").forEach(
       const step = b.dataset.workflow;
       if (operationBusy) return;
       if (step === "crop") tabTo("crop");
-      else if (step === "settings") {
-        updateWorkflowStep(step);
-        $("settings-start").scrollIntoView({
-          block: "start",
-          behavior: "smooth",
-        });
-      } else if (step === "generate") $("go").click();
+      else if (step === "settings") confirmWorkflowCrop();
       else if (!R) msg("Najpierw wygeneruj obraz lub otwórz zapisany projekt.");
       else if (step === "edit") tabTo("pv");
-      else {
-        updateWorkflowStep("export");
-        $("export-panel").open = true;
-        $("export-panel").scrollIntoView({
-          block: "start",
-          behavior: "smooth",
-        });
-      }
+      else return enterWorkflowExport();
     }),
 );
 function renderQualitySummary(r) {

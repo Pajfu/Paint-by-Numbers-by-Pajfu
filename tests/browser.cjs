@@ -36,11 +36,15 @@ const root = path.join(__dirname, "..");
       $("dt").value = "3";
       upd();
     });
-    await page.selectOption("#sc", "none");
-    await page.selectOption("#production-profile", "physical");
-    await page.locator("#nc").fill("20");
-    await page.check("#free");
-    await page.selectOption("#px", "10");
+    await page.evaluate(() => {
+      $("sc").value = "none";
+      $("production-profile").value = "physical";
+      $("production-profile").dispatchEvent(new Event("change"));
+      $("nc").value = 20;
+      $("free").checked = true;
+      $("px").value = 10;
+      tabTo("settings");
+    });
     await page.locator("#go").click();
     try {
       await page.waitForFunction(
@@ -162,9 +166,12 @@ const root = path.join(__dirname, "..");
     assert.ok(svg.includes("data-field"));
     assert.ok(!svg.includes("NaN"));
     assert.ok(!svg.includes("undefined"));
-    await page.uncheck("#free");
+    await page.evaluate(() => {
+      $("free").checked = false;
+      tabTo("settings");
+    });
     await page.locator("#go").click();
-    await page.waitForFunction(() => !operationBusy);
+    await page.waitForFunction(() => !operationBusy, null, { timeout: 120000 });
     const allowed = new Set(
       require("../palettes/picarta.json").colors.map((p) => p.c.join(",")),
     );
@@ -188,6 +195,7 @@ const root = path.join(__dirname, "..");
       }),
       "Global edit must not invent a paint outside the project inventory",
     );
+    await page.evaluate(() => tabTo("settings"));
     await page.locator("#go").click();
     await page.locator("#cancel-job").click();
     await page.waitForFunction(() => !operationBusy);

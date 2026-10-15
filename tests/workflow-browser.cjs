@@ -32,7 +32,7 @@ const { chromium } = require("playwright"),
     );
     assert(await page.locator("#crop-empty").isVisible());
     assert(!(await page.locator("#crop-content").isVisible()));
-    assert.equal(await page.locator("[data-workflow]").count(), 5);
+    assert.equal(await page.locator("[data-workflow]").count(), 4);
     const before = await page.evaluate(() => {
       const W = 200,
         H = 160,
@@ -225,7 +225,9 @@ const { chromium } = require("playwright"),
     assert(!(await page.locator("#pop").isVisible()));
     await page.locator("#fi").setInputFiles(fixture);
     await page.waitForFunction(() => !!img);
-    await page.selectOption("#sc", "none");
+    await page.evaluate(() => {
+      $("sc").value = "none";
+    });
     await page.evaluate(() => {
       pal = [
         [220, 170, 80],
@@ -247,6 +249,7 @@ const { chromium } = require("playwright"),
           $("dt").value = "3";
           upd();
         }
+        tabTo("settings");
       });
       await page.locator("#go").click();
       await page.waitForFunction(
@@ -290,7 +293,9 @@ const { chromium } = require("playwright"),
     assert(await page.evaluate(() => excl.has("#dcaa50")));
     await page.locator("#fi").setInputFiles(fixture);
     await page.waitForFunction(() => !!img);
-    await page.selectOption("#sc", "none");
+    await page.evaluate(() => {
+      $("sc").value = "none";
+    });
     await page.evaluate(() => {
       $("smoothing").value = "off";
       $("seed").value = 87;
@@ -310,6 +315,7 @@ const { chromium } = require("playwright"),
         R.pal.every((p) => PBN.allowed([p.c], [...excl]).length === 1),
       ),
     );
+    await page.evaluate(() => tabTo("settings"));
     await page.locator("#sgb").click();
     await page.waitForFunction(() => !operationBusy, {}, { timeout: 90000 });
     assert(await page.locator("#task-progress.complete").isVisible());
@@ -336,6 +342,7 @@ const { chromium } = require("playwright"),
     assert(await page.locator("#task-progress.interrupted").isVisible());
     await page.evaluate(() => {
       $("dpi").value = 72;
+      tabTo("tpl");
       $("export-panel").open = true;
     });
     const downloadPromise = page.waitForEvent("download");

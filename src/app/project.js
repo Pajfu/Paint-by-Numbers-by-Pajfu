@@ -702,6 +702,8 @@ async function openProjectData(file, token) {
   bgimg = background;
   backgroundRevision++;
   R = result;
+  workflowView.cropKey = workflowFrameKey();
+  workflowView.settingsMode = "project";
   selCol = "";
   hist = newHistory;
   redoStack = newRedo;
