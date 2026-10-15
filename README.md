@@ -8,18 +8,18 @@ Otwórz `malowanie-po-numerach.html` w Edge lub Chrome. Serwer nie jest potrzebn
 
 ## Przygotowanie obrazu
 
-1. Wczytaj zdjęcie, wybierz fizyczny rozmiar płótna (w tym 55×75 cm, także poziomo) i ustaw kadr.
-2. Wybierz poziom trudności. Analiza uruchomi się automatycznie, dobierze orientację i zastosuje rekomendowaną liczbę kolorów (do 29).
-3. Jeśli zgadzasz się z ustawieniami, kliknij **Generuj wzór**. Możesz też wcześniej ręcznie zmienić kolory, profil, paletę, orientację lub kadr.
-4. Sprawdź wygląd i raport pól. Brak numeru lub inny blocker wymaga poprawy; lokalne ostrzeżenie pędzla nie musi blokować eksportu.
-5. W razie potrzeby scal/podziel pole, zmień farbę, chroń detal lub przesuń numer. Dostępne są Cofnij/Ponów (20 zmian).
-6. Zapisz projekt `.pbn`, a do druku wyeksportuj PNG/SVG lub strony A4/A3.
+1. Kliknij **Wybierz obraz**. Zapisany projekt `.pbn` możesz otworzyć przyciskiem w nagłówku.
+2. Wybierz fizyczny rozmiar płótna (w tym 55×75 cm), sprawdź proponowaną orientację i ustaw kadr. Kliknij **Zatwierdź kadr**. Obrót i zoom są przy obrazie; dodatkowe narzędzia są zwinięte.
+3. Wybierz profil **Picarta Standard / Szczegółowy** i poziom trudności. Analiza automatycznie zastosuje rekomendowaną liczbę kolorów (18–29). Nie zmieni już zatwierdzonego kadru. Kolory, paletę i pozostałe opcje znajdziesz pod **Dostosuj ustawienia**.
+4. Kliknij duży **Generuj wzór**. Po zakończeniu pojawi się edytor. Sprawdź wygląd i problemy pól; możesz zmienić farbę, scalić/podzielić pole, chronić detal lub przesunąć numer. Dostępne są Cofnij/Ponów (20 zmian).
+5. Wybierz **Przejdź do eksportu**. Program zakończy oczekującą serię zmian i sprawdzi wzór. Przy blokadzie pokaże pola do poprawy. Lokalne ostrzeżenie pędzla nie musi blokować eksportu.
+6. Na ekranie eksportu wybierz podgląd, DPI i PNG/SVG lub druk A4/A3. **Wróć do edycji** zachowuje powiększenie i przesunięcie obrazu. Projekt `.pbn` zapiszesz przyciskiem w nagłówku.
 
 Analiza porównuje do ośmiu palet w zakresie **18–29 kolorów**, przy niezmienionej wybranej trudności. Cel to około **18 / 20 / 23 / 26 / 29 kolorów** dla poziomów Bardzo łatwy / Łatwy / Standardowy / Trudny / Ekspercki. Wśród wariantów o błędzie kolorów i ważnych detali zbliżonym do najlepszego preferuje liczbę najbliższą celowi, przy remisie mniejszą. Dla wymagającego zdjęcia może odejść od celu w zakresie 18–29, aby zachować jakość. Wyższa trudność daje mniejszą tolerancję dodatkowego błędu. Jest to heurystyka na małej kopii, nie certyfikat wyglądu ani końcowej malowalności. Próg małych pól w próbce jest przeliczany proporcjonalnie do kwadratu rozdzielczości względem pełnego obrazu. Faktyczny wynik może użyć mniej farb niż ustawiony limit, szczególnie gdy dostępna paleta ma mniej niż 18 farb. Ręczny wybór nadal obejmuje 6–38.
 
-Orientacja jest dobierana według proporcji zdjęcia i płótna, tak aby zachować większą część zdjęcia. Przy remisie pozostaje dotychczasowa; program nie gwarantuje tą heurystyką zachowania każdego ważnego obiektu na brzegu kadru. Ręczny wybór orientacji i orientacja zapisanego projektu są respektowane przy kolejnej analizie. **Przelicz rekomendowane ustawienia** ponawia dobór po zmianie kadru lub innych parametrów. Rekomendacje nie uruchamiają generowania. Anulowanie, błąd lub zmiana wejścia w trakcie analizy nie publikuje nowych kolorów; próbna automatyczna zmiana orientacji jest cofana.
+Orientacja jest dobierana według proporcji zdjęcia i płótna, tak aby zachować większą część zdjęcia. Przy remisie pozostaje dotychczasowa; program nie gwarantuje tą heurystyką zachowania każdego ważnego obiektu na brzegu kadru. Ręczny wybór orientacji i orientacja zapisanego projektu są respektowane przy kolejnej analizie. **Przelicz rekomendowane ustawienia** ponawia dobór po zmianie kadru lub innych parametrów. Rekomendacje nie uruchamiają generowania. Anulowanie, błąd lub zmiana wejścia w trakcie analizy nie publikuje nowych kolorów. Zatwierdzony kadr nie jest zmieniany podczas analizy.
 
-Górny pasek prowadzi przez kadr, ustawienia, generowanie, edycję i eksport. Podczas analizy kadru i generowania widać nazwę etapu oraz przycisk anulowania. Pasek pokazuje zmierzony postęp bieżącego etapu albo oczekiwanie; nie udaje procentu całego zadania. Podsumowanie wzoru oddziela blokady eksportu od uwag. Pełne dane są w zwijanych szczegółach oraz raporcie pól.
+Górny pasek prowadzi przez cztery etapy: kadr, ustawienia, edycję i eksport. Stały boczny panel zastępują ustawienia kontekstowe i okno opcji dodatkowych. Podczas analizy kadru i generowania widać nazwę etapu oraz przycisk anulowania. Pasek pokazuje zmierzony postęp bieżącego etapu albo oczekiwanie; nie udaje procentu całego zadania. Podsumowanie wzoru oddziela blokady eksportu od uwag. Pełne dane są w zwijanych szczegółach oraz raporcie pól.
 
 Lokalna naprawa kształtu pokazuje liczbę sprawdzonych pól i prób. W trudnym przypadku kończy poszukiwanie po ograniczonej liczbie kosztownych prób i pokazuje podgląd do edycji wraz z powodem zatrzymania. Nierozwiązane problemy nadal blokują eksport szablonu.
 
@@ -53,7 +53,7 @@ Progi pól są etapem segmentacji, nie gwarancją malowalności. Końcowe przygo
 
 Przed końcowymi naprawami program może również scalić drobne, mało kontrastowe zwykłe pola, które już mieszczą numer. Wymaga małej zmiany względem zdjęcia i słabej granicy źródłowej; ponownie sprawdza numer i geometrię scalenia. Ważne cechy i ręcznie chronione pola są wyłączone z tego dodatkowego porządkowania. Samo ostrzeżenie o małej powierzchni nie wymusza scalenia.
 
-Domyślnie używana jest **Picarta — 117 unikalnych RGB** z 118 wpisów źródłowych (`palettes/picarta.json`). Kolory nie są kodami katalogowymi producenta. Program dobiera kolory w LAB, z domyślnym limitem 30; wynik może użyć mniej. Lista kolorów jest początkowo zwinięta. Można importować/eksportować paletę JSON z nazwami i kodami albo świadomie włączyć kolory swobodne. Numery farb pozostają stabilne w zapisanym projekcie.
+Domyślnie używana jest **Picarta — 117 unikalnych RGB** z 118 wpisów źródłowych (`palettes/picarta.json`). Kolory nie są kodami katalogowymi producenta. Program dobiera kolory w LAB; rekomendowaną liczbę wyznacza analiza wybranej trudności, a wynik może użyć mniej farb. Lista kolorów jest początkowo zwinięta. Można importować/eksportować paletę JSON z nazwami i kodami albo świadomie włączyć kolory swobodne. Numery farb pozostają stabilne w zapisanym projekcie.
 
 **Poziom trudności / szczegółowość** steruje uproszczeniem słabo kontrastujących podziałów, a także automatycznym limitem pól zależnym od powierzchni płótna i kadru. Przed budżetem i późniejszymi naprawami niższe poziomy mogą scalać również pola z czytelnym numerem, jeśli zmiana daje niewielki błąd względem zdjęcia. Standardowy upraszcza ostrożnie; Ekspercki pomija ten dodatkowy etap, zachowując dotychczasowe podziały. Oczy i inne oznaczone cechy anatomiczne, skóra oraz ręcznie chronione pola nie podlegają temu dodatkowemu uproszczeniu. Nie łączy ono osobnych większych części przez nowy mostek. Wielkość fragmentów jest oceniana w mm²; wspólne limity zmian źródła i końcowa kontrola numerów/malowalności nadal obowiązują.
 
@@ -110,6 +110,7 @@ node tests/visual-detail-browser.cjs
 node tests/batch-edit-browser.cjs
 node tests/project-fast-open-browser.cjs
 node tests/problem-edit-browser.cjs
+node tests/guided-workflow-browser.cjs
 node tests/exports.cjs
 node tests/adaptive-browser.cjs
 node tests/face-search-browser.cjs

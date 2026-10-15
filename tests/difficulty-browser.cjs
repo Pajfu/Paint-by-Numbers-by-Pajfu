@@ -15,24 +15,32 @@ const { chromium } = require("playwright"),
     await p.goto(
       pathToFileURL(path.resolve("malowanie-po-numerach.html")).href,
     );
+    const select = (id, value) =>
+      p.locator(id).evaluate((e, v) => {
+        e.value = v;
+        e.dispatchEvent(new Event("change"));
+      }, value);
     assert.equal(await p.locator("#dt").inputValue(), "3");
     assert.equal(await p.locator('#dt option:not([value=""])').count(), 5);
     assert.equal(await p.locator("#sg").count(), 0);
-    await p.locator("#nc").fill("26");
-    await p.selectOption("#dt", "5");
+    await p.evaluate(() => {
+      $("nc").value = 26;
+      $("nc").dispatchEvent(new Event("input"));
+    });
+    await select("#dt", "5");
     assert.equal(await p.locator("#nc").inputValue(), "26");
-    assert.match(await p.locator("#difficulty-hint").innerText(), /150%/);
-    await p.selectOption("#production-profile", "2000");
+    assert.match(await p.locator("#difficulty-hint").textContent(), /150%/);
+    await select("#production-profile", "2000");
     assert.equal(await p.locator("#dt").inputValue(), "5");
     await p
       .locator("#field-budget-mode")
       .evaluate((e) => (e.closest("details").open = true));
-    await p.selectOption("#field-budget-mode", "custom");
+    await select("#field-budget-mode", "custom");
     assert.match(
-      await p.locator("#difficulty-hint").innerText(),
+      await p.locator("#difficulty-hint").textContent(),
       /własny limit/,
     );
-    await p.selectOption("#field-budget-mode", "auto");
+    await select("#field-budget-mode", "auto");
     const rows = await p.evaluate(async () => {
       const c = document.createElement("canvas");
       c.width = c.height = 450;

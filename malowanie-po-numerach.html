@@ -778,6 +778,247 @@
           animation: none !important;
         }
       }
+      /* Guided workflow: settings are contextual, never a permanent sidebar. */
+      body {
+        display: block;
+      }
+      body > aside {
+        display: none;
+      }
+      main {
+        max-width: 1600px;
+        margin: auto;
+        padding: 24px 32px;
+      }
+      .workspace-header {
+        align-items: center;
+        flex-wrap: wrap;
+      }
+      .project-actions {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+        margin-left: auto;
+      }
+      .workflow {
+        margin-bottom: 24px;
+      }
+      .workflow button {
+        min-height: 48px;
+      }
+      .step-card {
+        max-width: 980px;
+        margin: 24px auto;
+        padding: 28px;
+        border: 1px solid var(--b);
+        border-radius: 12px;
+        background: var(--s);
+      }
+      .step-card h3 {
+        font-size: 23px;
+        margin-bottom: 10px;
+      }
+      .step-card > p {
+        color: #b0aa9f;
+        line-height: 1.6;
+        margin-bottom: 22px;
+      }
+      .basic-settings {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 24px;
+      }
+      .basic-settings label,
+      #crop-meta label {
+        font-size: 14px;
+      }
+      .basic-settings select,
+      #crop-meta select {
+        min-height: 48px;
+        font-size: 15px;
+      }
+      .basic-settings small {
+        display: block;
+        margin-top: 10px;
+        line-height: 1.6;
+        color: #b0aa9f;
+      }
+      .step-actions {
+        display: flex;
+        gap: 12px;
+        flex-wrap: wrap;
+        align-items: center;
+        margin: 24px 0 8px;
+      }
+      .step-primary {
+        min-height: 54px;
+        padding: 14px 30px;
+        font-size: 17px;
+      }
+      #settings-summary {
+        padding: 18px;
+        border-radius: 8px;
+        background: var(--s2);
+        margin-top: 24px;
+        line-height: 1.7;
+      }
+      #settings-panel .sidebar-footer {
+        position: static;
+        border: 0;
+        padding: 16px 0 0;
+        background: none;
+      }
+      #settings-panel #go {
+        min-height: 60px;
+        font-size: 19px;
+      }
+      #settings-panel details {
+        margin-top: 18px;
+      }
+      #crop-meta {
+        display: flex;
+        align-items: end;
+        flex-wrap: wrap;
+        gap: 20px;
+        margin-bottom: 18px;
+      }
+      #crop-meta > div {
+        width: 230px;
+      }
+      #crop-meta .chk {
+        padding: 12px 0;
+        margin: 0;
+        border: 0;
+      }
+      #crop-content {
+        max-width: 1150px;
+        margin: auto;
+      }
+      #cc {
+        display: block;
+        max-width: 100%;
+        height: auto;
+        margin: 0 auto 18px;
+        touch-action: none;
+      }
+      #crop-extra {
+        margin: 18px 0;
+      }
+      #crop-extra > summary {
+        margin-bottom: 12px;
+      }
+      #editor-next {
+        position: sticky;
+        bottom: 0;
+        padding: 12px 16px;
+        background: var(--s);
+        border: 1px solid var(--b);
+        border-radius: 8px;
+        justify-content: space-between;
+        z-index: 20;
+      }
+      #export-heading {
+        margin: 18px 0;
+      }
+      #export-panel {
+        padding: 24px;
+      }
+      #export-panel > summary {
+        font-size: 20px;
+        margin-bottom: 12px;
+      }
+      #export-options > button {
+        min-height: 48px;
+      }
+      #settings-drawer {
+        width: min(700px, calc(100vw - 24px));
+        max-height: 90vh;
+        padding: 0;
+        border: 1px solid var(--b);
+        border-radius: 12px;
+        color: var(--t);
+        background: var(--s);
+        margin: auto;
+      }
+      #settings-drawer::backdrop {
+        background: #000b;
+      }
+      .drawer-heading {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        padding: 18px 22px;
+        position: sticky;
+        top: 0;
+        z-index: 2;
+        background: var(--s);
+        border-bottom: 1px solid var(--b);
+      }
+      #settings-drawer aside {
+        display: flex;
+        position: static;
+        border: 0;
+        height: auto;
+        overflow: visible;
+        padding: 22px;
+      }
+      #settings-drawer .drawer-done {
+        margin: 0 22px 22px;
+        min-height: 44px;
+      }
+      body[data-stage="start"] .workspace-header p {
+        display: none;
+      }
+      body[data-stage="start"] .empty-state {
+        max-width: none;
+        width: 100%;
+        background: transparent;
+        min-height: 65vh;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        border: 0;
+      }
+      #workspace.opening-project > #settings-panel,
+      #workspace.opening-project > #editor-next,
+      #workspace.opening-project > #export-heading,
+      #workspace.opening-project > .workflow {
+        display: none !important;
+      }
+      @media (max-width: 700px) {
+        main {
+          padding: 16px 12px;
+        }
+        .project-actions {
+          margin-left: 0;
+        }
+        .workflow {
+          display: grid;
+          grid-template-columns: 1fr 1fr;
+        }
+        .workflow button {
+          min-width: 0;
+        }
+        .basic-settings {
+          grid-template-columns: 1fr;
+          gap: 18px;
+        }
+        .step-card {
+          padding: 20px;
+          margin: 16px 0;
+        }
+        .step-actions > button {
+          flex: 1;
+        }
+        #editor-next {
+          position: static;
+        }
+        #editor-next .step-primary {
+          width: 100%;
+        }
+      }
     </style>
   </head>
   <body>
@@ -1088,13 +1329,16 @@
           <h2>Przygotuj wzór do malowania</h2>
           <p>Przygotuj, dopracuj i zapisz obraz do malowania.</p>
         </div>
+        <div class="project-actions" id="project-actions">
+          <button id="change-image" hidden>Zmień obraz</button>
+          <button id="open-settings" hidden>Dostosuj ustawienia</button>
+        </div>
       </header>
       <nav class="workflow" aria-label="Etapy przygotowania wzoru">
         <button data-workflow="crop"><b>1</b>Kadr</button
         ><button data-workflow="settings"><b>2</b>Ustawienia</button
-        ><button data-workflow="generate"><b>3</b>Generowanie</button
-        ><button data-workflow="edit"><b>4</b>Edycja</button
-        ><button data-workflow="export"><b>5</b>Eksport</button>
+        ><button data-workflow="edit"><b>3</b>Edycja</button
+        ><button data-workflow="export"><b>4</b>Eksport</button>
       </nav>
       <section
         id="task-progress"
@@ -1127,6 +1371,26 @@
         <div id="project-opening-image"></div>
       </section>
       <div id="bar" hidden></div>
+      <section id="settings-panel" class="step-card" hidden>
+        <h3>Przygotuj wzór</h3>
+        <p>
+          Wybierz profil i trudność. Program dobierze ustawienia do
+          zatwierdzonego kadru; możesz je później dostosować.
+        </p>
+        <div id="basic-settings" class="basic-settings"></div>
+        <p id="settings-summary" role="status" aria-live="polite"></p>
+        <div class="step-actions">
+          <button id="back-to-crop">Wróć do kadru</button>
+          <button id="settings-customize">Dostosuj ustawienia</button>
+        </div>
+        <details id="recommendation-details">
+          <summary>Szczegóły rekomendacji</summary>
+        </details>
+      </section>
+      <div id="export-heading" class="step-actions" hidden>
+        <button id="back-to-editor">← Wróć do edycji</button>
+        <p>Sprawdź podgląd i wybierz plik do pobrania.</p>
+      </div>
       <section id="quality" hidden aria-label="Ocena wzoru">
         <strong id="quality-title"></strong>
         <p id="quality-metrics"></p>
@@ -1174,14 +1438,12 @@
       </div>
       <div class="pn on" id="p-crop">
         <div id="crop-empty" class="empty-state">
-          <h3>Zacznij od zdjęcia</h3>
-          <p>
-            Dodaj zdjęcie, wybierz płótno i ustaw kadr. Potem wygeneruj wzór lub
-            przeanalizuj proponowane ustawienia.
-          </p>
-          <button class="p" id="upload-image">Wybierz zdjęcie</button>
+          <button class="p step-primary" id="upload-image">
+            Wybierz obraz
+          </button>
         </div>
         <div id="crop-content" hidden>
+          <div id="crop-meta"></div>
           <canvas id="cc"></canvas>
           <div class="r" style="max-width: 560px; margin-bottom: 8px">
             <button id="rl">↺ 90°</button><button id="rr">↻ 90°</button
@@ -1308,7 +1570,9 @@
               <button id="aio">Przywróć oryginał</button>
             </div>
           </details>
-          <button class="p" id="go2">Generuj wzór</button>
+          <div class="step-actions">
+            <button class="p step-primary" id="go2">Zatwierdź kadr →</button>
+          </div>
         </div>
       </div>
       <div class="pn" id="p-pv">
@@ -1407,6 +1671,12 @@
         >
         <div class="th" id="th"></div>
       </div>
+      <div id="editor-next" class="step-actions" hidden>
+        <span>Gotowy wzór? Możesz przejść do pobierania.</span>
+        <button id="to-export" class="p step-primary">
+          Przejdź do eksportu →
+        </button>
+      </div>
       <div id="pop" role="dialog" aria-label="Kolor wybranego pola" hidden>
         <div class="picker-heading" id="color-panel-handle">
           <b></b
@@ -1418,6 +1688,16 @@
         <div id="color-panel-body"></div>
       </div>
     </main>
+    <dialog id="settings-drawer" aria-labelledby="drawer-title">
+      <div class="drawer-heading">
+        <h3 id="drawer-title">Dostosuj ustawienia</h3>
+        <button id="close-settings" aria-label="Zamknij ustawienia">×</button>
+      </div>
+      <div id="advanced-settings-body"></div>
+      <button id="settings-done" class="p drawer-done">
+        Gotowe — wróć do obrazu
+      </button>
+    </dialog>
     <script>
 function createAdaptiveContours(){const factories={"geometry-measure.cjs":function(module,exports,require){
 // Physical polyline measurement bounds; graph QA is a separate responsibility.
@@ -6204,7 +6484,7 @@ module.exports = {
       if(!Object.hasOwn(factories,id))throw Error('Unknown contour module: '+id);
       const module=cache[id]={exports:{}};factories[id](module,module.exports,load);return module.exports;}
     return load('controller.cjs');}
-const CONTOUR_CACHE_REVISION = "767492e54dba6c2e8189a4a7b72fe5fa536880a9157d1b243e616b0bbae9cf63";
+const CONTOUR_CACHE_REVISION = "b885e864e027751e3893a20ab4b757ada4fd66601da2513a4f7cf167e68fca3f";
 const PICARTA = {"format":"pbn-palette","version":1,"name":"Picarta — paleta główna","source":"KoloryPicarta.txt — lista użytkownika","sourceSha256":"c00717a40196ec2839b06e149deb85fec30037f630e8381b06357e8718f82910","note":"Rows are positions in the supplied list, not manufacturer paint codes. Identical RGB entries share one paint ID.","duplicates":[{"line":115,"duplicateOf":97,"c":[21,125,75]}],"colors":[{"id":"picarta-016e46","c":[1,110,70],"on":true,"name":"Picarta RGB 1,110,70","code":"","sourceRows":[1]},{"id":"picarta-656e6f","c":[101,110,111],"on":true,"name":"Picarta RGB 101,110,111","code":"","sourceRows":[2]},{"id":"picarta-657169","c":[101,113,105],"on":true,"name":"Picarta RGB 101,113,105","code":"","sourceRows":[3]},{"id":"picarta-6a3c2b","c":[106,60,43],"on":true,"name":"Picarta RGB 106,60,43","code":"","sourceRows":[4]},{"id":"picarta-6c9166","c":[108,145,102],"on":true,"name":"Picarta RGB 108,145,102","code":"","sourceRows":[5]},{"id":"picarta-717b7a","c":[113,123,122],"on":true,"name":"Picarta RGB 113,123,122","code":"","sourceRows":[6]},{"id":"picarta-7a3f23","c":[122,63,35],"on":true,"name":"Picarta RGB 122,63,35","code":"","sourceRows":[7]},{"id":"picarta-7a4e3c","c":[122,78,60],"on":true,"name":"Picarta RGB 122,78,60","code":"","sourceRows":[8]},{"id":"picarta-85341d","c":[133,52,29],"on":true,"name":"Picarta RGB 133,52,29","code":"","sourceRows":[9]},{"id":"picarta-868d8b","c":[134,141,139],"on":true,"name":"Picarta RGB 134,141,139","code":"","sourceRows":[10]},{"id":"picarta-895f4f","c":[137,95,79],"on":true,"name":"Picarta RGB 137,95,79","code":"","sourceRows":[11]},{"id":"picarta-8ec0da","c":[142,192,218],"on":true,"name":"Picarta RGB 142,192,218","code":"","sourceRows":[12]},{"id":"picarta-907cb3","c":[144,124,179],"on":true,"name":"Picarta RGB 144,124,179","code":"","sourceRows":[13]},{"id":"picarta-919694","c":[145,150,148],"on":true,"name":"Picarta RGB 145,150,148","code":"","sourceRows":[14]},{"id":"picarta-987463","c":[152,116,99],"on":true,"name":"Picarta RGB 152,116,99","code":"","sourceRows":[15]},{"id":"picarta-984e22","c":[152,78,34],"on":true,"name":"Picarta RGB 152,78,34","code":"","sourceRows":[16]},{"id":"picarta-9fbc9b","c":[159,188,155],"on":true,"name":"Picarta RGB 159,188,155","code":"","sourceRows":[17]},{"id":"picarta-a15c2f","c":[161,92,47],"on":true,"name":"Picarta RGB 161,92,47","code":"","sourceRows":[18]},{"id":"picarta-a66537","c":[166,101,55],"on":true,"name":"Picarta RGB 166,101,55","code":"","sourceRows":[19]},{"id":"picarta-113738","c":[17,55,56],"on":true,"name":"Picarta RGB 17,55,56","code":"","sourceRows":[20]},{"id":"picarta-aa801c","c":[170,128,28],"on":true,"name":"Picarta RGB 170,128,28","code":"","sourceRows":[21]},{"id":"picarta-aeb1ac","c":[174,177,172],"on":true,"name":"Picarta RGB 174,177,172","code":"","sourceRows":[22]},{"id":"picarta-ae3533","c":[174,53,51],"on":true,"name":"Picarta RGB 174,53,51","code":"","sourceRows":[23]},{"id":"picarta-af9283","c":[175,146,131],"on":true,"name":"Picarta RGB 175,146,131","code":"","sourceRows":[24]},{"id":"picarta-af9ec4","c":[175,158,196],"on":true,"name":"Picarta RGB 175,158,196","code":"","sourceRows":[25]},{"id":"picarta-b17245","c":[177,114,69],"on":true,"name":"Picarta RGB 177,114,69","code":"","sourceRows":[26]},{"id":"picarta-b14e7e","c":[177,78,126],"on":true,"name":"Picarta RGB 177,78,126","code":"","sourceRows":[27]},{"id":"picarta-b94044","c":[185,64,68],"on":true,"name":"Picarta RGB 185,64,68","code":"","sourceRows":[28]},{"id":"picarta-bb885f","c":[187,136,95],"on":true,"name":"Picarta RGB 187,136,95","code":"","sourceRows":[29]},{"id":"picarta-bbbeb5","c":[187,190,181],"on":true,"name":"Picarta RGB 187,190,181","code":"","sourceRows":[30]},{"id":"picarta-bfa99a","c":[191,169,154],"on":true,"name":"Picarta RGB 191,169,154","code":"","sourceRows":[31]},{"id":"picarta-c26e92","c":[194,110,146],"on":true,"name":"Picarta RGB 194,110,146","code":"","sourceRows":[32]},{"id":"picarta-c24f56","c":[194,79,86],"on":true,"name":"Picarta RGB 194,79,86","code":"","sourceRows":[33]},{"id":"picarta-c3a245","c":[195,162,69],"on":true,"name":"Picarta RGB 195,162,69","code":"","sourceRows":[34]},{"id":"picarta-146fb3","c":[20,111,179],"on":true,"name":"Picarta RGB 20,111,179","code":"","sourceRows":[35]},{"id":"picarta-14196d","c":[20,25,109],"on":true,"name":"Picarta RGB 20,25,109","code":"","sourceRows":[36]},{"id":"picarta-c99a75","c":[201,154,117],"on":true,"name":"Picarta RGB 201,154,117","code":"","sourceRows":[37]},{"id":"picarta-ca656c","c":[202,101,108],"on":true,"name":"Picarta RGB 202,101,108","code":"","sourceRows":[38]},{"id":"picarta-cbb036","c":[203,176,54],"on":true,"name":"Picarta RGB 203,176,54","code":"","sourceRows":[39]},{"id":"picarta-cbcec8","c":[203,206,200],"on":true,"name":"Picarta RGB 203,206,200","code":"","sourceRows":[40]},{"id":"picarta-cec1b4","c":[206,193,180],"on":true,"name":"Picarta RGB 206,193,180","code":"","sourceRows":[41]},{"id":"picarta-d0c5b9","c":[208,197,185],"on":true,"name":"Picarta RGB 208,197,185","code":"","sourceRows":[42]},{"id":"picarta-d1aa8c","c":[209,170,140],"on":true,"name":"Picarta RGB 209,170,140","code":"","sourceRows":[43]},{"id":"picarta-154872","c":[21,72,114],"on":true,"name":"Picarta RGB 21,72,114","code":"","sourceRows":[44]},{"id":"picarta-d26a23","c":[210,106,35],"on":true,"name":"Picarta RGB 210,106,35","code":"","sourceRows":[45]},{"id":"picarta-d3d5cc","c":[211,213,204],"on":true,"name":"Picarta RGB 211,213,204","code":"","sourceRows":[46]},{"id":"picarta-d6cec4","c":[214,206,196],"on":true,"name":"Picarta RGB 214,206,196","code":"","sourceRows":[47]},{"id":"picarta-d8cd82","c":[216,205,130],"on":true,"name":"Picarta RGB 216,205,130","code":"","sourceRows":[48]},{"id":"picarta-d9baa4","c":[217,186,164],"on":true,"name":"Picarta RGB 217,186,164","code":"","sourceRows":[49]},{"id":"picarta-dbcc3d","c":[219,204,61],"on":true,"name":"Picarta RGB 219,204,61","code":"","sourceRows":[50]},{"id":"picarta-dbdbcf","c":[219,219,207],"on":true,"name":"Picarta RGB 219,219,207","code":"","sourceRows":[51]},{"id":"picarta-dcc9b6","c":[220,201,182],"on":true,"name":"Picarta RGB 220,201,182","code":"","sourceRows":[52]},{"id":"picarta-dcd6bc","c":[220,214,188],"on":true,"name":"Picarta RGB 220,214,188","code":"","sourceRows":[53]},{"id":"picarta-ddb736","c":[221,183,54],"on":true,"name":"Picarta RGB 221,183,54","code":"","sourceRows":[54]},{"id":"picarta-ddd7cb","c":[221,215,203],"on":true,"name":"Picarta RGB 221,215,203","code":"","sourceRows":[55]},{"id":"picarta-182860","c":[24,40,96],"on":true,"name":"Picarta RGB 24,40,96","code":"","sourceRows":[56]},{"id":"picarta-1a1c1a","c":[26,28,26],"on":true,"name":"Picarta RGB 26,28,26","code":"","sourceRows":[57]},{"id":"picarta-272e23","c":[39,46,35],"on":true,"name":"Picarta RGB 39,46,35","code":"","sourceRows":[58]},{"id":"picarta-28a5af","c":[40,165,175],"on":true,"name":"Picarta RGB 40,165,175","code":"","sourceRows":[59]},{"id":"picarta-282828","c":[40,40,40],"on":true,"name":"Picarta RGB 40,40,40","code":"","sourceRows":[60]},{"id":"picarta-2e51b1","c":[46,81,177],"on":true,"name":"Picarta RGB 46,81,177","code":"","sourceRows":[61]},{"id":"picarta-2f3d25","c":[47,61,37],"on":true,"name":"Picarta RGB 47,61,37","code":"","sourceRows":[62]},{"id":"picarta-303639","c":[48,54,57],"on":true,"name":"Picarta RGB 48,54,57","code":"","sourceRows":[63]},{"id":"picarta-35291c","c":[53,41,28],"on":true,"name":"Picarta RGB 53,41,28","code":"","sourceRows":[64]},{"id":"picarta-37261c","c":[55,38,28],"on":true,"name":"Picarta RGB 55,38,28","code":"","sourceRows":[65]},{"id":"picarta-383e3f","c":[56,62,63],"on":true,"name":"Picarta RGB 56,62,63","code":"","sourceRows":[66]},{"id":"picarta-3a6731","c":[58,103,49],"on":true,"name":"Picarta RGB 58,103,49","code":"","sourceRows":[67]},{"id":"picarta-3a3276","c":[58,50,118],"on":true,"name":"Picarta RGB 58,50,118","code":"","sourceRows":[68]},{"id":"picarta-414d45","c":[65,77,69],"on":true,"name":"Picarta RGB 65,77,69","code":"","sourceRows":[69]},{"id":"picarta-4391c8","c":[67,145,200],"on":true,"name":"Picarta RGB 67,145,200","code":"","sourceRows":[70]},{"id":"picarta-439abe","c":[67,154,190],"on":true,"name":"Picarta RGB 67,154,190","code":"","sourceRows":[71]},{"id":"picarta-474d4d","c":[71,77,77],"on":true,"name":"Picarta RGB 71,77,77","code":"","sourceRows":[72]},{"id":"picarta-085543","c":[8,85,67],"on":true,"name":"Picarta RGB 8,85,67","code":"","sourceRows":[73]},{"id":"picarta-085e6d","c":[8,94,109],"on":true,"name":"Picarta RGB 8,94,109","code":"","sourceRows":[74]},{"id":"picarta-525b5c","c":[82,91,92],"on":true,"name":"Picarta RGB 82,91,92","code":"","sourceRows":[75]},{"id":"picarta-536057","c":[83,96,87],"on":true,"name":"Picarta RGB 83,96,87","code":"","sourceRows":[76]},{"id":"picarta-543f34","c":[84,63,52],"on":true,"name":"Picarta RGB 84,63,52","code":"","sourceRows":[77]},{"id":"picarta-56211c","c":[86,33,28],"on":true,"name":"Picarta RGB 86,33,28","code":"","sourceRows":[78]},{"id":"picarta-562a1d","c":[86,42,29],"on":true,"name":"Picarta RGB 86,42,29","code":"","sourceRows":[79]},{"id":"picarta-596365","c":[89,99,101],"on":true,"name":"Picarta RGB 89,99,101","code":"","sourceRows":[80]},{"id":"picarta-5c503b","c":[92,80,59],"on":true,"name":"Picarta RGB 92,80,59","code":"","sourceRows":[81]},{"id":"picarta-63311f","c":[99,49,31],"on":true,"name":"Picarta RGB 99,49,31","code":"","sourceRows":[82]},{"id":"picarta-6a7f33","c":[106,127,51],"on":true,"name":"Picarta RGB 106,127,51","code":"","sourceRows":[83]},{"id":"picarta-838c34","c":[131,140,52],"on":true,"name":"Picarta RGB 131,140,52","code":"","sourceRows":[84]},{"id":"picarta-9b9834","c":[155,152,52],"on":true,"name":"Picarta RGB 155,152,52","code":"","sourceRows":[85]},{"id":"picarta-7642cb","c":[118,66,203],"on":true,"name":"Picarta RGB 118,66,203","code":"","sourceRows":[86]},{"id":"picarta-fa47f4","c":[250,71,244],"on":true,"name":"Picarta RGB 250,71,244","code":"","sourceRows":[87]},{"id":"picarta-046787","c":[4,103,135],"on":true,"name":"Picarta RGB 4,103,135","code":"","sourceRows":[88]},{"id":"picarta-b1d2e3","c":[177,210,227],"on":true,"name":"Picarta RGB 177,210,227","code":"","sourceRows":[89]},{"id":"picarta-d3e5ef","c":[211,229,239],"on":true,"name":"Picarta RGB 211,229,239","code":"","sourceRows":[90]},{"id":"picarta-9fc6e3","c":[159,198,227],"on":true,"name":"Picarta RGB 159,198,227","code":"","sourceRows":[91]},{"id":"picarta-036f54","c":[3,111,84],"on":true,"name":"Picarta RGB 3,111,84","code":"","sourceRows":[92]},{"id":"picarta-69a68b","c":[105,166,139],"on":true,"name":"Picarta RGB 105,166,139","code":"","sourceRows":[93]},{"id":"picarta-245342","c":[36,83,66],"on":true,"name":"Picarta RGB 36,83,66","code":"","sourceRows":[94]},{"id":"picarta-4b9a91","c":[75,154,145],"on":true,"name":"Picarta RGB 75,154,145","code":"","sourceRows":[95]},{"id":"picarta-51af63","c":[81,175,99],"on":true,"name":"Picarta RGB 81,175,99","code":"","sourceRows":[96]},{"id":"picarta-157d4b","c":[21,125,75],"on":true,"name":"Picarta RGB 21,125,75","code":"","sourceRows":[97,115]},{"id":"picarta-9a875d","c":[154,135,93],"on":true,"name":"Picarta RGB 154,135,93","code":"","sourceRows":[98]},{"id":"picarta-115d3f","c":[17,93,63],"on":true,"name":"Picarta RGB 17,93,63","code":"","sourceRows":[99]},{"id":"picarta-991d19","c":[153,29,25],"on":true,"name":"Picarta RGB 153,29,25","code":"","sourceRows":[100]},{"id":"picarta-308fae","c":[48,143,174],"on":true,"name":"Picarta RGB 48,143,174","code":"","sourceRows":[101]},{"id":"picarta-757d50","c":[117,125,80],"on":true,"name":"Picarta RGB 117,125,80","code":"","sourceRows":[102]},{"id":"picarta-0250a4","c":[2,80,164],"on":true,"name":"Picarta RGB 2,80,164","code":"","sourceRows":[103]},{"id":"picarta-b3847a","c":[179,132,122],"on":true,"name":"Picarta RGB 179,132,122","code":"","sourceRows":[104]},{"id":"picarta-3ca079","c":[60,160,121],"on":true,"name":"Picarta RGB 60,160,121","code":"","sourceRows":[105]},{"id":"picarta-9f6f73","c":[159,111,115],"on":true,"name":"Picarta RGB 159,111,115","code":"","sourceRows":[106]},{"id":"picarta-1047b0","c":[16,71,176],"on":true,"name":"Picarta RGB 16,71,176","code":"","sourceRows":[107]},{"id":"picarta-0576a2","c":[5,118,162],"on":true,"name":"Picarta RGB 5,118,162","code":"","sourceRows":[108]},{"id":"picarta-085a9d","c":[8,90,157],"on":true,"name":"Picarta RGB 8,90,157","code":"","sourceRows":[109]},{"id":"picarta-097685","c":[9,118,133],"on":true,"name":"Picarta RGB 9,118,133","code":"","sourceRows":[110]},{"id":"picarta-765187","c":[118,81,135],"on":true,"name":"Picarta RGB 118,81,135","code":"","sourceRows":[111]},{"id":"picarta-03a8ad","c":[3,168,173],"on":true,"name":"Picarta RGB 3,168,173","code":"","sourceRows":[112]},{"id":"picarta-0283b4","c":[2,131,180],"on":true,"name":"Picarta RGB 2,131,180","code":"","sourceRows":[113]},{"id":"picarta-0a7786","c":[10,119,134],"on":true,"name":"Picarta RGB 10,119,134","code":"","sourceRows":[114]},{"id":"picarta-b26eac","c":[178,110,172],"on":true,"name":"Picarta RGB 178,110,172","code":"","sourceRows":[116]},{"id":"picarta-0267ba","c":[2,103,186],"on":true,"name":"Picarta RGB 2,103,186","code":"","sourceRows":[117]},{"id":"picarta-488b9f","c":[72,139,159],"on":true,"name":"Picarta RGB 72,139,159","code":"","sourceRows":[118]}]};
 
 // Source: engine/core.js
@@ -13806,8 +14086,15 @@ function dc() {
   const [w, h, fw, fh] = dm($("size").value, $("land").checked),
     c = $("cc"),
     x = c.getContext("2d");
-  c.width = 560;
-  c.height = Math.round((560 * h) / w);
+  c.width = Math.max(
+    220,
+    Math.min(
+      1100,
+      $("workspace").clientWidth - 48,
+      Math.round((innerHeight * 0.52 * w) / h),
+    ),
+  );
+  c.height = Math.round((c.width * h) / w);
   bgfill(x, c.width, c.height);
   x.drawImage(img, ...cr(), 0, 0, c.width, c.height);
   frame(x, c.width, c.height, w, h, fw, fh, 2);
@@ -17083,6 +17370,7 @@ async function exclusive(fn, title) {
     states.forEach(([e, disabled]) => (e.disabled = disabled));
     $("cancel-job").disabled = true;
     operationBusy = false;
+    syncWorkflowLayout();
     if (R) {
       syncEditorView();
       ruc();
@@ -18159,22 +18447,66 @@ const RecommendationPolicy = createRecommendationPolicy();
 let sugCache = { k: null, v: null };
 let recommendationOrientationManual = false;
 function resetRecommendationChoice() {
+  if ($("settings-drawer").open) $("settings-drawer").close();
   recommendationOrientationManual = false;
+  workflowView.cropKey = null;
+  workflowView.settingsMode = "";
+  const [w, h] = dm($("size").value, false);
+  $("land").checked = RecommendationPolicy.orientation(
+    img.naturalWidth,
+    img.naturalHeight,
+    w,
+    h,
+    $("land").checked,
+  );
   $("dt").value = "";
   $("sgo").hidden = true;
   sugCache = { k: null, v: null };
   upd();
+  dc();
+  syncWorkflowLayout("crop");
   msg(
-    "Wczytano zdjęcie. Wybierz poziom trudności — ustawienia dobierzemy automatycznie.",
+    "Wybierz płótno i zatwierdź kadr. Potem dobierzemy ustawienia do wybranej trudności.",
   );
 }
 $("land").addEventListener("change", () => {
   recommendationOrientationManual = true;
 });
+$("size").addEventListener("change", () => {
+  if (img && tab === "crop" && !recommendationOrientationManual) {
+    const [w, h] = dm($("size").value, false);
+    $("land").checked = RecommendationPolicy.orientation(
+      img.naturalWidth,
+      img.naturalHeight,
+      w,
+      h,
+      $("land").checked,
+    );
+    dc();
+  }
+});
 $("dt").addEventListener("change", () => {
-  if (img && $("dt").value && !operationBusy) return exclusive(suggestSettings);
+  if (
+    img &&
+    $("dt").value &&
+    !operationBusy &&
+    workflowView.cropKey === workflowFrameKey()
+  )
+    return exclusive(suggestSettings);
+});
+$("production-profile").addEventListener("change", () => {
+  syncSettingsSummary();
+  if (
+    img &&
+    $("dt").value &&
+    !operationBusy &&
+    workflowView.cropKey === workflowFrameKey()
+  )
+    return exclusive(suggestSettings);
 });
 $("nc").addEventListener("input", () => {
+  workflowView.settingsMode = "manual";
+  syncSettingsSummary();
   if (!operationBusy && !$("sgo").hidden)
     $("sgr").textContent =
       "Liczba kolorów zmieniona ręcznie. Możesz generować lub ponownie przeliczyć rekomendacje.";
@@ -18480,7 +18812,10 @@ async function suggestSettings() {
   const b = $("sgb");
   b.disabled = true;
   try {
-    if (!recommendationOrientationManual) {
+    if (
+      !recommendationOrientationManual &&
+      workflowView.cropKey !== workflowFrameKey()
+    ) {
       const [w, h] = dm($("size").value, false);
       $("land").checked = RecommendationPolicy.orientation(
         img.naturalWidth,
@@ -18593,6 +18928,7 @@ async function suggestSettings() {
   }
 }
 function showSug(V, orientationChanged = false) {
+  workflowView.settingsMode = "auto";
   const best = V.recommended;
   $("sgt").textContent =
     `Ustawienia dobrane i zastosowane:\nKolory: do ${best.nc} (w próbce użyto ${best.actualColors})\nTrudność: ${PBN.difficultyPreset(V.requestedDifficulty).label}\nOrientacja: ${$("land").checked ? "pozioma" : "pionowa"}${orientationChanged ? " — dopasowana do proporcji zdjęcia" : recommendationOrientationManual ? " — wybrana ręcznie" : ""}\n\n${V.text}\nAnaliza na małej kopii; końcowa kontrola nastąpi po generowaniu.`;
@@ -18602,6 +18938,7 @@ function showSug(V, orientationChanged = false) {
   $("sgr").textContent =
     "Możesz kliknąć Generuj albo ręcznie zmienić ustawienia.";
   $("sgo").hidden = false;
+  syncSettingsSummary();
   msg(
     "Rekomendacje zastosowane. Kliknij Generuj lub zmień ustawienia ręcznie.",
   );
@@ -20066,6 +20403,103 @@ try {
 // Source: app/workflow.js
 // View-only workflow state. Never serialized as generator settings or geometry.
 $("upload-image").onclick = () => $("fi").click();
+const workflowView = { cropKey: null, editorScroll: null, settingsMode: "" };
+function workflowFrameKey() {
+  return img ? imgSeq + "|" + crKey() : null;
+}
+function syncSettingsSummary() {
+  if (!$("settings-summary")) return;
+  const difficulty = $("dt").value,
+    [w, h] = dm($("size").value, $("land").checked);
+  $("settings-summary").textContent = difficulty
+    ? `${PBN.difficultyPreset(difficulty).label} · do ${$("nc").value} kolorów · płótno ${w} × ${h} cm. ${{ project: "Ustawienia z zapisanego projektu.", manual: "Ustawienia zmienione ręcznie.", auto: "Rekomendacje zastosowane." }[workflowView.settingsMode] || "Wybierz rekomendacje lub dostosuj ustawienia ręcznie."}`
+    : "Wybierz poziom trudności, aby automatycznie dobrać ustawienia.";
+  $("go").closest(".sidebar-footer").hidden = !difficulty;
+  if ($("difficulty-summary"))
+    $("difficulty-summary").textContent =
+      {
+        1: "Najprostszy wariant: mniej pól i wyraźne uproszczenie drobnych podziałów.",
+        2: "Łatwiejsze malowanie, z mniejszą liczbą drobnych szczegółów.",
+        3: "Równowaga między wyglądem obrazu a wygodą malowania.",
+        4: "Więcej szczegółów i pól; wymaga większej cierpliwości.",
+        5: "Najwięcej szczegółów i drobnych pól — do wymagających obrazów.",
+      }[difficulty] || "Wybierz trudność. Analiza uruchomi się automatycznie.";
+}
+function syncWorkflowLayout(t = tab) {
+  if (workflowView.editorScroll?.source !== R) workflowView.editorScroll = null;
+  const stage =
+    t === "crop"
+      ? img
+        ? "crop"
+        : "start"
+      : t === "settings"
+        ? "settings"
+        : t === "pv"
+          ? "edit"
+          : "export";
+  document.body.dataset.stage = stage;
+  $("settings-panel").hidden = stage !== "settings";
+  document.querySelector(".workflow").hidden = stage === "start";
+  $("open-settings").hidden = !img && !R;
+  $("change-image").hidden = !img && !R;
+  $("save-project").hidden = !img && !R;
+  $("tb").hidden = stage !== "export";
+  $("bar").hidden = !R || stage !== "export";
+  $("export-panel").hidden = !R || stage !== "export";
+  $("export-panel").open = stage === "export";
+  $("export-heading").hidden = !R || stage !== "export";
+  $("editor-next").hidden = !R || stage !== "edit";
+  $("editor-tools").hidden = !R || stage !== "edit";
+  $("quality").hidden = !R || !["edit", "export"].includes(stage);
+  if (stage !== "edit" && $("production-issues"))
+    $("production-issues").hidden = true;
+  document.querySelectorAll("[data-workflow]").forEach((b) => {
+    b.disabled =
+      operationBusy ||
+      (b.dataset.workflow === "settings"
+        ? !img
+        : ["edit", "export"].includes(b.dataset.workflow)
+          ? !R
+          : !img);
+  });
+  updateWorkflowStep(stage === "start" ? "crop" : stage);
+  syncSettingsSummary();
+}
+function confirmWorkflowCrop() {
+  if (!img || operationBusy) return;
+  const changed = workflowView.cropKey !== workflowFrameKey();
+  workflowView.cropKey = workflowFrameKey();
+  tabTo("settings");
+  if (!$("dt").value) $("dt").focus({ preventScroll: true });
+  if (changed && $("dt").value) return exclusive(suggestSettings);
+}
+async function enterWorkflowExport() {
+  if (!R || operationBusy) return;
+  if (!(await finishEditorEdits())) return;
+  if (!productionReady(R)) {
+    tabTo("pv");
+    issueInspector.open = true;
+    showProblemField();
+    $("quality").scrollIntoView({ block: "start", behavior: "smooth" });
+    return;
+  }
+  tabTo("tpl");
+  $("export-heading").scrollIntoView({ block: "start", behavior: "smooth" });
+}
+function openWorkflowSettings() {
+  if (operationBusy) return;
+  $("settings-drawer").showModal();
+}
+$("open-settings").onclick = $("settings-customize").onclick =
+  openWorkflowSettings;
+$("close-settings").onclick = $("settings-done").onclick = () => {
+  $("settings-drawer").close();
+  syncSettingsSummary();
+};
+$("change-image").onclick = () => $("fi").click();
+$("back-to-crop").onclick = () => tabTo("crop");
+$("back-to-editor").onclick = () => tabTo("pv");
+$("to-export").onclick = enterWorkflowExport;
 const editorView = {
   zoom: 1,
   mode: "edit",
@@ -20120,6 +20554,9 @@ colorPanelHandle.addEventListener("pointercancel", endColorPanelDrag);
 colorPanelHandle.addEventListener("lostpointercapture", endColorPanelDrag);
 new ResizeObserver(clampColorPanel).observe($("pop"));
 window.addEventListener("resize", clampColorPanel);
+window.addEventListener("resize", () => {
+  if (img && tab === "crop") dc();
+});
 const taskProgress = {
   active: false,
   kind: "",
@@ -20139,7 +20576,8 @@ function updateWorkflowStep(step) {
   });
 }
 function startTaskProgress(kind) {
-  if (kind === "Generowanie wzoru") updateWorkflowStep("generate");
+  if ($("settings-drawer").open) $("settings-drawer").close();
+  if (kind === "Generowanie wzoru") updateWorkflowStep("settings");
   else if (kind === "Analiza kadru") updateWorkflowStep("settings");
   Object.assign(taskProgress, {
     active: true,
@@ -20225,6 +20663,58 @@ function finishWorkflowLayout() {
   };
   $("production-profile").addEventListener("change", profileVisibility);
   profileVisibility();
+  finishGuidedWorkflowLayout();
+}
+function finishGuidedWorkflowLayout() {
+  const aside = document.querySelector("body > aside"),
+    size = $("size").parentElement,
+    profile = $("production-profile").parentElement,
+    difficulty = $("dt").parentElement,
+    projectRow = $("save-project").parentElement;
+  $("crop-meta").append(size, $("land").closest("label"));
+  $("basic-settings").append(profile, difficulty);
+  const difficultySummary = document.createElement("small");
+  difficultySummary.id = "difficulty-summary";
+  difficulty.append(difficultySummary);
+  $("settings-start").after($("difficulty-hint"));
+  $("production-profile").options[0].textContent = "Picarta Standard";
+  $("production-profile").options[1].textContent = "Picarta Szczegółowy";
+  $("production-profile").options[2].textContent = "Własny — zaawansowane";
+  $("dt").querySelector('[value="3"]').textContent = "Standardowy — zalecany";
+  profile.querySelector("small").textContent =
+    "Standard do większości obrazów. Szczegółowy do bogatych w detale zdjęć; jego przygotowanie może potrwać dłużej.";
+  $("project-actions").prepend($("load-project"), $("save-project"));
+  projectRow.remove();
+  $("workspace").append($("fi"), $("project-file"));
+  $("fi").hidden = true;
+  $("settings-panel").append($("go").closest(".sidebar-footer"));
+  $("go").classList.add("step-primary");
+  $("go2").onclick = confirmWorkflowCrop;
+  $("recommendation-details").append($("sgo"));
+  $("settings-panel").querySelector(".step-actions").append($("sgb"));
+  $("export-options").prepend($("dpi").parentElement);
+  $("task-progress").after($("st"));
+  const cropOptions = document.createElement("details"),
+    cropTitle = document.createElement("summary"),
+    cropControls = $("zm").closest(".r").parentElement;
+  cropOptions.id = "crop-extra";
+  cropTitle.textContent = "Więcej narzędzi kadrowania i przygotowania obrazu";
+  cropOptions.append(cropTitle);
+  cropControls.before($("zm").closest(".r"));
+  cropOptions.append(cropControls, $("aiq"));
+  $("go2").parentElement.before(cropOptions);
+  // Empty sidebar sections belonged to controls now placed in their steps.
+  for (const heading of [...aside.querySelectorAll("h1,h4")])
+    if (
+      heading.compareDocumentPosition($("settings-start")) &
+      Node.DOCUMENT_POSITION_FOLLOWING
+    )
+      heading.remove();
+  $("settings-start").textContent = "Ustawienia dodatkowe";
+  $("advanced-settings-body").append(aside);
+  $("editor-tools").querySelector(".editor-extra").append(repairButton);
+  [...$("tb").children].slice(0, 2).forEach((b) => (b.hidden = true));
+  syncWorkflowLayout();
 }
 function finishTaskProgress(error = null) {
   if (!taskProgress.active) return;
@@ -20242,6 +20732,7 @@ function finishTaskProgress(error = null) {
   $("task-stage").textContent =
     error?.message || $("st").textContent || "Gotowe";
   $("task-count").textContent = `${elapsed.toFixed(1)} s`;
+  syncWorkflowLayout();
 }
 function editorBase(r) {
   return Math.max(
@@ -20375,23 +20866,10 @@ document.querySelectorAll("[data-workflow]").forEach(
       const step = b.dataset.workflow;
       if (operationBusy) return;
       if (step === "crop") tabTo("crop");
-      else if (step === "settings") {
-        updateWorkflowStep(step);
-        $("settings-start").scrollIntoView({
-          block: "start",
-          behavior: "smooth",
-        });
-      } else if (step === "generate") $("go").click();
+      else if (step === "settings") confirmWorkflowCrop();
       else if (!R) msg("Najpierw wygeneruj obraz lub otwórz zapisany projekt.");
       else if (step === "edit") tabTo("pv");
-      else {
-        updateWorkflowStep("export");
-        $("export-panel").open = true;
-        $("export-panel").scrollIntoView({
-          block: "start",
-          behavior: "smooth",
-        });
-      }
+      else return enterWorkflowExport();
     }),
 );
 function renderQualitySummary(r) {
@@ -20471,6 +20949,11 @@ function rpv() {
   return withPreviewReview(R, renderPreview);
 }
 function renderPreview() {
+  const viewport = $("editor-viewport"),
+    retainedScroll =
+      editorView.source === R
+        ? { left: viewport.scrollLeft, top: viewport.scrollTop }
+        : null;
   updateQuality();
   const c = paint(R, editorRenderScale(R), "pv", $("fr").checked);
   c.id = "pv";
@@ -20479,6 +20962,10 @@ function renderPreview() {
   o.height = c.height;
   $("stk").replaceChildren(c, o);
   syncEditorView();
+  if (retainedScroll) {
+    viewport.scrollLeft = retainedScroll.left;
+    viewport.scrollTop = retainedScroll.top;
+  }
   hv = -1;
   refreshColorPanel();
   ruc();
@@ -20490,25 +20977,35 @@ function renderPreview() {
   }
 }
 function tabTo(t) {
+  const changed = tab !== t;
+  if (tab === "pv" && t !== "pv" && R)
+    workflowView.editorScroll = {
+      source: R,
+      left: $("editor-viewport").scrollLeft,
+      top: $("editor-viewport").scrollTop,
+    };
   tab = t;
   if (t !== "pv") $("pop").hidden = true;
   TB.forEach(([k], i) => {
     $("p-" + k).classList.toggle("on", k === t);
     $("tb").children[i].classList.toggle("on", k === t);
   });
-  $("bar").hidden = !R || t === "crop";
-  $("editor-tools").hidden = !R || t !== "pv";
-  $("export-panel").hidden = !R;
-  updateWorkflowStep(t === "crop" ? "crop" : t === "pv" ? "edit" : "export");
+  syncWorkflowLayout(t);
   if (t === "crop") dc();
   else if (R) {
-    if (t === "pv") rpv();
-    else if (t === "pal") $("p-pal").firstChild.replaceChildren(sheet(R));
-    else if (t !== "var")
+    if (t === "pv") {
+      rpv();
+      if (workflowView.editorScroll?.source === R) {
+        $("editor-viewport").scrollLeft = workflowView.editorScroll.left;
+        $("editor-viewport").scrollTop = workflowView.editorScroll.top;
+      }
+    } else if (t === "pal") $("p-pal").firstChild.replaceChildren(sheet(R));
+    else if (!["var", "settings"].includes(t))
       $("p-" + t).firstChild.replaceChildren(
         paint(R, Math.min(3, 1600 / Math.max(R.W, R.H)), t),
       );
   }
+  if (changed) window.scrollTo(0, 0);
 }
 async function gen() {
   if (!img) return msg("Najpierw wgraj obraz.");
@@ -21099,6 +21596,7 @@ $("rn").onclick = () => ($("seed").value = (Math.random() * 1e6) | 0);
 $("go").onclick = $("go2").onclick = () => exclusive(gen);
 function upd() {
   $("ncv").textContent = $("nc").value;
+  syncSettingsSummary();
   if (!$("dt").value) {
     $("difficulty-hint").textContent =
       "Wybierz trudność. Program automatycznie przeanalizuje kadr i zastosuje rekomendowane ustawienia. Potem możesz je zmienić ręcznie lub kliknąć Generuj.";
@@ -21887,6 +22385,8 @@ async function openProjectData(file, token) {
   bgimg = background;
   backgroundRevision++;
   R = result;
+  workflowView.cropKey = workflowFrameKey();
+  workflowView.settingsMode = "project";
   selCol = "";
   hist = newHistory;
   redoStack = newRedo;

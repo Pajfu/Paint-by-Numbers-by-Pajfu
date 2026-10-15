@@ -227,8 +227,15 @@ function dc() {
   const [w, h, fw, fh] = dm($("size").value, $("land").checked),
     c = $("cc"),
     x = c.getContext("2d");
-  c.width = 560;
-  c.height = Math.round((560 * h) / w);
+  c.width = Math.max(
+    220,
+    Math.min(
+      1100,
+      $("workspace").clientWidth - 48,
+      Math.round((innerHeight * 0.52 * w) / h),
+    ),
+  );
+  c.height = Math.round((c.width * h) / w);
   bgfill(x, c.width, c.height);
   x.drawImage(img, ...cr(), 0, 0, c.width, c.height);
   frame(x, c.width, c.height, w, h, fw, fh, 2);

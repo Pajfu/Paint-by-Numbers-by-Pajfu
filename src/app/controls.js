@@ -14,6 +14,11 @@ function rpv() {
   return withPreviewReview(R, renderPreview);
 }
 function renderPreview() {
+  const viewport = $("editor-viewport"),
+    retainedScroll =
+      editorView.source === R
+        ? { left: viewport.scrollLeft, top: viewport.scrollTop }
+        : null;
   updateQuality();
   const c = paint(R, editorRenderScale(R), "pv", $("fr").checked);
   c.id = "pv";
@@ -22,6 +27,10 @@ function renderPreview() {
   o.height = c.height;
   $("stk").replaceChildren(c, o);
   syncEditorView();
+  if (retainedScroll) {
+    viewport.scrollLeft = retainedScroll.left;
+    viewport.scrollTop = retainedScroll.top;
+  }
   hv = -1;
   refreshColorPanel();
   ruc();
@@ -33,25 +42,35 @@ function renderPreview() {
   }
 }
 function tabTo(t) {
+  const changed = tab !== t;
+  if (tab === "pv" && t !== "pv" && R)
+    workflowView.editorScroll = {
+      source: R,
+      left: $("editor-viewport").scrollLeft,
+      top: $("editor-viewport").scrollTop,
+    };
   tab = t;
   if (t !== "pv") $("pop").hidden = true;
   TB.forEach(([k], i) => {
     $("p-" + k).classList.toggle("on", k === t);
     $("tb").children[i].classList.toggle("on", k === t);
   });
-  $("bar").hidden = !R || t === "crop";
-  $("editor-tools").hidden = !R || t !== "pv";
-  $("export-panel").hidden = !R;
-  updateWorkflowStep(t === "crop" ? "crop" : t === "pv" ? "edit" : "export");
+  syncWorkflowLayout(t);
   if (t === "crop") dc();
   else if (R) {
-    if (t === "pv") rpv();
-    else if (t === "pal") $("p-pal").firstChild.replaceChildren(sheet(R));
-    else if (t !== "var")
+    if (t === "pv") {
+      rpv();
+      if (workflowView.editorScroll?.source === R) {
+        $("editor-viewport").scrollLeft = workflowView.editorScroll.left;
+        $("editor-viewport").scrollTop = workflowView.editorScroll.top;
+      }
+    } else if (t === "pal") $("p-pal").firstChild.replaceChildren(sheet(R));
+    else if (!["var", "settings"].includes(t))
       $("p-" + t).firstChild.replaceChildren(
         paint(R, Math.min(3, 1600 / Math.max(R.W, R.H)), t),
       );
   }
+  if (changed) window.scrollTo(0, 0);
 }
 async function gen() {
   if (!img) return msg("Najpierw wgraj obraz.");
@@ -642,6 +661,7 @@ $("rn").onclick = () => ($("seed").value = (Math.random() * 1e6) | 0);
 $("go").onclick = $("go2").onclick = () => exclusive(gen);
 function upd() {
   $("ncv").textContent = $("nc").value;
+  syncSettingsSummary();
   if (!$("dt").value) {
     $("difficulty-hint").textContent =
       "Wybierz trudność. Program automatycznie przeanalizuje kadr i zastosuje rekomendowane ustawienia. Potem możesz je zmienić ręcznie lub kliknąć Generuj.";

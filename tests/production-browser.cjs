@@ -22,6 +22,11 @@ const root = path.join(__dirname, "..");
     const p = await b.newPage(),
       errors = [],
       phases = [];
+    const select = (id, value) =>
+      p.locator(id).evaluate((e, v) => {
+        e.value = v;
+        e.dispatchEvent(new Event("change"));
+      }, value);
     p.on("console", (m) => {
       if (m.text().startsWith("PRODUCTION_PHASE "))
         phases.push({ at: Date.now(), stage: m.text().slice(17) });
@@ -38,7 +43,7 @@ const root = path.join(__dirname, "..");
         $("dt").value = "3";
         upd();
       });
-      await p.selectOption("#sc", "none");
+      await select("#sc", "none");
       await p.evaluate(() => {
         new MutationObserver(() =>
           console.log(
@@ -57,6 +62,7 @@ const root = path.join(__dirname, "..");
           $("dt").value = "3";
           upd();
         }
+        tabTo("settings");
       });
       await p.click("#go");
       try {
@@ -178,11 +184,11 @@ const root = path.join(__dirname, "..");
       preserved: true,
       projectSaved: true,
     });
-    await p.selectOption("#production-profile", "2000");
+    await select("#production-profile", "2000");
     assert.equal(await p.locator("#min-facet-pixels").inputValue(), "13");
     const detailed = await generate();
     assert.equal(detailed.W, 2000);
-    await p.selectOption("#production-profile", "1024");
+    await select("#production-profile", "1024");
     const again = await generate();
     assert.deepEqual(
       again,
@@ -225,7 +231,7 @@ const root = path.join(__dirname, "..");
     assert.ok(automaticBudget.limit > 0 && automaticBudget.limit < 10000);
     assert.ok(automaticBudget.actual <= automaticBudget.limit);
     assert.ok(budget1024.targetFacets < 2000);
-    await p.selectOption("#production-profile", "2000");
+    await select("#production-profile", "2000");
     assert.equal(await p.locator("#max-facets").inputValue(), "1500");
     await generate();
     const budget2000 = await p.evaluate(() => R.quality.paintabilityBudget);
@@ -263,7 +269,7 @@ const root = path.join(__dirname, "..");
     await p.evaluate(() => {
       $("paintability-mode").value = "legacy";
     });
-    await p.selectOption("#production-profile", "1024");
+    await select("#production-profile", "1024");
     assert.deepEqual(errors, []);
     const small = path.join(root, "benchmark/outputs/production-small.png");
     await sharp(fixture).resize(300, 200, { fit: "fill" }).png().toFile(small);

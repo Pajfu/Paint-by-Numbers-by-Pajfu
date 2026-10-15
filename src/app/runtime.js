@@ -254,6 +254,7 @@ async function exclusive(fn, title) {
     states.forEach(([e, disabled]) => (e.disabled = disabled));
     $("cancel-job").disabled = true;
     operationBusy = false;
+    syncWorkflowLayout();
     if (R) {
       syncEditorView();
       ruc();
