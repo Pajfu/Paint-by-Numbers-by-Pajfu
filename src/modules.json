@@ -8,6 +8,7 @@
   "app/runtime.js",
   "detection/evidence.js",
   "engine/pipeline.js",
+  "engine/recommendation-policy.js",
   "app/recommendation.js",
   "export/render.js",
   "export/vector.js",

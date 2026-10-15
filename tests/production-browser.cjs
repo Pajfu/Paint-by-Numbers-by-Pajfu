@@ -34,6 +34,10 @@ const root = path.join(__dirname, "..");
       );
       await p.locator("#fi").setInputFiles(fixture);
       await p.waitForFunction(() => !!img);
+      await p.evaluate(() => {
+        $("dt").value = "3";
+        upd();
+      });
       await p.selectOption("#sc", "none");
       await p.evaluate(() => {
         new MutationObserver(() =>
@@ -48,6 +52,12 @@ const root = path.join(__dirname, "..");
       });
     };
     const generate = async () => {
+      await p.evaluate(() => {
+        if (!$("dt").value) {
+          $("dt").value = "3";
+          upd();
+        }
+      });
       await p.click("#go");
       try {
         await p.waitForFunction(

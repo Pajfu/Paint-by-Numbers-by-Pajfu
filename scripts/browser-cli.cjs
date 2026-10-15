@@ -28,6 +28,7 @@ async function convert(input, output, recipe = {}, browser) {
       await page.locator("#fi").setInputFiles(path.resolve(input));
       await page.waitForFunction(() => !!img);
       await page.evaluate(async (recipe) => {
+        $("dt").value = "3"; // Explicit manual recipe default; UI waits for the user's choice.
         if (recipe.controls?.["production-profile"]) {
           $("production-profile").value = recipe.controls["production-profile"];
           $("production-profile").onchange();

@@ -588,6 +588,9 @@ async function openProject(file, token = operation) {
   );
   exSave();
   tf(true);
+  recommendationOrientationManual = true;
+  $("sgo").hidden = true;
+  sugCache = { k: null, v: null };
   crop =
     p.crop && ["x", "y", "z"].every((k) => Number.isFinite(p.crop[k]))
       ? p.crop

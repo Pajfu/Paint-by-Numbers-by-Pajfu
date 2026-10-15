@@ -363,6 +363,7 @@ function lf(f) {
     aiReset();
     tf();
     tabTo("crop");
+    resetRecommendationChoice();
   };
   i.src = u;
 }

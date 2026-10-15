@@ -242,6 +242,12 @@ const { chromium } = require("playwright"),
       $("production-profile").onchange();
     });
     const generate = async () => {
+      await page.evaluate(() => {
+        if (!$("dt").value) {
+          $("dt").value = "3";
+          upd();
+        }
+      });
       await page.locator("#go").click();
       await page.waitForFunction(
         () => !!R && !operationBusy,

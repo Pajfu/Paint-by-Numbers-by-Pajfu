@@ -55,6 +55,11 @@ function tabTo(t) {
 }
 async function gen() {
   if (!img) return msg("Najpierw wgraj obraz.");
+  if (!$("dt").value) {
+    msg("Najpierw wybierz poziom trudności, aby dobrać ustawienia.");
+    $("dt").focus();
+    return;
+  }
   if (!$("free").checked && !pal.some((p) => p.on && !excl.has(hex(p.c))))
     return alert(
       "Brak dostępnych kolorów: włącz kolor w palecie lub przywróć wykluczone.",
@@ -637,6 +642,11 @@ $("rn").onclick = () => ($("seed").value = (Math.random() * 1e6) | 0);
 $("go").onclick = $("go2").onclick = () => exclusive(gen);
 function upd() {
   $("ncv").textContent = $("nc").value;
+  if (!$("dt").value) {
+    $("difficulty-hint").textContent =
+      "Wybierz trudność. Program automatycznie przeanalizuje kadr i zastosuje rekomendowane ustawienia. Potem możesz je zmienić ręcznie lub kliknąć Generuj.";
+    return;
+  }
   const difficulty = PBN.difficultyPreset($("dt").value);
   $("difficulty-hint").textContent =
     ($("field-budget-mode").value === "custom"

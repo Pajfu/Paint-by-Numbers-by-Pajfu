@@ -1,7 +1,42 @@
-// ---- Sugerowanie liczby kolorów (10–38) i szczegółowości (1–5) dla AKTUALNEGO kadru ----
-// Etap A: szybka analiza małej kopii (złożoność kolorów, krawędzie, tekstura, obiekty/cechy) -> punkt startowy.
-// Etap B: ~7 kandydatów liczonych prawdziwym build() w niskiej rozdzielczości (px=6) i oceniana funkcja jakości (balans wierności, cech, rozdrobnienia i malowalności).
+// Color recommendations (6–29) at the user's fixed difficulty, for the current crop.
+// Prepared crop/LAB and detection are reused by up to nine native probes.
+// This coarse visual estimate never certifies production geometry.
 let sugCache = { k: null, v: null };
+let recommendationOrientationManual = false;
+function resetRecommendationChoice() {
+  recommendationOrientationManual = false;
+  $("dt").value = "";
+  $("sgo").hidden = true;
+  sugCache = { k: null, v: null };
+  upd();
+  msg(
+    "Wczytano zdjęcie. Wybierz poziom trudności — ustawienia dobierzemy automatycznie.",
+  );
+}
+$("land").addEventListener("change", () => {
+  recommendationOrientationManual = true;
+});
+$("dt").addEventListener("change", () => {
+  if (img && $("dt").value && !operationBusy) return exclusive(suggestSettings);
+});
+$("nc").addEventListener("input", () => {
+  if (!operationBusy && !$("sgo").hidden)
+    $("sgr").textContent =
+      "Liczba kolorów zmieniona ręcznie. Możesz generować lub ponownie przeliczyć rekomendacje.";
+});
+for (const id of [
+  "production-profile",
+  "free",
+  "field-budget-mode",
+  "size",
+  "land",
+  "sc",
+])
+  $(id).addEventListener("change", () => {
+    if (!operationBusy && !$("sgo").hidden)
+      $("sgr").textContent =
+        "Ustawienia zmienione ręcznie. Możesz generować lub ponownie przeliczyć rekomendacje.";
+  });
 const c01 = (v) => Math.max(0, Math.min(1, v));
 async function analyzeFrame(px) {
   const prepared = await prepareFrame(px, imgSeq + "|" + crKey() + "|" + px),
@@ -145,7 +180,9 @@ function scoreCand(r, A, k) {
   let se = 0,
     sw = 0,
     ss = 0,
-    sn = 0;
+    sn = 0,
+    detailSum = 0,
+    detailCount = 0;
   for (let i = 0; i < N; i++) {
     const c = PL[cm[i]],
       e = Math.hypot(
@@ -153,12 +190,16 @@ function scoreCand(r, A, k) {
         Lo[i * 3 + 1] - c[1],
         Lo[i * 3 + 2] - c[2],
       ),
-      w = pri ? (pri[i] >= 3 ? 4 : pri[i] > 0 ? 1.5 : 1) : 1;
+      w = pri?.[i] >= 4 ? 4 : pri?.[i] === 1 ? 1.5 : 1;
     se += e * w;
     sw += w;
     if (pri && pri[i] > 0) {
       ss += e;
       sn++;
+    }
+    if (pri?.[i] >= 4) {
+      detailSum += e;
+      detailCount++;
     }
   }
   const fid = 1 - c01(se / sw / 22),
@@ -226,198 +267,187 @@ function scoreCand(r, A, k) {
     paint,
     regions: a.n,
     micro,
+    meanError: se / sw,
+    detailError: detailCount ? detailSum / detailCount : se / sw,
+    coverage: r.quality.labelCoverage,
+    actualColors: r.used.length,
   };
 }
-async function suggestSettings() {
-  const operationToken = operation;
-  if (!img) {
-    msg("Najpierw wgraj obraz.");
-    return;
-  }
+function recommendationKey() {
   const snapshot = captureInput(),
-    free = $("free").checked,
-    on = pal.filter((p) => p.on && !excl.has(hex(p.c))).length,
-    lim = free ? 38 : Math.max(2, Math.min(38, on)),
-    key = [
-      imgSeq,
-      crKey(),
-      snapshot.controls["brush-mm"].value,
-      snapshot.controls["max-facets"].value,
-      snapshot.controls["field-budget-mode"].value,
-      snapshot.controls["min-facet-pixels"].value,
-      snapshot.controls["tolerance-mm"].value,
-      snapshot.controls["min-area-mm2"].value,
-      snapshot.controls["fields-per-dm2"].value,
-      snapshot.controls["min-font-pt"].value,
-      snapshot.controls["smoothing"].value,
-      snapshot.controls["repeat-lobe-numbers"].checked,
-      R?.frameKey === imgSeq + "|" + crKey() && R.protect
-        ? Array.from(R.protect).join(",")
-        : "",
-      scn().v,
-      $("gl").checked,
-      $("ff").checked,
-      free,
-      on,
-      PBN.paletteKey(pal) + "/" + [...excl].join(),
-      JSON.stringify(snapshot.pal.map((paint) => paint.id || null)),
-      +$("seed").value,
-    ].join("|");
-  if (sugCache.k === key) {
-    showSug(sugCache.v);
+    controls = snapshot.controls;
+  const ids = [
+    "dt",
+    "size",
+    "land",
+    "production-profile",
+    "px",
+    "brush-mm",
+    "max-facets",
+    "field-budget-mode",
+    "min-facet-pixels",
+    "tolerance-mm",
+    "min-area-mm2",
+    "fields-per-dm2",
+    "min-font-pt",
+    "smoothing",
+    "repeat-lobe-numbers",
+    "sc",
+    "gl",
+    "ff",
+    "free",
+    "seed",
+  ];
+  return JSON.stringify([
+    imgSeq,
+    crKey(),
+    ids.map((id) => controls[id]),
+    snapshot.pal,
+    snapshot.excluded,
+    R?.frameKey === imgSeq + "|" + crKey() ? Array.from(R.protect || []) : null,
+  ]);
+}
+async function suggestSettings() {
+  if (!img) return msg("Najpierw wgraj obraz.");
+  if (!$("dt").value) {
+    msg("Wybierz poziom trudności.");
+    $("dt").focus();
     return;
   }
+  const token = operation,
+    image = imgSeq,
+    oldLand = $("land").checked,
+    requested = +$("dt").value,
+    manualColors = $("nc").value,
+    started = performance.now();
+  let orientationChanged = false,
+    committed = false;
   const b = $("sgb");
   b.disabled = true;
-  msg("Analiza kadru…");
-  await tick();
   try {
-    const A = await analyzeFrame(6),
-      W = A.cc * 0.45 + A.ec * 0.25 + A.sub * 0.15 + A.bg * 0.15,
-      sz = dm($("size").value, $("land").checked),
-      af = c01(((sz[0] * sz[1]) / 2025 - 1) / 1.2);
-    const raw0 = Math.round(
-        10 + (0.5 * A.cc + 0.25 * A.ec + 0.15 * A.sub + 0.1 * af) * 26,
-      ),
-      c0 = Math.max(10, Math.min(38, raw0)),
-      d0 = Math.max(
-        1,
-        Math.min(
-          5,
-          Math.round(
-            1 +
-              (0.4 * A.ec +
-                0.3 * A.sub +
-                0.15 * af +
-                0.1 * A.cc +
-                0.05 * A.bg) *
-                4 -
-              0.4 * A.tc,
-          ),
-        ),
+    if (!recommendationOrientationManual) {
+      const [w, h] = dm($("size").value, false);
+      $("land").checked = RecommendationPolicy.orientation(
+        img.naturalWidth,
+        img.naturalHeight,
+        w,
+        h,
+        oldLand,
       );
-    const cand = [];
-    const add = (c, d) => {
-      c = Math.min(Math.max(10, Math.min(38, c)), lim);
-      d = Math.max(1, Math.min(5, d));
-      if (!cand.some((x) => x.nc === c && x.dt === d))
-        cand.push({ nc: c, dt: d });
-    };
-    add(c0, d0);
-    add(c0 - 3, d0);
-    add(c0 + 3, d0);
-    add(c0, d0 - 1);
-    add(c0, d0 + 1);
-    add(c0 - 4, d0 - 1);
-    add(c0 + 4, d0 + 1);
-    const res = [];
-    for (let i = 0; i < cand.length; i++) {
-      msg(`Analiza kadru: wariant ${i + 1}/${cand.length}…`);
-      await tick();
-      checkOperation(operationToken);
-      const r = await build(+$("seed").value || 0, 6, {
-          nc: cand[i].nc,
-          dt: cand[i].dt,
-          keepPri: true,
-        }),
-        sc = scoreCand(r, A, cand[i].nc);
-      res.push({ ...cand[i], ...sc });
-      r.pri = null;
+      orientationChanged = $("land").checked !== oldLand;
+      if (orientationChanged) dc();
     }
-    res.sort((p, q) => q.score - p.score);
-    const best = res[0],
-      cost = (x) => x.nc + x.dt * 5,
-      near = res.filter((x) => x !== best && x.score >= best.score - 0.08),
-      simp =
-        near
-          .filter((x) => cost(x) < cost(best))
-          .sort((p, q) => cost(p) - cost(q))[0] || null,
-      det =
-        near
-          .filter((x) => cost(x) > cost(best))
-          .sort((p, q) => cost(q) - cost(p))[0] || null,
-      second = res[1] ? res[1].score : best.score - 0.1;
-    const conf = c01(
-        0.45 +
-          (best.score - second) * 4 +
-          (A.faces || A.animals ? 0.12 : 0) +
-          (res.length >= 5 ? 0.1 : 0),
-      ),
-      sbj =
-        [
-          A.faces ? `portret człowieka (${A.faces})` : "",
-          A.animals ? `zwierzę: ${A.petType}` : "",
-        ]
-          .filter(Boolean)
-          .join(" + ") || "scena bez wyraźnego obiektu";
-    const V = {
-      recommended: best,
-      simpler: simp,
-      detailed: det,
-      confidence: +conf.toFixed(2),
-      optimal: Math.max(10, Math.min(38, raw0)),
-      avail: lim,
-      free,
-      text: `Ocena: ${sbj}; kolory ${A.cc > 0.6 ? "zróżnicowane" : A.cc > 0.35 ? "umiarkowane" : "proste"}, tło ${A.bg > 0.55 ? "złożone" : A.bg > 0.25 ? "średnio złożone" : "proste"}${A.feats ? `, ważnych cech: ${A.feats}` : ""}${A.tc > 0.5 ? ", dużo tekstury (będzie uproszczona)" : ""}.`,
-      analysis: {
-        colorComplexity: +A.cc.toFixed(2),
-        edgeComplexity: +A.ec.toFixed(2),
-        textureComplexity: +A.tc.toFixed(2),
-        subjectComplexity: +A.sub.toFixed(2),
-        backgroundComplexity: +A.bg.toFixed(2),
-        faces: A.faces,
-        animals: A.animals,
-        importantFeatureCount: A.feats,
-      },
-      tested: res.map((x) => `${x.nc}/${x.dt}=${x.score}`).join("  "),
-    };
-    sugCache = { k: key, v: V };
-    showSug(V);
-  } catch (e) {
-    msg("Błąd analizy: " + e.message);
-  }
-  b.disabled = false;
-}
-function showSug(V) {
-  const R2 = V.recommended,
-    lv =
-      V.confidence >= 0.75
-        ? "wysoka"
-        : V.confidence >= 0.5
-          ? "średnia"
-          : "niska",
-    q = (x) =>
-      x ? `${x.nc} kolorów / ${PBN.difficultyPreset(x.dt).label}` : "";
-  let t = `Sugerowane ustawienia:\nKolory: ${R2.nc}\nPoziom trudności: ${PBN.difficultyPreset(R2.dt).label}\n\n${V.text}\nStabilność rankingu (heurystyka): ${lv} (${V.confidence})`;
-  if (!V.free && V.optimal > V.avail)
-    t += `\n\nOptymalnie: ${V.optimal} kolorów\nDostępne w aktywnej palecie: ${V.avail}\nUżyta sugestia: ${R2.nc}`;
-  if ($("detdbg").checked) {
-    const a = V.analysis;
-    t += `\n\nPBN ANALYSIS\nColor complexity: ${a.colorComplexity}\nEdge complexity: ${a.edgeComplexity}\nTexture/noise: ${a.textureComplexity}\nSubject complexity: ${a.subjectComplexity}\nBackground: ${a.backgroundComplexity}\nFaces: ${a.faces}  Animals: ${a.animals}  Features: ${a.importantFeatureCount}\nTested (colors/detail=score): ${V.tested}\nRecommended: colors=${R2.nc} detail=${R2.dt} score=${R2.score}`;
-  }
-  $("sgt").textContent = t;
-  const o = $("sgr");
-  o.innerHTML = "";
-  [
-    ["Zastosuj sugestię", R2, "p"],
-    ["Prostszy wzór", V.simpler, ""],
-    ["Więcej szczegółów", V.detailed, ""],
-  ].forEach(([n, x, c]) => {
-    if (!x) return;
-    const bt = document.createElement("button");
-    bt.className = c;
-    bt.textContent = `${n}: ${q(x)}`;
-    bt.onclick = () => {
-      $("nc").value = x.nc;
-      $("dt").value = x.dt;
+    const key = recommendationKey();
+    const apply = (V) => {
+      checkOperation(token);
+      if (
+        imgSeq !== image ||
+        recommendationKey() !== key ||
+        $("nc").value !== manualColors
+      )
+        throw Error(
+          "Ustawienia lub kadr zmieniły się podczas analizy. Przelicz rekomendacje ponownie.",
+        );
+      $("nc").value = V.recommended.nc;
       upd();
-      msg(
-        `Ustawiono: ${x.nc} kolorów, poziom ${PBN.difficultyPreset(x.dt).label}`,
-      );
+      committed = true;
+      showSug(V, orientationChanged);
     };
-    o.append(bt);
-  });
+    if (sugCache.k === key) {
+      apply(sugCache.v);
+      return;
+    }
+    const available = pal.filter((p) => p.on && !excl.has(hex(p.c))).length,
+      free = $("free").checked;
+    if (!free && !available) throw Error("Brak dozwolonych kolorów w palecie.");
+    const limit = free ? 29 : Math.max(6, Math.min(29, available)),
+      productionPx = outputPx(),
+      px = Math.min(6, productionPx),
+      recommendationFacetPixels = Math.round(
+        +$("min-facet-pixels").value * (px / productionPx) ** 2,
+      );
+    msg("Analiza kadru…");
+    await tick();
+    checkOperation(token);
+    const analyzeStart = performance.now(),
+      A = await analyzeFrame(px),
+      analysisMs = performance.now() - analyzeStart;
+    checkOperation(token);
+    const candidates = RecommendationPolicy.colors(limit),
+      res = [];
+    for (let i = 0; i < candidates.length; i++) {
+      msg(`Analiza kadru: wariant ${i + 1}/${candidates.length}…`);
+      await tick();
+      checkOperation(token);
+      const began = performance.now(),
+        r = await build(+$("seed").value || 0, px, {
+          nc: candidates[i],
+          dt: requested,
+          keepPri: true,
+          recommendationFacetPixels,
+        });
+      checkOperation(token);
+      res.push({
+        nc: candidates[i],
+        dt: requested,
+        ...scoreCand(r, A, candidates[i]),
+        elapsedMs: performance.now() - began,
+      });
+    }
+    const choice = RecommendationPolicy.choose(res, requested),
+      V = {
+        recommended: choice.recommended,
+        reference: choice.reference,
+        allowance: choice.allowance,
+        requestedDifficulty: requested,
+        candidates: res,
+        text: `Ocena kadru: ${A.faces ? `${A.faces} twarzy` : A.animals ? `zwierzęta: ${A.petType}` : "scena bez wyraźnie rozpoznanych obiektów"}. Mniejszą paletę wybieramy tylko przy niewielkim wzroście błędu kolorów względem najlepszego wariantu.`,
+        timing: {
+          analysisMs,
+          totalMs: performance.now() - started,
+          candidates: res.map((r) => ({ colors: r.nc, ms: r.elapsedMs })),
+        },
+        analysis: {
+          colorComplexity: A.cc,
+          edgeComplexity: A.ec,
+          textureComplexity: A.tc,
+          faces: A.faces,
+          animals: A.animals,
+        },
+      };
+    apply(V);
+    sugCache = { k: key, v: V };
+  } catch (error) {
+    if (!$("sgo").hidden)
+      $("sgr").textContent =
+        "Nowa analiza nie powiodła się. Zachowano dotychczasową liczbę kolorów; możesz poprawić ustawienia lub ponowić analizę.";
+    msg("Błąd analizy. Nie zastosowano rekomendacji: " + error.message);
+  } finally {
+    if (
+      !committed &&
+      orientationChanged &&
+      imgSeq === image &&
+      !recommendationOrientationManual &&
+      $("land").checked !== oldLand
+    ) {
+      $("land").checked = oldLand;
+      dc();
+    }
+    b.disabled = false;
+  }
+}
+function showSug(V, orientationChanged = false) {
+  const best = V.recommended;
+  $("sgt").textContent =
+    `Ustawienia dobrane i zastosowane:\nKolory: do ${best.nc} (w próbce użyto ${best.actualColors})\nTrudność: ${PBN.difficultyPreset(V.requestedDifficulty).label}\nOrientacja: ${$("land").checked ? "pozioma" : "pionowa"}${orientationChanged ? " — dopasowana do proporcji zdjęcia" : recommendationOrientationManual ? " — wybrana ręcznie" : ""}\n\n${V.text}\nAnaliza na małej kopii; końcowa kontrola nastąpi po generowaniu.`;
+  if ($("detdbg").checked)
+    $("sgt").textContent +=
+      `\nTesty: ${V.candidates.map((r) => `${r.nc}: ΔE ${r.meanError.toFixed(2)}, detale ${r.detailError.toFixed(2)}`).join("; ")}\nCzas analizy: ${(V.timing.totalMs / 1000).toFixed(1)} s`;
+  $("sgr").textContent =
+    "Możesz kliknąć Generuj albo ręcznie zmienić ustawienia.";
   $("sgo").hidden = false;
-  msg("Gotowe – sugestia pod suwakami.");
+  msg(
+    "Rekomendacje zastosowane. Kliknij Generuj lub zmień ustawienia ręcznie.",
+  );
 }
 $("sgb").onclick = () => exclusive(suggestSettings);
