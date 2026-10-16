@@ -6,7 +6,7 @@ async function writeOrderResult(model, order, row, produce, check = () => {}) {
     throw Error("Najpierw zatwierdź aktualny kadr i sprawdź dane zamówienia.");
   model.validateSettings(row.settings);
   model.validateCrop(row.crop);
-  if (order.dirty) await model.save(order, { check });
+  if (order.dirty) await model.save(order, { check, onlyRow: row });
   const input = {
     name: row.name,
     source: structuredClone(row.source),
@@ -136,7 +136,7 @@ async function writeOrderResult(model, order, row, produce, check = () => {}) {
   };
   row.outputsExist = true;
   try {
-    await model.save(order, { check });
+    await model.save(order, { check, onlyRow: row });
   } catch (e) {
     Object.assign(row, previous);
     throw e;

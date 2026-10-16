@@ -1143,7 +1143,8 @@
         height: 8px;
         accent-color: var(--a);
       }
-      #order-crop {
+      #order-crop,
+      #order-queue {
         width: min(1050px, calc(100vw - 24px));
         max-height: calc(100dvh - 24px);
         overflow: auto;
@@ -1154,7 +1155,8 @@
         color: var(--t);
         background: var(--s);
       }
-      #order-crop::backdrop {
+      #order-crop::backdrop,
+      #order-queue::backdrop {
         background: #000b;
       }
       #order-crop h2 {
@@ -1191,6 +1193,59 @@
       .order-generate-button {
         display: block;
         margin-top: 8px;
+      }
+      #order-queue h2 {
+        font-size: 22px;
+      }
+      #order-queue[open] {
+        display: flex;
+        flex-direction: column;
+      }
+      #order-queue > h2,
+      #order-queue > p,
+      #order-queue > .step-actions {
+        flex: none;
+      }
+      #order-queue p,
+      #orders-queue-results p {
+        margin: 12px 0;
+        line-height: 1.7;
+        overflow-wrap: anywhere;
+      }
+      #order-queue-list {
+        min-height: 80px;
+        flex: 1 1 auto;
+        max-height: 48vh;
+        overflow: auto;
+        margin: 16px 0;
+      }
+      .order-queue-item {
+        display: flex;
+        align-items: flex-start;
+        gap: 12px;
+        padding: 14px 4px;
+        border-bottom: 1px solid var(--b);
+      }
+      .order-queue-item input {
+        flex: 0 0 auto;
+        margin-top: 4px;
+      }
+      .order-queue-item span {
+        min-width: 0;
+        overflow-wrap: anywhere;
+      }
+      .order-queue-item small {
+        display: block;
+        color: #b9b1a3;
+        margin-top: 6px;
+        line-height: 1.6;
+      }
+      #orders-queue-results {
+        padding: 18px;
+        margin: 18px 0;
+        border: 1px solid var(--b);
+        border-radius: 10px;
+        background: var(--s);
       }
       .order-card {
         padding: 18px;
@@ -1788,13 +1843,17 @@
           </button>
           <button id="orders-refresh" hidden>Odczytaj ponownie</button>
           <button id="orders-save" hidden>Zapisz ustawienia</button>
+          <button class="p" id="orders-queue" hidden>
+            Uruchom listę zdjęć
+          </button>
           <button id="orders-cancel" hidden>Anuluj odczyt</button>
         </div>
         <p class="order-note">
           Zapis tworzy osobny plik danych w każdym zamówieniu. Zdjęcia i
           dotychczasowe wyniki pozostają zachowane. Po wybraniu płótna ustaw i
           zatwierdź kadr każdego zdjęcia. Przycisk Generuj zapisuje nową wersję
-          wyników tej pozycji. Uruchamianie całej listy będzie kolejnym etapem.
+          wyników tej pozycji. Możesz też uruchomić listę przygotowanych zdjęć;
+          aktualne wyniki są domyślnie pomijane.
         </p>
         <progress
           id="orders-progress"
@@ -1804,8 +1863,30 @@
         <p id="orders-message" role="status" aria-live="polite"></p>
         <h3 id="orders-folder"></h3>
         <p id="orders-count"></p>
+        <section
+          id="orders-queue-results"
+          aria-label="Podsumowanie kolejki"
+          hidden
+        ></section>
         <div id="orders-list"></div>
       </section>
+      <dialog id="order-queue" aria-labelledby="order-queue-title">
+        <h2 id="order-queue-title">Przygotuj listę do generowania</h2>
+        <p id="order-queue-counts"></p>
+        <p>
+          Nowe zdjęcia z zatwierdzonym kadrem są zaznaczone. Poprzednie wyniki,
+          także te do poprawy, wymagają świadomego zaznaczenia. Powstanie wtedy
+          nowa wersja; wcześniejsze pliki i poprawki pozostaną zachowane.
+        </p>
+        <div id="order-queue-list"></div>
+        <p id="order-queue-selection" role="status" aria-live="polite"></p>
+        <div class="step-actions">
+          <button id="order-queue-cancel">Wróć do przygotowania</button>
+          <button class="p step-primary" id="order-queue-start">
+            Rozpocznij generowanie
+          </button>
+        </div>
+      </dialog>
       <dialog
         id="order-crop"
         aria-labelledby="order-crop-title"

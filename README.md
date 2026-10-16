@@ -122,9 +122,13 @@ Każde uruchomienie tworzy nowy podfolder w `wyniki/` danego zamówienia. Popraw
 
 Przycisk **Generuj nową wersję** wymaga potwierdzenia i zachowuje poprzednie wyniki oraz ręcznie poprawione pliki. Postęp i **Anuluj zadanie** są widoczne podczas pracy. Błąd lub anulowanie przed publikacją nie oznacza nowej wersji jako ukończonej; oddzielny niepełny folder może pozostać do sprawdzenia. Pliki są odczytywane i weryfikowane po zapisie, a znacznik wyniku zapisywany na końcu.
 
-Tabela odróżnia **Kadr zatwierdzony**, **Wygenerowane**, **Do poprawy** i zapisane wcześniej **Zatwierdzone**. Wyniki wymagają zgodnego zdjęcia, ustawień i kadru oraz obecności wskazanych plików. Zmiana oznacza **Wynik nieaktualny**, brak plików jest zgłaszany osobno. To oznaczenia zapisanej pracy, nie certyfikat QA ani zgoda na ponowny eksport. Uruchomienie całej listy i zatwierdzanie wyglądu wygenerowanych wyników będą kolejnymi etapami.
+**Uruchom listę zdjęć** pokazuje podsumowanie wszystkich pozycji z wybranego folderu. Domyślnie zaznacza nowe zdjęcia z aktualnym zatwierdzonym kadrem. Wcześniejsze wyniki — aktualne, nieaktualne i **Do poprawy** — wymagają osobnego zaznaczenia, jeśli chcesz utworzyć nową wersję. Brak kadru lub problem danych blokuje daną pozycję. Możesz odznaczyć dowolne nowe zdjęcie przed rozpoczęciem.
 
-Oryginały, wyniki i ręczne poprawki nie są nadpisywane. Uszkodzone/nieobsługiwane dane blokują zapis danego zamówienia; inne można nadal przygotować. Zmiana danych przez drugą sesję lub zmiana zdjęcia na dysku od czasu odczytu wymaga ponownego odczytania folderu. Błąd zapisu jest jawny i nie jest przedstawiany jako powodzenie. Przy odczycie/zapisie nie uruchamiają się analiza ani generator.
+Kolejka zapisuje przygotowanie wybranych zdjęć, a potem przetwarza je po jednym, z pełną dotychczasową kontrolą jakości. Błąd jednej pozycji nie przerywa pozostałych; podsumowanie rozróżnia wygenerowane, do poprawy, błędne i niewykonane. **Anuluj zadanie** zatrzymuje bieżącą i kolejne pozycje, zachowując już opublikowane wyniki. Po ponownym wybraniu folderu, także po restarcie przeglądarki, uruchom listę jeszcze raz: ukończone wyniki pozostaną odznaczone, a pozostałe nowe zdjęcia będą gotowe do wznowienia. Ponawianie wcześniejszych wyników wymaga ponownego świadomego zaznaczenia. Ustawienia nieprzetworzonych zdjęć, których zapis został przerwany lub odrzucony, pozostają oznaczone jako niezapisane — zapisz je przed zamknięciem aplikacji.
+
+Tabela odróżnia **Kadr zatwierdzony**, **Wygenerowane**, **Do poprawy** i zapisane wcześniej **Zatwierdzone**. Wyniki wymagają zgodnego zdjęcia, ustawień i kadru oraz obecności wskazanych plików. Zmiana oznacza **Wynik nieaktualny**, brak plików jest zgłaszany osobno. To oznaczenia zapisanej pracy, nie certyfikat QA ani zgoda na ponowny eksport. Podgląd i zatwierdzanie wyglądu gotowych wyników w tabeli będą następnym etapem.
+
+Oryginały, wyniki i ręczne poprawki nie są nadpisywane. Uszkodzony lub nieobsługiwany plik danych zamówienia blokuje zapis tego zamówienia. Nieczytelne zdjęcie można pominąć w kolejce; poprawne pozycje są zapisywane niezależnie, z zachowaniem danych pozostałych zdjęć. Zmiana danych przez drugą sesję lub zmiana zdjęcia na dysku od czasu odczytu wymaga ponownego odczytania folderu. Błąd zapisu jest jawny i nie jest przedstawiany jako powodzenie. Sam odczyt/zapis przygotowania nie uruchamia analizy ani generatora.
 
 ## Build i testy
 
@@ -142,6 +146,7 @@ node tests/start-category-browser.cjs
 node tests/orders-browser.cjs
 node tests/order-crop-browser.cjs
 node tests/order-generation-browser.cjs
+node tests/order-queue-browser.cjs
 node tests/recommendation-browser.cjs
 node tests/visual-detail-browser.cjs
 node tests/batch-edit-browser.cjs

@@ -18,10 +18,12 @@
   "app/workflow.js",
   "automation/order-folders.js",
   "automation/order-output.js",
+  "automation/order-queue.js",
   "app/orders.js",
   "app/order-crop.js",
   "app/controls.js",
   "app/project.js",
   "automation/order-runner.js",
-  "app/order-generation.js"
+  "app/order-generation.js",
+  "app/order-queue.js"
 ]

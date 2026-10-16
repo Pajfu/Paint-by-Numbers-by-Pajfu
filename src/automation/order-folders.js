@@ -343,16 +343,19 @@ function createOrderFolders(sizes) {
     check();
     return { root, orders, rootFiles };
   }
-  async function save(order, { check = () => {} } = {}) {
+  async function save(order, { check = () => {}, onlyRow = null } = {}) {
     check();
     if (order.error) fail("Najpierw wyjaśnij problem danych tego zamówienia.");
-    if (order.items.some((r) => r.error))
+    if (onlyRow && !order.items.includes(onlyRow))
+      fail("Pozycja nie należy do zamówienia.");
+    const rows = onlyRow ? [onlyRow] : order.items;
+    if (rows.some((r) => r.error))
       fail("Nie można zapisać zamówienia z nieczytelnym zdjęciem.");
     // Detect replacement/deletion since the scan; never silently overwrite a
     // second session's settings, an unknown format, or changed source bytes.
     if ((await readText(order.handle)) !== order.text)
       fail("Dane zamówienia zmieniły się na dysku. Odczytaj folder ponownie.");
-    for (const row of order.items)
+    for (const row of rows)
       if ((await digest(await row.fileHandle.getFile())) !== row.source.sha256)
         fail(
           `Zdjęcie ${row.name} zmieniło się na dysku. Odczytaj folder ponownie.`,
@@ -360,15 +363,15 @@ function createOrderFolders(sizes) {
     const entries = new Map(
       (order.document?.items || []).map((r) => [r.file, r]),
     );
-    for (const row of order.items) {
+    for (const row of rows) {
       validateSettings(row.settings);
       entries.set(row.name, {
         ...entries.get(row.name),
         file: row.name,
-        source: row.source,
+        source: structuredClone(row.source),
         settings: structuredClone(row.settings),
         crop: structuredClone(row.crop || null),
-        result: row.result,
+        result: structuredClone(row.result ?? null),
       });
     }
     const doc = {
@@ -401,7 +404,23 @@ function createOrderFolders(sizes) {
     }
     order.text = text;
     order.document = doc;
-    order.dirty = false;
+    // A single output publication must not save/discard another photo's draft
+    // or be blocked by its decoding failure. Keep its existing disk record.
+    order.dirty = onlyRow
+      ? order.items.some((r) => {
+          if (!r.source) return false;
+          const saved = entries.get(r.name);
+          return (
+            !saved ||
+            saved.source.sha256 !== r.source?.sha256 ||
+            settingsKey(saved.settings) !== settingsKey(r.settings) ||
+            JSON.stringify(saved.crop ?? null) !==
+              JSON.stringify(r.crop ?? null) ||
+            JSON.stringify(saved.result ?? null) !==
+              JSON.stringify(r.result ?? null)
+          );
+        })
+      : false;
     return doc;
   }
   return {

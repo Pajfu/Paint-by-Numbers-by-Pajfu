@@ -549,6 +549,54 @@ test("Cancellation before the metadata commit aborts the new marker and retains 
     text,
   );
 });
+test("Saving one photo preserves sibling drafts and can publish despite a broken or changed sibling", async () => {
+  const { order, row } = await outputFixture();
+  await fs.writeFile(
+    path.join(order.handle.location, "second.jpg"),
+    "second source",
+  );
+  const current = (
+      await model.scan(new Directory(path.dirname(order.handle.location)))
+    ).orders[0],
+    first = current.items.find((r) => r.name === row.name),
+    second = current.items.find((r) => r.name === "second.jpg");
+  second.settings.size = "45x55";
+  second.crop = approvedCrop(second);
+  await model.save(current, { onlyRow: second });
+  first.settings.difficulty = 5;
+  current.dirty = true;
+  await model.save(current, { onlyRow: second });
+  assert(current.dirty, "another photo's draft must remain unsaved");
+  assert.equal(
+    current.document.items.find((r) => r.file === first.name).settings
+      .difficulty,
+    3,
+  );
+  assert.equal(first.settings.difficulty, 5);
+  first.settings.difficulty = 3;
+  first.crop.approvedAt = "2026-01-01T12:00:00Z";
+  await model.save(current, { onlyRow: second });
+  assert(
+    current.dirty,
+    "a new approval date is still an unsaved sibling change",
+  );
+  first.settings.difficulty = 5;
+  const previous = structuredClone(
+    current.document.items.find((r) => r.file === first.name),
+  );
+  first.error = "Unreadable sibling";
+  await fs.writeFile(
+    path.join(current.handle.location, first.name),
+    "external change",
+  );
+  await writeOrderResult(model, current, second, fakeOutput);
+  assert.equal(model.state(second).key, "generated");
+  assert.deepEqual(
+    current.document.items.find((r) => r.file === first.name),
+    previous,
+  );
+  assert.equal(first.settings.difficulty, 5);
+});
 test("Approved crops persist independently and source/canvas/orientation changes require new approval", async () => {
   const root = await fixture(),
     first = await model.scan(root);

@@ -1,3 +1,26 @@
+// Shared executor for one photo; callers own the operation and its progress.
+async function executeOrderPhoto(order, row, token, progress) {
+  let runner;
+  const check = () => checkOperation(token),
+    cancel = () => runner?.api.cancel();
+  cancellationListeners.add(cancel);
+  try {
+    runner = await createOrderRunner(check);
+    return await writeOrderResult(
+      OrderFolders,
+      order,
+      row,
+      (input, emit) =>
+        runner.api.run(input, emit, (text) => {
+          if (operation === token) progress(text);
+        }),
+      check,
+    );
+  } finally {
+    cancellationListeners.delete(cancel);
+    runner?.dispose();
+  }
+}
 async function generateOrderPhoto(order, row) {
   if (
     operationBusy ||
@@ -16,25 +39,13 @@ async function generateOrderPhoto(order, row) {
   return exclusive(async (token) => {
     orderPreparation.busy = true;
     syncOrderPreparationView();
-    let runner;
-    const check = () => checkOperation(token),
-      cancel = () => runner?.api.cancel();
-    cancellationListeners.add(cancel);
+
     try {
       orderMessage(`Przygotowanie: ${order.name} / ${row.name}…`);
-      runner = await createOrderRunner(check);
-      const outcome = await writeOrderResult(
-        OrderFolders,
-        order,
-        row,
-        (input, emit) =>
-          runner.api.run(input, emit, (text) => {
-            if (operation !== token) return;
-            orderMessage(`${order.name} / ${row.name}: ${text}`);
-            msg(text);
-          }),
-        check,
-      );
+      const outcome = await executeOrderPhoto(order, row, token, (text) => {
+        orderMessage(`${order.name} / ${row.name}: ${text}`);
+        msg(text);
+      });
       orderMessage(
         outcome.status === "generated"
           ? "Zapisano komplet wyników. Oczekuje oceny wyglądu. Folder: wyniki/" +
@@ -56,8 +67,6 @@ async function generateOrderPhoto(order, row) {
       msg(text);
       finishTaskProgress(e);
     } finally {
-      cancellationListeners.delete(cancel);
-      runner?.dispose();
       orderPreparation.busy = false;
       renderOrderPreparation();
     }

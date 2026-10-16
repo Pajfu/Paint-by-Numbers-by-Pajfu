@@ -7,6 +7,8 @@ const orderPreparation = {
   readId: 0,
   returnTab: "crop",
   urls: [],
+  rowViews: new WeakMap(),
+  orderViews: new WeakMap(),
 };
 function orderMessage(text, error = false) {
   $("orders-message").textContent = text;
@@ -26,11 +28,13 @@ function syncOrderPreparationView(stage = document.body.dataset.stage) {
     "orders-refresh",
     "orders-save",
     "orders-normal",
+    "orders-queue",
   ])
     $(id).disabled = busy;
   $("orders-choose").disabled ||= typeof showDirectoryPicker !== "function";
   $("orders-refresh").hidden = !orderPreparation.folder;
   $("orders-save").hidden = !orderPreparation.folder;
+  $("orders-queue").hidden = !orderPreparation.folder;
   $("orders-save").disabled ||= !dirtyOrders().some(
     (o) => !o.error && !o.items.some((r) => r.error),
   );
@@ -73,6 +77,8 @@ function orderElement(tag, cls, text) {
   return e;
 }
 function renderOrderPreparation() {
+  orderPreparation.rowViews = new WeakMap();
+  orderPreparation.orderViews = new WeakMap();
   for (const url of orderPreparation.urls) URL.revokeObjectURL(url);
   orderPreparation.urls = [];
   const list = $("orders-list");
@@ -89,6 +95,9 @@ function renderOrderPreparation() {
       "Niezapisane ustawienia",
     );
     changed.hidden = !order.dirty;
+    orderPreparation.orderViews.set(order, () => {
+      changed.hidden = !order.dirty;
+    });
     heading.append(changed);
     card.append(heading);
     if (order.error) card.append(orderElement("p", "order-error", order.error));
@@ -207,7 +216,7 @@ function renderOrderPreparation() {
           for (const [value, name] of options)
             select.add(new Option(name, value));
           select.value = row.settings[key] ?? "";
-          select.disabled = !!row.error;
+          select.disabled = !!row.error || orderPreparation.busy;
           select.onchange = () => {
             OrderFolders.updateSettings(
               row,
@@ -234,7 +243,8 @@ function renderOrderPreparation() {
           "aria-label",
           `Ustaw kadr: ${order.name} / ${row.name}`,
         );
-        cropButton.disabled = !!row.error || !row.settings.size;
+        cropButton.disabled =
+          !!row.error || !row.settings.size || orderPreparation.busy;
         cropButton.onclick = () => openOrderCrop(order, row);
         const generateButton = orderElement(
           "button",
@@ -245,9 +255,22 @@ function renderOrderPreparation() {
           "aria-label",
           `Generuj: ${order.name} / ${row.name}`,
         );
-        generateButton.disabled = !!row.error || !OrderFolders.cropCurrent(row);
+        generateButton.disabled =
+          !!row.error ||
+          !OrderFolders.cropCurrent(row) ||
+          orderPreparation.busy;
         generateButton.onclick = () => generateOrderPhoto(order, row);
         photo.append(cropButton, generateButton);
+        orderPreparation.rowViews.set(row, () => {
+          updateStatus();
+          generateButton.textContent = row.result
+            ? "Generuj nową wersję"
+            : "Generuj";
+          generateButton.disabled =
+            orderPreparation.busy ||
+            !!row.error ||
+            !OrderFolders.cropCurrent(row);
+        });
         updateStatus();
         tr.append(statusCell);
         body.append(tr);
@@ -292,6 +315,7 @@ async function readOrderFolder(root) {
       },
     });
     orderPreparation.folder = folder;
+    $("orders-queue-results").hidden = true;
     orderMessage(
       "Folder odczytany. Przypisz ustawienia zdjęciom i zapisz je przed dalszą pracą.",
     );
