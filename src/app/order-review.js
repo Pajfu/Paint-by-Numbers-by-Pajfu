@@ -3,6 +3,9 @@ let orderReviewSession = null;
 const orderPreviewSelect = $("order-review").querySelector(
   "[data-order-preview]",
 );
+const orderHistorySelect = $("order-review").querySelector(
+  "[data-order-history]",
+);
 function reviewMessage(text, error = false) {
   $("order-review-message").textContent = text;
   $("order-review-message").classList.toggle("order-error", error);
@@ -19,11 +22,14 @@ function syncOrderReview() {
     !s.imageReady ||
     !s.view.canApprove ||
     !!s.row.result.approvedAt;
-  $("order-review-approve").textContent = s?.row.result?.approvedAt
-    ? "✓ Wygląd zatwierdzony"
-    : "Zatwierdź wygląd";
-  $("order-review-edit").disabled = $("order-review-download").disabled =
-    !available;
+  orderHistorySelect.disabled = !s || s.pending;
+  $("order-review-approve").textContent = s?.selectedVersion
+    ? "Historia — tylko podgląd"
+    : s?.row.result?.approvedAt
+      ? "✓ Wygląd zatwierdzony"
+      : "Zatwierdź wygląd";
+  $("order-review-download").disabled = !available;
+  $("order-review-edit").disabled = !available || !!s?.selectedVersion;
   orderPreviewSelect.disabled = !available;
   $("order-review-pick").disabled = !available || !s.view.anchored;
   $("order-review-resume").disabled =
@@ -56,6 +62,17 @@ $("order-review").addEventListener("cancel", (e) => {
 function reviewFailure(s, error) {
   if (orderReviewSession !== s) return;
   s.view = null;
+  s.imageReady = false;
+  $("order-review-content").hidden = true;
+  $("order-review-summary").replaceChildren();
+  if (s.selectedVersion) {
+    reviewMessage(
+      "Nie można wyświetlić historycznej wersji: " + error.message,
+      true,
+    );
+    syncOrderReview();
+    return;
+  }
   s.row.resultIssue =
     "Nie udało się potwierdzić zestawu plików: " + error.message;
   reviewMessage(s.row.resultIssue, true);
@@ -149,14 +166,26 @@ function renderOrderReport(s) {
       ? "Kontrola przy generowaniu pozwoliła zapisać komplet PNG/SVG. Oceń wygląd, oczy i drobne detale."
       : "Do poprawy: kontrola jakości zablokowała szablony. Otwórz projekt do edycji; tego wyniku nie można zatwierdzić.",
   );
-  if (!s.view.anchored)
+  if (s.view.historical)
+    line(
+      "Wersja historyczna — tylko podgląd. Jej zapisany raport i akceptacja nie potwierdzają aktualnego QA ani zgodności z obecnym zdjęciem i kadrem.",
+    );
+  else if (!s.view.anchored)
     line(
       "Starszy wynik nie ma zapisanej sumy kontrolnej manifestu. Możesz go obejrzeć i edytować; zatwierdzenie wymaga wygenerowania nowej wersji.",
     );
-  if (s.row.result.approvedAt)
+  const approvedAt = s.view.historical
+    ? s.view.result.approvedAt
+    : s.row.result.approvedAt;
+  line(
+    "Zapisano: " +
+      new Date(m.generatedAt).toLocaleString("pl-PL") +
+      " · wersja " +
+      s.view.version,
+  );
+  if (approvedAt)
     line(
-      "Wygląd zatwierdzono: " +
-        new Date(s.row.result.approvedAt).toLocaleString("pl-PL"),
+      "Wygląd zatwierdzono: " + new Date(approvedAt).toLocaleString("pl-PL"),
     );
 }
 async function openOrderReview(order, row) {
@@ -171,6 +200,7 @@ async function openOrderReview(order, row) {
     imageReady: false,
     url: null,
     resumeFile: null,
+    selectedVersion: "",
   };
   orderReviewSession = s;
   orderPreparation.busy = true;
@@ -180,10 +210,40 @@ async function openOrderReview(order, row) {
   $("order-review-resume-name").textContent = "";
   orderResumeInput.value = "";
   $("order-review-content").hidden = true;
+  orderHistorySelect.replaceChildren(new Option("Bieżący wynik", ""));
+  $("order-review-history-note").textContent = "";
   reviewMessage("Sprawdzanie plików wyniku…");
   syncOrderReview();
   $("order-review").showModal();
   try {
+    const history = await OrderReview.history(order, row, {
+      check: () => reviewCheck(s),
+    });
+    reviewCheck(s);
+    for (const entry of history.entries.filter((e) => !e.current)) {
+      const r = entry.result,
+        label =
+          r.status === "review"
+            ? "Do poprawy"
+            : r.approvedAt
+              ? "✓ Zatwierdzone"
+              : "Wygenerowane — bez akceptacji";
+      orderHistorySelect.append(
+        new Option(
+          new Date(r.generatedAt).toLocaleString("pl-PL") +
+            " · " +
+            label +
+            " · " +
+            entry.version,
+          entry.version,
+        ),
+      );
+    }
+    $("order-review-history-note").textContent =
+      history.issue ||
+      (history.entries.length > 1
+        ? "Starsze wersje są dostępne tylko do odczytu. Pliki są sprawdzane po wybraniu wersji; bieżący wynik pozostaje bez zmian."
+        : "Brak wcześniejszych potwierdzonych wersji.");
     s.view = await OrderReview.inspect(order, row, {
       check: () => reviewCheck(s),
       progress: (t) => {
@@ -212,6 +272,58 @@ async function openOrderReview(order, row) {
     }
   }
 }
+orderHistorySelect.onchange = async () => {
+  const s = orderReviewSession;
+  if (!s || s.pending) return;
+  s.selectedVersion = orderHistorySelect.value;
+  s.pending = true;
+  s.imageReady = false;
+  s.view = null;
+  s.zoom = 1;
+  s.imageId++;
+  s.resumeFile = null;
+  orderResumeInput.value = "";
+  $("order-review-resume-name").textContent = "";
+  $("order-review-content").hidden = true;
+  $("order-review-summary").replaceChildren();
+  syncOrderReview();
+  reviewMessage("Sprawdzanie wybranej wersji…");
+  try {
+    const options = { check: () => reviewCheck(s), progress: reviewMessage };
+    s.view = s.selectedVersion
+      ? await OrderReview.inspectHistorical(
+          s.order,
+          s.row,
+          s.selectedVersion,
+          options,
+        )
+      : await OrderReview.inspect(s.order, s.row, options);
+    reviewCheck(s);
+    if (!s.selectedVersion) {
+      s.row.resultIssue = "";
+      refreshReviewedRow(s);
+    }
+    renderOrderReport(s);
+    for (const option of orderPreviewSelect.options)
+      option.disabled = !s.view.files.has(option.value);
+    orderPreviewSelect.value = "podglad.png";
+    $("order-review-content").hidden = false;
+    await showOrderPreview(s);
+    if (s.view)
+      reviewMessage(
+        s.selectedVersion
+          ? "Podgląd historycznej wersji. Bieżący wynik pozostaje bez zmian."
+          : "Podgląd bieżącego wyniku.",
+      );
+  } catch (e) {
+    reviewFailure(s, e);
+  } finally {
+    if (orderReviewSession === s) {
+      s.pending = false;
+      syncOrderReview();
+    }
+  }
+};
 $("order-review-approve").onclick = async () => {
   const s = orderReviewSession;
   if (!s?.view?.canApprove || s.pending || !s.imageReady) return;
@@ -252,7 +364,7 @@ async function importOrderProjectFile(file) {
 }
 async function openReviewedProject(edit, correction = null) {
   const s = orderReviewSession;
-  if (!s?.view || s.pending) return;
+  if (!s?.view || s.pending || (s.selectedVersion && edit)) return;
   const viewed = s.view;
   // Open synchronously in the click gesture, before file I/O, for popup policy.
   const target = edit ? window.open("about:blank", "_blank") : null;
@@ -269,10 +381,15 @@ async function openReviewedProject(edit, correction = null) {
   syncOrderReview();
   let verified = false;
   try {
-    const v = await OrderReview.inspect(s.order, s.row, {
-      check: () => reviewCheck(s),
-      progress: reviewMessage,
-    });
+    const options = { check: () => reviewCheck(s), progress: reviewMessage };
+    const v = s.selectedVersion
+      ? await OrderReview.inspectHistorical(
+          s.order,
+          s.row,
+          s.selectedVersion,
+          options,
+        )
+      : await OrderReview.inspect(s.order, s.row, options);
     if (v.key !== viewed.key || v.manifestHash !== viewed.manifestHash)
       throw Error("Wynik zmienił się. Otwórz podgląd ponownie.");
     verified = true;

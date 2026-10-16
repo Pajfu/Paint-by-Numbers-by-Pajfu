@@ -1,0 +1,14 @@
+{
+  "scope": "200 scheduling boundaries in a native browser, not full generation or actual background throttling. Hidden-tab throttling needs a manual target-browser check; headless page remains visible. Browser freeze and OS sleep are outside this test.",
+  "htmlSha256": "af62574fe600588956ae146f89d2446a76b48cf90f4a03aa55700d6893af5eae",
+  "oldMs": 858.6999999880791,
+  "taskMs": 0.7000000178813934,
+  "fallbackMs": 0.9000000059604645,
+  "timers": 0,
+  "frames": 0,
+  "canceled": true,
+  "steps": 1,
+  "visibility": "visible",
+  "schedulerYield": true,
+  "freezeResume": null
+}

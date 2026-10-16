@@ -1,6 +1,6 @@
 const $ = (id) => document.getElementById(id),
   PX = 10,
-  tick = () => new Promise((r) => setTimeout(r));
+  tick = createTaskYield();
 const SZ = {
   "45x45": [45, 45, 40, 40],
   "45x55": [45, 55, 40, 50],

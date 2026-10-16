@@ -61,13 +61,23 @@ const { chromium } = require("playwright"),
         fcache = { k: null, v: null };
         calls = 0;
         const pendingCancellation = run("cancel");
-        setTimeout(() => operation++, 0);
+        // Model an operator's cancel action at input priority. Scheduler yields
+        // deliberately prioritize continuations over ordinary timer callbacks.
+        const cancellation = globalThis.scheduler?.postTask
+          ? scheduler.postTask(() => operation++, { priority: "user-blocking" })
+          : new Promise((resolve) =>
+              setTimeout(() => {
+                operation++;
+                resolve();
+              }, 0),
+            );
         let canceled = false;
         try {
           await pendingCancellation;
         } catch (e) {
           canceled = e.message.includes("Anulowano");
         }
+        await cancellation;
         const cancelNoCache = fcache.k === null && calls === 1;
         const resumed = await run("cancel");
         fcache = { k: null, v: null };

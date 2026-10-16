@@ -313,6 +313,107 @@ const { chromium } = require("playwright"),
       path.join(out, "comparison.html"),
       '<!doctype html><meta charset="utf-8"><title>Test zapisu poprawek</title><h1>Syntetyczny test ręcznej zmiany koloru</h1><p>Przed / po. Nie jest to test jakości zdjęć ani przyspieszenia.</p><img width="45%" src="before.png"><img width="45%" src="after.png">',
     );
+
+    // History reads the archived approval and exact old preview without giving
+    // it publication/approval powers or modifying the operator's pending work.
+    await p.bringToFront();
+    await review(p);
+    const historySelect = p.locator("[data-order-history]");
+    assert.equal(await historySelect.locator("option").count(), 2);
+    const oldVersion = original.result.files[0].split("/")[1];
+    await historySelect.selectOption(oldVersion);
+    await p.waitForFunction(
+      () =>
+        orderReviewSession?.view?.historical &&
+        orderReviewSession.imageReady &&
+        !orderReviewSession.pending,
+    );
+    assert(await p.locator("#order-review-approve").isDisabled());
+    assert(await p.locator("#order-review-edit").isDisabled());
+    assert(await p.locator("#order-review-resume").isDisabled());
+    assert(await p.locator("#order-review-pick").isDisabled());
+    assert(await p.locator("#order-review-download").isEnabled());
+    assert.match(
+      await p.locator("#order-review-summary").innerText(),
+      /Wygląd zatwierdzono/,
+    );
+    assert.equal(
+      await p.evaluate(() => orderReviewSession.view.result.approvedAt),
+      original.result.approvedAt,
+    );
+    assert.equal(
+      await p.evaluate(async () =>
+        OrderFolders.digest(orderReviewSession.view.files.get("podglad.png")),
+      ),
+      await p.evaluate(
+        () => originalHashes.find(([name]) => name === "podglad.png")[1],
+      ),
+    );
+    await p.screenshot({
+      path: path.join(out, "history-approved.png"),
+      fullPage: true,
+    });
+    await parentUnchanged(p);
+    assert.deepEqual((await current()).result, edited.result);
+    await historySelect.selectOption("");
+    await p.waitForFunction(
+      () =>
+        orderReviewSession?.view &&
+        !orderReviewSession.view.historical &&
+        orderReviewSession.imageReady &&
+        !orderReviewSession.pending,
+    );
+    assert(await p.locator("#order-review-approve").isEnabled());
+    assert(await p.locator("#order-review-edit").isEnabled());
+    // A damaged old preview must not mark the current result as damaged.
+    const oldPreviewPath = original.result.files.find((n) =>
+      n.endsWith("/podglad.png"),
+    );
+    await p.evaluate(async (relative) => {
+      const o = orderPreparation.folder.orders[0],
+        parts = relative.split("/");
+      const dir = await (
+        await o.handle.getDirectoryHandle(parts[0])
+      ).getDirectoryHandle(parts[1]);
+      const stream = await (await dir.getFileHandle(parts[2])).createWritable();
+      await stream.write("tampered history preview");
+      await stream.close();
+    }, oldPreviewPath);
+    await historySelect.selectOption(oldVersion);
+    await p.waitForFunction(
+      () =>
+        orderReviewSession &&
+        !orderReviewSession.pending &&
+        !orderReviewSession.view,
+    );
+    assert.match(
+      await p.locator("#order-review-message").innerText(),
+      /historycznej wersji/,
+    );
+    assert(await p.evaluate(() => !orderReviewSession.row.resultIssue));
+    assert(await p.locator("#order-review-content").isHidden());
+    await historySelect.selectOption("");
+    await p.waitForFunction(
+      () => orderReviewSession?.imageReady && !orderReviewSession.pending,
+    );
+    assert(await p.locator("#order-review-approve").isEnabled());
+    await p.evaluate(
+      async ({ relative, bytes }) => {
+        const o = orderPreparation.folder.orders[0],
+          parts = relative.split("/");
+        const dir = await (
+          await o.handle.getDirectoryHandle(parts[0])
+        ).getDirectoryHandle(parts[1]);
+        const stream = await (
+          await dir.getFileHandle(parts[2])
+        ).createWritable();
+        await stream.write(new Uint8Array(bytes));
+        await stream.close();
+      },
+      { relative: oldPreviewPath, bytes: originalPng },
+    );
+    await p.locator("#order-review-close").click();
+    await parentUnchanged(p);
     // Another editor opened from the approved old parent cannot publish over it.
     await published(staleEditor);
     assert.match(
@@ -493,6 +594,19 @@ const { chromium } = require("playwright"),
       /Ręcznie poprawiona wersja/,
     );
     assert(await p.locator("#order-review-approve").isEnabled());
+    await p.locator("[data-order-history]").selectOption(oldVersion);
+    await p.waitForFunction(
+      () =>
+        orderReviewSession?.view?.historical &&
+        orderReviewSession.imageReady &&
+        !orderReviewSession.pending,
+    );
+    assert.equal(
+      await p.evaluate(() => orderReviewSession.view.result.approvedAt),
+      original.result.approvedAt,
+    );
+    assert(await p.locator("#order-review-approve").isDisabled());
+    assert.deepEqual((await current()).result, final.result);
     assert.deepEqual(errors, []);
     console.log(
       "PASS order corrections: real deferred edit/finalization/PNG/SVG/PBN, exact colors/curves and parent draft, pinned provenance, old approved files unchanged, sibling draft, stale editor, injected review blocker, cancellation/frame mismatch, fresh QA import and actual restart.",

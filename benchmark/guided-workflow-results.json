@@ -1,6 +1,6 @@
 {
   "scope": "Synthetic native UI flow, not a photo-quality or speedup comparison. Real recommendation and generation pipeline, deferred editing, fresh SVG, saved-project restore without reanalysis, viewport retention and mobile/dialog controls.",
-  "htmlHash": "e7e22fbfe9be2f103cd8dc29040613399e0031fca3e23079ed39bd9663ab7565",
+  "htmlHash": "7d0734ee757b30c750fe3ee10f233bd9942572fd263784c23bbccd168d3acd90",
   "stages": [
     "start",
     "crop",
@@ -26,58 +26,58 @@
   ],
   "timing": {
     "generation": {
-      "buildMs": 3793.4000000059605,
-      "preparationMs": 6401.5999999940395,
+      "buildMs": 1763.7000000178814,
+      "preparationMs": 2851.2999999821186,
       "finalizeMs": 0,
-      "previewMs": 114.80000001192093,
-      "totalMs": 10312.800000011921,
+      "previewMs": 32.89999997615814,
+      "totalMs": 4650.199999988079,
       "contours": {
-        "adapterMs": 5,
-        "fitMs": 922.3000000119209,
-        "guardMs": 97.2000000178814,
+        "adapterMs": 2.800000011920929,
+        "fitMs": 476.30000001192093,
+        "guardMs": 56.099999994039536,
         "retryFitMs": 0,
-        "vectorBrushOpeningMs": 1621.1000000238419,
-        "renderGeometryMs": 11.399999976158142,
-        "vectorBrushCoreMs": 0.5,
-        "totalMs": 2658.399999976158,
-        "applicationMs": 2689.300000011921
+        "vectorBrushOpeningMs": 624.9000000059605,
+        "renderGeometryMs": 6.799999982118607,
+        "vectorBrushCoreMs": 0.30000001192092896,
+        "totalMs": 1167.9000000059605,
+        "applicationMs": 1188.0999999940395
       }
     },
     "analysis": {
-      "analysisMs": 81.19999998807907,
-      "totalMs": 7263.699999988079,
+      "analysisMs": 54.80000001192093,
+      "totalMs": 4630.9000000059605,
       "candidates": [
         {
           "colors": 18,
-          "ms": 641.8000000119209
+          "ms": 635.0999999940395
         },
         {
           "colors": 20,
-          "ms": 629.4000000059605
+          "ms": 481.19999998807907
         },
         {
           "colors": 22,
-          "ms": 761.7999999821186
+          "ms": 562.3000000119209
         },
         {
           "colors": 23,
-          "ms": 990.9000000059605
+          "ms": 445.19999998807907
         },
         {
           "colors": 24,
-          "ms": 1120.699999988079
+          "ms": 701.9000000059605
         },
         {
           "colors": 26,
-          "ms": 975.4000000059605
+          "ms": 707.5
         },
         {
           "colors": 27,
-          "ms": 1044.0999999940395
+          "ms": 564.5
         },
         {
           "colors": 29,
-          "ms": 1005.8000000119209
+          "ms": 469.59999999403954
         }
       ]
     }

@@ -8,6 +8,8 @@ Wydanie **2.0.0**: pobierz `malowanie-po-numerach.html` z [wydań projektu](http
 
 Otwórz `malowanie-po-numerach.html` w Edge lub Chrome. Serwer nie jest potrzebny. Podstawowy silnik pracuje lokalnie. Detekcja twarzy i zwierząt pobiera bibliotekę, WASM i modele MediaPipe z sieci; sama analiza odbywa się lokalnie. Ręczny przepływ AI jest osobną funkcją wymagającą świadomego użycia.
 
+Przerwy między etapami obliczeń korzystają z kolejki zadań przeglądarki zamiast odświeżania ekranu lub łańcucha timerów. Zmniejsza to podatność na ograniczanie timerów w tle. Chrome nadal może zamrozić lub usunąć nieaktywną kartę, a uśpiony komputer nie wykonuje obliczeń. Jeżeli praca staje po schowaniu okna, sprawdź oszczędzanie pamięci/energii przeglądarki i ustawienia uśpienia; samo wyłączenie obrazu na ekranie nie jest testem zakończenia generacji.
+
 ## Przygotowanie obrazu
 
 1. Kliknij **Wybierz obraz**. Zapisany projekt `.pbn` możesz otworzyć przyciskiem w nagłówku.
@@ -140,6 +142,10 @@ Nowe `.pbn` zamówień zawierają oznaczenie publikacji; pobrane korekty pamięt
 
 Tabela odróżnia **Kadr zatwierdzony**, **Wygenerowane**, **Do poprawy** i **Zatwierdzone**. Zmiana zdjęcia, ustawień lub kadru oznacza **Wynik nieaktualny**, brak plików jest zgłaszany osobno. Przed podglądem i zatwierdzeniem program sprawdza źródło, manifest oraz sumy kontrolne całego zestawu. Wykryta zmiana plików uniemożliwia zatwierdzenie i jest zgłaszana w tabeli; wcześniejszy zapis akceptacji nie jest nadpisywany. Starsze wyniki bez sumy manifestu zapisanej w danych zamówienia można obejrzeć/edytować, ale zatwierdzenie wymaga nowej generacji. Akceptacja dotyczy wyglądu, nie zastępuje QA; ponowne otwarcie i eksport nadal wymagają kontroli projektu. Samo wyświetlenie oznaczenia w tabeli nie oznacza ponownego przeliczenia QA.
 
+W **Podglądzie wyniku → Wersja wyniku** możesz wybrać wcześniejszą opublikowaną wersję. Lista pokazuje datę zapisu i zachowaną akceptację; pliki wybranej wersji przechodzą sprawdzenie sum kontrolnych przed wyświetleniem. Historia jest tylko do odczytu: nie zmienia bieżącego wyniku ani projektu operatora, nie pozwala zatwierdzać dawnego wyniku lub publikować z niego korekty. Projekt historyczny można pobrać. Dawny raport dotyczy ówczesnego zdjęcia, kadru i ustawień, nie aktualnego QA. Powrót do **Bieżącego wyniku** przywraca zwykłe działania. Uszkodzenie dawnego pliku nie oznacza uszkodzenia obecnego zestawu.
+
+Historia podąża wyłącznie za zapisanymi powiązaniami wersji, bez skanowania przypadkowych katalogów wyników po przerwanych zapisach. Przy brakującym lub zmienionym manifeście dalsza historia jest niedostępna. Najstarsze wyniki sprzed zapisywania powiązań mogą nie mieć pełnej historii; program nie odtwarza nieznanych dat akceptacji. Jednorazowo odczytuje do 128 powiązanych wersji i jawnie zgłasza przerwanie dłuższej listy.
+
 Oryginały, wyniki i ręczne poprawki nie są nadpisywane. Uszkodzony lub nieobsługiwany plik danych zamówienia blokuje zapis tego zamówienia. Nieczytelne zdjęcie można pominąć w kolejce; poprawne pozycje są zapisywane niezależnie, z zachowaniem danych pozostałych zdjęć. Zmiana danych przez drugą sesję lub zmiana zdjęcia na dysku od czasu odczytu wymaga ponownego odczytania folderu. Błąd zapisu jest jawny i nie jest przedstawiany jako powodzenie. Sam odczyt/zapis przygotowania nie uruchamia analizy ani generatora.
 
 ## Build i testy
@@ -162,6 +168,7 @@ node tests/order-queue-browser.cjs
 node tests/order-review-browser.cjs
 node tests/order-edit-browser.cjs
 node tests/order-resume-browser.cjs
+node tests/task-yield-browser.cjs
 node tests/recommendation-browser.cjs
 node tests/visual-detail-browser.cjs
 node tests/batch-edit-browser.cjs

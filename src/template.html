@@ -1928,6 +1928,17 @@
         <h2 id="order-review-title">Wynik zamówienia</h2>
         <div id="order-review-body">
           <p id="order-review-message" role="status" aria-live="polite"></p>
+          <label
+            >Wersja wyniku
+            <select
+              aria-label="Wersja wyniku zamówienia"
+              data-order-history
+              disabled
+            >
+              <option value="">Bieżący wynik</option>
+            </select>
+          </label>
+          <p id="order-review-history-note" class="order-note"></p>
           <div id="order-review-summary"></div>
           <div id="order-review-content" hidden>
             <div class="step-actions">

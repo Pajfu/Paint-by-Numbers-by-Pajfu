@@ -25,6 +25,9 @@ jobs:
       - run: node tests/production-browser.cjs
         env:
           PBN_BROWSER: chromium
+      - run: node tests/task-yield-browser.cjs
+        env:
+          PBN_BROWSER: chromium
       - run: node tests/brush-certificate-browser.cjs
         env:
           PBN_BROWSER: chromium

@@ -1151,3 +1151,116 @@ test("A cancellation arriving after the corrected metadata commit is still a com
     row.result.manifestSha256,
   );
 });
+
+test("History follows published pins only, preserves per-version approval, and does not mutate operator or sibling state", async () => {
+  const { order, row, publisher, produce } = await editFixture(),
+    initial = structuredClone(row.result);
+  await publisher.publish(produce);
+  const middle = structuredClone(row.result);
+  await publisher.publish((i, e) => produce(i, e, "review"));
+  const current = structuredClone(row.result),
+    before = JSON.stringify(order);
+  const chain = await reviewModel.history(order, row);
+  assert.equal(chain.issue, "");
+  assert.equal(chain.entries.length, 3);
+  assert.deepEqual(
+    chain.entries.map((e) => e.result),
+    [current, middle, initial],
+  );
+  assert.equal(chain.entries[2].result.approvedAt, initial.approvedAt);
+  const old = await reviewModel.inspectHistorical(
+    order,
+    row,
+    chain.entries[2].version,
+  );
+  assert(old.historical);
+  assert(!old.canApprove && !old.anchored);
+  assert(old.files.has("szablon.svg"));
+  assert.equal(old.result.approvedAt, initial.approvedAt);
+  await assert.rejects(reviewModel.approve(order, row, old));
+  assert.equal(JSON.stringify(order), before);
+  const results = path.join(order.handle.location, "wyniki"),
+    orphan = "canceled-version";
+  await fs.cp(
+    path.join(results, chain.entries[1].version),
+    path.join(results, orphan),
+    { recursive: true },
+  );
+  assert.equal((await reviewModel.history(order, row)).entries.length, 3);
+  await assert.rejects(
+    reviewModel.inspectHistorical(order, row, orphan),
+    /historii/,
+  );
+});
+test("Historical preview uses its archived source and canvas, not the current photo or draft settings", async () => {
+  const { order, row, publisher, produce } = await editFixture();
+  await publisher.publish(produce);
+  const chain = await reviewModel.history(order, row),
+    version = chain.entries[1].version;
+  row.settings.size = "55x75";
+  row.crop = null;
+  await fs.writeFile(row.fileHandle.location, "replacement photo");
+  const archive = await reviewModel.inspectHistorical(order, row, version);
+  assert.equal(archive.manifest.settings.size, "45x55");
+  assert(archive.historical);
+  await assert.rejects(reviewModel.inspect(order, row));
+  assert.equal(row.settings.size, "55x75");
+  assert.equal(row.crop, null);
+});
+test("Tampered or missing historical artifacts do not invalidate the current result or fabricate approval", async () => {
+  for (const mode of ["tamper", "missing"]) {
+    const { order, row, publisher, produce } = await editFixture();
+    await publisher.publish(produce);
+    const chain = await reviewModel.history(order, row),
+      old = chain.entries[1],
+      current = structuredClone(row.result);
+    const file = path.join(
+      order.handle.location,
+      old.result.files.find((n) => n.endsWith("/podglad.png")),
+    );
+    if (mode === "tamper") await fs.writeFile(file, "tampered");
+    else await fs.unlink(file);
+    await assert.rejects(
+      reviewModel.inspectHistorical(order, row, old.version),
+    );
+    assert.equal(
+      (await reviewModel.inspect(order, row)).manifest.status,
+      "generated",
+    );
+    assert.deepEqual(row.result, current);
+    assert.equal(row.resultIssue, "");
+  }
+});
+test("History stops at a broken pin and cancels or rejects metadata conflicts without writes", async () => {
+  const { order, row, publisher, produce } = await editFixture();
+  await publisher.publish(produce);
+  const chain = await reviewModel.history(order, row),
+    old = chain.entries[1];
+  await fs.appendFile(
+    path.join(
+      order.handle.location,
+      old.result.files.find((n) => n.endsWith("/wynik.json")),
+    ),
+    " ",
+  );
+  const shortened = await reviewModel.history(order, row);
+  assert.equal(shortened.entries.length, 1);
+  assert.match(shortened.issue, /Manifest/);
+  await assert.rejects(reviewModel.inspectHistorical(order, row, old.version));
+  const before = order.text;
+  let calls = 0;
+  await assert.rejects(
+    reviewModel.history(order, row, {
+      check() {
+        if (++calls > 2) throw Error("cancel");
+      },
+    }),
+    /cancel/,
+  );
+  assert.equal(order.text, before);
+  await fs.appendFile(
+    path.join(order.handle.location, model.metadataName),
+    " ",
+  );
+  await assert.rejects(reviewModel.history(order, row), /zmieniły/);
+});

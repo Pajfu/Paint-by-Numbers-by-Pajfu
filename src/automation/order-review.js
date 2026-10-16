@@ -42,21 +42,31 @@ function createOrderReview(model) {
     order,
     row,
     { check = () => {}, progress = () => {} } = {},
+    archived = null,
   ) {
     check();
-    if (order.error || row.error || !order.items.includes(row) || !row.result)
+    if (
+      order.error ||
+      (!archived && row.error) ||
+      !order.items.includes(row) ||
+      !row.result
+    )
       fail("Brak czytelnego wyniku dla tej pozycji.");
     const key = identity(row),
-      r = structuredClone(row.result),
-      settings = structuredClone(row.settings),
-      crop = structuredClone(row.crop);
-    model.validateSettings(settings);
-    model.validateCrop(crop);
+      r = structuredClone(archived || row.result);
+    let settings = structuredClone(row.settings),
+      crop = structuredClone(row.crop),
+      source = row.source;
+    if (!archived) {
+      model.validateSettings(settings);
+      model.validateCrop(crop);
+    }
     if (
-      !model.cropCurrent(row) ||
-      r.sourceSha256 !== row.source.sha256 ||
-      r.settingsKey !== model.settingsKey(settings) ||
-      r.cropKey !== model.cropKey(crop)
+      !archived &&
+      (!model.cropCurrent(row) ||
+        r.sourceSha256 !== row.source.sha256 ||
+        r.settingsKey !== model.settingsKey(settings) ||
+        r.cropKey !== model.cropKey(crop))
     )
       fail(
         "Wynik nieaktualny: zmieniono zdjęcie, ustawienia lub kadr. Wygeneruj nową wersję.",
@@ -65,8 +75,9 @@ function createOrderReview(model) {
       check();
       if (
         identity(row) !== key ||
-        (await model.digest(await row.fileHandle.getFile())) !==
-          row.source.sha256
+        (!archived &&
+          (await model.digest(await row.fileHandle.getFile())) !==
+            row.source.sha256)
       )
         fail(
           "Zdjęcie lub wynik zmieniły się podczas sprawdzania. Odczytaj folder ponownie.",
@@ -105,8 +116,10 @@ function createOrderReview(model) {
     const dir = await (
         await order.handle.getDirectoryHandle("wyniki")
       ).getDirectoryHandle(version),
-      manifestFile = await (await dir.getFileHandle("wynik.json")).getFile(),
-      manifestHash = await model.digest(manifestFile);
+      manifestFile = await (await dir.getFileHandle("wynik.json")).getFile();
+    if (manifestFile.size > 4 * 1024 * 1024)
+      fail("Plik manifestu jest zbyt duży.");
+    const manifestHash = await model.digest(manifestFile);
     if (
       r.manifestSha256 != null &&
       (!hash.test(r.manifestSha256) || r.manifestSha256 !== manifestHash)
@@ -115,14 +128,25 @@ function createOrderReview(model) {
         "Manifest zmienił się od wygenerowania wyniku. Zachowano dotychczasowy stan.",
       );
     const m = await json(manifestFile, 4 * 1024 * 1024);
+    if (archived) {
+      if (!r.manifestSha256)
+        fail("Historyczna wersja nie ma przypiętego manifestu.");
+      settings = m?.settings;
+      crop = m?.crop;
+      source = m?.source;
+    }
     if (
       !m ||
       m.format !== "pbn-order-result" ||
       m.version !== 1 ||
       m.orderId !== order.name ||
       m.photo !== row.name ||
-      m.source?.sha256 !== row.source.sha256 ||
-      m.source?.size !== row.source.size ||
+      !hash.test(source?.sha256) ||
+      !Number.isSafeInteger(source?.size) ||
+      source.size < 1 ||
+      m.source?.sha256 !== source.sha256 ||
+      m.source?.size !== source.size ||
+      m.source?.sha256 !== r.sourceSha256 ||
       m.generatedAt !== r.generatedAt ||
       !["generated", "review"].includes(m.status) ||
       m.status !== (r.status || "generated")
@@ -132,7 +156,9 @@ function createOrderReview(model) {
     model.validateCrop(m.crop);
     if (
       model.settingsKey(m.settings) !== model.settingsKey(settings) ||
-      model.cropKey(m.crop) !== model.cropKey(crop)
+      model.cropKey(m.crop) !== model.cropKey(crop) ||
+      model.settingsKey(m.settings) !== r.settingsKey ||
+      model.cropKey(m.crop) !== r.cropKey
     )
       fail("Manifest dotyczy innego kadru lub ustawień.");
     if (!Array.isArray(m.artifacts) || m.artifacts.length !== names.size - 1)
@@ -189,8 +215,8 @@ function createOrderReview(model) {
       fail("Brak wymaganego pliku wyniku.");
     const sourceArtifact = m.artifacts.find((a) => a.name === original);
     if (
-      sourceArtifact.sha256 !== row.source.sha256 ||
-      sourceArtifact.bytes !== row.source.size
+      sourceArtifact.sha256 !== source.sha256 ||
+      sourceArtifact.bytes !== source.size
     )
       fail("Zapisany oryginał nie odpowiada zdjęciu zamówienia.");
     const report = await json(files.get("raport.json"), 32 * 1024 * 1024);
@@ -236,8 +262,14 @@ function createOrderReview(model) {
       manifest: m,
       report,
       files,
-      anchored: r.manifestSha256 === manifestHash,
-      canApprove: m.status === "generated" && r.manifestSha256 === manifestHash,
+      result: r,
+      version,
+      historical: !!archived,
+      anchored: !archived && r.manifestSha256 === manifestHash,
+      canApprove:
+        !archived &&
+        m.status === "generated" &&
+        r.manifestSha256 === manifestHash,
     };
   }
   async function approve(order, row, viewed, options = {}) {
@@ -272,7 +304,117 @@ function createOrderReview(model) {
     row.resultIssue = "";
     return row.result;
   }
-  return { inspect, approve, key: identity };
+  // Walk only the published, hash-pinned chain. Never scan output directories:
+  // a fully written directory can still belong to a canceled metadata commit.
+  async function history(order, row, { check = () => {} } = {}) {
+    check();
+    if (order.error || !order.items.includes(row) || !row.result)
+      fail("Brak czytelnego wyniku dla tej pozycji.");
+    const key = identity(row),
+      root = JSON.stringify(row.result),
+      entries = [],
+      seen = new Set();
+    let marker = structuredClone(row.result),
+      issue = "";
+    const current = async () => {
+      check();
+      await metadata(order);
+      check();
+      if (identity(row) !== key || JSON.stringify(row.result) !== root)
+        fail("Wynik zmienił się. Otwórz historię ponownie.");
+    };
+    await current();
+    while (marker) {
+      check();
+      try {
+        if (entries.length >= 128)
+          fail("Dalsza historia wymaga osobnego odczytu (limit 128 wersji).");
+        const paths = marker.files?.map((p) =>
+            typeof p === "string" ? p.split("/") : [],
+          ),
+          version = paths?.[0]?.[1];
+        if (
+          !Array.isArray(paths) ||
+          !paths.length ||
+          paths.length > 100 ||
+          !/^[a-zA-Z0-9-]{1,160}$/.test(version || "") ||
+          seen.has(version) ||
+          new Set(marker.files).size !== paths.length ||
+          paths.some(
+            (p) =>
+              p.length !== 3 ||
+              p[0] !== "wyniki" ||
+              p[1] !== version ||
+              !basename.test(p[2]),
+          ) ||
+          !paths.some((p) => p[2] === "wynik.json") ||
+          !hash.test(marker.manifestSha256)
+        )
+          fail("Brak poprawnego, przypiętego łącza do wcześniejszej wersji.");
+        seen.add(version);
+        const dir = await (
+            await order.handle.getDirectoryHandle("wyniki")
+          ).getDirectoryHandle(version),
+          file = await (await dir.getFileHandle("wynik.json")).getFile();
+        if (file.size > 4 * 1024 * 1024)
+          fail("Plik manifestu historii jest zbyt duży.");
+        if ((await model.digest(file)) !== marker.manifestSha256)
+          fail("Manifest historii zmienił się lub jest niekompletny.");
+        const m = await json(file, 4 * 1024 * 1024);
+        if (
+          m?.format !== "pbn-order-result" ||
+          m.version !== 1 ||
+          m.orderId !== order.name ||
+          m.photo !== row.name ||
+          !["generated", "review"].includes(m.status) ||
+          m.status !== (marker.status || "generated") ||
+          m.generatedAt !== marker.generatedAt ||
+          !Number.isFinite(Date.parse(m.generatedAt)) ||
+          m.source?.sha256 !== marker.sourceSha256 ||
+          !hash.test(marker.sourceSha256) ||
+          (marker.approvedAt != null &&
+            (!Number.isFinite(Date.parse(marker.approvedAt)) ||
+              m.status !== "generated"))
+        )
+          fail("Manifest historii nie pasuje do zamówienia lub znacznika.");
+        model.validateSettings(m.settings);
+        model.validateCrop(m.crop);
+        if (
+          model.settingsKey(m.settings) !== marker.settingsKey ||
+          model.cropKey(m.crop) !== marker.cropKey
+        )
+          fail("Nieprawidłowe ustawienia historycznej wersji.");
+        entries.push({
+          version,
+          result: structuredClone(marker),
+          current: entries.length === 0,
+        });
+        marker = m.previousResult ?? null;
+      } catch (e) {
+        check();
+        issue = "Nie odczytano dalszej historii: " + e.message;
+        break;
+      }
+    }
+    await current();
+    return { key, entries, issue };
+  }
+  async function inspectHistorical(order, row, version, options = {}) {
+    const chain = await history(order, row, options),
+      entry = chain.entries.find((e) => e.version === version && !e.current);
+    if (!entry)
+      fail("Ta wersja nie należy do potwierdzonej historii zamówienia.");
+    if (chain.key !== identity(row))
+      fail("Wynik zmienił się podczas odczytu historii.");
+    return inspect(order, row, options, entry.result);
+  }
+  return {
+    inspect: (order, row, options) => inspect(order, row, options),
+    history,
+    inspectHistorical,
+    approve,
+    key: identity,
+  };
 }
 if (typeof module !== "undefined" && module.exports)
   module.exports = { createOrderReview };
