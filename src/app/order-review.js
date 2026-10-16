@@ -25,6 +25,10 @@ function syncOrderReview() {
   $("order-review-edit").disabled = $("order-review-download").disabled =
     !available;
   orderPreviewSelect.disabled = !available;
+  $("order-review-pick").disabled = !available || !s.view.anchored;
+  $("order-review-resume").disabled =
+    !available || !s.view.anchored || !s.resumeFile;
+  orderResumeInput.disabled = !available || !s.view.anchored;
 }
 function refreshReviewedRow(s) {
   orderPreparation.rowViews.get(s.row)?.();
@@ -36,6 +40,8 @@ function closeOrderReview() {
   if (!s) return;
   orderReviewSession = null;
   s.imageId++;
+  s.resumeFile = null;
+  orderResumeInput.value = "";
   if (s.url) URL.revokeObjectURL(s.url);
   $("order-review-image").removeAttribute("src");
   $("order-review").close();
@@ -164,12 +170,15 @@ async function openOrderReview(order, row) {
     imageId: 0,
     imageReady: false,
     url: null,
+    resumeFile: null,
   };
   orderReviewSession = s;
   orderPreparation.busy = true;
   syncOrderPreparationView();
   $("order-review-title").textContent = `Wynik: ${order.name} / ${row.name}`;
   $("order-review-summary").replaceChildren();
+  $("order-review-resume-name").textContent = "";
+  orderResumeInput.value = "";
   $("order-review-content").hidden = true;
   reviewMessage("Sprawdzanie plików wyniku…");
   syncOrderReview();
@@ -241,7 +250,7 @@ async function importOrderProjectFile(file) {
   }, "Otwieranie projektu zamówienia");
   return imported;
 }
-async function openReviewedProject(edit) {
+async function openReviewedProject(edit, correction = null) {
   const s = orderReviewSession;
   if (!s?.view || s.pending) return;
   const viewed = s.view;
@@ -267,6 +276,10 @@ async function openReviewedProject(edit) {
     if (v.key !== viewed.key || v.manifestHash !== viewed.manifestHash)
       throw Error("Wynik zmienił się. Otwórz podgląd ponownie.");
     verified = true;
+    if (correction && !v.anchored)
+      throw Error(
+        "Wznowienie wymaga aktualnej wersji z przypiętym manifestem.",
+      );
     const file = v.files.get("projekt.pbn");
     if (!edit) dl(file, "projekt-zamowienia.pbn");
     else {
@@ -293,10 +306,25 @@ async function openReviewedProject(edit) {
         await Promise.race([ready, interrupted]);
         clearTimeout(loadTimer);
         reviewCheck(s);
+        const expectedOrigin = {
+          version: 1,
+          kind: "draft",
+          orderId: s.order.name,
+          photo: s.row.name,
+          baseProjectSha256: v.manifest.artifacts.find(
+            (a) => a.name === "projekt.pbn",
+          ).sha256,
+        };
         if (
           typeof target.importOrderProjectFile !== "function" ||
           !(await Promise.race([
-            target.importOrderProjectFile(file),
+            correction
+              ? target.importOrderCorrectionFile(
+                  file,
+                  correction,
+                  expectedOrigin,
+                )
+              : target.importOrderProjectFile(file),
             interrupted,
           ]))
         )
@@ -324,6 +352,14 @@ async function openReviewedProject(edit) {
           : "Pobrano projekt do edycji. Zapisuj poprawki pod nową nazwą.",
       );
   } catch (e) {
+    if (correction && target && !target.closed) {
+      if (orderReviewSession !== s) target.close();
+      else
+        target.document.body.textContent =
+          "Nie otwarto korekty: " +
+          e.message +
+          " Otwarty projekt i pliki zamówienia pozostały bez zmian.";
+    }
     if (target && !target.closed && !target.importOrderProjectFile)
       target.document.body.textContent = "Nie otwarto projektu: " + e.message;
     if (verified) {

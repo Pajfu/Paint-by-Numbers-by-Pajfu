@@ -1,6 +1,7 @@
 const editorSnapshotViews = new WeakMap();
 // File payloads are only candidates. They never become an in-memory QA cache.
 const importedContourCaches = new WeakMap();
+const orderProjectOrigins = new WeakMap();
 let projectOpeningTiming = null;
 async function projectDigest(value) {
   const bytes = await crypto.subtle.digest(
@@ -397,6 +398,9 @@ function projectData() {
     format: "pbn-project",
     version: 3,
     engine: "2.0.0",
+    ...(R && orderProjectOrigins.has(R)
+      ? { orderOrigin: copyOrderProjectOrigin(orderProjectOrigins.get(R)) }
+      : {}),
     preview: projectPreview(),
     controls: captureInput().controls,
     source,
@@ -589,6 +593,18 @@ async function openProjectData(file, token) {
   const p = JSON.parse(text);
   if (p.format !== "pbn-project" || p.version !== 3)
     throw Error("Nieobsługiwana wersja projektu.");
+  let orderOrigin =
+    p.orderOrigin == null ? null : copyOrderProjectOrigin(p.orderOrigin);
+  if (orderOrigin?.kind === "published") {
+    orderOrigin = {
+      version: 1,
+      kind: "draft",
+      orderId: orderOrigin.orderId,
+      photo: orderOrigin.photo,
+      baseProjectSha256: await OrderFolders.digest(file),
+    };
+    checkOperation(token);
+  }
   const expandMaps = (entry, W, H) => {
     if (!entry) return;
     const length = W * H;
@@ -610,6 +626,7 @@ async function openProjectData(file, token) {
       n: String(l.n).slice(0, 100),
       p: validatePalette(l.p),
     }));
+  if (result && orderOrigin) orderProjectOrigins.set(result, orderOrigin);
   if (!newLists.length) throw Error("Brak list kolorów.");
   await showProjectOpeningPreview(p.preview, token);
   const [source, original, background] = await cancellable(

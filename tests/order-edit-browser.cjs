@@ -253,6 +253,14 @@ const { chromium } = require("playwright"),
     );
     const edited = await current();
     assert.equal(edited.result.approvedAt, null);
+    assert.equal(
+      edited.manifest.previousResult.approvedAt,
+      original.result.approvedAt,
+    );
+    assert.deepEqual(
+      edited.manifest.previousResult.files,
+      original.result.files,
+    );
     assert.equal(edited.result.status, "generated");
     assert.equal(edited.result.files.length, 13);
     assert.equal(
@@ -281,11 +289,13 @@ const { chromium } = require("playwright"),
         );
       }),
     );
+    await p.bringToFront();
     await p.screenshot({
       path: path.join(out, "saved-version.png"),
       fullPage: true,
     });
     await editor.setViewportSize({ width: 390, height: 844 });
+    await editor.bringToFront();
     await editor.screenshot({
       path: path.join(out, "editor-mobile.png"),
       fullPage: true,

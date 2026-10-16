@@ -1955,6 +1955,16 @@
             Zatwierdzenie dotyczy wyglądu. Ponownie otwarty projekt i każdy
             eksport nadal przechodzą kontrolę jakości.
           </p>
+          <div class="step-actions">
+            <input type="file" accept=".pbn" data-order-resume-file hidden />
+            <button id="order-review-pick" disabled>
+              Wybierz zapisaną korektę .pbn
+            </button>
+            <button id="order-review-resume" disabled>
+              Wznów wybraną korektę
+            </button>
+          </div>
+          <p id="order-review-resume-name" class="order-note"></p>
         </div>
         <div class="step-actions">
           <button id="order-review-close">Wróć do zamówień</button>

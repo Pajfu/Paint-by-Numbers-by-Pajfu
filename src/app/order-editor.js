@@ -4,6 +4,7 @@ let orderEditorBinding = null;
 function configureOrderEditor(bridge) {
   if (!R || orderEditorBinding)
     throw Error("Nie można przypisać zamówienia do tego edytora.");
+  orderProjectOrigins.set(R, copyOrderProjectOrigin(bridge.origin));
   orderEditorBinding = {
     bridge,
     result: R,
@@ -97,6 +98,7 @@ $("order-editor-publish").onclick = async () => {
           ),
           disconnected,
         ]);
+        orderProjectOrigins.set(R, copyOrderProjectOrigin(result.orderOrigin));
         message(
           result.status === "generated"
             ? "✓ Zapisano nową wersję zamówienia. Oczekuje ponownej oceny wyglądu. Folder: wyniki/" +
@@ -138,6 +140,7 @@ function orderEditorBridge(order, row, viewed, target) {
     owner = window;
   return {
     title: `Poprawki zamówienia ${order.name} / ${row.name}`,
+    origin: publisher.origin(),
     alive: () => !owner.closed,
     async publish(produce, childCheck, cancelChild) {
       childCheck();
@@ -200,7 +203,7 @@ function orderEditorBridge(order, row, viewed, target) {
       }, "Zapis poprawionej wersji zamówienia");
       if (failure) throw failure;
       if (!result) throw Error("Nie rozpoczęto zapisu. Ponów próbę.");
-      return result;
+      return { ...result, orderOrigin: publisher.origin() };
     },
   };
 }

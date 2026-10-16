@@ -111,10 +111,17 @@ const { chromium } = require("playwright"),
     await p.evaluate(() => {
       beforeOrder.preferences = JSON.stringify({ ...localStorage });
     });
-    const generate = () =>
-      p
-        .getByRole("button", { name: "Generuj: 1001 / photo.svg", exact: true })
-        .click();
+    const generate = async () => {
+      // Return from the independent import window as a real operator would.
+      // Headless Edge can suspend actionability RAFs in the background page.
+      await p.bringToFront();
+      const button = p.getByRole("button", {
+        name: "Generuj: 1001 / photo.svg",
+        exact: true,
+      });
+      assert((await button.isVisible()) && (await button.isEnabled()));
+      await button.click();
+    };
     const idle = () =>
       p.waitForFunction(() => !operationBusy && !orderPreparation.busy, null, {
         timeout: 180000,

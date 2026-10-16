@@ -1,6 +1,12 @@
 // Pinned parent version + append-only writer. Never regenerate the edited map.
 function createOrderEditPublisher(model, review, write, order, row, viewed) {
-  let expected = { key: viewed.key, manifestHash: viewed.manifestHash },
+  let expected = {
+      key: viewed.key,
+      manifestHash: viewed.manifestHash,
+      projectHash: viewed.manifest.artifacts.find(
+        (a) => a.name === "projekt.pbn",
+      ).sha256,
+    },
     busy = false;
   async function publish(produce, check = () => {}) {
     if (busy) throw Error("Trwa już zapis tej poprawionej wersji.");
@@ -42,13 +48,23 @@ function createOrderEditPublisher(model, review, write, order, row, viewed) {
       expected = {
         key: review.key(row),
         manifestHash: row.result.manifestSha256,
+        projectHash: result.projectSha256,
       };
       return result;
     } finally {
       busy = false;
     }
   }
-  return { publish };
+  return {
+    publish,
+    origin: () => ({
+      version: 1,
+      kind: "draft",
+      orderId: order.name,
+      photo: row.name,
+      baseProjectSha256: expected.projectHash,
+    }),
+  };
 }
 if (typeof module !== "undefined" && module.exports)
   module.exports = { createOrderEditPublisher };

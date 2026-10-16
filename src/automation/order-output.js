@@ -18,8 +18,10 @@ async function writeOrderResult(
   if (savePreparation && order.dirty)
     await model.save(order, { check, onlyRow: row });
   let expectedResult = JSON.stringify(row.result);
+  const previousResult = row.result ? structuredClone(row.result) : null;
   const input = {
     name: row.name,
+    orderId: order.name,
     source: structuredClone(row.source),
     settings: structuredClone(row.settings),
     crop: structuredClone(row.crop),
@@ -50,6 +52,7 @@ async function writeOrderResult(
     results = await order.handle.getDirectoryHandle("wyniki", { create: true }),
     dir = await results.getDirectoryHandle(version, { create: true }),
     artifacts = [];
+  input.outputVersion = version;
   for await (const _ of dir.entries())
     throw Error("Folder wynikowy nie jest pusty.");
   const emit = async (name, blob) => {
@@ -121,6 +124,9 @@ async function writeOrderResult(
     crop: input.crop,
     status: outcome.status,
     generatedAt: new Date().toISOString(),
+    // Preserve the prior version's appearance decision after the live metadata
+    // starts pointing at this version. This record never approves the new result.
+    ...(previousResult ? { previousResult } : {}),
     timings: outcome.timings,
     ...(provenance ? { provenance: structuredClone(provenance) } : {}),
     artifacts: structuredClone(artifacts),
@@ -171,7 +177,12 @@ async function writeOrderResult(
     throw e;
   }
   row.resultIssue = "";
-  return { version, status: outcome.status, files: row.result.files };
+  return {
+    version,
+    status: outcome.status,
+    files: row.result.files,
+    projectSha256: artifacts.find((a) => a.name === "projekt.pbn").sha256,
+  };
 }
 function validOrderProvenance(p) {
   return (

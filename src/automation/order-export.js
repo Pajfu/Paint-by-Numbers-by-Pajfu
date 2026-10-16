@@ -41,7 +41,15 @@ async function exportOrderResult(
       "podglad.png",
       await png(paint(R, Math.min(1, 1400 / Math.max(R.W, R.H)), "done")),
     );
-    await emit("projekt.pbn", json(projectData()));
+    const project = projectData();
+    project.orderOrigin = copyOrderProjectOrigin({
+      version: 1,
+      kind: "published",
+      orderId: input.orderId,
+      photo: input.name,
+      publicationId: input.outputVersion,
+    });
+    await emit("projekt.pbn", json(project));
     await emit(
       "paleta.json",
       json({

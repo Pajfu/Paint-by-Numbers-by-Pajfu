@@ -17,6 +17,7 @@
   "app/ai.js",
   "app/workflow.js",
   "automation/order-folders.js",
+  "automation/order-project-origin.js",
   "automation/order-output.js",
   "automation/order-review.js",
   "automation/order-edit.js",
@@ -30,5 +31,6 @@
   "app/order-generation.js",
   "app/order-queue.js",
   "app/order-review.js",
-  "app/order-editor.js"
+  "app/order-editor.js",
+  "app/order-resume.js"
 ]

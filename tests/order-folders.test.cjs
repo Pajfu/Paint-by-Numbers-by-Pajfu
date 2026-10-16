@@ -972,6 +972,12 @@ test("Corrected order versions retain the approved parent, pin provenance and st
   assert.equal(row.result.approvedAt, null);
   assert.notDeepEqual(row.result.files, original.files);
   const current = await reviewModel.inspect(order, row);
+  assert.equal(current.manifest.previousResult.approvedAt, original.approvedAt);
+  assert.deepEqual(current.manifest.previousResult.files, original.files);
+  assert.equal(
+    publisher.origin().baseProjectSha256,
+    current.manifest.artifacts.find((a) => a.name === "projekt.pbn").sha256,
+  );
   assert.equal(
     current.manifest.provenance.parentManifestSha256,
     original.manifestSha256,
