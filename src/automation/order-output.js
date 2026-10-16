@@ -131,6 +131,7 @@ async function writeOrderResult(model, order, row, produce, check = () => {}) {
     settingsKey: model.settingsKey(input.settings),
     cropKey: model.cropKey(input.crop),
     generatedAt: manifest.generatedAt,
+    manifestSha256: artifacts.find((a) => a.name === "wynik.json").sha256,
     approvedAt: null,
     files: artifacts.map((a) => `wyniki/${version}/${a.name}`),
   };
@@ -141,6 +142,7 @@ async function writeOrderResult(model, order, row, produce, check = () => {}) {
     Object.assign(row, previous);
     throw e;
   }
+  row.resultIssue = "";
   return { version, status: outcome.status, files: row.result.files };
 }
 if (typeof module !== "undefined" && module.exports)

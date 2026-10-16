@@ -4,6 +4,7 @@ const { test } = require("node:test"),
   path = require("node:path"),
   { createOrderFolders } = require("../src/automation/order-folders.js");
 const { writeOrderResult } = require("../src/automation/order-output.js");
+const { createOrderReview } = require("../src/automation/order-review.js");
 const model = createOrderFolders([
   "45x45",
   "45x55",
@@ -669,4 +670,258 @@ test("Invalid crop geometry is rejected and a changed crop invalidates an existi
   assert.equal(model.state(row).key, "generated");
   row.crop.view.x += 0.1;
   assert.equal(model.state(row).key, "stale");
+});
+
+const reviewModel = createOrderReview(model);
+async function reviewFixture(status = "generated", mutateReport = () => {}) {
+  const fixture = await outputFixture();
+  await writeOrderResult(
+    model,
+    fixture.order,
+    fixture.row,
+    async (input, emit) => {
+      return fakeOutput(
+        input,
+        async (name, blob) => {
+          if (name === "oryginal.jpg") blob = input.file;
+          if (name === "podglad.png")
+            blob = new Blob([
+              Buffer.from(
+                "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aX1cAAAAASUVORK5CYII=",
+                "base64",
+              ),
+            ]);
+          if (name === "raport.json") {
+            const report = {
+              format: "pbn-order-report",
+              version: 1,
+              status,
+              requested: structuredClone(input.settings),
+              effective: {
+                size: input.settings.size,
+                landscape: input.crop.landscape,
+                difficulty: 3,
+                usedColors: 21,
+              },
+              quality: { labelCoverage: 1 },
+              fields: 100,
+            };
+            mutateReport(report);
+            blob = new Blob([JSON.stringify(report)]);
+          }
+          await emit(name, blob);
+        },
+        status,
+      );
+    },
+  );
+  return fixture;
+}
+const resultLocation = (order, row, name) =>
+  path.join(
+    order.handle.location,
+    row.result.files.find((p) => p.endsWith("/" + name)),
+  );
+
+test("Appearance approval verifies pinned evidence, persists after rescan and leaves sibling drafts/outputs alone", async () => {
+  const { root, order, row } = await reviewFixture();
+  const sibling = structuredClone(order.document.items[0]);
+  sibling.file = "other.jpg";
+  await fs.writeFile(
+    path.join(order.handle.location, sibling.file),
+    "other source",
+  );
+  const fresh = (await model.scan(root)).orders[0],
+    first = fresh.items.find((r) => r.name === row.name),
+    other = fresh.items.find((r) => r.name === sibling.file);
+  await model.save(fresh);
+  other.settings.size = "55x75";
+  fresh.dirty = true;
+  const oldSibling = structuredClone(
+      fresh.document.items.find((r) => r.file === other.name),
+    ),
+    outputs = await Promise.all(
+      first.result.files.map((f) =>
+        fs.readFile(path.join(fresh.handle.location, f)),
+      ),
+    );
+  const viewed = await reviewModel.inspect(fresh, first);
+  assert(viewed.canApprove && viewed.anchored);
+  assert.equal(viewed.report.effective.usedColors, 21);
+  await reviewModel.approve(fresh, first, viewed);
+  assert.equal(model.state(first).key, "approved");
+  assert(fresh.dirty);
+  assert.equal(other.settings.size, "55x75");
+  assert.deepEqual(
+    fresh.document.items.find((r) => r.file === other.name),
+    oldSibling,
+  );
+  assert.equal(
+    model.state(
+      (await model.scan(root)).orders[0].items.find((r) => r.name === row.name),
+    ).key,
+    "approved",
+  );
+  assert.deepEqual(
+    await Promise.all(
+      first.result.files.map((f) =>
+        fs.readFile(path.join(fresh.handle.location, f)),
+      ),
+    ),
+    outputs,
+  );
+});
+
+test("Changed/missing files, source, crop, settings and other-session metadata reject approval without overwriting it", async () => {
+  for (const mutation of [
+    async (o, r) =>
+      fs.writeFile(resultLocation(o, r, "projekt.pbn"), "changed"),
+    async (o, r) => fs.unlink(resultLocation(o, r, "szablon.svg")),
+    async (o, r) => fs.writeFile(resultLocation(o, r, "wynik.json"), "{}"),
+    async (o, r) =>
+      fs.writeFile(path.join(o.handle.location, r.name), "changed source"),
+    async (o, r) => {
+      r.crop.view.x = 0.9;
+    },
+    async (o, r) => {
+      r.settings.difficulty = 5;
+    },
+    async (o) =>
+      fs.writeFile(
+        path.join(o.handle.location, model.metadataName),
+        o.text + " ",
+      ),
+  ]) {
+    const { order, row } = await reviewFixture(),
+      view = await reviewModel.inspect(order, row),
+      previous = structuredClone(row.result);
+    await mutation(order, row);
+    const disk = await fs.readFile(
+      path.join(order.handle.location, model.metadataName),
+      "utf8",
+    );
+    await assert.rejects(reviewModel.approve(order, row, view));
+    assert.deepEqual(row.result, previous);
+    assert.equal(
+      await fs.readFile(
+        path.join(order.handle.location, model.metadataName),
+        "utf8",
+      ),
+      disk,
+    );
+  }
+});
+
+test("Review results and unpinned older results remain viewable/editable but cannot be approved", async () => {
+  for (const status of ["review", "generated"]) {
+    const { order, row } = await reviewFixture(status);
+    if (status === "generated") {
+      delete row.result.manifestSha256;
+      await model.save(order);
+    }
+    const view = await reviewModel.inspect(order, row),
+      text = order.text;
+    assert(!view.canApprove);
+    assert(view.files.has("projekt.pbn") && view.files.has("podglad.png"));
+    await assert.rejects(reviewModel.approve(order, row, view), /zatwierdzony/);
+    assert.equal(order.text, text);
+    assert.equal(row.result.approvedAt, null);
+  }
+});
+
+test("Even correctly hashed output must have a valid matching report and complete manifest", async () => {
+  for (const change of [
+    (r) => {
+      r.version = 99;
+    },
+    (r) => {
+      r.status = "review";
+    },
+    (r) => {
+      r.effective.size = "55x75";
+    },
+    (r) => {
+      r.effective.landscape = !r.effective.landscape;
+    },
+    (r) => {
+      r.requested.difficulty = 4;
+    },
+  ]) {
+    const { order, row } = await reviewFixture("generated", change);
+    await assert.rejects(reviewModel.inspect(order, row));
+  }
+  const { order, row } = await reviewFixture();
+  row.result.files[0] = "wyniki/other/projekt.pbn";
+  await assert.rejects(reviewModel.inspect(order, row), /jednej wersji/);
+});
+
+test("Approval rechecks evidence during staged metadata write and rolls back cancellation or disk failure", async () => {
+  for (const mode of ["tamper", "cancel", "denied"]) {
+    const { order, row } = await reviewFixture(),
+      viewed = await reviewModel.inspect(order, row),
+      previous = structuredClone(row.result),
+      text = order.text,
+      get = order.handle.getFileHandle.bind(order.handle);
+    let cancelled = false;
+    order.handle.getFileHandle = async (...args) => {
+      const handle = await get(...args);
+      if (args[0] === model.metadataName) {
+        const create = handle.createWritable.bind(handle);
+        handle.createWritable = async () => {
+          if (mode === "denied") throw Error("Disk denied");
+          const stream = await create(),
+            write = stream.write;
+          stream.write = async (data) => {
+            await write(data);
+            if (mode === "tamper")
+              await fs.writeFile(
+                resultLocation(order, row, "podglad.png"),
+                "changed",
+              );
+            if (mode === "cancel") cancelled = true;
+          };
+          return stream;
+        };
+      }
+      return handle;
+    };
+    await assert.rejects(
+      reviewModel.approve(order, row, viewed, {
+        check: () => {
+          if (cancelled) throw Error("Canceled");
+        },
+      }),
+    );
+    assert.deepEqual(row.result, previous);
+    assert.deepEqual(
+      order.document.items[0].result,
+      previous,
+      "disk snapshot must not alias approval candidate",
+    );
+    assert.equal(order.text, text);
+    assert.equal(
+      await fs.readFile(
+        path.join(order.handle.location, model.metadataName),
+        "utf8",
+      ),
+      text,
+    );
+  }
+});
+
+test("A view of one version cannot approve a subsequently generated version", async () => {
+  const { order, row } = await reviewFixture(),
+    viewed = await reviewModel.inspect(order, row);
+  row.result.generatedAt = new Date(Date.now() + 1000).toISOString();
+  // A manifest replacement with recomputed hashes still cannot match the pinned view.
+  const manifestPath = resultLocation(order, row, "wynik.json"),
+    manifest = JSON.parse(await fs.readFile(manifestPath, "utf8"));
+  manifest.generatedAt = row.result.generatedAt;
+  await fs.writeFile(manifestPath, JSON.stringify(manifest));
+  row.result.manifestSha256 = await model.digest(
+    new Blob([await fs.readFile(manifestPath)]),
+  );
+  await model.save(order);
+  await assert.rejects(reviewModel.approve(order, row, viewed), /zmienił się/);
+  assert.equal(row.result.approvedAt, null);
 });

@@ -145,6 +145,7 @@ function createOrderFolders(sizes) {
           typeof r.settingsKey !== "string" ||
           (r.cropKey != null && typeof r.cropKey !== "string") ||
           !date(r.generatedAt) ||
+          (r.manifestSha256 != null && !hashPattern.test(r.manifestSha256)) ||
           (r.approvedAt != null && !date(r.approvedAt)) ||
           !Array.isArray(r.files) ||
           !r.files.length ||
@@ -197,6 +198,12 @@ function createOrderFolders(sizes) {
   function state(row) {
     if (row.error)
       return { key: "error", label: "Do sprawdzenia", reason: row.error };
+    if (row.resultIssue)
+      return {
+        key: "review",
+        label: "Sprawdź pliki wyniku",
+        reason: row.resultIssue,
+      };
     if (row.result) {
       if (
         row.result.sourceSha256 !== row.source.sha256 ||
@@ -242,7 +249,7 @@ function createOrderFolders(sizes) {
             key: "cropped",
             label: "✓ Kadr zatwierdzony",
             reason:
-              "Kadr przygotowany. Generowanie kolejki będzie kolejnym etapem.",
+              "Kadr przygotowany. Możesz wygenerować zdjęcie lub dodać je do kolejki.",
           }
         : {
             key: "prepared",
@@ -343,7 +350,10 @@ function createOrderFolders(sizes) {
     check();
     return { root, orders, rootFiles };
   }
-  async function save(order, { check = () => {}, onlyRow = null } = {}) {
+  async function save(
+    order,
+    { check = () => {}, onlyRow = null, beforeCommit = async () => {} } = {},
+  ) {
     check();
     if (order.error) fail("Najpierw wyjaśnij problem danych tego zamówienia.");
     if (onlyRow && !order.items.includes(onlyRow))
@@ -394,6 +404,7 @@ function createOrderFolders(sizes) {
           "Dane zamówienia zmieniły się podczas zapisu. Odczytaj folder ponownie.",
         );
       await stream.write(text);
+      await beforeCommit();
       check();
       await stream.close();
     } catch (e) {

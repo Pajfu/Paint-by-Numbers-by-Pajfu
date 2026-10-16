@@ -118,7 +118,7 @@ Następnie kliknij **Zapisz ustawienia**. Zapis tworzy `.pbn-zamowienie.json` (f
 
 Po zatwierdzeniu kadru przy zdjęciu pojawia się przycisk **Generuj**. Przetwarza tę jedną pozycję pełnym generatorem: analiza dobiera kolory do trudności, następnie powstają pola, wygładzone kontury i kontrola jakości. Zatwierdzony kadr i orientacja pozostają zachowane. Używana jest główna paleta Picarta i domyślne parametry generatora; otwarty projekt, jego wykluczenia kolorów, palety i poprawki pozostają niezależne.
 
-Każde uruchomienie tworzy nowy podfolder w `wyniki/` danego zamówienia. Poprawny wynik zawiera oryginał, `ukonczony.png`, `ponumerowany.png`, `szablon.png` (pełne obrazy, domyślnie 300 DPI), odpowiadające im trzy SVG, `paleta.png`, `paleta.json`, `projekt.pbn`, `podglad.png`, `raport.json` i `wynik.json`. Raport zapisuje ustawienia, QA i czasy analizy/generacji/etapów; manifest wiąże pliki z kadrem, źródłem i sumami kontrolnymi. Gdy QA blokuje eksport, powstają wyłącznie oryginał, edytowalny projekt, podgląd, paleta JSON i raport/manifest z oznaczeniem **Do poprawy**. Otwórz zapisany `.pbn` w zwykłym generatorze, aby wprowadzić poprawki.
+Każde uruchomienie tworzy nowy podfolder w `wyniki/` danego zamówienia. Poprawny wynik zawiera oryginał, `ukonczony.png`, `ponumerowany.png`, `szablon.png` (pełne obrazy, domyślnie 300 DPI), odpowiadające im trzy SVG, `paleta.png`, `paleta.json`, `projekt.pbn`, `podglad.png`, `raport.json` i `wynik.json`. Szybki podgląd pokazuje ukończony obraz. Raport zapisuje ustawienia, QA i czasy analizy/generacji/etapów; manifest wiąże pliki z kadrem, źródłem i sumami kontrolnymi. Gdy QA blokuje eksport, powstają wyłącznie oryginał, edytowalny projekt, podgląd, paleta JSON i raport/manifest z oznaczeniem **Do poprawy**.
 
 Przycisk **Generuj nową wersję** wymaga potwierdzenia i zachowuje poprzednie wyniki oraz ręcznie poprawione pliki. Postęp i **Anuluj zadanie** są widoczne podczas pracy. Błąd lub anulowanie przed publikacją nie oznacza nowej wersji jako ukończonej; oddzielny niepełny folder może pozostać do sprawdzenia. Pliki są odczytywane i weryfikowane po zapisie, a znacznik wyniku zapisywany na końcu.
 
@@ -126,7 +126,11 @@ Przycisk **Generuj nową wersję** wymaga potwierdzenia i zachowuje poprzednie w
 
 Kolejka zapisuje przygotowanie wybranych zdjęć, a potem przetwarza je po jednym, z pełną dotychczasową kontrolą jakości. Błąd jednej pozycji nie przerywa pozostałych; podsumowanie rozróżnia wygenerowane, do poprawy, błędne i niewykonane. **Anuluj zadanie** zatrzymuje bieżącą i kolejne pozycje, zachowując już opublikowane wyniki. Po ponownym wybraniu folderu, także po restarcie przeglądarki, uruchom listę jeszcze raz: ukończone wyniki pozostaną odznaczone, a pozostałe nowe zdjęcia będą gotowe do wznowienia. Ponawianie wcześniejszych wyników wymaga ponownego świadomego zaznaczenia. Ustawienia nieprzetworzonych zdjęć, których zapis został przerwany lub odrzucony, pozostają oznaczone jako niezapisane — zapisz je przed zamknięciem aplikacji.
 
-Tabela odróżnia **Kadr zatwierdzony**, **Wygenerowane**, **Do poprawy** i zapisane wcześniej **Zatwierdzone**. Wyniki wymagają zgodnego zdjęcia, ustawień i kadru oraz obecności wskazanych plików. Zmiana oznacza **Wynik nieaktualny**, brak plików jest zgłaszany osobno. To oznaczenia zapisanej pracy, nie certyfikat QA ani zgoda na ponowny eksport. Podgląd i zatwierdzanie wyglądu gotowych wyników w tabeli będą następnym etapem.
+Przycisk **Podgląd wyniku** otwiera zapisany obraz bez zastępowania bieżącego projektu. Możesz powiększać, oddalać i przełączać między szybkim podglądem, pełnym ukończonym obrazem, obrazem z numerami i szablonem (jeśli zostały wygenerowane). Podsumowanie pokazuje płótno, profil, rzeczywiście użyte kolory i trudność, ewentualne podniesienie poziomu oraz stan QA z raportu. **Zatwierdź wygląd** zapisuje datę akceptacji; oznaczenie wraca po ponownym wybraniu folderu, także po restarcie. Wynik **Do poprawy** można obejrzeć i edytować, ale nie zatwierdzić.
+
+**Edytuj .pbn w nowej karcie** otwiera niezależny edytor z pełną kontrolą projektu. Otwarty projekt i jego niezapisane zmiany pozostają zachowane. Jeśli przeglądarka blokuje nową kartę, użyj **Pobierz .pbn**. Zapisuj poprawki pod nową nazwą: ten etap nie publikuje jeszcze zmian z edytora jako nowej wersji zamówienia.
+
+Tabela odróżnia **Kadr zatwierdzony**, **Wygenerowane**, **Do poprawy** i **Zatwierdzone**. Zmiana zdjęcia, ustawień lub kadru oznacza **Wynik nieaktualny**, brak plików jest zgłaszany osobno. Przed podglądem i zatwierdzeniem program sprawdza źródło, manifest oraz sumy kontrolne całego zestawu. Wykryta zmiana plików uniemożliwia zatwierdzenie i jest zgłaszana w tabeli; wcześniejszy zapis akceptacji nie jest nadpisywany. Starsze wyniki bez sumy manifestu zapisanej w danych zamówienia można obejrzeć/edytować, ale zatwierdzenie wymaga nowej generacji. Akceptacja dotyczy wyglądu, nie zastępuje QA; ponowne otwarcie i eksport nadal wymagają kontroli projektu. Samo wyświetlenie oznaczenia w tabeli nie oznacza ponownego przeliczenia QA.
 
 Oryginały, wyniki i ręczne poprawki nie są nadpisywane. Uszkodzony lub nieobsługiwany plik danych zamówienia blokuje zapis tego zamówienia. Nieczytelne zdjęcie można pominąć w kolejce; poprawne pozycje są zapisywane niezależnie, z zachowaniem danych pozostałych zdjęć. Zmiana danych przez drugą sesję lub zmiana zdjęcia na dysku od czasu odczytu wymaga ponownego odczytania folderu. Błąd zapisu jest jawny i nie jest przedstawiany jako powodzenie. Sam odczyt/zapis przygotowania nie uruchamia analizy ani generatora.
 
@@ -147,6 +151,7 @@ node tests/orders-browser.cjs
 node tests/order-crop-browser.cjs
 node tests/order-generation-browser.cjs
 node tests/order-queue-browser.cjs
+node tests/order-review-browser.cjs
 node tests/recommendation-browser.cjs
 node tests/visual-detail-browser.cjs
 node tests/batch-edit-browser.cjs

@@ -1,15 +1,26 @@
 // The exact bundled application runs in its own document/realm. An in-memory
 // preferences store prevents startup or palette writes affecting the operator.
+function isolatedOrderDocument() {
+  const source = [...document.scripts].find((s) =>
+      s.textContent.includes("// Source: app/setup.js"),
+    ).textContent,
+    prefix = `window.PBN_ORDER_RUNNER=true;const localStorage={getItem:()=>null,setItem:()=>{},removeItem:()=>{}};const sessionStorage=localStorage;\n`;
+  return APP_TEMPLATE.replace(
+    "<!-- APP_SCRIPTS -->",
+    "<script>" +
+      (source.startsWith(prefix) ? source : prefix + source).replace(
+        /<\/script/gi,
+        "<\\/script",
+      ) +
+      "</script>",
+  );
+}
 async function createOrderRunner(check) {
   const frame = document.createElement("iframe");
   frame.setAttribute("aria-hidden", "true");
   frame.tabIndex = -1;
   frame.style.cssText =
     "position:fixed;left:-10000px;top:0;width:1200px;height:900px;border:0;pointer-events:none";
-  const source = [...document.scripts].find((s) =>
-      s.textContent.includes("// Source: app/setup.js"),
-    ).textContent,
-    prefix = `window.PBN_ORDER_RUNNER=true;const localStorage={getItem:()=>null,setItem:()=>{},removeItem:()=>{}};const sessionStorage=localStorage;\n`;
   const ready = new Promise((resolve, reject) => {
     frame.onload = () => {
       try {
@@ -22,12 +33,7 @@ async function createOrderRunner(check) {
       }
     };
   });
-  frame.srcdoc = APP_TEMPLATE.replace(
-    "<!-- APP_SCRIPTS -->",
-    "<script>" +
-      (prefix + source).replace(/<\/script/gi, "<\\/script") +
-      "</script>",
-  );
+  frame.srcdoc = isolatedOrderDocument();
   document.body.append(frame);
   try {
     const api = await ready;
@@ -134,7 +140,7 @@ if (window.PBN_ORDER_RUNNER) {
       check();
       await emit(
         "podglad.png",
-        await png(paint(R, Math.min(1, 1400 / Math.max(R.W, R.H)), "pnt")),
+        await png(paint(R, Math.min(1, 1400 / Math.max(R.W, R.H)), "done")),
       );
       await emit("projekt.pbn", json(projectData()));
       await emit(
@@ -210,6 +216,8 @@ if (window.PBN_ORDER_RUNNER) {
             smoothing: R.smoothing,
             toleranceMm: R.toleranceMm,
             dpi: +$("dpi").value,
+            minFontPt: R.minFontPt,
+            brushMm: R.brushMm,
           },
           timings,
           quality: R.quality,

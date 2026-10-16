@@ -1144,6 +1144,7 @@
         accent-color: var(--a);
       }
       #order-crop,
+      #order-review,
       #order-queue {
         width: min(1050px, calc(100vw - 24px));
         max-height: calc(100dvh - 24px);
@@ -1156,6 +1157,7 @@
         background: var(--s);
       }
       #order-crop::backdrop,
+      #order-review::backdrop,
       #order-queue::backdrop {
         background: #000b;
       }
@@ -1246,6 +1248,46 @@
         border: 1px solid var(--b);
         border-radius: 10px;
         background: var(--s);
+      }
+      #order-review[open] {
+        display: flex;
+        flex-direction: column;
+      }
+      #order-review h2 {
+        font-size: 22px;
+        overflow-wrap: anywhere;
+      }
+      #order-review > * {
+        flex: none;
+      }
+      #order-review-body {
+        flex: 1 1 auto;
+        min-height: 80px;
+        overflow: auto;
+      }
+      #order-review-message,
+      #order-review-summary {
+        margin: 12px 0;
+        line-height: 1.6;
+        overflow-wrap: anywhere;
+      }
+      #order-review-viewport {
+        height: 44vh;
+        min-height: 150px;
+        overflow: auto;
+        background: #eee;
+        border-radius: 8px;
+        margin-top: 12px;
+      }
+      #order-review-image {
+        display: block;
+        max-width: none;
+        height: auto;
+        margin: auto;
+      }
+      .order-review-button {
+        display: block;
+        margin-top: 8px;
       }
       .order-card {
         padding: 18px;
@@ -1870,6 +1912,49 @@
         ></section>
         <div id="orders-list"></div>
       </section>
+      <dialog id="order-review" aria-labelledby="order-review-title">
+        <h2 id="order-review-title">Wynik zamówienia</h2>
+        <div id="order-review-body">
+          <p id="order-review-message" role="status" aria-live="polite"></p>
+          <div id="order-review-summary"></div>
+          <div id="order-review-content" hidden>
+            <div class="step-actions">
+              <select aria-label="Rodzaj podglądu wyniku" data-order-preview>
+                <option value="podglad.png">Zapisany — szybki podgląd</option>
+                <option value="ukonczony.png">
+                  Ukończony — pełna rozdzielczość
+                </option>
+                <option value="ponumerowany.png">Obraz z numerami</option>
+                <option value="szablon.png">Szablon</option>
+              </select>
+              <button id="order-review-minus" aria-label="Oddal wynik">
+                −
+              </button>
+              <button id="order-review-fit">Dopasuj podgląd</button>
+              <button id="order-review-plus" aria-label="Przybliż wynik">
+                +
+              </button>
+            </div>
+            <div id="order-review-viewport">
+              <img id="order-review-image" alt="Zapisany wynik zamówienia" />
+            </div>
+          </div>
+          <p class="order-note">
+            Zatwierdzenie dotyczy wyglądu. Ponownie otwarty projekt i każdy
+            eksport nadal przechodzą kontrolę jakości.
+          </p>
+        </div>
+        <div class="step-actions">
+          <button id="order-review-close">Wróć do zamówień</button>
+          <button id="order-review-edit" disabled>
+            Edytuj .pbn w nowej karcie
+          </button>
+          <button id="order-review-download" disabled>Pobierz .pbn</button>
+          <button class="p step-primary" id="order-review-approve" disabled>
+            Zatwierdź wygląd
+          </button>
+        </div>
+      </dialog>
       <dialog id="order-queue" aria-labelledby="order-queue-title">
         <h2 id="order-queue-title">Przygotuj listę do generowania</h2>
         <p id="order-queue-counts"></p>

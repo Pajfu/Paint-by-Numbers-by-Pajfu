@@ -212,6 +212,23 @@ const { chromium } = require("playwright"),
     assert.equal(await p.locator(".order-status.review").count(), 1);
     assert(!review.files["szablon.svg"] && !review.files["szablon.png"]);
     assert(review.files["projekt.pbn"] && review.files["podglad.png"]);
+    await p
+      .getByRole("button", {
+        name: "Podgląd wyniku: 1001 / photo.svg",
+        exact: true,
+      })
+      .click();
+    await p.waitForFunction(
+      () => orderReviewSession && !orderReviewSession.pending,
+    );
+    assert.match(
+      await p.locator("#order-review-summary").innerText(),
+      /Do poprawy/,
+    );
+    assert(await p.locator("#order-review-approve").isDisabled());
+    assert(await p.locator("#order-review-edit").isEnabled());
+    assert(await p.evaluate(() => $("order-review-image").naturalWidth > 0));
+    await p.locator("#order-review-close").click();
     await p.evaluate(() => (window.orderTestMode = "cancel"));
     await generate();
     await p.waitForFunction(() =>
@@ -254,6 +271,31 @@ const { chromium } = require("playwright"),
         runner.dispose();
         return ok && document.querySelectorAll("iframe").length === 0;
       }),
+    );
+    assert(
+      await local.evaluate(async (project) => {
+        // Standalone file:// document -> fresh about:blank editor, actual PBN QA.
+        const editor = window.open("about:blank", "_blank");
+        if (!editor) return false;
+        try {
+          editor.document.open();
+          const ready = new Promise((resolve) =>
+            editor.addEventListener("load", resolve, { once: true }),
+          );
+          editor.document.write(isolatedOrderDocument());
+          editor.document.close();
+          await ready;
+          return (
+            (await editor.importOrderProjectFile(
+              new File([JSON.stringify(project)], "fixture.pbn", {
+                type: "application/json",
+              }),
+            )) && editor.eval("!!R && productionReady(R, true)")
+          );
+        } finally {
+          editor.close();
+        }
+      }, project),
     );
     await local.close();
     assert.deepEqual(errors, []);

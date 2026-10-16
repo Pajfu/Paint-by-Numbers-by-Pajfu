@@ -260,7 +260,19 @@ function renderOrderPreparation() {
           !OrderFolders.cropCurrent(row) ||
           orderPreparation.busy;
         generateButton.onclick = () => generateOrderPhoto(order, row);
-        photo.append(cropButton, generateButton);
+        const reviewButton = orderElement(
+          "button",
+          "order-review-button",
+          "Podgląd wyniku",
+        );
+        reviewButton.setAttribute(
+          "aria-label",
+          `Podgląd wyniku: ${order.name} / ${row.name}`,
+        );
+        reviewButton.disabled =
+          !row.result || !!row.error || orderPreparation.busy;
+        reviewButton.onclick = () => openOrderReview(order, row);
+        photo.append(cropButton, generateButton, reviewButton);
         orderPreparation.rowViews.set(row, () => {
           updateStatus();
           generateButton.textContent = row.result
@@ -270,6 +282,8 @@ function renderOrderPreparation() {
             orderPreparation.busy ||
             !!row.error ||
             !OrderFolders.cropCurrent(row);
+          reviewButton.disabled =
+            orderPreparation.busy || !!row.error || !row.result;
         });
         updateStatus();
         tr.append(statusCell);

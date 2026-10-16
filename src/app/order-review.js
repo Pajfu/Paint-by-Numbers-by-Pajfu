@@ -1,0 +1,331 @@
+const OrderReview = createOrderReview(OrderFolders);
+let orderReviewSession = null;
+const orderPreviewSelect = $("order-review").querySelector(
+  "[data-order-preview]",
+);
+function reviewMessage(text, error = false) {
+  $("order-review-message").textContent = text;
+  $("order-review-message").classList.toggle("order-error", error);
+}
+function reviewCheck(session) {
+  if (orderReviewSession !== session)
+    throw new DOMException("Podgląd zamknięty.", "AbortError");
+}
+function syncOrderReview() {
+  const s = orderReviewSession,
+    available = !!s?.view && !s.pending;
+  $("order-review-approve").disabled =
+    !available ||
+    !s.imageReady ||
+    !s.view.canApprove ||
+    !!s.row.result.approvedAt;
+  $("order-review-approve").textContent = s?.row.result?.approvedAt
+    ? "✓ Wygląd zatwierdzony"
+    : "Zatwierdź wygląd";
+  $("order-review-edit").disabled = $("order-review-download").disabled =
+    !available;
+  orderPreviewSelect.disabled = !available;
+}
+function refreshReviewedRow(s) {
+  orderPreparation.rowViews.get(s.row)?.();
+  orderPreparation.orderViews.get(s.order)?.();
+  syncOrderPreparationView();
+}
+function closeOrderReview() {
+  const s = orderReviewSession;
+  if (!s) return;
+  orderReviewSession = null;
+  s.imageId++;
+  if (s.url) URL.revokeObjectURL(s.url);
+  $("order-review-image").removeAttribute("src");
+  $("order-review").close();
+  orderPreparation.busy = false;
+  refreshReviewedRow(s);
+}
+$("order-review-close").onclick = closeOrderReview;
+$("order-review").addEventListener("cancel", (e) => {
+  e.preventDefault();
+  closeOrderReview();
+});
+function reviewFailure(s, error) {
+  if (orderReviewSession !== s) return;
+  s.view = null;
+  s.row.resultIssue =
+    "Nie udało się potwierdzić zestawu plików: " + error.message;
+  reviewMessage(s.row.resultIssue, true);
+  refreshReviewedRow(s);
+}
+function fitReviewImage(s) {
+  const image = $("order-review-image"),
+    viewport = $("order-review-viewport");
+  image.style.width =
+    Math.max(1, Math.min(viewport.clientWidth, image.naturalWidth) * s.zoom) +
+    "px";
+}
+async function showOrderPreview(s) {
+  const id = ++s.imageId;
+  s.imageReady = false;
+  syncOrderReview();
+  const file = s.view.files.get(orderPreviewSelect.value);
+  if (!file) return;
+  if (s.url) URL.revokeObjectURL(s.url);
+  s.url = URL.createObjectURL(file);
+  const image = $("order-review-image");
+  image.src = s.url;
+  try {
+    await image.decode();
+    reviewCheck(s);
+    if (id !== s.imageId) return;
+    s.imageReady = true;
+    fitReviewImage(s);
+  } catch (e) {
+    if (orderReviewSession === s && id === s.imageId)
+      reviewFailure(s, Error("Nie można wyświetlić podglądu PNG."));
+  }
+  if (orderReviewSession === s) syncOrderReview();
+}
+orderPreviewSelect.onchange = () => {
+  const s = orderReviewSession;
+  if (s?.view) {
+    s.zoom = 1;
+    showOrderPreview(s);
+  }
+};
+for (const [id, factor] of [
+  ["plus", 1.4],
+  ["minus", 1 / 1.4],
+  ["fit", 0],
+])
+  $("order-review-" + id).onclick = () => {
+    const s = orderReviewSession;
+    if (!s?.imageReady) return;
+    s.zoom = factor ? Math.max(0.25, Math.min(8, s.zoom * factor)) : 1;
+    fitReviewImage(s);
+  };
+function renderOrderReport(s) {
+  const { report: r, manifest: m } = s.view,
+    box = $("order-review-summary");
+  box.replaceChildren();
+  const line = (text) => box.append(orderElement("p", "order-note", text)),
+    level = (n) =>
+      Number.isInteger(n) && n >= 1 && n <= 5
+        ? PBN.difficultyPreset(n).label
+        : "brak danych",
+    number = (n) =>
+      Number.isFinite(n)
+        ? n.toLocaleString("pl-PL", { maximumFractionDigits: 1 })
+        : "brak danych";
+  line(
+    `Płótno: ${r.effective.size.replace("x", " × ")} cm · ${r.effective.landscape ? "poziomo" : "pionowo"} · Picarta ${m.settings.profile === "2000" ? "Szczegółowy" : "Standard"}`,
+  );
+  line(
+    `Trudność: ${level(r.effective.difficulty)} · Użyte kolory: ${number(r.effective.usedColors)} · Pola: ${number(r.fields)}`,
+  );
+  if (r.requested.difficulty !== r.effective.difficulty)
+    line(
+      `Zmieniono poziom: ${level(r.requested.difficulty)} → ${level(r.effective.difficulty)}, aby zachować jakość obrazu przy dostępnym limicie pól.`,
+    );
+  line(
+    `Numery w polach: ${Number.isFinite(r.quality?.labelCoverage) ? number(r.quality.labelCoverage * 100) + "%" : "brak danych"} · Kontur: ${r.effective.smoothing || "brak danych"}, tolerancja ${number(r.effective.toleranceMm)} mm`,
+  );
+  line(
+    `Minimum numeru: ${number(r.effective.minFontPt)} pt · Pędzel referencyjny: ${number(r.effective.brushMm)} mm`,
+  );
+  line(
+    `Raport pól przy generowaniu: blokady ${number(r.paintability?.blockingTotal)} · uwagi bez blokady ${number(r.paintability?.warningOnlyTotal)}`,
+  );
+  line(
+    m.status === "generated"
+      ? "Kontrola przy generowaniu pozwoliła zapisać komplet PNG/SVG. Oceń wygląd, oczy i drobne detale."
+      : "Do poprawy: kontrola jakości zablokowała szablony. Otwórz projekt do edycji; tego wyniku nie można zatwierdzić.",
+  );
+  if (!s.view.anchored)
+    line(
+      "Starszy wynik nie ma zapisanej sumy kontrolnej manifestu. Możesz go obejrzeć i edytować; zatwierdzenie wymaga wygenerowania nowej wersji.",
+    );
+  if (s.row.result.approvedAt)
+    line(
+      "Wygląd zatwierdzono: " +
+        new Date(s.row.result.approvedAt).toLocaleString("pl-PL"),
+    );
+}
+async function openOrderReview(order, row) {
+  if (operationBusy || orderPreparation.busy || !row.result) return;
+  const s = {
+    order,
+    row,
+    view: null,
+    pending: true,
+    zoom: 1,
+    imageId: 0,
+    imageReady: false,
+    url: null,
+  };
+  orderReviewSession = s;
+  orderPreparation.busy = true;
+  syncOrderPreparationView();
+  $("order-review-title").textContent = `Wynik: ${order.name} / ${row.name}`;
+  $("order-review-summary").replaceChildren();
+  $("order-review-content").hidden = true;
+  reviewMessage("Sprawdzanie plików wyniku…");
+  syncOrderReview();
+  $("order-review").showModal();
+  try {
+    s.view = await OrderReview.inspect(order, row, {
+      check: () => reviewCheck(s),
+      progress: (t) => {
+        reviewCheck(s);
+        reviewMessage(t);
+      },
+    });
+    reviewCheck(s);
+    row.resultIssue = "";
+    renderOrderReport(s);
+    for (const option of orderPreviewSelect.options)
+      option.disabled = !s.view.files.has(option.value);
+    orderPreviewSelect.value = "podglad.png";
+    $("order-review-content").hidden = false;
+    await showOrderPreview(s);
+    if (s.view)
+      reviewMessage(
+        "Podgląd zapisanych plików. Przybliż obraz, aby ocenić szczegóły.",
+      );
+  } catch (e) {
+    reviewFailure(s, e);
+  } finally {
+    if (orderReviewSession === s) {
+      s.pending = false;
+      syncOrderReview();
+    }
+  }
+}
+$("order-review-approve").onclick = async () => {
+  const s = orderReviewSession;
+  if (!s?.view?.canApprove || s.pending || !s.imageReady) return;
+  s.pending = true;
+  syncOrderReview();
+  try {
+    await OrderReview.approve(s.order, s.row, s.view, {
+      check: () => reviewCheck(s),
+      progress: (t) => {
+        reviewCheck(s);
+        reviewMessage(t);
+      },
+    });
+    // Atomic metadata close is the approval commit even if the user closes now.
+    refreshReviewedRow(s);
+    if (orderReviewSession === s) {
+      renderOrderReport(s);
+      reviewMessage("✓ Wygląd zatwierdzony i zapisany w zamówieniu.");
+    }
+  } catch (e) {
+    reviewFailure(s, e);
+  } finally {
+    if (orderReviewSession === s) {
+      s.pending = false;
+      syncOrderReview();
+    }
+  }
+};
+// This function is executed only in the fresh editor's realm. Import retains
+// normal project validation; the operator's current project is never replaced.
+async function importOrderProjectFile(file) {
+  let imported = false;
+  await exclusive(async (token) => {
+    await openProject(file, token);
+    imported = true;
+  }, "Otwieranie projektu zamówienia");
+  return imported;
+}
+async function openReviewedProject(edit) {
+  const s = orderReviewSession;
+  if (!s?.view || s.pending) return;
+  const viewed = s.view;
+  // Open synchronously in the click gesture, before file I/O, for popup policy.
+  const target = edit ? window.open("about:blank", "_blank") : null;
+  if (edit && !target) {
+    reviewMessage(
+      "Przeglądarka zablokowała nową kartę. Zezwól na jej otwarcie lub pobierz .pbn.",
+      true,
+    );
+    return;
+  }
+  if (target)
+    target.document.body.textContent = "Sprawdzanie projektu zamówienia…";
+  s.pending = true;
+  syncOrderReview();
+  let verified = false;
+  try {
+    const v = await OrderReview.inspect(s.order, s.row, {
+      check: () => reviewCheck(s),
+      progress: reviewMessage,
+    });
+    if (v.key !== viewed.key || v.manifestHash !== viewed.manifestHash)
+      throw Error("Wynik zmienił się. Otwórz podgląd ponownie.");
+    verified = true;
+    const file = v.files.get("projekt.pbn");
+    if (!edit) dl(file, "projekt-zamowienia.pbn");
+    else {
+      if (target.closed) throw Error("Zamknięto nową kartę.");
+      target.document.open();
+      let watch, loadTimer, onload;
+      try {
+        const interrupted = new Promise((_, reject) => {
+          watch = setInterval(() => {
+            if (target.closed || orderReviewSession !== s)
+              reject(Error("Zamknięto podgląd lub kartę edycji."));
+          }, 200);
+        });
+        const ready = new Promise((resolve, reject) => {
+          onload = resolve;
+          target.addEventListener("load", onload, { once: true });
+          loadTimer = setTimeout(
+            () => reject(Error("Nie udało się uruchomić karty edycji.")),
+            20000,
+          );
+        });
+        target.document.write(isolatedOrderDocument());
+        target.document.close();
+        await Promise.race([ready, interrupted]);
+        clearTimeout(loadTimer);
+        reviewCheck(s);
+        if (
+          typeof target.importOrderProjectFile !== "function" ||
+          !(await Promise.race([
+            target.importOrderProjectFile(file),
+            interrupted,
+          ]))
+        )
+          throw Error(
+            "Nie udało się otworzyć projektu. Sprawdź komunikat w nowej karcie.",
+          );
+      } finally {
+        clearInterval(watch);
+        clearTimeout(loadTimer);
+        if (!target.closed) target.removeEventListener("load", onload);
+      }
+      target.document.title = `Zamówienie ${s.order.name} — ${s.row.name}`;
+      target.opener = null;
+    }
+    if (orderReviewSession === s)
+      reviewMessage(
+        edit
+          ? "Projekt otwarto w osobnej karcie. Obecny projekt pozostał bez zmian. Zapisuj poprawki jako nową wersję .pbn; oryginalny zestaw pozostaje zachowany."
+          : "Pobrano projekt do edycji. Zapisuj poprawki pod nową nazwą.",
+      );
+  } catch (e) {
+    if (target && !target.closed && !target.importOrderProjectFile)
+      target.document.body.textContent = "Nie otwarto projektu: " + e.message;
+    if (verified) {
+      if (orderReviewSession === s)
+        reviewMessage("Nie otwarto projektu: " + e.message, true);
+    } else reviewFailure(s, e);
+  } finally {
+    if (orderReviewSession === s) {
+      s.pending = false;
+      syncOrderReview();
+    }
+  }
+}
+$("order-review-edit").onclick = () => openReviewedProject(true);
+$("order-review-download").onclick = () => openReviewedProject(false);
