@@ -1143,6 +1143,51 @@
         height: 8px;
         accent-color: var(--a);
       }
+      #order-crop {
+        width: min(1050px, calc(100vw - 24px));
+        max-height: calc(100dvh - 24px);
+        overflow: auto;
+        margin: auto;
+        padding: 22px;
+        border: 1px solid var(--b);
+        border-radius: 14px;
+        color: var(--t);
+        background: var(--s);
+      }
+      #order-crop::backdrop {
+        background: #000b;
+      }
+      #order-crop h2 {
+        font-size: 20px;
+        overflow-wrap: anywhere;
+      }
+      #order-crop-message,
+      #order-crop-orientation {
+        margin: 14px 0;
+        line-height: 1.6;
+      }
+      #order-crop-canvas {
+        display: block;
+        max-width: 100%;
+        touch-action: none;
+        cursor: grab;
+        margin: 12px auto;
+      }
+      #order-crop-tools label {
+        display: block;
+        margin: 12px 0;
+      }
+      #order-crop-tools input[type="range"] {
+        width: min(100%, 500px);
+        display: block;
+      }
+      #order-crop-tools select {
+        max-width: 100%;
+      }
+      .order-crop-button {
+        display: block;
+        margin-top: 10px;
+      }
       .order-card {
         padding: 18px;
         margin: 18px 0;
@@ -1216,6 +1261,7 @@
         font-weight: 600;
       }
       .order-status.generated,
+      .order-status.cropped,
       .order-status.approved {
         color: #9ccb9a;
       }
@@ -1742,8 +1788,9 @@
         </div>
         <p class="order-note">
           Zapis tworzy osobny plik danych w każdym zamówieniu. Zdjęcia i
-          dotychczasowe wyniki pozostają zachowane. Generowanie kolejki i
-          zatwierdzanie kadrów będą następnym etapem.
+          dotychczasowe wyniki pozostają zachowane. Po wybraniu płótna ustaw i
+          zatwierdź kadr każdego zdjęcia. Generowanie kolejki będzie następnym
+          etapem.
         </p>
         <progress
           id="orders-progress"
@@ -1755,6 +1802,72 @@
         <p id="orders-count"></p>
         <div id="orders-list"></div>
       </section>
+      <dialog
+        id="order-crop"
+        aria-labelledby="order-crop-title"
+        aria-describedby="order-crop-message"
+      >
+        <h2 id="order-crop-title">Kadr zdjęcia zamówienia</h2>
+        <p id="order-crop-message" role="status" aria-live="polite"></p>
+        <div id="order-crop-tools" hidden>
+          <label
+            >Orientacja płótna
+            <select data-crop="orientation" aria-label="Orientacja kadru">
+              <option value="auto">Zaproponuj</option>
+              <option value="portrait">Pionowa</option>
+              <option value="landscape">Pozioma</option>
+            </select>
+          </label>
+          <p id="order-crop-orientation"></p>
+          <canvas
+            id="order-crop-canvas"
+            aria-label="Kadr zdjęcia zamówienia"
+          ></canvas>
+          <div class="step-actions">
+            <button data-crop-action="left">↺ 90°</button>
+            <button data-crop-action="right">↻ 90°</button>
+            <button data-crop-action="flipX">⇆ Odbij</button>
+            <button data-crop-action="flipY">⇅ Odbij</button>
+            <button data-crop-action="reset">Reset</button>
+          </div>
+          <label
+            >Zoom / oddal
+            <input
+              data-crop="zoom"
+              aria-label="Zoom kadru"
+              type="range"
+              min=".3"
+              max="4"
+              step=".01"
+              value="1"
+          /></label>
+          <label
+            >Prostowanie
+            <input
+              data-crop="angle"
+              aria-label="Prostowanie kadru"
+              type="range"
+              min="-45"
+              max="45"
+              step=".5"
+              value="0"
+          /></label>
+          <label
+            >Tło poza zdjęciem
+            <input
+              data-crop="background"
+              aria-label="Tło kadru"
+              type="color"
+              value="#ffffff"
+          /></label>
+        </div>
+        <div class="step-actions">
+          <button id="order-crop-cancel">Anuluj</button>
+          <button class="p step-primary" id="order-crop-confirm" disabled>
+            Zatwierdź kadr
+          </button>
+        </div>
+      </dialog>
       <section
         id="project-opening-preview"
         hidden

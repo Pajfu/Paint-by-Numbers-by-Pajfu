@@ -41,6 +41,76 @@ function createOrderFolders(sizes) {
   const settingsKey = (s) =>
     JSON.stringify([s.size, s.orientation, s.profile, s.difficulty]);
   const date = (v) => typeof v === "string" && Number.isFinite(Date.parse(v));
+  const bounded = (v, lo, hi) => Number.isFinite(v) && v >= lo && v <= hi;
+  function validateCrop(c) {
+    if (
+      !plain(c) ||
+      c.version !== 1 ||
+      typeof c.sourceSha256 !== "string" ||
+      !hashPattern.test(c.sourceSha256) ||
+      !sizes.includes(c.size) ||
+      !["auto", "portrait", "landscape"].includes(c.orientation) ||
+      typeof c.landscape !== "boolean" ||
+      (c.orientation !== "auto" &&
+        c.landscape !== (c.orientation === "landscape")) ||
+      !Number.isSafeInteger(c.sourceWidth) ||
+      c.sourceWidth < 1 ||
+      !Number.isSafeInteger(c.sourceHeight) ||
+      c.sourceHeight < 1 ||
+      !plain(c.view) ||
+      !bounded(c.view.x, 0, 1) ||
+      !bounded(c.view.y, 0, 1) ||
+      !bounded(c.view.z, 0.3, 4) ||
+      !plain(c.transform) ||
+      !Number.isInteger(c.transform.rot) ||
+      !bounded(c.transform.rot, 0, 3) ||
+      typeof c.transform.flipX !== "boolean" ||
+      typeof c.transform.flipY !== "boolean" ||
+      !bounded(c.transform.angle, -45, 45) ||
+      typeof c.background !== "string" ||
+      !/^#[a-fA-F0-9]{6}$/.test(c.background) ||
+      !date(c.approvedAt)
+    )
+      fail("Nieprawidłowy zapis kadru zdjęcia.");
+    return c;
+  }
+  function cropCurrent(row) {
+    const c = row.crop;
+    return (
+      !!c &&
+      c.sourceSha256 === row.source?.sha256 &&
+      c.size === row.settings.size &&
+      c.orientation === row.settings.orientation
+    );
+  }
+  // Approval date is not geometry. Re-approving an identical crop does not
+  // invalidate an existing result; any actual transform/view change does.
+  function cropKey(c) {
+    return c
+      ? JSON.stringify([
+          c.sourceSha256,
+          c.size,
+          c.orientation,
+          c.landscape,
+          c.sourceWidth,
+          c.sourceHeight,
+          c.transform.rot,
+          c.transform.flipX,
+          c.transform.flipY,
+          c.transform.angle,
+          c.view.x,
+          c.view.y,
+          c.view.z,
+          c.background,
+        ])
+      : null;
+  }
+  function updateSettings(row, key, value) {
+    validateSettings({ ...row.settings, [key]: value });
+    if (row.settings[key] === value) return;
+    if (key === "size" || key === "orientation") row.crop = null;
+    row.settings[key] = value;
+  }
   function validateDocument(d, orderId) {
     if (!plain(d) || d.format !== format || d.version !== 1)
       fail("Nieobsługiwana wersja danych zamówienia.");
@@ -65,12 +135,14 @@ function createOrderFolders(sizes) {
         fail("Nieprawidłowa lub powtórzona pozycja zamówienia.");
       seen.add(item.file);
       validateSettings(item.settings);
+      if (item.crop != null) validateCrop(item.crop);
       if (item.result != null) {
         const r = item.result;
         if (
           !plain(r) ||
           !hashPattern.test(r.sourceSha256) ||
           typeof r.settingsKey !== "string" ||
+          (r.cropKey != null && typeof r.cropKey !== "string") ||
           !date(r.generatedAt) ||
           (r.approvedAt != null && !date(r.approvedAt)) ||
           !Array.isArray(r.files) ||
@@ -127,7 +199,8 @@ function createOrderFolders(sizes) {
     if (row.result) {
       if (
         row.result.sourceSha256 !== row.source.sha256 ||
-        row.result.settingsKey !== settingsKey(row.settings)
+        row.result.settingsKey !== settingsKey(row.settings) ||
+        (row.result.cropKey ?? null) !== cropKey(row.crop)
       )
         return {
           key: "stale",
@@ -156,11 +229,18 @@ function createOrderFolders(sizes) {
           };
     }
     return row.settings.size
-      ? {
-          key: "prepared",
-          label: "Ustawienia przypisane",
-          reason: "Generowanie kolejki będzie kolejnym etapem.",
-        }
+      ? cropCurrent(row)
+        ? {
+            key: "cropped",
+            label: "✓ Kadr zatwierdzony",
+            reason:
+              "Kadr przygotowany. Generowanie kolejki będzie kolejnym etapem.",
+          }
+        : {
+            key: "prepared",
+            label: "Ustaw kadr",
+            reason: "Ustawienia przypisane. Kadr wymaga zatwierdzenia.",
+          }
       : {
           key: "pending",
           label: "Wybierz płótno",
@@ -229,6 +309,7 @@ function createOrderFolders(sizes) {
             name: fileHandle.name,
             settings: structuredClone(saved?.settings || defaults()),
             result: saved?.result || null,
+            crop: structuredClone(saved?.crop || null),
             source: null,
             file: null,
             outputsExist: false,
@@ -277,6 +358,7 @@ function createOrderFolders(sizes) {
         file: row.name,
         source: row.source,
         settings: structuredClone(row.settings),
+        crop: structuredClone(row.crop || null),
         result: row.result,
       });
     }
@@ -321,6 +403,11 @@ function createOrderFolders(sizes) {
     defaults,
     validateDocument,
     validateSettings,
+    validateCrop,
+    cropCurrent,
+    cropKey,
+    updateSettings,
+    digest,
   };
 }
 if (typeof module !== "undefined" && module.exports)

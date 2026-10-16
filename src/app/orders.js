@@ -154,7 +154,9 @@ function renderOrderPreparation() {
             row.error =
               "Nie można odczytać podglądu zdjęcia. Sprawdź format lub plik.";
             thumb.hidden = true;
-            tr.querySelectorAll("select").forEach((e) => (e.disabled = true));
+            tr.querySelectorAll("select,button").forEach(
+              (e) => (e.disabled = true),
+            );
             updateStatus();
             syncOrderPreparationView();
           };
@@ -207,8 +209,12 @@ function renderOrderPreparation() {
           select.value = row.settings[key] ?? "";
           select.disabled = !!row.error;
           select.onchange = () => {
-            row.settings[key] =
-              key === "difficulty" ? +select.value : select.value || null;
+            OrderFolders.updateSettings(
+              row,
+              key,
+              key === "difficulty" ? +select.value : select.value || null,
+            );
+            cropButton.disabled = !!row.error || !row.settings.size;
             order.dirty = true;
             changed.hidden = false;
             updateStatus();
@@ -217,6 +223,18 @@ function renderOrderPreparation() {
           cell.append(select);
           tr.append(cell);
         }
+        const cropButton = orderElement(
+          "button",
+          "order-crop-button",
+          "Ustaw kadr",
+        );
+        cropButton.setAttribute(
+          "aria-label",
+          `Ustaw kadr: ${order.name} / ${row.name}`,
+        );
+        cropButton.disabled = !!row.error || !row.settings.size;
+        cropButton.onclick = () => openOrderCrop(order, row);
+        photo.append(cropButton);
         updateStatus();
         tr.append(statusCell);
         body.append(tr);
@@ -246,7 +264,7 @@ async function readOrderFolder(root) {
   const readId = ++orderPreparation.readId;
   orderPreparation.busy = true;
   $("orders-list")
-    .querySelectorAll("select")
+    .querySelectorAll("select,button")
     .forEach((s) => (s.disabled = true));
   $("orders-choose").dataset.reading = "true";
   syncOrderPreparationView();
@@ -311,7 +329,7 @@ $("orders-save").onclick = async () => {
   const orders = dirtyOrders();
   orderPreparation.busy = true;
   $("orders-list")
-    .querySelectorAll("select")
+    .querySelectorAll("select,button")
     .forEach((s) => (s.disabled = true));
   syncOrderPreparationView();
   let saved = 0,

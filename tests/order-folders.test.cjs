@@ -326,3 +326,92 @@ test("Canceled scanning writes nothing and stream failure preserves the last set
   assert.equal(await fs.readFile(file, "utf8"), previous);
   assert.equal(order.dirty, true);
 });
+
+function approvedCrop(row) {
+  return {
+    version: 1,
+    sourceSha256: row.source.sha256,
+    size: row.settings.size,
+    orientation: row.settings.orientation,
+    landscape: false,
+    sourceWidth: 300,
+    sourceHeight: 500,
+    view: { x: 0.3, y: 0.6, z: 1.7 },
+    transform: { rot: 2, flipX: true, flipY: false, angle: -3.5 },
+    background: "#abcdef",
+    approvedAt: new Date().toISOString(),
+  };
+}
+test("Approved crops persist independently and source/canvas/orientation changes require new approval", async () => {
+  const root = await fixture(),
+    first = await model.scan(root);
+  for (const order of first.orders) {
+    const row = order.items[0];
+    row.settings.size = "45x65";
+    row.crop = approvedCrop(row);
+    if (order.name === "101") row.crop.view.x = 0.7;
+    await model.save(order);
+  }
+  const reopened = await model.scan(root),
+    row = reopened.orders[0].items[0];
+  assert.equal(row.crop.view.x, 0.3);
+  assert.equal(reopened.orders[1].items[0].crop.view.x, 0.7);
+  assert(model.cropCurrent(row));
+  assert.equal(model.state(row).key, "cropped");
+  const key = model.cropKey(row.crop);
+  row.crop.approvedAt = "2026-01-01T12:00:00Z";
+  assert.equal(model.cropKey(row.crop), key);
+  model.updateSettings(row, "profile", "2000");
+  model.updateSettings(row, "difficulty", 5);
+  assert(model.cropCurrent(row));
+  model.updateSettings(row, "orientation", "landscape");
+  assert.equal(row.crop, null);
+  model.updateSettings(row, "orientation", "auto");
+  assert(!model.cropCurrent(row), "changing back does not restore approval");
+  row.crop = approvedCrop(row);
+  model.updateSettings(row, "size", "55x75");
+  assert(!model.cropCurrent(row));
+  await fs.writeFile(path.join(root.location, "101", "zdjęcie.jpg"), "changed");
+  const changed = (await model.scan(root)).orders[1].items[0];
+  assert(!model.cropCurrent(changed));
+  assert.equal(model.state(changed).key, "prepared");
+});
+test("Invalid crop geometry is rejected and a changed crop invalidates an existing result", async () => {
+  const root = await fixture(),
+    order = (await model.scan(root)).orders[0],
+    row = order.items[0];
+  row.settings.size = "45x55";
+  row.crop = approvedCrop(row);
+  await model.save(order);
+  const good = structuredClone(row.crop);
+  for (const change of [
+    (c) => (c.view.z = 0),
+    (c) => (c.view.x = 2),
+    (c) => (c.transform.rot = 4),
+    (c) => (c.transform.angle = Infinity),
+    (c) => (c.transform.flipY = 1),
+    (c) => (c.sourceHeight = 0),
+    (c) => (c.sourceSha256 = "bad"),
+    (c) => (c.background = "url(x)"),
+    (c) => (c.orientation = "landscape"),
+    (c) => (c.approvedAt = "yesterday"),
+  ]) {
+    const c = structuredClone(good);
+    change(c);
+    assert.throws(() => model.validateCrop(c), /kadru/);
+    row.crop = c;
+    await assert.rejects(model.save(order), /kadru/);
+  }
+  row.crop = good;
+  row.result = {
+    sourceSha256: row.source.sha256,
+    settingsKey: model.settingsKey(row.settings),
+    cropKey: model.cropKey(good),
+    generatedAt: new Date().toISOString(),
+    files: ["wyniki/projekt.pbn"],
+  };
+  row.outputsExist = true;
+  assert.equal(model.state(row).key, "generated");
+  row.crop.view.x += 0.1;
+  assert.equal(model.state(row).key, "stale");
+});

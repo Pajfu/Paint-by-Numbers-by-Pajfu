@@ -1,6 +1,7 @@
 [
   "engine/core.js",
   "engine/paintability.js",
+  "app/crop-geometry.js",
   "app/setup.js",
   "engine/legacy.js",
   "detection/face-search.js",
@@ -17,6 +18,7 @@
   "app/workflow.js",
   "automation/order-folders.js",
   "app/orders.js",
+  "app/order-crop.js",
   "app/controls.js",
   "app/project.js"
 ]

@@ -188,23 +188,8 @@ function rp() {
 }
 // ---------- kadr ----------
 function cr() {
-  const [w, h] = dm($("size").value, $("land").checked),
-    a = w / h,
-    iw = img.naturalWidth,
-    ih = img.naturalHeight;
-  let bw = iw,
-    bh = ih;
-  if (iw / ih > a) bw = ih * a;
-  else bh = iw / a;
-  const cw = bw / crop.z,
-    ch = bh / crop.z;
-  const cl = (v, m) => Math.max(Math.min(0, m), Math.min(Math.max(0, m), v));
-  return [
-    cl(crop.x * iw - cw / 2, iw - cw),
-    cl(crop.y * ih - ch / 2, ih - ch),
-    cw,
-    ch,
-  ];
+  const [w, h] = dm($("size").value, $("land").checked);
+  return cropRectangle(img.naturalWidth, img.naturalHeight, w, h, crop);
 }
 function frame(x, W, H, w, h, fw, fh, lw) {
   const mx = ((w - fw) / 2 / w) * W,
@@ -276,22 +261,12 @@ $("size").onchange = $("land").onchange = $("bg").oninput = dc;
 function tf(keep) {
   if (!orig) return;
   imgSeq++;
-  const r = rot % 2,
-    w = orig.naturalWidth,
-    h = orig.naturalHeight,
-    c = document.createElement("canvas");
-  const workingScale = Math.min(1, 4096 / Math.max(w, h));
-  c.width = Math.round((r ? h : w) * workingScale);
-  c.height = Math.round((r ? w : h) * workingScale);
-  const x = c.getContext("2d");
-  x.translate(c.width / 2, c.height / 2);
-  x.scale(workingScale, workingScale);
-  x.rotate(((rot * 90 + +$("ang").value) * Math.PI) / 180);
-  x.scale(fx ? -1 : 1, fy ? -1 : 1);
-  x.drawImage(orig, -w / 2, -h / 2);
-  c.naturalWidth = c.width;
-  c.naturalHeight = c.height;
-  img = c;
+  img = transformCropImage(orig, {
+    rot,
+    flipX: !!fx,
+    flipY: !!fy,
+    angle: +$("ang").value,
+  });
   if (!keep) {
     crop = { x: 0.5, y: 0.5, z: 1 };
     $("zm").value = 1;

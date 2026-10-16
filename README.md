@@ -112,9 +112,11 @@ Zamowienia/
 
 Zdjęcia mają być bezpośrednio w folderze zamówienia. Zdjęcia w katalogu nadrzędnym są zgłaszane jako pominięte; podfoldery wyników wewnątrz zamówienia nie są skanowane jako wejścia. Obsługiwane wejścia tabeli: JPG/JPEG, PNG, WebP, AVIF, BMP, GIF i SVG; odczyt podglądu zależy od dekodera przeglądarki.
 
-Każdemu zdjęciu przypisz płótno, orientację, profil Picarta i trudność, a następnie kliknij **Zapisz ustawienia**. Orientacja **Zaproponuj** pozostawia decyzję do przygotowania kadru; nie jest jeszcze zatwierdzonym kadrem. Zapis tworzy `.pbn-zamowienie.json` (format `pbn-order-preparation`, wersja 1) w każdym zmienionym zamówieniu. Dane są powiązane z zawartością zdjęcia przez SHA-256; po ponownym wybraniu folderu wracają ustawienia poszczególnych zdjęć. Przeglądarka poprosi o dostęp do odczytu i zapisu wybranego katalogu. Wymagany desktopowy Edge lub Chrome obsługujący wybór folderu z zapisem.
+Każdemu zdjęciu przypisz płótno, orientację, profil Picarta i trudność. Przycisk **Ustaw kadr** otwiera osobne okno: przesuń zdjęcie, ustaw powiększenie, obrót, odbicie lub prostowanie i kliknij **Zatwierdź kadr**. Złota ramka pokazuje front płótna. Orientacja **Zaproponuj** dobiera ułożenie według proporcji zdjęcia po obrocie; jawnie wybrana pionowa/pozioma ma pierwszeństwo. Można zmienić tę decyzję w oknie kadru. **Anuluj** lub Escape zachowuje poprzedni kadr.
 
-Tabela potrafi odczytać osobne zapisane oznaczenia **Wygenerowane** i **Zatwierdzone**. Wymagają zgodnego zdjęcia i ustawień oraz obecności wymienionych plików wyniku, w tym projektu `.pbn`. Zmienione źródło lub ustawienia oznaczają **Wynik nieaktualny**, brak plików jest zgłaszany osobno. To oznaczenia zapisanej pracy, nie certyfikat QA ani zgoda na eksport. Ten etap nie tworzy jeszcze wyników ani takich oznaczeń: wykonywanie kolejki, kadrowanie pozycji i odbiór wyniku są kolejnymi etapami.
+Następnie kliknij **Zapisz ustawienia**. Zapis tworzy `.pbn-zamowienie.json` (format `pbn-order-preparation`, wersja 1) w każdym zmienionym zamówieniu. Dane zawierają SHA-256 źródła, ustawienia i opcjonalny zatwierdzony kadr: proporcje płótna, rozstrzygniętą orientację, wymiary zdjęcia, pełny transform, powiększenie/przesunięcie oraz kolor tła. Po ponownym wybraniu folderu wracają indywidualne kadry. Zmiana źródła, płótna lub orientacji wymaga nowego zatwierdzenia; profil i trudność nie zmieniają kadru. Kadrowanie zamówień korzysta z tych samych obliczeń co zwykły generator i nie podmienia otwartego projektu ani jego niezapisanych poprawek. Przeglądarka poprosi o dostęp do odczytu i zapisu wybranego katalogu. Wymagany desktopowy Edge lub Chrome obsługujący wybór folderu z zapisem.
+
+Tabela odróżnia **Kadr zatwierdzony** od zapisanych oznaczeń wyniku **Wygenerowane** i **Zatwierdzone**. Te drugie wymagają zgodnego zdjęcia, ustawień i kadru oraz obecności wymienionych plików wyniku, w tym projektu `.pbn`. Zmiana oznacza **Wynik nieaktualny**, brak plików jest zgłaszany osobno. To oznaczenia zapisanej pracy, nie certyfikat QA ani zgoda na eksport. Ten etap przygotowuje kadry i ustawienia; wykonywanie kolejki i odbiór wygenerowanych wyników są kolejnymi etapami.
 
 Oryginały, wyniki i ręczne poprawki nie są nadpisywane. Uszkodzone/nieobsługiwane dane blokują zapis danego zamówienia; inne można nadal przygotować. Zmiana danych przez drugą sesję lub zmiana zdjęcia na dysku od czasu odczytu wymaga ponownego odczytania folderu. Błąd zapisu jest jawny i nie jest przedstawiany jako powodzenie. Przy odczycie/zapisie nie uruchamiają się analiza ani generator.
 
@@ -132,6 +134,7 @@ node tests/brush-certificate-browser.cjs
 node tests/workflow-browser.cjs
 node tests/start-category-browser.cjs
 node tests/orders-browser.cjs
+node tests/order-crop-browser.cjs
 node tests/recommendation-browser.cjs
 node tests/visual-detail-browser.cjs
 node tests/batch-edit-browser.cjs
