@@ -239,6 +239,22 @@ const { chromium } = require("playwright"),
       scroll,
     );
     assert.equal(await stage(), "edit");
+    await page.evaluate(() => {
+      window.beforeAutomationResult = R;
+    });
+    await page.locator("#open-orders").click();
+    assert.equal(await stage(), "automation");
+    assert(await page.evaluate(() => R === window.beforeAutomationResult));
+    await page.locator("#orders-normal").click();
+    assert.equal(await stage(), "edit");
+    assert.equal(await page.locator("#zoom-level").innerText(), zoom);
+    assert.deepEqual(
+      await page.evaluate(() => ({
+        left: $("editor-viewport").scrollLeft,
+        top: $("editor-viewport").scrollTop,
+      })),
+      scroll,
+    );
     const saved = await page.evaluate(() => projectData());
     const fresh = await browser.newPage();
     fresh.on("pageerror", (e) => errors.push(e.message));

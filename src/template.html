@@ -1112,6 +1112,130 @@
         font-size: 15px;
         font-weight: 500;
       }
+      #start-orders {
+        margin-top: 16px;
+        min-height: 42px;
+      }
+      #p-orders > h2 {
+        font:
+          400 30px Georgia,
+          serif;
+        margin: 22px 0 12px;
+      }
+      .orders-intro {
+        max-width: 760px;
+        line-height: 1.8;
+        color: #b9b1a3;
+      }
+      #orders-folder {
+        margin: 22px 0 8px;
+        font-size: 20px;
+        overflow-wrap: anywhere;
+      }
+      #orders-count,
+      #orders-message {
+        margin: 12px 0;
+        line-height: 1.7;
+        overflow-wrap: anywhere;
+      }
+      #orders-progress {
+        width: 100%;
+        height: 8px;
+        accent-color: var(--a);
+      }
+      .order-card {
+        padding: 18px;
+        margin: 18px 0;
+        border: 1px solid var(--b);
+        border-radius: 10px;
+        background: var(--s);
+        min-width: 0;
+      }
+      .order-card h3 {
+        font-size: 17px;
+        margin-bottom: 16px;
+        overflow-wrap: anywhere;
+      }
+      .order-unsaved {
+        display: inline-block;
+        font-size: 11px;
+        font-weight: 400;
+        color: #e2be76;
+        margin-left: 14px;
+      }
+      .order-table-wrap {
+        width: 100%;
+        overflow-x: auto;
+      }
+      .order-table {
+        width: 100%;
+        min-width: 1000px;
+        border-collapse: collapse;
+        text-align: left;
+      }
+      .order-table th {
+        color: #b9b1a3;
+        font-weight: 500;
+        padding: 10px;
+        border-bottom: 1px solid var(--b);
+      }
+      .order-table td {
+        padding: 14px 10px;
+        vertical-align: top;
+        border-bottom: 1px solid #ffffff09;
+      }
+      .order-table select {
+        width: 100%;
+        min-width: 125px;
+      }
+      .order-photo {
+        width: 170px;
+        max-width: 200px;
+        overflow-wrap: anywhere;
+      }
+      .order-photo img {
+        display: block;
+        width: 100px;
+        height: 85px;
+        object-fit: contain;
+        background: #111;
+        border-radius: 5px;
+        margin-bottom: 8px;
+      }
+      .order-state {
+        min-width: 185px;
+        max-width: 240px;
+      }
+      .order-state small {
+        display: block;
+        margin-top: 8px;
+        line-height: 1.6;
+      }
+      .order-status {
+        font-size: 12px;
+        font-weight: 600;
+      }
+      .order-status.generated,
+      .order-status.approved {
+        color: #9ccb9a;
+      }
+      .order-status.stale,
+      .order-status.review {
+        color: #e2be76;
+      }
+      .order-status.error,
+      .order-error {
+        color: #f0a39b;
+      }
+      .order-note {
+        color: #b9b1a3;
+        line-height: 1.7;
+        margin: 10px 0;
+      }
+      body[data-stage="automation"] #task-progress,
+      body[data-stage="automation"] #st {
+        display: none;
+      }
       .start-advanced-heading span {
         color: #d6bb7b;
         background: #d6bb7b10;
@@ -1220,6 +1344,9 @@
         display: none !important;
       }
       @media (max-width: 700px) {
+        #p-orders .step-actions > #orders-choose {
+          flex: 1 0 100%;
+        }
         main {
           padding: 16px 12px;
         }
@@ -1565,6 +1692,7 @@
           <p>Przygotuj, dopracuj i zapisz obraz do malowania.</p>
         </div>
         <div class="project-actions" id="project-actions">
+          <button id="open-orders" hidden>Automatyzacja</button>
           <button id="change-image" hidden>Zmień obraz</button>
           <button id="open-settings" hidden>Dostosuj ustawienia</button>
         </div>
@@ -1593,6 +1721,40 @@
         <p id="task-count"></p>
       </section>
       <div class="tabs" id="tb"></div>
+      <section class="pn" id="p-orders" aria-label="Przygotowanie zamówień">
+        <div class="step-actions">
+          <button id="orders-normal">← Wróć do generatora</button>
+        </div>
+        <h2>Przygotuj zamówienia</h2>
+        <p class="orders-intro">
+          Wybierz folder nadrzędny. Wewnątrz umieść foldery nazwane numerami
+          zamówień, a w nich zdjęcia. Każdemu zdjęciu przypisz płótno i
+          ustawienia. Orientację możesz wskazać zgodnie z zamówieniem lub
+          pozostawić do zaproponowania podczas przygotowania kadru.
+        </p>
+        <div class="step-actions">
+          <button class="p step-primary" id="orders-choose">
+            Wybierz folder zamówień
+          </button>
+          <button id="orders-refresh" hidden>Odczytaj ponownie</button>
+          <button id="orders-save" hidden>Zapisz ustawienia</button>
+          <button id="orders-cancel" hidden>Anuluj odczyt</button>
+        </div>
+        <p class="order-note">
+          Zapis tworzy osobny plik danych w każdym zamówieniu. Zdjęcia i
+          dotychczasowe wyniki pozostają zachowane. Generowanie kolejki i
+          zatwierdzanie kadrów będą następnym etapem.
+        </p>
+        <progress
+          id="orders-progress"
+          aria-label="Odczyt lub zapis zamówień"
+          hidden
+        ></progress>
+        <p id="orders-message" role="status" aria-live="polite"></p>
+        <h3 id="orders-folder"></h3>
+        <p id="orders-count"></p>
+        <div id="orders-list"></div>
+      </section>
       <section
         id="project-opening-preview"
         hidden
@@ -1703,16 +1865,17 @@
               <div class="start-advanced-body">
                 <div class="start-advanced-heading">
                   <h2>Automatyzacja zamówień</h2>
-                  <span>W przygotowaniu</span>
+                  <span>Przygotowanie folderów</span>
                 </div>
                 <p>
-                  Tu pojawi się obsługa folderów zamówień: zatwierdzanie kadrów,
-                  generowanie kolejki i komplet plików dla każdego obrazu.
+                  Otwórz foldery zamówień i przypisz zdjęciom płótna oraz
+                  ustawienia.
                 </p>
                 <p>
-                  Lista zachowa oznaczenia obrazów wygenerowanych i
-                  zatwierdzonych, także po ponownym otwarciu folderu.
+                  Dane są zapisywane w folderach i wracają po ich ponownym
+                  otwarciu.
                 </p>
+                <button id="start-orders">Otwórz automatyzację →</button>
               </div>
             </details>
           </div>

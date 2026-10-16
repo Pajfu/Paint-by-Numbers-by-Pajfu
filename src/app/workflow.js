@@ -70,17 +70,21 @@ function syncWorkflowLayout(t = tab) {
       ? img
         ? "crop"
         : "start"
-      : t === "settings"
-        ? "settings"
-        : t === "pv"
-          ? "edit"
-          : "export";
+      : t === "orders"
+        ? "automation"
+        : t === "settings"
+          ? "settings"
+          : t === "pv"
+            ? "edit"
+            : "export";
   document.body.dataset.stage = stage;
   $("settings-panel").hidden = stage !== "settings";
-  document.querySelector(".workflow").hidden = stage === "start";
-  $("open-settings").hidden = !img && !R;
-  $("change-image").hidden = !img && !R;
-  $("save-project").hidden = !img && !R;
+  document.querySelector(".workflow").hidden = ["start", "automation"].includes(
+    stage,
+  );
+  $("open-settings").hidden = stage === "automation" || (!img && !R);
+  $("change-image").hidden = stage === "automation" || (!img && !R);
+  $("save-project").hidden = stage === "automation" || (!img && !R);
   $("tb").hidden = stage !== "export";
   $("bar").hidden = !R || stage !== "export";
   $("export-panel").hidden = !R || stage !== "export";
@@ -102,6 +106,7 @@ function syncWorkflowLayout(t = tab) {
   });
   updateWorkflowStep(stage === "start" ? "crop" : stage);
   syncSettingsSummary();
+  syncOrderPreparationView(stage);
 }
 function confirmWorkflowCrop() {
   if (!img || operationBusy) return;
@@ -365,6 +370,7 @@ function finishGuidedWorkflowLayout() {
   $("editor-tools").querySelector(".editor-extra").append(repairButton);
   [...$("tb").children].slice(0, 2).forEach((b) => (b.hidden = true));
   syncWorkflowLayout();
+  restoreOrderCategory();
 }
 function finishTaskProgress(error = null) {
   if (!taskProgress.active) return;

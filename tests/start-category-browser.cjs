@@ -37,6 +37,12 @@ const { chromium } = require("playwright"),
     await context.close();
     page = await open();
     assert.equal(await isAutomation(page), true);
+    assert.equal(
+      await page.locator("body").getAttribute("data-stage"),
+      "automation",
+    );
+    await page.locator("#orders-normal").click();
+    await page.locator("#start-advanced > summary").click();
     // Canceling the image picker must keep the category. Choosing an actual
     // image enters normal generation and must survive another browser restart.
     const chooser = page.waitForEvent("filechooser");

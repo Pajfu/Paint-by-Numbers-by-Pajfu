@@ -1,0 +1,328 @@
+const { test } = require("node:test"),
+  assert = require("node:assert/strict"),
+  fs = require("node:fs/promises"),
+  path = require("node:path"),
+  { createOrderFolders } = require("../src/automation/order-folders.js");
+const model = createOrderFolders([
+  "45x45",
+  "45x55",
+  "45x65",
+  "55x75",
+  "65x65",
+  "65x85",
+]);
+// Real temporary files through the browser's small file-handle interface.
+// Native handle/stream behavior is additionally exercised by orders-browser.
+class Directory {
+  constructor(location) {
+    this.location = location;
+    this.name = path.basename(location);
+    this.kind = "directory";
+  }
+  async *entries() {
+    for (const e of await fs.readdir(this.location, { withFileTypes: true }))
+      if (!e.isSymbolicLink())
+        yield [
+          e.name,
+          e.isDirectory()
+            ? new Directory(path.join(this.location, e.name))
+            : new FileHandle(path.join(this.location, e.name)),
+        ];
+  }
+  async getFileHandle(name, options = {}) {
+    const location = path.join(this.location, name);
+    try {
+      await fs.stat(location);
+    } catch (e) {
+      if (e.code !== "ENOENT") throw e;
+      if (!options.create)
+        throw new DOMException("Missing file", "NotFoundError");
+      await fs.writeFile(location, "", { flag: "ax" });
+    }
+    return new FileHandle(location);
+  }
+  async getDirectoryHandle(name) {
+    const location = path.join(this.location, name);
+    try {
+      if (!(await fs.stat(location)).isDirectory())
+        throw Error("Not a directory");
+    } catch (e) {
+      if (e.code === "ENOENT")
+        throw new DOMException("Missing folder", "NotFoundError");
+      throw e;
+    }
+    return new Directory(location);
+  }
+}
+class FileHandle {
+  constructor(location) {
+    this.location = location;
+    this.name = path.basename(location);
+    this.kind = "file";
+  }
+  async getFile() {
+    return new File([await fs.readFile(this.location)], this.name);
+  }
+  async createWritable() {
+    let bytes;
+    return {
+      write: async (data) => {
+        bytes = data;
+      },
+      close: async () => {
+        await fs.writeFile(this.location, bytes);
+      },
+      abort: async () => {},
+    };
+  }
+}
+async function fixture() {
+  const out = path.resolve("benchmark/outputs/order-folders-tests");
+  await fs.mkdir(out, { recursive: true });
+  const root = await fs.mkdtemp(path.join(out, "case-"));
+  for (const name of ["100", "101"]) {
+    await fs.mkdir(path.join(root, name));
+    await fs.writeFile(
+      path.join(root, name, "zdjęcie.jpg"),
+      "original-" + name,
+    );
+  }
+  return new Directory(root);
+}
+async function store(order, document) {
+  await fs.writeFile(
+    path.join(order.handle.location, model.metadataName),
+    JSON.stringify(document),
+  );
+}
+test("Order folders preserve independent settings and source bytes across a fresh scan", async () => {
+  const root = await fixture();
+  await fs.writeFile(path.join(root.location, "loose.png"), "ignored");
+  await fs.mkdir(path.join(root.location, "100", "wyniki"));
+  await fs.writeFile(
+    path.join(root.location, "100", "wyniki", "ukończony.png"),
+    "old-output",
+  );
+  const first = await model.scan(root);
+  assert.equal(first.rootFiles, 1);
+  assert.equal(first.orders.length, 2);
+  assert.equal(first.orders[0].items.length, 1);
+  first.orders[0].items[0].settings = {
+    size: "55x75",
+    orientation: "landscape",
+    profile: "2000",
+    difficulty: 5,
+  };
+  first.orders[1].items[0].settings.size = "45x55";
+  for (const order of first.orders) await model.save(order);
+  const reopened = await model.scan(new Directory(root.location));
+  assert.deepEqual(
+    reopened.orders.map((o) => o.items[0].settings.size),
+    ["55x75", "45x55"],
+  );
+  assert.equal(reopened.orders[0].items[0].settings.difficulty, 5);
+  assert(reopened.orders.every((o) => !o.dirty));
+  assert.equal(
+    await fs.readFile(path.join(root.location, "100", "zdjęcie.jpg"), "utf8"),
+    "original-100",
+  );
+  assert.equal(
+    await fs.readFile(
+      path.join(root.location, "100", "wyniki", "ukończony.png"),
+      "utf8",
+    ),
+    "old-output",
+  );
+});
+test("Completion indicators require the same source/settings and existing result files; they are not QA", async () => {
+  const root = await fixture(),
+    scanned = await model.scan(root),
+    order = scanned.orders[0],
+    row = order.items[0];
+  row.settings.size = "45x55";
+  await model.save(order);
+  await fs.mkdir(path.join(order.handle.location, "wyniki"));
+  await fs.writeFile(
+    path.join(order.handle.location, "wyniki", "projekt.pbn"),
+    "saved-project-marker",
+  );
+  const doc = structuredClone(order.document);
+  doc.items[0].result = {
+    sourceSha256: row.source.sha256,
+    settingsKey: model.settingsKey(row.settings),
+    generatedAt: new Date().toISOString(),
+    files: ["wyniki/projekt.pbn"],
+  };
+  await store(order, doc);
+  let current = (await model.scan(root)).orders[0].items[0];
+  assert.equal(model.state(current).key, "generated");
+  doc.items[0].result.approvedAt = new Date().toISOString();
+  await store(order, doc);
+  current = (await model.scan(root)).orders[0].items[0];
+  assert.equal(model.state(current).key, "approved");
+  current.settings.difficulty = 4;
+  assert.equal(model.state(current).key, "stale");
+  await fs.writeFile(
+    path.join(order.handle.location, "zdjęcie.jpg"),
+    "changed-image",
+  );
+  assert.equal(
+    model.state((await model.scan(root)).orders[0].items[0]).key,
+    "stale",
+  );
+  await fs.writeFile(
+    path.join(order.handle.location, "zdjęcie.jpg"),
+    "original-100",
+  );
+  await fs.unlink(path.join(order.handle.location, "wyniki", "projekt.pbn"));
+  assert.equal(
+    model.state((await model.scan(root)).orders[0].items[0]).key,
+    "review",
+  );
+});
+test("Malformed/unknown metadata stays untouched and does not prevent preparing other orders", async () => {
+  for (const text of [
+    "{bad-json",
+    JSON.stringify({
+      format: model.format,
+      version: 99,
+      orderId: "100",
+      items: [],
+    }),
+  ]) {
+    const root = await fixture(),
+      file = path.join(root.location, "100", model.metadataName);
+    await fs.writeFile(file, text);
+    const result = await model.scan(root);
+    assert(result.orders[0].error);
+    assert.equal(result.orders[0].dirty, false);
+    await assert.rejects(model.save(result.orders[0]));
+    result.orders[1].items[0].settings.size = "45x65";
+    await model.save(result.orders[1]);
+    assert.equal(await fs.readFile(file, "utf8"), text);
+  }
+});
+test("Unsafe result paths, duplicate photos and invalid settings cannot become saved completion", () => {
+  const item = {
+      file: "photo.jpg",
+      source: { sha256: "a".repeat(64), size: 3 },
+      settings: model.defaults(),
+    },
+    doc = { format: model.format, version: 1, orderId: "100", items: [item] };
+  for (const file of [
+    "../other/projekt.pbn",
+    "/outside/a.pbn",
+    "C:/outside/a.pbn",
+    "wyniki/../a.pbn",
+    "wyniki\\a.pbn",
+  ])
+    assert.throws(() =>
+      model.validateDocument(
+        {
+          ...doc,
+          items: [
+            {
+              ...item,
+              result: {
+                sourceSha256: "a".repeat(64),
+                settingsKey: "x",
+                generatedAt: new Date().toISOString(),
+                files: [file],
+              },
+            },
+          ],
+        },
+        "100",
+      ),
+    );
+  assert.throws(() =>
+    model.validateDocument({ ...doc, items: [item, item] }, "100"),
+  );
+  assert.throws(() =>
+    model.validateSettings({ ...item.settings, difficulty: 0 }),
+  );
+  assert.throws(() =>
+    model.validateSettings({ ...item.settings, size: "1x1" }),
+  );
+});
+test("A second session or a changed source blocks stale writes without overwriting disk data", async () => {
+  const root = await fixture(),
+    order = (await model.scan(root)).orders[0];
+  await model.save(order);
+  const second = (await model.scan(root)).orders[0];
+  order.items[0].settings.size = "55x75";
+  await model.save(order);
+  const text = await fs.readFile(
+    path.join(order.handle.location, model.metadataName),
+    "utf8",
+  );
+  await assert.rejects(model.save(second), /zmieniły się/);
+  assert.equal(
+    await fs.readFile(
+      path.join(order.handle.location, model.metadataName),
+      "utf8",
+    ),
+    text,
+  );
+  await fs.writeFile(
+    path.join(order.handle.location, "zdjęcie.jpg"),
+    "new-source",
+  );
+  await assert.rejects(model.save(order), /zmieniło się/);
+  assert.equal(
+    await fs.readFile(
+      path.join(order.handle.location, model.metadataName),
+      "utf8",
+    ),
+    text,
+  );
+});
+test("Missing photos keep their recorded data when another photo is added and saved", async () => {
+  const root = await fixture(),
+    order = (await model.scan(root)).orders[0];
+  order.items[0].settings.size = "45x65";
+  await model.save(order);
+  await fs.unlink(path.join(order.handle.location, "zdjęcie.jpg"));
+  await fs.writeFile(path.join(order.handle.location, "new.png"), "new");
+  const current = (await model.scan(root)).orders[0];
+  assert.deepEqual(current.missing, ["zdjęcie.jpg"]);
+  await model.save(current);
+  assert.equal(current.document.items.length, 2);
+  assert.equal(
+    current.document.items.find((i) => i.file === "zdjęcie.jpg").settings.size,
+    "45x65",
+  );
+});
+test("Canceled scanning writes nothing and stream failure preserves the last settings", async () => {
+  const root = await fixture();
+  let checks = 0;
+  await assert.rejects(
+    model.scan(root, {
+      check: () => {
+        if (++checks > 2) throw new DOMException("Canceled", "AbortError");
+      },
+    }),
+  );
+  assert(
+    !(await fs.readdir(path.join(root.location, "100"))).includes(
+      model.metadataName,
+    ),
+  );
+  const order = (await model.scan(root)).orders[0];
+  await model.save(order);
+  const file = path.join(order.handle.location, model.metadataName),
+    previous = await fs.readFile(file, "utf8"),
+    original = order.handle.getFileHandle.bind(order.handle);
+  order.items[0].settings.size = "55x75";
+  order.dirty = true;
+  order.handle.getFileHandle = async (...args) => {
+    const handle = await original(...args);
+    handle.createWritable = async () => {
+      throw new DOMException("Denied", "NotAllowedError");
+    };
+    return handle;
+  };
+  await assert.rejects(model.save(order));
+  assert.equal(await fs.readFile(file, "utf8"), previous);
+  assert.equal(order.dirty, true);
+});

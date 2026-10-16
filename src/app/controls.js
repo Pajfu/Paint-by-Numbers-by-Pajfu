@@ -75,7 +75,7 @@ function tabTo(t) {
         $("editor-viewport").scrollTop = workflowView.editorScroll.top;
       }
     } else if (t === "pal") $("p-pal").firstChild.replaceChildren(sheet(R));
-    else if (!["var", "settings"].includes(t))
+    else if (!["var", "settings", "orders"].includes(t))
       $("p-" + t).firstChild.replaceChildren(
         paint(R, Math.min(3, 1600 / Math.max(R.W, R.H)), t),
       );

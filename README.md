@@ -23,7 +23,7 @@ Orientacja jest dobierana według proporcji zdjęcia i płótna, tak aby zachowa
 
 Górny pasek prowadzi przez cztery etapy: kadr, ustawienia, edycję i eksport. Stały boczny panel zastępują ustawienia kontekstowe i okno opcji dodatkowych. Podczas analizy kadru i generowania widać nazwę etapu oraz przycisk anulowania. Pasek pokazuje zmierzony postęp bieżącego etapu albo oczekiwanie; nie udaje procentu całego zadania. Podsumowanie wzoru oddziela blokady eksportu od uwag. Pełne dane są w zwijanych szczegółach oraz raporcie pól.
 
-Na ekranie startowym sekcja **Zaawansowane** opisuje przygotowywaną obsługę folderów zamówień. Program zapamiętuje w przeglądarce, czy sekcja Automatyzacja była otwarta, czy pozostałeś przy zwykłym generowaniu, i odtwarza wybór po ponownym uruchomieniu. Zwiń **Zaawansowane**, aby zapamiętać powrót do zwykłego generowania. Ten wybór nie jest częścią projektu `.pbn`; gdy przeglądarka blokuje zapisywanie preferencji, nadal można przełączać sekcję podczas bieżącej pracy. Kolejka i zapamiętywanie statusów zamówień nie są jeszcze uruchomione; bieżący generator nadal obsługuje pojedynczy obraz.
+**Zaawansowane → Otwórz automatyzację** otwiera przygotowanie folderów zamówień. Program zapamiętuje kategorię w przeglądarce i wraca do niej po ponownym uruchomieniu. **Wróć do generatora** zachowuje otwarty obraz/projekt; z edytora można wrócić przyciskiem **Automatyzacja** w nagłówku. Wybór kategorii nie jest częścią projektu `.pbn`. Gdy przeglądarka blokuje preferencje, nadal można przełączać kategorie podczas bieżącej pracy.
 
 Lokalna naprawa kształtu pokazuje liczbę sprawdzonych pól i prób. W trudnym przypadku kończy poszukiwanie po ograniczonej liczbie kosztownych prób i pokazuje podgląd do edycji wraz z powodem zatrzymania. Nierozwiązane problemy nadal blokują eksport szablonu.
 
@@ -97,6 +97,27 @@ Projekt `.pbn` przechowuje obrazy, kadr, ustawienia, palety, mapy pól, numery, 
 
 Nowy zapis zawiera także lekki podgląd PNG, wyświetlany podczas otwierania. Edycja i eksport są dostępne po zakończeniu kontroli. Gotowy wynik adaptacyjny zapisuje również krzywe i pozycje numerów: przy zgodnej wersji silnika i identycznych danych można pominąć ponowne dopasowywanie krzywych. Program nadal odbudowuje mapę i numery, mierzy font oraz niezależnie sprawdza wspólne granice, ręczną ochronę, fizyczną tolerancję i miejsce na pędzel. Zapisane sumy kontrolne nie zastępują tych zabezpieczeń. Nieaktualny lub uszkodzony cache powoduje pełne przeliczenie; nie zmienia kryteriów jakości. Starszy plik v3 trzeba raz otworzyć i zapisać ponownie, aby skorzystać z przyspieszenia. Oczekująca seria edycji zapisuje podgląd, ale finalne krzywe przygotowuje dopiero po zakończeniu edycji. Dodatkowe dane zwiększają rozmiar projektu i koszt zapisywania.
 
+## Foldery zamówień
+
+W kategorii **Automatyzacja** wybierz folder nadrzędny z podfolderami nazwanymi numerami zamówień:
+
+```text
+Zamowienia/
+  1001/
+    zdjecie.jpg
+    drugie.png
+  1002/
+    portret.jpg
+```
+
+Zdjęcia mają być bezpośrednio w folderze zamówienia. Zdjęcia w katalogu nadrzędnym są zgłaszane jako pominięte; podfoldery wyników wewnątrz zamówienia nie są skanowane jako wejścia. Obsługiwane wejścia tabeli: JPG/JPEG, PNG, WebP, AVIF, BMP, GIF i SVG; odczyt podglądu zależy od dekodera przeglądarki.
+
+Każdemu zdjęciu przypisz płótno, orientację, profil Picarta i trudność, a następnie kliknij **Zapisz ustawienia**. Orientacja **Zaproponuj** pozostawia decyzję do przygotowania kadru; nie jest jeszcze zatwierdzonym kadrem. Zapis tworzy `.pbn-zamowienie.json` (format `pbn-order-preparation`, wersja 1) w każdym zmienionym zamówieniu. Dane są powiązane z zawartością zdjęcia przez SHA-256; po ponownym wybraniu folderu wracają ustawienia poszczególnych zdjęć. Przeglądarka poprosi o dostęp do odczytu i zapisu wybranego katalogu. Wymagany desktopowy Edge lub Chrome obsługujący wybór folderu z zapisem.
+
+Tabela potrafi odczytać osobne zapisane oznaczenia **Wygenerowane** i **Zatwierdzone**. Wymagają zgodnego zdjęcia i ustawień oraz obecności wymienionych plików wyniku, w tym projektu `.pbn`. Zmienione źródło lub ustawienia oznaczają **Wynik nieaktualny**, brak plików jest zgłaszany osobno. To oznaczenia zapisanej pracy, nie certyfikat QA ani zgoda na eksport. Ten etap nie tworzy jeszcze wyników ani takich oznaczeń: wykonywanie kolejki, kadrowanie pozycji i odbiór wyniku są kolejnymi etapami.
+
+Oryginały, wyniki i ręczne poprawki nie są nadpisywane. Uszkodzone/nieobsługiwane dane blokują zapis danego zamówienia; inne można nadal przygotować. Zmiana danych przez drugą sesję lub zmiana zdjęcia na dysku od czasu odczytu wymaga ponownego odczytania folderu. Błąd zapisu jest jawny i nie jest przedstawiany jako powodzenie. Przy odczycie/zapisie nie uruchamiają się analiza ani generator.
+
 ## Build i testy
 
 Źródła są w `src/`; nie edytuj wygenerowanego HTML. Node.js 24 i pnpm 11:
@@ -110,6 +131,7 @@ node tests/production-browser.cjs
 node tests/brush-certificate-browser.cjs
 node tests/workflow-browser.cjs
 node tests/start-category-browser.cjs
+node tests/orders-browser.cjs
 node tests/recommendation-browser.cjs
 node tests/visual-detail-browser.cjs
 node tests/batch-edit-browser.cjs
