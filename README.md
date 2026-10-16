@@ -128,7 +128,11 @@ Kolejka zapisuje przygotowanie wybranych zdjęć, a potem przetwarza je po jedny
 
 Przycisk **Podgląd wyniku** otwiera zapisany obraz bez zastępowania bieżącego projektu. Możesz powiększać, oddalać i przełączać między szybkim podglądem, pełnym ukończonym obrazem, obrazem z numerami i szablonem (jeśli zostały wygenerowane). Podsumowanie pokazuje płótno, profil, rzeczywiście użyte kolory i trudność, ewentualne podniesienie poziomu oraz stan QA z raportu. **Zatwierdź wygląd** zapisuje datę akceptacji; oznaczenie wraca po ponownym wybraniu folderu, także po restarcie. Wynik **Do poprawy** można obejrzeć i edytować, ale nie zatwierdzić.
 
-**Edytuj .pbn w nowej karcie** otwiera niezależny edytor z pełną kontrolą projektu. Otwarty projekt i jego niezapisane zmiany pozostają zachowane. Jeśli przeglądarka blokuje nową kartę, użyj **Pobierz .pbn**. Zapisuj poprawki pod nową nazwą: ten etap nie publikuje jeszcze zmian z edytora jako nowej wersji zamówienia.
+**Edytuj .pbn w nowej karcie** otwiera niezależny edytor z pełną kontrolą projektu. Otwarty projekt i jego niezapisane zmiany pozostają zachowane. Jeśli przeglądarka blokuje nową kartę, użyj **Pobierz .pbn**.
+
+W edytorze uruchomionym z aktualnego zamówienia przycisk **Zapisz nową wersję zamówienia** kończy oczekującą serię poprawek, sprawdza wzór i zapisuje kolejny pełny zestaw do nowego folderu `wyniki/`. Zachowuje ręczne kolory i wygładzone kontury; nie uruchamia ponownie analizy ani generowania. Poprzednie pliki i ich akceptacja pozostają nienaruszone. Manifest i raport wskazują wersję macierzystą oraz sumy kontrolne jej manifestu i projektu. Nowa wersja wymaga własnej oceny wyglądu. Gdy QA nadal blokuje eksport, zapisuje się **Do poprawy** z projektem i podglądem, bez produkcyjnych PNG/SVG.
+
+Zachowaj kartę z listą zamówień otwartą podczas edycji i zapisu. Zmiana zdjęcia, kadru lub płótna w edytorze, nieaktualna wersja po zapisie z innej karty, zmienione źródło/pliki lub konflikt danych blokują publikację. Anulowanie przed zatwierdzeniem metadanych pozostawia poprzedni wynik; niepełny folder może pozostać na dysku. Spóźnione anulowanie nie cofa już ukończonego zapisu. Przy utracie połączenia odczytaj folder ponownie, aby potwierdzić stan. **Zapisz projekt** nadal pozwala pobrać kopię `.pbn`. Powiązanie edytora z zamówieniem jest przechowywane tylko w otwartych kartach; po ich zamknięciu/odświeżeniu publikacja wcześniej pobranej korekty nie jest jeszcze obsługiwana. Starsze wyniki bez przypiętego manifestu można edytować i pobrać jako `.pbn`, ale do publikacji potrzebna jest nowa generacja z listy.
 
 Tabela odróżnia **Kadr zatwierdzony**, **Wygenerowane**, **Do poprawy** i **Zatwierdzone**. Zmiana zdjęcia, ustawień lub kadru oznacza **Wynik nieaktualny**, brak plików jest zgłaszany osobno. Przed podglądem i zatwierdzeniem program sprawdza źródło, manifest oraz sumy kontrolne całego zestawu. Wykryta zmiana plików uniemożliwia zatwierdzenie i jest zgłaszana w tabeli; wcześniejszy zapis akceptacji nie jest nadpisywany. Starsze wyniki bez sumy manifestu zapisanej w danych zamówienia można obejrzeć/edytować, ale zatwierdzenie wymaga nowej generacji. Akceptacja dotyczy wyglądu, nie zastępuje QA; ponowne otwarcie i eksport nadal wymagają kontroli projektu. Samo wyświetlenie oznaczenia w tabeli nie oznacza ponownego przeliczenia QA.
 
@@ -152,6 +156,7 @@ node tests/order-crop-browser.cjs
 node tests/order-generation-browser.cjs
 node tests/order-queue-browser.cjs
 node tests/order-review-browser.cjs
+node tests/order-edit-browser.cjs
 node tests/recommendation-browser.cjs
 node tests/visual-detail-browser.cjs
 node tests/batch-edit-browser.cjs

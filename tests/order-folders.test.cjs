@@ -5,6 +5,7 @@ const { test } = require("node:test"),
   { createOrderFolders } = require("../src/automation/order-folders.js");
 const { writeOrderResult } = require("../src/automation/order-output.js");
 const { createOrderReview } = require("../src/automation/order-review.js");
+const { createOrderEditPublisher } = require("../src/automation/order-edit.js");
 const model = createOrderFolders([
   "45x45",
   "45x55",
@@ -924,4 +925,223 @@ test("A view of one version cannot approve a subsequently generated version", as
   await model.save(order);
   await assert.rejects(reviewModel.approve(order, row, viewed), /zmienił się/);
   assert.equal(row.result.approvedAt, null);
+});
+
+async function editFixture() {
+  const f = await reviewFixture(),
+    viewed = await reviewModel.inspect(f.order, f.row);
+  await reviewModel.approve(f.order, f.row, viewed);
+  const publisher = createOrderEditPublisher(
+    model,
+    reviewModel,
+    writeOrderResult,
+    f.order,
+    f.row,
+    viewed,
+  );
+  const produce = async (input, emit, status = "generated") => {
+    for (const [name, file] of viewed.files) {
+      if (
+        name === "wynik.json" ||
+        (status === "review" &&
+          /^(ukonczony|ponumerowany|szablon|paleta\.png)/.test(name))
+      )
+        continue;
+      let content = file;
+      if (name === "projekt.pbn") content = new Blob(["edited colors"]);
+      if (name === "raport.json")
+        content = new Blob([
+          JSON.stringify({
+            ...viewed.report,
+            status,
+            provenance: input.provenance,
+          }),
+        ]);
+      await emit(name, content);
+    }
+    return { status };
+  };
+  return { ...f, viewed, publisher, produce };
+}
+test("Corrected order versions retain the approved parent, pin provenance and start without inherited appearance approval", async () => {
+  const { root, order, row, viewed, publisher, produce } = await editFixture(),
+    original = structuredClone(row.result),
+    text = order.text;
+  const outcome = await publisher.publish(produce);
+  assert.equal(outcome.status, "generated");
+  assert.equal(row.result.approvedAt, null);
+  assert.notDeepEqual(row.result.files, original.files);
+  const current = await reviewModel.inspect(order, row);
+  assert.equal(
+    current.manifest.provenance.parentManifestSha256,
+    original.manifestSha256,
+  );
+  assert.equal(
+    current.manifest.provenance.parentProjectSha256,
+    viewed.manifest.artifacts.find((a) => a.name === "projekt.pbn").sha256,
+  );
+  assert.equal(await current.files.get("projekt.pbn").text(), "edited colors");
+  assert.equal(
+    await fs.readFile(
+      path.join(
+        order.handle.location,
+        original.files.find((p) => p.endsWith("projekt.pbn")),
+      ),
+      "utf8",
+    ),
+    "projekt.pbn",
+  );
+  assert.equal(
+    JSON.parse(text).items[0].result.approvedAt,
+    original.approvedAt,
+  );
+  assert.equal(
+    model.state((await model.scan(root)).orders[0].items[0]).key,
+    "generated",
+  );
+  await publisher.publish(produce);
+  assert.equal(
+    (await reviewModel.inspect(order, row)).manifest.provenance
+      .parentManifestSha256,
+    current.manifestHash,
+  );
+});
+test("Corrected drafts with blockers publish review files only, never production exports or approval", async () => {
+  const { order, row, publisher, produce } = await editFixture();
+  await publisher.publish((i, e) => produce(i, e, "review"));
+  const view = await reviewModel.inspect(order, row);
+  assert.equal(view.manifest.status, "review");
+  assert(!view.canApprove);
+  assert.equal(row.result.files.length, 6);
+  assert(!row.result.files.some((p) => p.endsWith("szablon.svg")));
+});
+test("Stale editor parents, source/settings/crop conflicts and canceled edits retain the approved version", async () => {
+  for (const mutation of [
+    async (o, r) => {
+      r.settings.difficulty = 5;
+    },
+    async (o, r) => {
+      r.crop.view.x = 0.9;
+    },
+    async (o, r) =>
+      fs.writeFile(path.join(o.handle.location, r.name), "new source"),
+    async (o) =>
+      fs.writeFile(
+        path.join(o.handle.location, model.metadataName),
+        o.text + " ",
+      ),
+    async (o, r) =>
+      fs.writeFile(resultLocation(o, r, "projekt.pbn"), "modified parent"),
+  ]) {
+    const { order, row, publisher, produce } = await editFixture(),
+      previous = structuredClone(row.result);
+    await mutation(order, row);
+    const disk = await fs.readFile(
+      path.join(order.handle.location, model.metadataName),
+      "utf8",
+    );
+    await assert.rejects(publisher.publish(produce));
+    assert.deepEqual(row.result, previous);
+    assert.equal(
+      await fs.readFile(
+        path.join(order.handle.location, model.metadataName),
+        "utf8",
+      ),
+      disk,
+    );
+  }
+  const { order, row, publisher, produce } = await editFixture(),
+    previous = structuredClone(row.result),
+    text = order.text;
+  let cancelled = false;
+  await assert.rejects(
+    publisher.publish(
+      async (i, e) => {
+        const result = await produce(i, e);
+        cancelled = true;
+        return result;
+      },
+      () => {
+        if (cancelled) throw Error("Canceled");
+      },
+    ),
+    /Canceled/,
+  );
+  assert.deepEqual(row.result, previous);
+  assert.equal(order.text, text);
+});
+test("Parent/output mutation during staged correction metadata aborts the marker and preserves the approved parent", async () => {
+  for (const target of ["parent", "output", "source"]) {
+    const { order, row, publisher, produce } = await editFixture(),
+      previous = structuredClone(row.result),
+      text = order.text,
+      parentFile = resultLocation(order, row, "projekt.pbn"),
+      get = order.handle.getFileHandle.bind(order.handle);
+    order.handle.getFileHandle = async (...args) => {
+      const h = await get(...args);
+      if (args[0] === model.metadataName) {
+        const create = h.createWritable.bind(h);
+        h.createWritable = async () => {
+          const stream = await create(),
+            write = stream.write;
+          stream.write = async (value) => {
+            await write(value);
+            await fs.writeFile(
+              target === "parent"
+                ? parentFile
+                : target === "source"
+                  ? path.join(order.handle.location, row.name)
+                  : resultLocation(order, row, "projekt.pbn"),
+              "changed at commit",
+            );
+          };
+          return stream;
+        };
+      }
+      return h;
+    };
+    await assert.rejects(publisher.publish(produce));
+    assert.deepEqual(row.result, previous);
+    assert.equal(order.text, text);
+    assert.equal(
+      await fs.readFile(
+        path.join(order.handle.location, model.metadataName),
+        "utf8",
+      ),
+      text,
+    );
+  }
+});
+
+test("A cancellation arriving after the corrected metadata commit is still a committed success", async () => {
+  const { order, row, viewed, produce } = await editFixture(),
+    save = model.save;
+  let canceled = false;
+  const adapted = {
+    ...model,
+    save: async (...args) => {
+      const value = await save(...args);
+      canceled = true;
+      return value;
+    },
+  };
+  const publisher = createOrderEditPublisher(
+    adapted,
+    reviewModel,
+    writeOrderResult,
+    order,
+    row,
+    viewed,
+  );
+  const outcome = await publisher.publish(produce, () => {
+    if (canceled) throw Error("Late cancel");
+  });
+  assert(canceled);
+  assert.equal(outcome.status, "generated");
+  assert.equal(row.result.status, "generated");
+  assert.equal(row.result.approvedAt, null);
+  assert.equal(
+    JSON.parse(order.text).items[0].result.manifestSha256,
+    row.result.manifestSha256,
+  );
 });

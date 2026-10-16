@@ -1,24 +1,37 @@
 // Append-only output versions. A completion marker is published only after
 // every closed file has been read back and checked, and metadata saves succeed.
-async function writeOrderResult(model, order, row, produce, check = () => {}) {
+async function writeOrderResult(
+  model,
+  order,
+  row,
+  produce,
+  check = () => {},
+  { savePreparation = true, provenance = null, beforeCommit = null } = {},
+) {
   check();
   if (!model.cropCurrent(row) || row.error || order.error)
     throw Error("Najpierw zatwierdź aktualny kadr i sprawdź dane zamówienia.");
   model.validateSettings(row.settings);
   model.validateCrop(row.crop);
-  if (order.dirty) await model.save(order, { check, onlyRow: row });
+  if (provenance && !validOrderProvenance(provenance))
+    throw Error("Nieprawidłowe pochodzenie poprawionej wersji.");
+  if (savePreparation && order.dirty)
+    await model.save(order, { check, onlyRow: row });
+  let expectedResult = JSON.stringify(row.result);
   const input = {
     name: row.name,
     source: structuredClone(row.source),
     settings: structuredClone(row.settings),
     crop: structuredClone(row.crop),
     file: await row.fileHandle.getFile(),
+    ...(provenance ? { provenance: structuredClone(provenance) } : {}),
   };
   const assertCurrent = async () => {
     check();
     if (
       model.settingsKey(row.settings) !== model.settingsKey(input.settings) ||
       model.cropKey(row.crop) !== model.cropKey(input.crop) ||
+      JSON.stringify(row.result) !== expectedResult ||
       (await model.digest(await row.fileHandle.getFile())) !==
         input.source.sha256
     )
@@ -109,6 +122,7 @@ async function writeOrderResult(model, order, row, produce, check = () => {}) {
     status: outcome.status,
     generatedAt: new Date().toISOString(),
     timings: outcome.timings,
+    ...(provenance ? { provenance: structuredClone(provenance) } : {}),
     artifacts: structuredClone(artifacts),
   };
   await emit(
@@ -117,12 +131,15 @@ async function writeOrderResult(model, order, row, produce, check = () => {}) {
   );
   // Recheck the whole set after the manifest closes. A missing/tampered file
   // cannot leave an authoritative success record in the order metadata.
-  for (const a of artifacts) {
-    check();
-    const file = await (await dir.getFileHandle(a.name)).getFile();
-    if (file.size !== a.bytes || (await model.digest(file)) !== a.sha256)
-      throw Error("Zestaw wyników zmienił się podczas zapisu.");
-  }
+  const verifyArtifacts = async () => {
+    for (const a of artifacts) {
+      check();
+      const file = await (await dir.getFileHandle(a.name)).getFile();
+      if (file.size !== a.bytes || (await model.digest(file)) !== a.sha256)
+        throw Error("Zestaw wyników zmienił się podczas zapisu.");
+    }
+  };
+  await verifyArtifacts();
   await assertCurrent();
   const previous = { result: row.result, outputsExist: row.outputsExist };
   row.result = {
@@ -136,8 +153,19 @@ async function writeOrderResult(model, order, row, produce, check = () => {}) {
     files: artifacts.map((a) => `wyniki/${version}/${a.name}`),
   };
   row.outputsExist = true;
+  expectedResult = JSON.stringify(row.result);
   try {
-    await model.save(order, { check, onlyRow: row });
+    await model.save(order, {
+      check,
+      onlyRow: row,
+      beforeCommit: async () => {
+        if (beforeCommit) {
+          await beforeCommit();
+          await verifyArtifacts();
+        }
+        await assertCurrent();
+      },
+    });
   } catch (e) {
     Object.assign(row, previous);
     throw e;
@@ -145,5 +173,14 @@ async function writeOrderResult(model, order, row, produce, check = () => {}) {
   row.resultIssue = "";
   return { version, status: outcome.status, files: row.result.files };
 }
+function validOrderProvenance(p) {
+  return (
+    p &&
+    p.kind === "manual-edit" &&
+    /^[a-zA-Z0-9-]{1,160}$/.test(p.parentVersion) &&
+    /^[a-f0-9]{64}$/.test(p.parentManifestSha256) &&
+    /^[a-f0-9]{64}$/.test(p.parentProjectSha256)
+  );
+}
 if (typeof module !== "undefined" && module.exports)
-  module.exports = { writeOrderResult };
+  module.exports = { writeOrderResult, validOrderProvenance };

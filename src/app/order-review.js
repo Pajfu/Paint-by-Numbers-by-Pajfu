@@ -121,6 +121,10 @@ function renderOrderReport(s) {
   line(
     `Trudność: ${level(r.effective.difficulty)} · Użyte kolory: ${number(r.effective.usedColors)} · Pola: ${number(r.fields)}`,
   );
+  if (m.provenance)
+    line(
+      "Ręcznie poprawiona wersja. Wcześniejszy zestaw pozostaje zachowany; ta wersja wymaga własnej oceny wyglądu.",
+    );
   if (r.requested.difficulty !== r.effective.difficulty)
     line(
       `Zmieniono poziom: ${level(r.requested.difficulty)} → ${level(r.effective.difficulty)}, aby zachować jakość obrazu przy dostępnym limicie pól.`,
@@ -305,12 +309,18 @@ async function openReviewedProject(edit) {
         if (!target.closed) target.removeEventListener("load", onload);
       }
       target.document.title = `Zamówienie ${s.order.name} — ${s.row.name}`;
+      if (v.anchored)
+        target.configureOrderEditor(
+          orderEditorBridge(s.order, s.row, v, target),
+        );
       target.opener = null;
     }
     if (orderReviewSession === s)
       reviewMessage(
         edit
-          ? "Projekt otwarto w osobnej karcie. Obecny projekt pozostał bez zmian. Zapisuj poprawki jako nową wersję .pbn; oryginalny zestaw pozostaje zachowany."
+          ? v.anchored
+            ? "Projekt otwarto w osobnej karcie. Obecny projekt pozostał bez zmian. Nowy edytor umożliwia zapis poprawek jako kolejnej wersji zamówienia; zachowaj tę kartę otwartą."
+            : "Projekt otwarto w osobnej karcie. Starszy wynik nie ma przypiętego manifestu; zapisz poprawki jako .pbn. Publikacja do zamówienia wymaga nowej generacji z listy."
           : "Pobrano projekt do edycji. Zapisuj poprawki pod nową nazwą.",
       );
   } catch (e) {

@@ -137,6 +137,14 @@ function createOrderReview(model) {
       fail("Manifest dotyczy innego kadru lub ustawień.");
     if (!Array.isArray(m.artifacts) || m.artifacts.length !== names.size - 1)
       fail("Niekompletny manifest wyniku.");
+    if (
+      m.provenance &&
+      (m.provenance.kind !== "manual-edit" ||
+        !/^[a-zA-Z0-9-]{1,160}$/.test(m.provenance.parentVersion) ||
+        !hash.test(m.provenance.parentManifestSha256) ||
+        !hash.test(m.provenance.parentProjectSha256))
+    )
+      fail("Nieprawidłowy zapis pochodzenia wyniku.");
     const files = new Map([["wynik.json", manifestFile]]),
       seen = new Set();
     for (const a of m.artifacts) {
@@ -195,6 +203,11 @@ function createOrderReview(model) {
       !report.effective
     )
       fail("Nieprawidłowy raport wyniku.");
+    if (
+      JSON.stringify(report.provenance ?? null) !==
+      JSON.stringify(m.provenance ?? null)
+    )
+      fail("Raport nie odpowiada pochodzeniu wersji wyniku.");
     model.validateSettings(report.requested);
     if (
       model.settingsKey(report.requested) !== model.settingsKey(settings) ||
@@ -259,7 +272,7 @@ function createOrderReview(model) {
     row.resultIssue = "";
     return row.result;
   }
-  return { inspect, approve };
+  return { inspect, approve, key: identity };
 }
 if (typeof module !== "undefined" && module.exports)
   module.exports = { createOrderReview };
