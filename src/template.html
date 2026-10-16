@@ -1079,6 +1079,53 @@
         margin-top: 16px;
         font-size: 12px;
       }
+      .start-advanced {
+        max-width: 390px;
+        margin-top: 28px;
+        border: 1px solid #e9d6ad25;
+        border-radius: 10px;
+        background: #e9d6ad04;
+      }
+      .start-advanced > summary {
+        padding: 14px 18px;
+        margin: 0;
+        border: 0;
+        color: #b9b1a3;
+        font-size: 13px;
+        text-transform: none;
+        letter-spacing: 0.02em;
+      }
+      .start-advanced > summary:hover,
+      .start-advanced[open] > summary {
+        color: #dfc180;
+      }
+      .start-advanced-body {
+        padding: 4px 18px 18px;
+      }
+      .start-advanced-heading {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 10px;
+      }
+      .start-advanced-heading h2 {
+        font-size: 15px;
+        font-weight: 500;
+      }
+      .start-advanced-heading span {
+        color: #d6bb7b;
+        background: #d6bb7b10;
+        border: 1px solid #d6bb7b25;
+        border-radius: 20px;
+        padding: 3px 8px;
+        font-size: 10px;
+      }
+      .empty-state .start-advanced-body p {
+        color: #b9b1a3;
+        font-size: 13px;
+        line-height: 1.7;
+        margin: 12px 0 0;
+      }
       .start-art {
         width: 100%;
         max-width: 550px;
@@ -1651,6 +1698,23 @@
             <small class="start-drop-hint"
               >Możesz też przeciągnąć tutaj zdjęcie.</small
             >
+            <details class="start-advanced" id="start-advanced">
+              <summary>Zaawansowane</summary>
+              <div class="start-advanced-body">
+                <div class="start-advanced-heading">
+                  <h2>Automatyzacja zamówień</h2>
+                  <span>W przygotowaniu</span>
+                </div>
+                <p>
+                  Tu pojawi się obsługa folderów zamówień: zatwierdzanie kadrów,
+                  generowanie kolejki i komplet plików dla każdego obrazu.
+                </p>
+                <p>
+                  Lista zachowa oznaczenia obrazów wygenerowanych i
+                  zatwierdzonych, także po ponownym otwarciu folderu.
+                </p>
+              </div>
+            </details>
           </div>
           <div class="start-art" aria-hidden="true">
             <svg viewBox="0 0 560 590" focusable="false">
