@@ -1,0 +1,78 @@
+{
+  "revision": "ecfb800",
+  "htmlSha256": "af62574fe600588956ae146f89d2446a76b48cf90f4a03aa55700d6893af5eae",
+  "scope": "Targeted read-only audit. Synthetic fixtures and native browser, no algorithm or photo-quality comparison; A04 uses controlled decode callbacks.",
+  "findings": [
+    {
+      "id": "A01",
+      "priority": "P1",
+      "scope": "Malformed current-format PBN",
+      "error": "(p.excluded || []).filter is not a function",
+      "sourceChanged": true,
+      "sizeBefore": "45x45",
+      "sizeAfter": "55x75",
+      "paletteObjectChanged": true,
+      "oldResultRetained": true,
+      "confirmed": true,
+      "files": [
+        "src/app/project.js:587",
+        "src/app/project.js:696",
+        "src/app/project.js:704"
+      ]
+    },
+    {
+      "id": "A02",
+      "priority": "P1",
+      "scope": "Normal image replacement before regeneration",
+      "sourceChanged": true,
+      "oldMapRetained": true,
+      "oldResultRetained": true,
+      "staleFrame": true,
+      "exportAllowed": true,
+      "editStepEnabled": true,
+      "confirmed": true,
+      "files": [
+        "src/app/setup.js:321",
+        "src/app/workflow.js:66",
+        "src/app/project.js:387",
+        "src/export/vector.js:214"
+      ]
+    },
+    {
+      "id": "A03",
+      "priority": "P2",
+      "scope": "Broken sibling blocks preparation save",
+      "saveDisabled": true,
+      "bulkError": "Nie można zapisać zamówienia z nieczytelnym zdjęciem.",
+      "healthyRowCanSaveIndependently": true,
+      "confirmed": true,
+      "files": [
+        "src/app/orders.js:38",
+        "src/automation/order-folders.js:362"
+      ]
+    },
+    {
+      "id": "A04",
+      "priority": "P2",
+      "scope": "Deterministic reversed image-decode callbacks",
+      "secondAccepted": true,
+      "olderImageOverwroteLatest": true,
+      "confirmed": true,
+      "files": [
+        "src/app/setup.js:321",
+        "src/app/setup.js:334"
+      ]
+    }
+  ],
+  "existingChecks": {
+    "unit": {
+      "passed": 450,
+      "failed": 0
+    },
+    "native": [
+      "project-fast-open-browser",
+      "exports"
+    ],
+    "note": "Existing regressions pass; these targeted scenarios reveal gaps. Production source and generated HTML unchanged."
+  }
+}
