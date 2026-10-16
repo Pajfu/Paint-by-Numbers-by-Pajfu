@@ -20830,6 +20830,47 @@ try {
 // Source: app/workflow.js
 // View-only workflow state. Never serialized as generator settings or geometry.
 $("upload-image").onclick = () => $("fi").click();
+// The current automation entry is the Advanced disclosure. Store a category,
+// rather than painting settings, so a future queue can reuse this preference.
+const startCategory = $("start-advanced");
+try {
+  startCategory.open =
+    localStorage.getItem("pbn-start-category") === "automation";
+} catch (_) {
+  // Storage can be unavailable for a local file or restricted browser profile.
+}
+function rememberStartCategory() {
+  try {
+    localStorage.setItem(
+      "pbn-start-category",
+      startCategory.open ? "automation" : "single",
+    );
+  } catch (_) {
+    // Choosing the category still works for the current session.
+  }
+}
+startCategory.addEventListener("toggle", rememberStartCategory);
+function selectSingleStartCategory() {
+  startCategory.open = false;
+  rememberStartCategory();
+}
+for (const id of ["fi", "project-file"])
+  $(id).addEventListener(
+    "change",
+    (event) => {
+      if (event.target.files?.length) selectSingleStartCategory();
+    },
+    // The existing input handler clears its FileList to allow choosing it again.
+    { capture: true },
+  );
+document.addEventListener(
+  "drop",
+  (event) => {
+    if (event.dataTransfer?.files[0]?.type.startsWith("image/"))
+      selectSingleStartCategory();
+  },
+  { capture: true },
+);
 const workflowView = { cropKey: null, editorScroll: null, settingsMode: "" };
 function workflowFrameKey() {
   return img ? imgSeq + "|" + crKey() : null;

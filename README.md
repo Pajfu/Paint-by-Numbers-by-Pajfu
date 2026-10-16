@@ -23,7 +23,7 @@ Orientacja jest dobierana według proporcji zdjęcia i płótna, tak aby zachowa
 
 Górny pasek prowadzi przez cztery etapy: kadr, ustawienia, edycję i eksport. Stały boczny panel zastępują ustawienia kontekstowe i okno opcji dodatkowych. Podczas analizy kadru i generowania widać nazwę etapu oraz przycisk anulowania. Pasek pokazuje zmierzony postęp bieżącego etapu albo oczekiwanie; nie udaje procentu całego zadania. Podsumowanie wzoru oddziela blokady eksportu od uwag. Pełne dane są w zwijanych szczegółach oraz raporcie pól.
 
-Na ekranie startowym sekcja **Zaawansowane** opisuje przygotowywaną obsługę folderów zamówień. Kolejka i zapamiętywanie statusów nie są jeszcze uruchomione; bieżący generator nadal obsługuje pojedynczy obraz.
+Na ekranie startowym sekcja **Zaawansowane** opisuje przygotowywaną obsługę folderów zamówień. Program zapamiętuje w przeglądarce, czy sekcja Automatyzacja była otwarta, czy pozostałeś przy zwykłym generowaniu, i odtwarza wybór po ponownym uruchomieniu. Zwiń **Zaawansowane**, aby zapamiętać powrót do zwykłego generowania. Ten wybór nie jest częścią projektu `.pbn`; gdy przeglądarka blokuje zapisywanie preferencji, nadal można przełączać sekcję podczas bieżącej pracy. Kolejka i zapamiętywanie statusów zamówień nie są jeszcze uruchomione; bieżący generator nadal obsługuje pojedynczy obraz.
 
 Lokalna naprawa kształtu pokazuje liczbę sprawdzonych pól i prób. W trudnym przypadku kończy poszukiwanie po ograniczonej liczbie kosztownych prób i pokazuje podgląd do edycji wraz z powodem zatrzymania. Nierozwiązane problemy nadal blokują eksport szablonu.
 
@@ -109,6 +109,7 @@ node tests/browser.cjs
 node tests/production-browser.cjs
 node tests/brush-certificate-browser.cjs
 node tests/workflow-browser.cjs
+node tests/start-category-browser.cjs
 node tests/recommendation-browser.cjs
 node tests/visual-detail-browser.cjs
 node tests/batch-edit-browser.cjs
