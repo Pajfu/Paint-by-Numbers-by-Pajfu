@@ -11,7 +11,13 @@ const picarta = JSON.parse(
 const crypto = require("node:crypto"),
   template = fs
     .readFileSync(path.join(root, "src/template.html"), "utf8")
-    .replace(/\r\n/g, "\n"),
+    .replace(/\r\n/g, "\n")
+    .replace(
+      "/* ORDER_DASHBOARD_STYLES */",
+      fs
+        .readFileSync(path.join(root, "src/orders.css"), "utf8")
+        .replace(/\r\n/g, "\n"),
+    ),
   contourCode = require("./contour-bundle.cjs").contourBundle(),
   contourRevision = crypto
     .createHash("sha256")

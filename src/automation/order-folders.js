@@ -350,6 +350,28 @@ function createOrderFolders(sizes) {
     check();
     return { root, orders, rootFiles };
   }
+  function rowNeedsSave(order, row) {
+    if (!row.source) return false;
+    const saved = order.document?.items.find((r) => r.file === row.name);
+    // A newly discovered undecodable file has no usable preparation to save.
+    // Preserve real edits/old records, but do not invent an unsaved user draft.
+    if (
+      row.error &&
+      !saved &&
+      settingsKey(row.settings) === settingsKey(defaults()) &&
+      !row.crop &&
+      !row.result
+    )
+      return false;
+    return (
+      !saved ||
+      saved.source.sha256 !== row.source.sha256 ||
+      settingsKey(saved.settings) !== settingsKey(row.settings) ||
+      JSON.stringify(saved.crop ?? null) !== JSON.stringify(row.crop ?? null) ||
+      JSON.stringify(saved.result ?? null) !==
+        JSON.stringify(row.result ?? null)
+    );
+  }
   async function save(
     order,
     { check = () => {}, onlyRow = null, beforeCommit = async () => {} } = {},
@@ -418,19 +440,7 @@ function createOrderFolders(sizes) {
     // A single output publication must not save/discard another photo's draft
     // or be blocked by its decoding failure. Keep its existing disk record.
     order.dirty = onlyRow
-      ? order.items.some((r) => {
-          if (!r.source) return false;
-          const saved = entries.get(r.name);
-          return (
-            !saved ||
-            saved.source.sha256 !== r.source?.sha256 ||
-            settingsKey(saved.settings) !== settingsKey(r.settings) ||
-            JSON.stringify(saved.crop ?? null) !==
-              JSON.stringify(r.crop ?? null) ||
-            JSON.stringify(saved.result ?? null) !==
-              JSON.stringify(r.result ?? null)
-          );
-        })
+      ? order.items.some((r) => rowNeedsSave(order, r))
       : false;
     return doc;
   }
@@ -439,6 +449,7 @@ function createOrderFolders(sizes) {
     format,
     scan,
     save,
+    rowNeedsSave,
     state,
     settingsKey,
     defaults,

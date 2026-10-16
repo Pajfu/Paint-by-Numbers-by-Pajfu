@@ -218,6 +218,13 @@ function productionReady(r, silent = false) {
 }
 function productionReadiness(r, silent = false) {
   if (!r) return false;
+  if (!resultMatchesFrame(r)) {
+    if (!silent)
+      msg(
+        "Zdjęcie lub kadr zmieniły się. Wygeneruj wzór ponownie przed edycją lub eksportem.",
+      );
+    return false;
+  }
   if (r.editorPending) {
     if (!silent)
       msg("Zakończ edycję, aby przeliczyć kontury i kontrolę wzoru.");

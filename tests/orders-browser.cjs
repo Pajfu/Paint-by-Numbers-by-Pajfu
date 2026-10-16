@@ -44,11 +44,25 @@ const { chromium } = require("playwright"),
     return p;
   };
   const idle = (p) => p.waitForFunction(() => !orderPreparation.busy);
-  const setting = (p, order, image, label) =>
-    p.getByRole("combobox", {
-      name: `${label}: ${order} / ${image}`,
-      exact: true,
-    });
+  const setting = (p, order, image, label) => {
+    const target = async () => {
+      await p
+        .getByRole("button", {
+          name: `Wybierz zamówienie: ${order} / ${image}`,
+          exact: true,
+        })
+        .click();
+      return p.getByRole("combobox", {
+        name: `${label}: ${order} / ${image}`,
+        exact: true,
+      });
+    };
+    return {
+      selectOption: async (value) => (await target()).selectOption(value),
+      inputValue: async () => (await target()).inputValue(),
+      isDisabled: async () => (await target()).isDisabled(),
+    };
+  };
   try {
     let p = await open();
     await p.evaluate(async (folderName) => {
@@ -92,7 +106,7 @@ const { chromium } = require("playwright"),
     await p.locator("#orders-choose").click();
     await idle(p);
     assert.equal(await p.locator(".order-card").count(), 3);
-    assert.equal(await p.locator(".order-table tbody tr").count(), 4);
+    assert.equal(await p.locator(".order-item").count(), 4);
     assert.match(
       await p.locator("#orders-list").innerText(),
       /Zdjęcia pominięte w folderze nadrzędnym: 1/,
@@ -216,8 +230,7 @@ const { chromium } = require("playwright"),
     await setting(p, "1001", "drugie.svg", "Trudność").selectOption("3");
     // The fixture's first sorted image in 1001 is drugie.svg (difficulty 3).
     assert.equal(await p.locator(".order-status.approved").count(), 1);
-    await p.locator("#orders-save").click();
-    await idle(p);
+    assert(await p.locator("#orders-save").isDisabled());
     await p.screenshot({ path: path.join(out, "desktop.png"), fullPage: true });
     await p.setViewportSize({ width: 390, height: 844 });
     assert(

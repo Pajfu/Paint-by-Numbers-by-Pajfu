@@ -44,6 +44,13 @@ let img,
   crop = { x: 0.5, y: 0.5, z: 1 },
   tab = "crop",
   hv = -1;
+let imageLoadRevision = 0,
+  backgroundLoadRevision = 0;
+function resultMatchesFrame(r = R) {
+  return (
+    !!r && (!r.frameKey || r !== R || r.frameKey === imgSeq + "|" + crKey())
+  );
+}
 const MINF = (px) => (6 / 72) * 2.54 * px,
   hex = (c) => "#" + c.map((v) => v.toString(16).padStart(2, "0")).join(""),
   lum = (c) => 0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2],
@@ -297,17 +304,32 @@ $("rs").onclick = () => {
 $("ang").oninput = () => tf(1);
 $("bgf").onchange = (e) => {
   const f = e.target.files[0];
-  if (!f) return;
-  const i = new Image();
+  e.target.value = "";
+  if (!f || operationBusy) return;
+  const request = ++backgroundLoadRevision,
+    sourceRevision = imgSeq,
+    url = URL.createObjectURL(f),
+    i = new Image();
   i.onload = () => {
+    URL.revokeObjectURL(url);
+    if (
+      request !== backgroundLoadRevision ||
+      sourceRevision !== imgSeq ||
+      operationBusy
+    )
+      return;
     bgimg = i;
     backgroundRevision++;
-    URL.revokeObjectURL(i.src);
     dc();
   };
-  i.src = URL.createObjectURL(f);
+  i.onerror = () => {
+    URL.revokeObjectURL(url);
+    if (request === backgroundLoadRevision) msg("Nie udało się wczytać tła.");
+  };
+  i.src = url;
 };
 $("bgx").onclick = () => {
+  backgroundLoadRevision++;
   bgimg = null;
   backgroundRevision++;
   $("bgf").value = "";
@@ -321,6 +343,8 @@ $("dk").onclick = () => {
 function lf(f) {
   if (operationBusy) return;
   if (!f) return;
+  const request = ++imageLoadRevision,
+    sourceRevision = imgSeq;
   if (!/^image\//.test(f.type)) {
     msg("To nie jest plik obrazu.");
     return;
@@ -329,21 +353,52 @@ function lf(f) {
     i = new Image();
   i.onerror = () => {
     URL.revokeObjectURL(u);
-    msg("Nie udało się wczytać obrazu.");
+    if (request === imageLoadRevision) msg("Nie udało się wczytać obrazu.");
   };
   i.onload = () => {
     URL.revokeObjectURL(u);
     // Decoding may finish after a generation was started on the current image.
-    if (operationBusy) return;
+    if (
+      operationBusy ||
+      request !== imageLoadRevision ||
+      sourceRevision !== imgSeq
+    )
+      return;
+    let transformed;
+    try {
+      transformed = transformCropImage(i, {
+        rot: 0,
+        flipX: false,
+        flipY: false,
+        angle: 0,
+      });
+    } catch (error) {
+      msg("Nie udało się wczytać obrazu: " + error.message);
+      return;
+    }
     orig0 = orig = i;
     rot = 0;
     fx = 0;
     fy = 0;
     $("ang").value = 0;
     bgimg = null;
+    backgroundLoadRevision++;
+    backgroundRevision++;
     $("bgf").value = "";
     aiReset();
-    tf();
+    img = transformed;
+    imgSeq++;
+    preparedFrame = null;
+    R = null;
+    hist = [];
+    redoStack = [];
+    selCol = "";
+    crop = { x: 0.5, y: 0.5, z: 1 };
+    $("zm").value = 1;
+    workflowView.cropKey = null;
+    workflowView.editorScroll = null;
+    workflowView.settingsMode = "";
+    ruc();
     tabTo("crop");
     resetRecommendationChoice();
   };

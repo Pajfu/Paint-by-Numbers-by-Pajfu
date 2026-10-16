@@ -37,9 +37,29 @@ const { chromium } = require("playwright"),
     await p.goto(url);
     return p;
   };
-  const setting = (p, file, label) =>
-    p.getByRole("combobox", { name: `${label}: 1001 / ${file}`, exact: true });
+  const setting = (p, file, label) => ({
+    selectOption: async (value) => {
+      await p
+        .getByRole("button", {
+          name: `Wybierz zamówienie: 1001 / ${file}`,
+          exact: true,
+        })
+        .click();
+      return p
+        .getByRole("combobox", {
+          name: `${label}: 1001 / ${file}`,
+          exact: true,
+        })
+        .selectOption(value);
+    },
+  });
   const crop = async (p, file) => {
+    await p
+      .getByRole("button", {
+        name: `Wybierz zamówienie: 1001 / ${file}`,
+        exact: true,
+      })
+      .click();
     await p
       .getByRole("button", { name: `Ustaw kadr: 1001 / ${file}`, exact: true })
       .click();
@@ -244,6 +264,12 @@ const { chromium } = require("playwright"),
       };
     });
     await p
+      .getByRole("button", {
+        name: "Wybierz zamówienie: 1001 / wide.svg",
+        exact: true,
+      })
+      .click();
+    await p
       .getByRole("button", { name: "Ustaw kadr: 1001 / wide.svg", exact: true })
       .click();
     await p.waitForFunction(() => !!window.resumeCropRead);
@@ -326,6 +352,12 @@ const { chromium } = require("playwright"),
       records[0],
     );
     await p.locator("#order-crop-cancel").click();
+    await p
+      .getByRole("button", {
+        name: "Wybierz zamówienie: 1001 / tall.svg",
+        exact: true,
+      })
+      .click();
     await p
       .getByRole("button", { name: "Ustaw kadr: 1001 / tall.svg", exact: true })
       .click();

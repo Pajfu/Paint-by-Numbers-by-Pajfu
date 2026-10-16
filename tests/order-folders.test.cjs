@@ -102,6 +102,63 @@ async function store(order, document) {
     JSON.stringify(document),
   );
 }
+
+test("Partial preparation save keeps an unreadable sibling's disk record and unsaved draft", async () => {
+  const root = await fixture(),
+    dir = path.join(root.location, "100");
+  await fs.writeFile(path.join(dir, "broken.jpg"), "broken-image-bytes");
+  const order = (await model.scan(root)).orders[0],
+    healthy = order.items.find((r) => r.name === "zdjęcie.jpg"),
+    broken = order.items.find((r) => r.name === "broken.jpg");
+  await model.save(order);
+  const savedBroken = structuredClone(
+    order.document.items.find((r) => r.file === broken.name),
+  );
+  broken.error = "Cannot decode";
+  broken.settings.difficulty = 5;
+  healthy.settings.size = "55x75";
+  await assert.rejects(model.save(order), /nieczytelnym/);
+  await model.save(order, { onlyRow: healthy });
+  assert.equal(model.rowNeedsSave(order, healthy), false);
+  assert.equal(model.rowNeedsSave(order, broken), true);
+  assert.equal(order.dirty, true);
+  assert.equal(broken.settings.difficulty, 5);
+  const reopened = (await model.scan(root)).orders[0];
+  assert.equal(
+    reopened.items.find((r) => r.name === healthy.name).settings.size,
+    "55x75",
+  );
+  assert.deepEqual(
+    reopened.document.items.find((r) => r.file === broken.name),
+    savedBroken,
+  );
+  assert.equal(
+    await fs.readFile(path.join(dir, "broken.jpg"), "utf8"),
+    "broken-image-bytes",
+  );
+});
+
+test("Dirty detection ignores a new unusable image but retains real edits and detects reversions", async () => {
+  const root = await fixture(),
+    order = (await model.scan(root)).orders[0],
+    row = order.items[0];
+  row.error = "Cannot decode";
+  assert.equal(model.rowNeedsSave(order, row), false);
+  row.settings.size = "45x55";
+  assert.equal(model.rowNeedsSave(order, row), true);
+  row.error = null;
+  await model.save(order);
+  row.settings.difficulty = 5;
+  assert.equal(model.rowNeedsSave(order, row), true);
+  row.settings.difficulty = 3;
+  assert.equal(model.rowNeedsSave(order, row), false);
+  await fs.writeFile(row.fileHandle.location, "replacement");
+  const replacementOrder = (await model.scan(root)).orders[0];
+  assert.equal(
+    model.rowNeedsSave(replacementOrder, replacementOrder.items[0]),
+    true,
+  );
+});
 test("Order folders preserve independent settings and source bytes across a fresh scan", async () => {
   const root = await fixture();
   await fs.writeFile(path.join(root.location, "loose.png"), "ignored");

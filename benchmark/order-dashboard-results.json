@@ -1,0 +1,17 @@
+{
+  "htmlSha256": "1da15a285708abbd917e77bd53ba215aeb5d1daacea1f1abeb83ca4523e48323",
+  "browser": "155.0.4283.45",
+  "scope": "Native OPFS, OS picker substituted; actual browser restart. Public local corpus is used only for input thumbnails, not generation or photo-quality comparison.",
+  "checks": {
+    "partialSaveWithBrokenSibling": true,
+    "priorBrokenRecordPreserved": true,
+    "originalBrokenBytesPreserved": true,
+    "operatorProjectUnchanged": true,
+    "engineCallsDuringPreparation": 0,
+    "filtersAndInspectorOwnership": true,
+    "primaryActionOpensCorrectCrop": true,
+    "singleLiveInspectorAndFocusPreserved": true,
+    "savedSettingsAndThemeSurviveRestart": true,
+    "mobileNoHorizontalOverflow": true
+  }
+}

@@ -52,6 +52,11 @@ function renderEditorCanvas() {
   hv = -1;
 }
 function tabTo(t) {
+  if (
+    !["crop", "settings", "orders", "var"].includes(t) &&
+    !resultMatchesFrame()
+  )
+    t = "crop";
   const changed = tab !== t;
   if (tab === "pv" && t !== "pv" && R)
     workflowView.editorScroll = {
@@ -285,7 +290,7 @@ function apply(r, c) {
   }, true);
 }
 function undo() {
-  if (operationBusy || !hist.length) return;
+  if (operationBusy || !resultMatchesFrame() || !hist.length) return;
   return restoreEdit(hist.at(-1), () => {
     redoStack.push(editSnapshot());
     hist.pop();

@@ -24,6 +24,7 @@
   "automation/order-edit.js",
   "automation/order-queue.js",
   "app/orders.js",
+  "app/order-dashboard.js",
   "app/order-crop.js",
   "app/controls.js",
   "app/project.js",

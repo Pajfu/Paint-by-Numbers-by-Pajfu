@@ -1,6 +1,6 @@
 {
   "scope": "Native UI integration on synthetic input. Timings are actual generation observations, not a speed comparison or real-photo quality assessment. No gallery.",
-  "htmlHash": "7d0734ee757b30c750fe3ee10f233bd9942572fd263784c23bbccd168d3acd90",
+  "htmlHash": "1da15a285708abbd917e77bd53ba215aeb5d1daacea1f1abeb83ca4523e48323",
   "checks": [
     "zoom-pan-hit-undo",
     "neighbor-first-picker",
@@ -19,23 +19,23 @@
       "fields": 4,
       "colors": 3,
       "timings": {
-        "buildMs": 1250.800000011921,
-        "preparationMs": 1484.9000000059605,
+        "buildMs": 1038.699999999255,
+        "preparationMs": 1051.1000000005588,
         "finalizeMs": 0,
-        "previewMs": 24.19999998807907,
-        "totalMs": 2762.199999988079
+        "previewMs": 18.59999999962747,
+        "totalMs": 2110.5999999996275
       },
       "coreStages": {
-        "quantizationMs": 14,
+        "quantizationMs": 16,
         "stripCleanupMs": 3,
-        "reductionMs": 64,
-        "refinementMs": 68,
-        "semanticNoiseMs": 119,
-        "microfieldMs": 64,
-        "textureCleanupMs": 1,
-        "visualDetailMs": 44,
-        "fieldBudgetMs": 40,
-        "sourceAccountMs": 14
+        "reductionMs": 58,
+        "refinementMs": 39,
+        "semanticNoiseMs": 98,
+        "microfieldMs": 59,
+        "textureCleanupMs": 2,
+        "visualDetailMs": 40,
+        "fieldBudgetMs": 38,
+        "sourceAccountMs": 13
       }
     },
     {
@@ -48,23 +48,23 @@
       "fields": 2,
       "colors": 2,
       "timings": {
-        "buildMs": 1256.5,
-        "preparationMs": 1246.0999999940395,
+        "buildMs": 777.1000000005588,
+        "preparationMs": 946.5,
         "finalizeMs": 0,
-        "previewMs": 21.900000005960464,
-        "totalMs": 2526.199999988079
+        "previewMs": 17.59999999962747,
+        "totalMs": 1743.3999999994412
       },
       "coreStages": {
-        "quantizationMs": 17,
+        "quantizationMs": 11,
         "stripCleanupMs": 3,
-        "reductionMs": 78,
-        "refinementMs": 101,
-        "semanticNoiseMs": 119,
-        "microfieldMs": 86,
-        "textureCleanupMs": 2,
-        "visualDetailMs": 64,
-        "fieldBudgetMs": 64,
-        "sourceAccountMs": 19
+        "reductionMs": 50,
+        "refinementMs": 39,
+        "semanticNoiseMs": 65,
+        "microfieldMs": 53,
+        "textureCleanupMs": 1,
+        "visualDetailMs": 41,
+        "fieldBudgetMs": 38,
+        "sourceAccountMs": 14
       }
     },
     {
@@ -77,23 +77,23 @@
       "fields": 4,
       "colors": 3,
       "timings": {
-        "buildMs": 1334.5,
-        "preparationMs": 1433.0999999940395,
-        "finalizeMs": 0.10000002384185791,
-        "previewMs": 28.19999998807907,
-        "totalMs": 2797.5999999940395
+        "buildMs": 946.0999999996275,
+        "preparationMs": 1074.2999999998137,
+        "finalizeMs": 0,
+        "previewMs": 19,
+        "totalMs": 2040.699999999255
       },
       "coreStages": {
-        "quantizationMs": 109,
+        "quantizationMs": 92,
         "stripCleanupMs": 3,
-        "reductionMs": 61,
-        "refinementMs": 46,
-        "semanticNoiseMs": 80,
-        "microfieldMs": 65,
+        "reductionMs": 44,
+        "refinementMs": 33,
+        "semanticNoiseMs": 62,
+        "microfieldMs": 53,
         "textureCleanupMs": 1,
-        "visualDetailMs": 50,
-        "fieldBudgetMs": 49,
-        "sourceAccountMs": 19
+        "visualDetailMs": 45,
+        "fieldBudgetMs": 36,
+        "sourceAccountMs": 14
       }
     },
     {
@@ -106,23 +106,23 @@
       "fields": 2,
       "colors": 2,
       "timings": {
-        "buildMs": 1084.0999999940395,
-        "preparationMs": 1367.9000000059605,
+        "buildMs": 774.5999999996275,
+        "preparationMs": 960.7000000001863,
         "finalizeMs": 0,
-        "previewMs": 28.400000005960464,
-        "totalMs": 2482
+        "previewMs": 16.700000000186265,
+        "totalMs": 1753.7000000001863
       },
       "coreStages": {
-        "quantizationMs": 15,
-        "stripCleanupMs": 2,
-        "reductionMs": 66,
-        "refinementMs": 48,
-        "semanticNoiseMs": 89,
-        "microfieldMs": 63,
+        "quantizationMs": 13,
+        "stripCleanupMs": 3,
+        "reductionMs": 46,
+        "refinementMs": 34,
+        "semanticNoiseMs": 67,
+        "microfieldMs": 51,
         "textureCleanupMs": 2,
-        "visualDetailMs": 61,
-        "fieldBudgetMs": 56,
-        "sourceAccountMs": 21
+        "visualDetailMs": 43,
+        "fieldBudgetMs": 45,
+        "sourceAccountMs": 12
       }
     }
   ],

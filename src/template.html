@@ -1289,74 +1289,6 @@
         display: block;
         margin-top: 8px;
       }
-      .order-card {
-        padding: 18px;
-        margin: 18px 0;
-        border: 1px solid var(--b);
-        border-radius: 10px;
-        background: var(--s);
-        min-width: 0;
-      }
-      .order-card h3 {
-        font-size: 17px;
-        margin-bottom: 16px;
-        overflow-wrap: anywhere;
-      }
-      .order-unsaved {
-        display: inline-block;
-        font-size: 11px;
-        font-weight: 400;
-        color: #e2be76;
-        margin-left: 14px;
-      }
-      .order-table-wrap {
-        width: 100%;
-        overflow-x: auto;
-      }
-      .order-table {
-        width: 100%;
-        min-width: 1000px;
-        border-collapse: collapse;
-        text-align: left;
-      }
-      .order-table th {
-        color: #b9b1a3;
-        font-weight: 500;
-        padding: 10px;
-        border-bottom: 1px solid var(--b);
-      }
-      .order-table td {
-        padding: 14px 10px;
-        vertical-align: top;
-        border-bottom: 1px solid #ffffff09;
-      }
-      .order-table select {
-        width: 100%;
-        min-width: 125px;
-      }
-      .order-photo {
-        width: 170px;
-        max-width: 200px;
-        overflow-wrap: anywhere;
-      }
-      .order-photo img {
-        display: block;
-        width: 100px;
-        height: 85px;
-        object-fit: contain;
-        background: #111;
-        border-radius: 5px;
-        margin-bottom: 8px;
-      }
-      .order-state {
-        min-width: 185px;
-        max-width: 240px;
-      }
-      .order-state small {
-        display: block;
-        margin-top: 8px;
-        line-height: 1.6;
-      }
       .order-status {
         font-size: 12px;
         font-weight: 600;
@@ -1525,6 +1457,7 @@
           width: 100%;
         }
       }
+      /* ORDER_DASHBOARD_STYLES */
     </style>
   </head>
   <body>
@@ -1881,48 +1814,119 @@
       </section>
       <div class="tabs" id="tb"></div>
       <section class="pn" id="p-orders" aria-label="Przygotowanie zamówień">
-        <div class="step-actions">
-          <button id="orders-normal">← Wróć do generatora</button>
+        <div class="orders-topbar">
+          <div class="orders-brand">
+            <span aria-hidden="true">◇</span>
+            <div>
+              <strong>Malowanie po numerach</strong
+              ><small>Pracownia wzorów</small>
+            </div>
+          </div>
+          <div class="step-actions">
+            <button id="orders-normal">← Zwykłe generowanie</button
+            ><button id="orders-theme" aria-label="Zmień motyw panelu zamówień">
+              ☼ Jasny
+            </button>
+          </div>
         </div>
-        <h2>Przygotuj zamówienia</h2>
-        <p class="orders-intro">
-          Wybierz folder nadrzędny. Wewnątrz umieść foldery nazwane numerami
-          zamówień, a w nich zdjęcia. Każdemu zdjęciu przypisz płótno i
-          ustawienia. Orientację możesz wskazać zgodnie z zamówieniem lub
-          pozostawić do zaproponowania podczas przygotowania kadru.
-        </p>
-        <div class="step-actions">
-          <button class="p step-primary" id="orders-choose">
-            Wybierz folder zamówień
-          </button>
-          <button id="orders-refresh" hidden>Odczytaj ponownie</button>
-          <button id="orders-save" hidden>Zapisz ustawienia</button>
-          <button class="p" id="orders-queue" hidden>
-            Uruchom listę zdjęć
-          </button>
-          <button id="orders-cancel" hidden>Anuluj odczyt</button>
+        <div class="orders-hero">
+          <div>
+            <p class="orders-eyebrow">PRACOWNIA / ZAMÓWIENIA</p>
+            <h2>Od zdjęcia do gotowego wzoru.</h2>
+            <p class="orders-intro">
+              Przygotuj kadry, uruchom kolejkę i sprawdź efekty.
+            </p>
+          </div>
+          <div class="step-actions">
+            <button id="orders-refresh" hidden>↻ Odczytaj ponownie</button
+            ><button id="orders-save" hidden>Zapisz ustawienia</button
+            ><button class="p" id="orders-choose">
+              ＋ Wybierz folder zamówień</button
+            ><button id="orders-cancel" hidden>Anuluj odczyt</button>
+          </div>
         </div>
-        <p class="order-note">
-          Zapis tworzy osobny plik danych w każdym zamówieniu. Zdjęcia i
-          dotychczasowe wyniki pozostają zachowane. Po wybraniu płótna ustaw i
-          zatwierdź kadr każdego zdjęcia. Przycisk Generuj zapisuje nową wersję
-          wyników tej pozycji. Możesz też uruchomić listę przygotowanych zdjęć;
-          aktualne wyniki są domyślnie pomijane.
-        </p>
+        <details class="orders-help">
+          <summary>Jak przygotować foldery zamówień?</summary>
+          <p>
+            Wybierz folder nadrzędny z folderami nazwanymi numerami zamówień.
+            Zdjęcia umieść bezpośrednio w każdym zamówieniu. Przypisz płótno,
+            orientację, profil i trudność, a następnie zatwierdź kadr. Zapisz
+            ustawienia, aby zachować przygotowanie po ponownym otwarciu.
+            Poprzednie wyniki i oryginały pozostają zachowane.
+          </p>
+        </details>
         <progress
           id="orders-progress"
           aria-label="Odczyt lub zapis zamówień"
           hidden
         ></progress>
         <p id="orders-message" role="status" aria-live="polite"></p>
-        <h3 id="orders-folder"></h3>
-        <p id="orders-count"></p>
+        <div class="orders-location">
+          <h3 id="orders-folder"></h3>
+          <p id="orders-count"></p>
+        </div>
+        <div id="orders-stats" class="orders-stats" hidden></div>
         <section
           id="orders-queue-results"
           aria-label="Podsumowanie kolejki"
           hidden
         ></section>
-        <div id="orders-list"></div>
+        <div class="orders-dashboard">
+          <div class="orders-catalog">
+            <div
+              class="orders-filters"
+              aria-label="Filtruj zamówienia"
+              role="group"
+            >
+              <button
+                data-order-filter="all"
+                class="active"
+                aria-pressed="true"
+              >
+                Wszystkie</button
+              ><button data-order-filter="crop" aria-pressed="false">
+                Do kadru</button
+              ><button data-order-filter="queued" aria-pressed="false">
+                Do generowania</button
+              ><button data-order-filter="ready" aria-pressed="false">
+                Do oceny</button
+              ><button data-order-filter="review" aria-pressed="false">
+                Do poprawy</button
+              ><button data-order-filter="approved" aria-pressed="false">
+                Zatwierdzone
+              </button>
+            </div>
+            <div id="orders-list"></div>
+            <p id="orders-filter-empty" class="order-note" hidden>
+              Brak zdjęć w tej kategorii. Wybierz inny filtr.
+            </p>
+          </div>
+          <aside
+            id="orders-inspector"
+            class="orders-inspector"
+            aria-label="Ustawienia wybranego zdjęcia"
+          >
+            <p class="orders-eyebrow">WYBRANE ZAMÓWIENIE</p>
+            <h3 id="orders-inspector-title">Wybierz zdjęcie</h3>
+            <p id="orders-inspector-note" class="order-note">
+              Po wybraniu folderu kliknij kartę zdjęcia, aby ustawić płótno i
+              przygotować kadr.
+            </p>
+            <div id="orders-inspector-content"></div>
+          </aside>
+        </div>
+        <div class="orders-queuebar">
+          <div>
+            <strong>Kolejka pracuje po jednym zdjęciu.</strong>
+            <p>
+              Wybierzesz zdjęcia z zatwierdzonym kadrem. Ukończone wyniki są
+              domyślnie pomijane.
+            </p>
+          </div>
+          <button class="p" id="orders-queue" hidden>
+            Przejrzyj i uruchom kolejkę →
+          </button>
+        </div>
       </section>
       <dialog id="order-review" aria-labelledby="order-review-title">
         <h2 id="order-review-title">Wynik zamówienia</h2>

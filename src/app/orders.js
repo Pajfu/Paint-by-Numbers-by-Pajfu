@@ -36,7 +36,9 @@ function syncOrderPreparationView(stage = document.body.dataset.stage) {
   $("orders-save").hidden = !orderPreparation.folder;
   $("orders-queue").hidden = !orderPreparation.folder;
   $("orders-save").disabled ||= !dirtyOrders().some(
-    (o) => !o.error && !o.items.some((r) => r.error),
+    (o) =>
+      !o.error &&
+      o.items.some((r) => !r.error && OrderFolders.rowNeedsSave(o, r)),
   );
   $("orders-cancel").hidden = !busy || !$("orders-choose").dataset.reading;
   $("orders-progress").hidden = !busy || taskProgress.active;
@@ -48,6 +50,8 @@ function syncOrderPreparationView(stage = document.body.dataset.stage) {
   $("orders-count").textContent = orderPreparation.folder
     ? `Zamówienia: ${orderPreparation.folder.orders.length} · Zdjęcia: ${items.length} · Zapisane wyniki: ${generated} · Do zapisania: ${dirtyOrders().length}`
     : "";
+  for (const entry of orderDashboard.entries) entry.refresh();
+  syncOrderDashboard();
   if (!orderPreparation.folder && typeof showDirectoryPicker !== "function")
     orderMessage(
       "Wybór folderu z zapisem wymaga aktualnego Edge lub Chrome na komputerze. Otwórz aplikację w takiej przeglądarce.",
@@ -81,24 +85,28 @@ function renderOrderPreparation() {
   orderPreparation.orderViews = new WeakMap();
   for (const url of orderPreparation.urls) URL.revokeObjectURL(url);
   orderPreparation.urls = [];
+  orderDashboard.entries = [];
+  $("orders-inspector-content").replaceChildren();
   const list = $("orders-list");
   list.replaceChildren();
   const folder = orderPreparation.folder;
-  if (!folder) return;
+  if (!folder) {
+    syncOrderPreparationView();
+    return;
+  }
   $("orders-folder").textContent = folder.root.name;
   for (const order of folder.orders) {
     const card = orderElement("section", "order-card"),
-      heading = orderElement("h3", null, `Zamówienie ${order.name}`);
-    const changed = orderElement(
-      "span",
-      "order-unsaved",
-      "Niezapisane ustawienia",
-    );
+      heading = orderElement(
+        "h3",
+        "order-group-heading",
+        `Zamówienie ${order.name}`,
+      ),
+      changed = orderElement("span", "order-unsaved", "Niezapisane ustawienia");
     changed.hidden = !order.dirty;
-    orderPreparation.orderViews.set(order, () => {
-      changed.hidden = !order.dirty;
-    });
     heading.append(changed);
+    heading.hidden =
+      order.items.length === 1 && !order.error && !order.missing.length;
     card.append(heading);
     if (order.error) card.append(orderElement("p", "order-error", order.error));
     if (!order.items.length)
@@ -117,179 +125,17 @@ function renderOrderPreparation() {
           `Nie znaleziono ${order.missing.length} wcześniej zapisanych zdjęć. Ich dane pozostają zachowane.`,
         ),
       );
-    if (order.items.length) {
-      const wrap = orderElement("div", "order-table-wrap"),
-        table = orderElement("table", "order-table"),
-        head = document.createElement("thead"),
-        titles = document.createElement("tr"),
-        body = document.createElement("tbody");
-      table.setAttribute("aria-label", `Zdjęcia zamówienia ${order.name}`);
-      for (const title of [
-        "Zdjęcie",
-        "Płótno",
-        "Orientacja",
-        "Profil",
-        "Trudność",
-        "Stan",
-      ]) {
-        const th = orderElement("th", null, title);
-        th.scope = "col";
-        titles.append(th);
-      }
-      head.append(titles);
-      table.append(head, body);
-      wrap.append(table);
-      card.append(wrap);
-      for (const row of order.items) {
-        const tr = document.createElement("tr"),
-          photo = orderElement("td", "order-photo"),
-          caption = orderElement("span", null, row.name),
-          statusCell = orderElement("td", "order-state");
-        const updateStatus = () => {
-          const state = OrderFolders.state(row);
-          statusCell.replaceChildren(
-            orderElement("strong", "order-status " + state.key, state.label),
-            orderElement("small", null, state.reason),
-          );
-        };
-        if (row.file && !row.error) {
-          const thumb = document.createElement("img"),
-            url = URL.createObjectURL(row.file);
-          orderPreparation.urls.push(url);
-          thumb.src = url;
-          thumb.alt = "";
-          thumb.loading = "lazy";
-          thumb.onerror = () => {
-            row.error =
-              "Nie można odczytać podglądu zdjęcia. Sprawdź format lub plik.";
-            thumb.hidden = true;
-            tr.querySelectorAll("select,button").forEach(
-              (e) => (e.disabled = true),
-            );
-            updateStatus();
-            syncOrderPreparationView();
-          };
-          photo.append(thumb);
-        }
-        photo.append(caption);
-        tr.append(photo);
-        const choices = [
-          [
-            "size",
-            "Płótno",
-            [
-              ["", "Wybierz…"],
-              ...Object.keys(SZ).map((s) => [s, s.replace("x", " × ") + " cm"]),
-            ],
-          ],
-          [
-            "orientation",
-            "Orientacja",
-            [
-              ["auto", "Zaproponuj"],
-              ["portrait", "Pionowa"],
-              ["landscape", "Pozioma"],
-            ],
-          ],
-          [
-            "profile",
-            "Profil",
-            [
-              ["1024", "Picarta Standard"],
-              ["2000", "Picarta Szczegółowy"],
-            ],
-          ],
-          [
-            "difficulty",
-            "Trudność",
-            [1, 2, 3, 4, 5].map((v) => [v, PBN.difficultyPreset(v).label]),
-          ],
-        ];
-        for (const [key, label, options] of choices) {
-          const cell = document.createElement("td"),
-            select = document.createElement("select");
-          select.setAttribute(
-            "aria-label",
-            `${label}: ${order.name} / ${row.name}`,
-          );
-          select.dataset.setting = key;
-          for (const [value, name] of options)
-            select.add(new Option(name, value));
-          select.value = row.settings[key] ?? "";
-          select.disabled = !!row.error || orderPreparation.busy;
-          select.onchange = () => {
-            OrderFolders.updateSettings(
-              row,
-              key,
-              key === "difficulty" ? +select.value : select.value || null,
-            );
-            cropButton.disabled = !!row.error || !row.settings.size;
-            generateButton.disabled =
-              !!row.error || !OrderFolders.cropCurrent(row);
-            order.dirty = true;
-            changed.hidden = false;
-            updateStatus();
-            syncOrderPreparationView();
-          };
-          cell.append(select);
-          tr.append(cell);
-        }
-        const cropButton = orderElement(
-          "button",
-          "order-crop-button",
-          "Ustaw kadr",
-        );
-        cropButton.setAttribute(
-          "aria-label",
-          `Ustaw kadr: ${order.name} / ${row.name}`,
-        );
-        cropButton.disabled =
-          !!row.error || !row.settings.size || orderPreparation.busy;
-        cropButton.onclick = () => openOrderCrop(order, row);
-        const generateButton = orderElement(
-          "button",
-          "order-generate-button",
-          row.result ? "Generuj nową wersję" : "Generuj",
-        );
-        generateButton.setAttribute(
-          "aria-label",
-          `Generuj: ${order.name} / ${row.name}`,
-        );
-        generateButton.disabled =
-          !!row.error ||
-          !OrderFolders.cropCurrent(row) ||
-          orderPreparation.busy;
-        generateButton.onclick = () => generateOrderPhoto(order, row);
-        const reviewButton = orderElement(
-          "button",
-          "order-review-button",
-          "Podgląd wyniku",
-        );
-        reviewButton.setAttribute(
-          "aria-label",
-          `Podgląd wyniku: ${order.name} / ${row.name}`,
-        );
-        reviewButton.disabled =
-          !row.result || !!row.error || orderPreparation.busy;
-        reviewButton.onclick = () => openOrderReview(order, row);
-        photo.append(cropButton, generateButton, reviewButton);
-        orderPreparation.rowViews.set(row, () => {
-          updateStatus();
-          generateButton.textContent = row.result
-            ? "Generuj nową wersję"
-            : "Generuj";
-          generateButton.disabled =
-            orderPreparation.busy ||
-            !!row.error ||
-            !OrderFolders.cropCurrent(row);
-          reviewButton.disabled =
-            orderPreparation.busy || !!row.error || !row.result;
-        });
-        updateStatus();
-        tr.append(statusCell);
-        body.append(tr);
-      }
+    for (const row of order.items) {
+      const entry = createOrderPhoto(order, row);
+      orderDashboard.entries.push(entry);
+      card.append(entry.card);
+      orderPreparation.rowViews.set(row, entry.refresh);
     }
+    orderPreparation.orderViews.set(order, () => {
+      changed.hidden = !order.dirty;
+      for (const entry of orderDashboard.entries)
+        if (entry.order === order) entry.refresh();
+    });
     list.append(card);
   }
   if (!folder.orders.length)
@@ -388,12 +234,25 @@ $("orders-save").onclick = async () => {
   try {
     for (const order of orders) {
       orderMessage(`Zapisywanie zamówienia ${order.name}…`);
-      try {
-        await OrderFolders.save(order);
-        saved++;
-      } catch (e) {
-        errors.push(`${order.name}: ${e.message}`);
+      if (order.error) {
+        errors.push(`${order.name}: ${order.error}`);
+        continue;
       }
+      let wrote = false;
+      for (const row of order.items) {
+        if (row.error) {
+          errors.push(`${order.name} / ${row.name}: ${row.error}`);
+          continue;
+        }
+        if (!OrderFolders.rowNeedsSave(order, row)) continue;
+        try {
+          await OrderFolders.save(order, { onlyRow: row });
+          wrote = true;
+        } catch (e) {
+          errors.push(`${order.name} / ${row.name}: ${e.message}`);
+        }
+      }
+      if (wrote) saved++;
     }
     orderMessage(
       `Zapisane zamówienia: ${saved}.${errors.length ? " Nie zapisano: " + errors.join("; ") : " Ustawienia wrócą po ponownym wybraniu folderu."}`,

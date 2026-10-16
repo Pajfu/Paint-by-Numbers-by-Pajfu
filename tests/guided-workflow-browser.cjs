@@ -41,7 +41,7 @@ const { chromium } = require("playwright"),
     assert.equal(await stage(), "start");
     assert(await page.locator("#upload-image").isVisible());
     assert(await page.locator("#load-project").isVisible());
-    assert(await page.locator("aside").isHidden());
+    assert(await page.locator("#advanced-settings-body > aside").isHidden());
     assert(await page.locator(".workflow").isHidden());
     await shot("01-start");
     await page.setViewportSize({ width: 390, height: 844 });

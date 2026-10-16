@@ -101,7 +101,7 @@ function syncWorkflowLayout(t = tab) {
       (b.dataset.workflow === "settings"
         ? !img
         : ["edit", "export"].includes(b.dataset.workflow)
-          ? !R
+          ? !resultMatchesFrame()
           : !img);
   });
   updateWorkflowStep(stage === "start" ? "crop" : stage);
@@ -117,7 +117,7 @@ function confirmWorkflowCrop() {
   if (changed && $("dt").value) return exclusive(suggestSettings);
 }
 async function enterWorkflowExport() {
-  if (!R || operationBusy) return;
+  if (!resultMatchesFrame() || operationBusy) return;
   if (!(await finishEditorEdits())) return;
   if (!productionReady(R)) {
     tabTo("pv");

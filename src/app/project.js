@@ -227,7 +227,7 @@ async function prepareEditorState(candidate, token) {
   }
 }
 async function finishEditorEdits() {
-  if (!R) return false;
+  if (!resultMatchesFrame()) return false;
   if (!R.editorPending) return true;
   if (operationBusy) return false;
   const previous = R;
@@ -273,7 +273,7 @@ async function finishEditorEdits() {
 }
 $("finish-edit").onclick = () => finishEditorEdits();
 function editResult(mutate, deferColor = false) {
-  if (!R || operationBusy) return;
+  if (!resultMatchesFrame() || operationBusy) return;
   const candidate = {
     ...R,
     cm: R.cm.slice(),
@@ -287,6 +287,7 @@ function editResult(mutate, deferColor = false) {
   return publishEditorResult(candidate, rememberEdit, deferColor);
 }
 function restoreEdit(s, commit = () => {}) {
+  if (!resultMatchesFrame()) return;
   const candidate = {
     ...R,
     ...s,
@@ -385,7 +386,8 @@ function resultData(r, packed = false) {
   return o;
 }
 function projectData() {
-  const source = imageURL(orig),
+  const current = resultMatchesFrame() ? R : null,
+    source = imageURL(orig),
     original = orig === orig0 ? source : imageURL(orig0),
     snapshotJSON = (s) => ({
       ...s,
@@ -398,10 +400,10 @@ function projectData() {
     format: "pbn-project",
     version: 3,
     engine: "2.0.0",
-    ...(R && orderProjectOrigins.has(R)
+    ...(current && orderProjectOrigins.has(current)
       ? { orderOrigin: copyOrderProjectOrigin(orderProjectOrigins.get(R)) }
       : {}),
-    preview: projectPreview(),
+    preview: current ? projectPreview() : null,
     controls: captureInput().controls,
     source,
     original: original === source ? null : original,
@@ -413,9 +415,9 @@ function projectData() {
     palettes: lists,
     activePalette: li,
     excluded: [...excl],
-    result: resultData(R, true),
-    history: hist.map(snapshotJSON),
-    redo: redoStack.map(snapshotJSON),
+    result: resultData(current, true),
+    history: current ? hist.map(snapshotJSON) : [],
+    redo: current ? redoStack.map(snapshotJSON) : [],
   };
 }
 function validatePalette(p) {
@@ -586,6 +588,8 @@ async function openProject(file, token = operation) {
 }
 async function openProjectData(file, token) {
   if (!file) return;
+  imageLoadRevision++;
+  backgroundLoadRevision++;
   checkOperation(token);
   if (file.size > 250e6) throw Error("Projekt przekracza limit 250 MB.");
   const text = await cancellable(file.text());
@@ -593,6 +597,62 @@ async function openProjectData(file, token) {
   const p = JSON.parse(text);
   if (p.format !== "pbn-project" || p.version !== 3)
     throw Error("Nieobsługiwana wersja projektu.");
+  // Validate the whole envelope before publishing any source, controls or lists.
+  const plain = (v) => !!v && typeof v === "object" && !Array.isArray(v);
+  if (
+    !plain(p.controls || {}) ||
+    !Array.isArray(p.palettes) ||
+    !p.palettes.length ||
+    p.palettes.length > 100 ||
+    !Array.isArray(p.excluded ?? []) ||
+    (p.excluded ?? []).some(
+      (v) => typeof v !== "string" || !/^#[0-9a-f]{6}$/i.test(v),
+    ) ||
+    !Number.isInteger(p.activePalette ?? 0) ||
+    (p.activePalette ?? 0) < 0 ||
+    (p.activePalette ?? 0) >= p.palettes.length ||
+    !Number.isInteger(p.rot ?? 0) ||
+    (p.rot ?? 0) < 0 ||
+    (p.rot ?? 0) > 3 ||
+    ![undefined, false, true, 0, 1].includes(p.fx) ||
+    ![undefined, false, true, 0, 1].includes(p.fy) ||
+    (p.crop != null &&
+      (!plain(p.crop) ||
+        !["x", "y", "z"].every((k) => Number.isFinite(p.crop[k])) ||
+        p.crop.x < 0 ||
+        p.crop.x > 1 ||
+        p.crop.y < 0 ||
+        p.crop.y > 1 ||
+        p.crop.z < 0.3 ||
+        p.crop.z > 4))
+  )
+    throw Error("Nieprawidłowe ustawienia lub palety projektu.");
+  for (const [id, v] of Object.entries(p.controls || {})) {
+    if (
+      !plain(v) ||
+      typeof v.value !== "string" ||
+      (v.checked !== undefined && typeof v.checked !== "boolean")
+    )
+      throw Error("Nieprawidłowy zapis ustawień projektu.");
+    const e = $(id);
+    if (!e?.matches("input,select") || e.type === "file") continue;
+    if (
+      e.tagName === "SELECT" &&
+      !["ls", "problem-field"].includes(id) &&
+      ![...e.options].some((o) => o.value === v.value)
+    )
+      throw Error("Nieobsługiwana wartość ustawienia projektu: " + id);
+    if (
+      ["number", "range"].includes(e.type) &&
+      (!Number.isFinite(+v.value) ||
+        v.value === "" ||
+        (e.min !== "" && +v.value < +e.min) ||
+        (e.max !== "" && +v.value > +e.max))
+    )
+      throw Error("Nieprawidłowa wartość liczbowa projektu: " + id);
+    if (e.type === "color" && !/^#[0-9a-f]{6}$/i.test(v.value))
+      throw Error("Nieprawidłowy kolor ustawienia projektu.");
+  }
   let orderOrigin =
     p.orderOrigin == null ? null : copyOrderProjectOrigin(p.orderOrigin);
   if (orderOrigin?.kind === "published") {
@@ -622,10 +682,13 @@ async function openProjectData(file, token) {
   };
   if (p.result) expandMaps(p.result, p.result.W, p.result.H);
   const result = decodeResult(p.result),
-    newLists = p.palettes.map((l) => ({
-      n: String(l.n).slice(0, 100),
-      p: validatePalette(l.p),
-    }));
+    newLists = p.palettes.map((l) => {
+      if (!plain(l)) throw Error("Nieprawidłowa lista kolorów projektu.");
+      return {
+        n: String(l.n).slice(0, 100),
+        p: validatePalette(l.p),
+      };
+    });
   if (result && orderOrigin) orderProjectOrigins.set(result, orderOrigin);
   if (!newLists.length) throw Error("Brak list kolorów.");
   await showProjectOpeningPreview(p.preview, token);
@@ -638,6 +701,12 @@ async function openProjectData(file, token) {
   );
   checkOperation(token);
   if (!source) throw Error("Brak obrazu źródłowego.");
+  const transformed = transformCropImage(source, {
+    rot: p.rot || 0,
+    flipX: !!p.fx,
+    flipY: !!p.fy,
+    angle: +(p.controls?.ang?.value ?? 0),
+  });
   const restoreHistory = (items = []) => {
     if (!Array.isArray(items)) throw Error("Nieprawidłowa historia projektu.");
     return items.slice(-20).map((s) => {
@@ -685,7 +754,7 @@ async function openProjectData(file, token) {
   $("repeat-lobe-numbers").checked = false;
   $("field-budget-mode").value = "auto";
   for (const [id, v] of Object.entries(p.controls || {})) {
-    if (id === "paintability-mode") continue;
+    if (["paintability-mode", "ls", "problem-field"].includes(id)) continue;
     const e = $(id);
     if (!e || e.type === "file") continue;
     if (e.type === "checkbox") e.checked = !!v.checked;
@@ -707,7 +776,9 @@ async function openProjectData(file, token) {
       .map((v) => v.toLowerCase()),
   );
   exSave();
-  tf(true);
+  img = transformed;
+  imgSeq++;
+  preparedFrame = null;
   recommendationOrientationManual = true;
   $("sgo").hidden = true;
   sugCache = { k: null, v: null };
@@ -760,7 +831,7 @@ document.addEventListener(
   true,
 );
 $("redo").onclick = () => {
-  if (operationBusy || !redoStack.length) return;
+  if (operationBusy || !resultMatchesFrame() || !redoStack.length) return;
   return restoreEdit(redoStack.at(-1), () => {
     hist.push(editSnapshot());
     redoStack.pop();
