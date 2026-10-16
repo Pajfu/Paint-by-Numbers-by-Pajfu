@@ -1188,6 +1188,10 @@
         display: block;
         margin-top: 10px;
       }
+      .order-generate-button {
+        display: block;
+        margin-top: 8px;
+      }
       .order-card {
         padding: 18px;
         margin: 18px 0;
@@ -1278,7 +1282,7 @@
         line-height: 1.7;
         margin: 10px 0;
       }
-      body[data-stage="automation"] #task-progress,
+      body[data-stage="automation"] #task-progress:not(.running),
       body[data-stage="automation"] #st {
         display: none;
       }
@@ -1789,8 +1793,8 @@
         <p class="order-note">
           Zapis tworzy osobny plik danych w każdym zamówieniu. Zdjęcia i
           dotychczasowe wyniki pozostają zachowane. Po wybraniu płótna ustaw i
-          zatwierdź kadr każdego zdjęcia. Generowanie kolejki będzie następnym
-          etapem.
+          zatwierdź kadr każdego zdjęcia. Przycisk Generuj zapisuje nową wersję
+          wyników tej pozycji. Uruchamianie całej listy będzie kolejnym etapem.
         </p>
         <progress
           id="orders-progress"

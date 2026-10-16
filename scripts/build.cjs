@@ -9,6 +9,9 @@ const picarta = JSON.parse(
   fs.readFileSync(path.join(root, "palettes/picarta.json"), "utf8"),
 );
 const crypto = require("node:crypto"),
+  template = fs
+    .readFileSync(path.join(root, "src/template.html"), "utf8")
+    .replace(/\r\n/g, "\n"),
   contourCode = require("./contour-bundle.cjs").contourBundle(),
   contourRevision = crypto
     .createHash("sha256")
@@ -29,6 +32,9 @@ const crypto = require("node:crypto"),
     )
     .digest("hex");
 let code =
+  "const APP_TEMPLATE = " +
+  JSON.stringify(template) +
+  ";\n" +
   contourCode +
   "const CONTOUR_CACHE_REVISION = " +
   JSON.stringify(contourRevision) +
@@ -48,12 +54,9 @@ let code =
     )
     .join("\n");
 new vm.Script(code);
-const html = fs
-  .readFileSync(path.join(root, "src/template.html"), "utf8")
-  .replace(/\r\n/g, "\n")
-  .replace(
-    "<!-- APP_SCRIPTS -->",
-    "<script>\n" + code.replace(/<\/script/gi, "<\\/script") + "\n</script>",
-  );
+const html = template.replace(
+  "<!-- APP_SCRIPTS -->",
+  "<script>\n" + code.replace(/<\/script/gi, "<\\/script") + "\n</script>",
+);
 fs.writeFileSync(path.join(root, "malowanie-po-numerach.html"), html);
 console.log("Built portable HTML (" + Buffer.byteLength(html) + " bytes).");

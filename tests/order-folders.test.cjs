@@ -3,6 +3,7 @@ const { test } = require("node:test"),
   fs = require("node:fs/promises"),
   path = require("node:path"),
   { createOrderFolders } = require("../src/automation/order-folders.js");
+const { writeOrderResult } = require("../src/automation/order-output.js");
 const model = createOrderFolders([
   "45x45",
   "45x55",
@@ -41,8 +42,9 @@ class Directory {
     }
     return new FileHandle(location);
   }
-  async getDirectoryHandle(name) {
+  async getDirectoryHandle(name, options = {}) {
     const location = path.join(this.location, name);
+    if (options.create) await fs.mkdir(location, { recursive: true });
     try {
       if (!(await fs.stat(location)).isDirectory())
         throw Error("Not a directory");
@@ -70,7 +72,10 @@ class FileHandle {
         bytes = data;
       },
       close: async () => {
-        await fs.writeFile(this.location, bytes);
+        await fs.writeFile(
+          this.location,
+          bytes?.arrayBuffer ? Buffer.from(await bytes.arrayBuffer()) : bytes,
+        );
       },
       abort: async () => {},
     };
@@ -342,6 +347,208 @@ function approvedCrop(row) {
     approvedAt: new Date().toISOString(),
   };
 }
+async function outputFixture() {
+  const root = await fixture(),
+    order = (await model.scan(root)).orders[0],
+    row = order.items[0];
+  row.settings.size = "45x55";
+  row.crop = approvedCrop(row);
+  await model.save(order);
+  return { root, order, row };
+}
+async function fakeOutput(input, emit, status = "generated") {
+  // Storage transaction tests; native browser tests use the actual generator.
+  const names = [
+    "projekt.pbn",
+    "podglad.png",
+    "paleta.json",
+    "raport.json",
+    "oryginal.jpg",
+  ];
+  if (status === "generated")
+    names.push(
+      "ukonczony.png",
+      "ponumerowany.png",
+      "szablon.png",
+      "paleta.png",
+      "ukonczony.svg",
+      "ponumerowany.svg",
+      "szablon.svg",
+    );
+  for (const name of names) await emit(name, new Blob([name]));
+  return { status, timings: { totalMs: 1 } };
+}
+test("Order outputs are append-only verified sets, with separate generated/review markers", async () => {
+  const { root, order, row } = await outputFixture();
+  const first = await writeOrderResult(model, order, row, fakeOutput),
+    saved = structuredClone(row.result);
+  assert.equal(first.status, "generated");
+  assert.equal(saved.files.length, 13);
+  for (const file of saved.files)
+    assert((await fs.stat(path.join(order.handle.location, file))).size > 0);
+  assert.equal(
+    model.state((await model.scan(root)).orders[0].items[0]).key,
+    "generated",
+  );
+  const second = await writeOrderResult(model, order, row, (i, e) =>
+    fakeOutput(i, e, "review"),
+  );
+  assert.notEqual(first.version, second.version);
+  assert.equal(model.state(row).label, "Do poprawy");
+  assert(!row.result.files.some((f) => f.endsWith("szablon.svg")));
+  assert.equal(
+    await fs.readFile(
+      path.join(
+        order.handle.location,
+        saved.files.find((f) => f.endsWith("projekt.pbn")),
+      ),
+      "utf8",
+    ),
+    "projekt.pbn",
+  );
+});
+test("Incomplete exports, cancellation, source changes and metadata conflicts never publish a success", async () => {
+  const { order, row } = await outputFixture();
+  await writeOrderResult(model, order, row, fakeOutput);
+  const previous = structuredClone(row.result),
+    text = order.text;
+  await assert.rejects(
+    writeOrderResult(model, order, row, async (i, e) => {
+      await e("projekt.pbn", new Blob(["partial"]));
+      return { status: "generated" };
+    }),
+    /pełnego zestawu/,
+  );
+  let cancelled = false;
+  await assert.rejects(
+    writeOrderResult(
+      model,
+      order,
+      row,
+      async (i, e) => {
+        await e("projekt.pbn", new Blob(["partial"]));
+        cancelled = true;
+        await e("podglad.png", new Blob(["x"]));
+      },
+      () => {
+        if (cancelled) throw Error("Canceled");
+      },
+    ),
+    /Canceled/,
+  );
+  assert.deepEqual(row.result, previous);
+  assert.equal(order.text, text);
+  await assert.rejects(
+    writeOrderResult(model, order, row, async (i, e) => {
+      const outcome = await fakeOutput(i, e);
+      await fs.writeFile(
+        path.join(order.handle.location, model.metadataName),
+        text + " ",
+      );
+      return outcome;
+    }),
+    /zmieniły się/,
+  );
+  assert.deepEqual(row.result, previous);
+  assert.equal(
+    await fs.readFile(
+      path.join(order.handle.location, model.metadataName),
+      "utf8",
+    ),
+    text + " ",
+  );
+  await fs.writeFile(
+    path.join(order.handle.location, model.metadataName),
+    text,
+  );
+  await assert.rejects(
+    writeOrderResult(model, order, row, async (i, e) => {
+      const outcome = await fakeOutput(i, e);
+      await fs.writeFile(path.join(order.handle.location, row.name), "changed");
+      return outcome;
+    }),
+    /zmieniły się/,
+  );
+  assert.deepEqual(row.result, previous);
+});
+test("Tampered outputs and failed metadata streams do not replace the previous result marker", async () => {
+  const { order, row } = await outputFixture();
+  await writeOrderResult(model, order, row, fakeOutput);
+  const previous = structuredClone(row.result),
+    getDirectory = order.handle.getDirectoryHandle.bind(order.handle);
+  let outputDirectory;
+  order.handle.getDirectoryHandle = async (...args) => {
+    const results = await getDirectory(...args),
+      original = results.getDirectoryHandle.bind(results);
+    results.getDirectoryHandle = async (...a) =>
+      (outputDirectory = await original(...a));
+    return results;
+  };
+  await assert.rejects(
+    writeOrderResult(model, order, row, async (i, e) => {
+      const outcome = await fakeOutput(i, e);
+      await fs.writeFile(
+        path.join(outputDirectory.location, "projekt.pbn"),
+        "tampered",
+      );
+      return outcome;
+    }),
+    /Zestaw wyników/,
+  );
+  assert.deepEqual(row.result, previous);
+  const getFile = order.handle.getFileHandle.bind(order.handle);
+  order.handle.getFileHandle = async (...args) => {
+    const h = await getFile(...args);
+    if (args[0] === model.metadataName)
+      h.createWritable = async () => {
+        throw Error("Disk denied");
+      };
+    return h;
+  };
+  await assert.rejects(
+    writeOrderResult(model, order, row, fakeOutput),
+    /Disk denied/,
+  );
+  assert.deepEqual(row.result, previous);
+});
+test("Cancellation before the metadata commit aborts the new marker and retains the previous disk record", async () => {
+  const { order, row } = await outputFixture();
+  await writeOrderResult(model, order, row, fakeOutput);
+  const previous = structuredClone(row.result),
+    text = order.text,
+    getFile = order.handle.getFileHandle.bind(order.handle);
+  let cancelled = false;
+  order.handle.getFileHandle = async (...args) => {
+    const handle = await getFile(...args);
+    if (args[0] === model.metadataName) {
+      const create = handle.createWritable.bind(handle);
+      handle.createWritable = async (...a) => {
+        const stream = await create(...a),
+          write = stream.write;
+        stream.write = async (value) => {
+          await write(value);
+          cancelled = true;
+        };
+        return stream;
+      };
+    }
+    return handle;
+  };
+  await assert.rejects(
+    writeOrderResult(model, order, row, fakeOutput, () => {
+      if (cancelled) throw Error("Canceled before commit");
+    }),
+    /Canceled before commit/,
+  );
+  assert.deepEqual(row.result, previous);
+  assert.equal(
+    await fs.readFile(
+      path.join(order.handle.location, model.metadataName),
+      "utf8",
+    ),
+    text,
+  );
+});
 test("Approved crops persist independently and source/canvas/orientation changes require new approval", async () => {
   const root = await fixture(),
     first = await model.scan(root);

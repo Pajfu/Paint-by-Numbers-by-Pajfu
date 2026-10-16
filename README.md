@@ -116,7 +116,13 @@ Każdemu zdjęciu przypisz płótno, orientację, profil Picarta i trudność. P
 
 Następnie kliknij **Zapisz ustawienia**. Zapis tworzy `.pbn-zamowienie.json` (format `pbn-order-preparation`, wersja 1) w każdym zmienionym zamówieniu. Dane zawierają SHA-256 źródła, ustawienia i opcjonalny zatwierdzony kadr: proporcje płótna, rozstrzygniętą orientację, wymiary zdjęcia, pełny transform, powiększenie/przesunięcie oraz kolor tła. Po ponownym wybraniu folderu wracają indywidualne kadry. Zmiana źródła, płótna lub orientacji wymaga nowego zatwierdzenia; profil i trudność nie zmieniają kadru. Kadrowanie zamówień korzysta z tych samych obliczeń co zwykły generator i nie podmienia otwartego projektu ani jego niezapisanych poprawek. Przeglądarka poprosi o dostęp do odczytu i zapisu wybranego katalogu. Wymagany desktopowy Edge lub Chrome obsługujący wybór folderu z zapisem.
 
-Tabela odróżnia **Kadr zatwierdzony** od zapisanych oznaczeń wyniku **Wygenerowane** i **Zatwierdzone**. Te drugie wymagają zgodnego zdjęcia, ustawień i kadru oraz obecności wymienionych plików wyniku, w tym projektu `.pbn`. Zmiana oznacza **Wynik nieaktualny**, brak plików jest zgłaszany osobno. To oznaczenia zapisanej pracy, nie certyfikat QA ani zgoda na eksport. Ten etap przygotowuje kadry i ustawienia; wykonywanie kolejki i odbiór wygenerowanych wyników są kolejnymi etapami.
+Po zatwierdzeniu kadru przy zdjęciu pojawia się przycisk **Generuj**. Przetwarza tę jedną pozycję pełnym generatorem: analiza dobiera kolory do trudności, następnie powstają pola, wygładzone kontury i kontrola jakości. Zatwierdzony kadr i orientacja pozostają zachowane. Używana jest główna paleta Picarta i domyślne parametry generatora; otwarty projekt, jego wykluczenia kolorów, palety i poprawki pozostają niezależne.
+
+Każde uruchomienie tworzy nowy podfolder w `wyniki/` danego zamówienia. Poprawny wynik zawiera oryginał, `ukonczony.png`, `ponumerowany.png`, `szablon.png` (pełne obrazy, domyślnie 300 DPI), odpowiadające im trzy SVG, `paleta.png`, `paleta.json`, `projekt.pbn`, `podglad.png`, `raport.json` i `wynik.json`. Raport zapisuje ustawienia, QA i czasy analizy/generacji/etapów; manifest wiąże pliki z kadrem, źródłem i sumami kontrolnymi. Gdy QA blokuje eksport, powstają wyłącznie oryginał, edytowalny projekt, podgląd, paleta JSON i raport/manifest z oznaczeniem **Do poprawy**. Otwórz zapisany `.pbn` w zwykłym generatorze, aby wprowadzić poprawki.
+
+Przycisk **Generuj nową wersję** wymaga potwierdzenia i zachowuje poprzednie wyniki oraz ręcznie poprawione pliki. Postęp i **Anuluj zadanie** są widoczne podczas pracy. Błąd lub anulowanie przed publikacją nie oznacza nowej wersji jako ukończonej; oddzielny niepełny folder może pozostać do sprawdzenia. Pliki są odczytywane i weryfikowane po zapisie, a znacznik wyniku zapisywany na końcu.
+
+Tabela odróżnia **Kadr zatwierdzony**, **Wygenerowane**, **Do poprawy** i zapisane wcześniej **Zatwierdzone**. Wyniki wymagają zgodnego zdjęcia, ustawień i kadru oraz obecności wskazanych plików. Zmiana oznacza **Wynik nieaktualny**, brak plików jest zgłaszany osobno. To oznaczenia zapisanej pracy, nie certyfikat QA ani zgoda na ponowny eksport. Uruchomienie całej listy i zatwierdzanie wyglądu wygenerowanych wyników będą kolejnymi etapami.
 
 Oryginały, wyniki i ręczne poprawki nie są nadpisywane. Uszkodzone/nieobsługiwane dane blokują zapis danego zamówienia; inne można nadal przygotować. Zmiana danych przez drugą sesję lub zmiana zdjęcia na dysku od czasu odczytu wymaga ponownego odczytania folderu. Błąd zapisu jest jawny i nie jest przedstawiany jako powodzenie. Przy odczycie/zapisie nie uruchamiają się analiza ani generator.
 
@@ -135,6 +141,7 @@ node tests/workflow-browser.cjs
 node tests/start-category-browser.cjs
 node tests/orders-browser.cjs
 node tests/order-crop-browser.cjs
+node tests/order-generation-browser.cjs
 node tests/recommendation-browser.cjs
 node tests/visual-detail-browser.cjs
 node tests/batch-edit-browser.cjs

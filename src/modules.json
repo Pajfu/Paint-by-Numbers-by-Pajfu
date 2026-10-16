@@ -17,8 +17,11 @@
   "app/ai.js",
   "app/workflow.js",
   "automation/order-folders.js",
+  "automation/order-output.js",
   "app/orders.js",
   "app/order-crop.js",
   "app/controls.js",
-  "app/project.js"
+  "app/project.js",
+  "automation/order-runner.js",
+  "app/order-generation.js"
 ]

@@ -35,7 +35,7 @@ function syncOrderPreparationView(stage = document.body.dataset.stage) {
     (o) => !o.error && !o.items.some((r) => r.error),
   );
   $("orders-cancel").hidden = !busy || !$("orders-choose").dataset.reading;
-  $("orders-progress").hidden = !busy;
+  $("orders-progress").hidden = !busy || taskProgress.active;
   $("p-orders").setAttribute("aria-busy", String(busy));
   const items = orderPreparation.folder?.orders.flatMap((o) => o.items) || [],
     generated = items.filter((r) =>
@@ -215,6 +215,8 @@ function renderOrderPreparation() {
               key === "difficulty" ? +select.value : select.value || null,
             );
             cropButton.disabled = !!row.error || !row.settings.size;
+            generateButton.disabled =
+              !!row.error || !OrderFolders.cropCurrent(row);
             order.dirty = true;
             changed.hidden = false;
             updateStatus();
@@ -234,7 +236,18 @@ function renderOrderPreparation() {
         );
         cropButton.disabled = !!row.error || !row.settings.size;
         cropButton.onclick = () => openOrderCrop(order, row);
-        photo.append(cropButton);
+        const generateButton = orderElement(
+          "button",
+          "order-generate-button",
+          row.result ? "Generuj nową wersję" : "Generuj",
+        );
+        generateButton.setAttribute(
+          "aria-label",
+          `Generuj: ${order.name} / ${row.name}`,
+        );
+        generateButton.disabled = !!row.error || !OrderFolders.cropCurrent(row);
+        generateButton.onclick = () => generateOrderPhoto(order, row);
+        photo.append(cropButton, generateButton);
         updateStatus();
         tr.append(statusCell);
         body.append(tr);

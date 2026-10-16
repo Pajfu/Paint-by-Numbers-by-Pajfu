@@ -140,6 +140,7 @@ function createOrderFolders(sizes) {
         const r = item.result;
         if (
           !plain(r) ||
+          (r.status != null && !["generated", "review"].includes(r.status)) ||
           !hashPattern.test(r.sourceSha256) ||
           typeof r.settingsKey !== "string" ||
           (r.cropKey != null && typeof r.cropKey !== "string") ||
@@ -214,6 +215,13 @@ function createOrderFolders(sizes) {
           label: "Brak plików wyniku",
           reason:
             "Nie znaleziono wszystkich zapisanych plików. Sprawdź folder wyników.",
+        };
+      if (row.result.status === "review")
+        return {
+          key: "review",
+          label: "Do poprawy",
+          reason:
+            "Kontrola jakości zablokowała eksport wzoru. Zapisano projekt i podgląd do edycji.",
         };
       return row.result.approvedAt
         ? {
@@ -335,7 +343,8 @@ function createOrderFolders(sizes) {
     check();
     return { root, orders, rootFiles };
   }
-  async function save(order) {
+  async function save(order, { check = () => {} } = {}) {
+    check();
     if (order.error) fail("Najpierw wyjaśnij problem danych tego zamówienia.");
     if (order.items.some((r) => r.error))
       fail("Nie można zapisać zamówienia z nieczytelnym zdjęciem.");
@@ -376,11 +385,13 @@ function createOrderFolders(sizes) {
     let stream;
     try {
       stream = await file.createWritable({ mode: "exclusive" });
+      check();
       if ((await readText(order.handle)) !== (order.text ?? ""))
         fail(
           "Dane zamówienia zmieniły się podczas zapisu. Odczytaj folder ponownie.",
         );
       await stream.write(text);
+      check();
       await stream.close();
     } catch (e) {
       try {
