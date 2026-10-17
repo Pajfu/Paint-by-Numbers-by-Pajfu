@@ -107,6 +107,8 @@ Nowy zapis zawiera także lekki podgląd PNG, wyświetlany podczas otwierania. E
 
 Panel pokazuje karty zdjęć z rzeczywistym statusem. Filtry **Do kadru / Do generowania / Do oceny / Do poprawy / Zatwierdzone** zawężają listę. Kliknięcie zdjęcia otwiera jego ustawienia w prawym panelu; na mniejszym ekranie panel znajduje się nad kartami. Główne działanie na karcie prowadzi do kolejnego kroku: ustawień, kadrowania, generowania lub oceny. Przełącznik **Jasny / Ciemny** zapamiętuje motyw panelu w przeglądarce, niezależnie od projektu i zwykłego edytora.
 
+Po pierwszym wskazaniu folderu program zapamiętuje jego uchwyt w tej przeglądarce. Przy kolejnym wejściu do automatyzacji (także po restarcie) odczytuje ostatni folder automatycznie, jeżeli dostęp nadal jest przyznany. Jeśli potrzebna jest zgoda, wybierz **Otwórz ostatni folder**; nie trzeba szukać katalogu od nowa. **Wybierz folder zamówień** pozwala zmienić katalog. **Zapomnij folder** usuwa wyłącznie zapamiętany wybór, bez kasowania plików i bez zamykania obecnej listy. Brak dostępu, usunięty folder lub niedostępna pamięć przeglądarki nie blokują ręcznego wyboru. Powrót w tej samej sesji zachowuje niezapisane ustawienia; ponowny odczyt jest dostępny osobno. Automatyczne otwarcie nie generuje obrazów i nie zapisuje zamówień.
+
 W kategorii **Automatyzacja** wybierz folder nadrzędny z podfolderami nazwanymi numerami zamówień:
 
 ```text

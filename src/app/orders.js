@@ -60,6 +60,7 @@ function syncOrderPreparationView(stage = document.body.dataset.stage) {
       o.items.some((r) => !r.error && OrderFolders.rowNeedsSave(o, r)),
   );
   $("orders-cancel").hidden = !busy || !$("orders-choose").dataset.reading;
+  if (rememberedOrderFolder.checking) $("orders-cancel").hidden = false;
   $("orders-progress").hidden = !busy || taskProgress.active;
   $("p-orders").setAttribute("aria-busy", String(busy));
   const items = orderPreparation.folder?.orders.flatMap((o) => o.items) || [],
@@ -71,6 +72,7 @@ function syncOrderPreparationView(stage = document.body.dataset.stage) {
     : "";
   for (const entry of orderDashboard.entries) entry.refresh();
   syncOrderDashboard();
+  syncRememberedOrderFolder();
   if (!orderPreparation.folder && typeof showDirectoryPicker !== "function")
     orderMessage(
       "Wybór folderu z zapisem wymaga aktualnego Edge lub Chrome na komputerze. Otwórz aplikację w takiej przeglądarce.",
@@ -83,6 +85,7 @@ function openOrderPreparation() {
   startCategory.open = true;
   rememberStartCategory();
   tabTo("orders");
+  void restoreLastOrderFolder();
 }
 function restoreOrderCategory() {
   if (startCategory.open) openOrderPreparation();
@@ -90,6 +93,7 @@ function restoreOrderCategory() {
 $("start-orders").onclick = $("open-orders").onclick = openOrderPreparation;
 $("orders-normal").onclick = () => {
   if (orderPreparation.busy || operationBusy) return;
+  invalidateOrderFolderRestore();
   selectSingleStartCategory();
   tabTo(orderPreparation.returnTab);
 };
@@ -198,6 +202,7 @@ async function readOrderFolder(root) {
     orderMessage(
       "Folder odczytany. Przypisz ustawienia zdjęciom i zapisz je przed dalszą pracą.",
     );
+    return true;
   } catch (e) {
     orderMessage(
       e.name === "AbortError"
@@ -205,6 +210,7 @@ async function readOrderFolder(root) {
         : `Nie udało się odczytać folderu: ${e.message}`,
       e.name !== "AbortError",
     );
+    return false;
   } finally {
     orderPreparation.busy = false;
     delete $("orders-choose").dataset.reading;
@@ -222,15 +228,26 @@ function discardOrderChanges() {
 }
 $("orders-choose").onclick = async () => {
   if (orderPreparation.busy || operationBusy || !discardOrderChanges()) return;
+  invalidateOrderFolderRestore();
+  let picking = true;
+  orderPreparation.busy = true;
+  syncOrderPreparationView();
   try {
     const root = await window.showDirectoryPicker({
       id: "pbn-orders",
       mode: "readwrite",
     });
-    await readOrderFolder(root);
+    picking = false;
+    orderPreparation.busy = false;
+    if (await readOrderFolder(root)) await rememberOrderFolder(root);
   } catch (e) {
     if (e.name !== "AbortError")
       orderMessage(`Nie udało się otworzyć folderu: ${e.message}`, true);
+  } finally {
+    if (picking) {
+      orderPreparation.busy = false;
+      syncOrderPreparationView();
+    }
   }
 };
 $("orders-refresh").onclick = () => {
@@ -239,6 +256,8 @@ $("orders-refresh").onclick = () => {
 };
 $("orders-cancel").onclick = () => {
   orderPreparation.readId++;
+  invalidateOrderFolderRestore();
+  syncOrderPreparationView();
 };
 $("orders-save").onclick = async () => {
   if (orderPreparation.busy || operationBusy) return;

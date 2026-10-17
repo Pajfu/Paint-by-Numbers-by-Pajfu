@@ -1,0 +1,17 @@
+{
+  "htmlSha256": "b8623479ebfdd682839c44617c0eea25e0b2ba91f6f5f069130ce7b608c1dcf4",
+  "scope": "Native IndexedDB and OPFS handles across browser restart. OS picker substituted; prompt/denied request responses injected. Not proof of persistent external-folder permission in the operator browser.",
+  "checks": {
+    "restartAutoRead": true,
+    "noAutomaticPermissionRequestOrGeneration": true,
+    "sourceMetadataAndDraftPreserved": true,
+    "explicitPermissionResume": true,
+    "deniedAndCanceledAccess": true,
+    "manualChoiceWinsLateRestore": true,
+    "cancelInvalidatesRestore": true,
+    "deletedDirectoryFallback": true,
+    "forgetLeavesOpenFolderAndFiles": true,
+    "unavailableIndexedDBDoesNotBlockManualFolder": true,
+    "fileOriginIndexedDBReadWrite": true
+  }
+}
