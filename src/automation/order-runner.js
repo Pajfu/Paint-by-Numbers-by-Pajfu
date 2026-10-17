@@ -74,6 +74,26 @@ if (window.PBN_ORDER_RUNNER) {
         if (!cancelled) progress(text);
       };
       check();
+      if (resources.palette) {
+        const selected = resources.palette;
+        lists = [
+          {
+            id: String(selected.id),
+            n: PaletteLibrary.name(selected.n),
+            p: PaletteLibrary.colors(selected.p).map((p) => ({
+              ...p,
+              l: lab(...p.c),
+            })),
+          },
+        ];
+        if (!lists[0].p.some((p) => p.on))
+          throw Error("Domyślna paleta nie ma włączonych kolorów.");
+        li = 0;
+        pal = lists[0].p;
+        $("free").checked = false;
+        rls();
+        rp();
+      }
       if (!OrderFolders.cropCurrent({ ...input, crop: input.crop }))
         throw Error("Nieaktualny kadr.");
       const url = URL.createObjectURL(input.file);

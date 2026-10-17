@@ -1,5 +1,5 @@
 {
-  "htmlSha256": "e0c93518d871161fd59366b172bfffb53c9664cf2b0e5f8ef11187d5a67c51ac",
+  "htmlSha256": "7863fb338f3509723be0e88cac42f523c95b9ba62a64a54b231b5203b8613712",
   "scope": "Synthetic real generation and native OPFS; explicit 8-thread/8-GB browser hints. Not a speedup or photo-quality measurement.",
   "checks": {
     "persistedTrueAndFalseAcrossRestart": true,
@@ -20,209 +20,209 @@
       "generated"
     ],
     "versions": [
-      "1001-2026-10-17-08-34-05-v002",
-      "1001-2026-10-17-08-34-05-v001",
-      "1002-2026-10-17-08-34-15-v001"
+      "1001-2026-10-17-09-19-01-v002",
+      "1001-2026-10-17-09-19-01-v001",
+      "1002-2026-10-17-09-19-11-v001"
     ],
     "parent": true,
     "timings": [
       {
-        "elapsedMs": 9596.79999999702,
+        "elapsedMs": 11836.5,
         "timings": {
           "scope": "Od wczytania zdjęcia do przygotowania raportu, z zapisami eksportów; bez końcowej publikacji metadanych.",
           "analysis": {
-            "analysisMs": 36.399999998509884,
-            "totalMs": 3793.7000000029802,
+            "analysisMs": 38,
+            "totalMs": 4023.1999999955297,
             "candidates": [
               {
                 "colors": 18,
-                "ms": 621.3999999985099
+                "ms": 619.7000000029802
               },
               {
                 "colors": 20,
-                "ms": 390.3999999985099
+                "ms": 426
               },
               {
                 "colors": 22,
-                "ms": 524.6999999955297
+                "ms": 497.6000000014901
               },
               {
                 "colors": 23,
-                "ms": 354.8999999985099
+                "ms": 388
               },
               {
                 "colors": 24,
-                "ms": 421.8999999985099
+                "ms": 399.09999999403954
               },
               {
                 "colors": 26,
-                "ms": 415.69999999552965
+                "ms": 456.20000000298023
               },
               {
                 "colors": 27,
-                "ms": 553.2000000029802
+                "ms": 596
               },
               {
                 "colors": 29,
-                "ms": 464.8999999985099
+                "ms": 592.3999999985099
               }
             ]
           },
           "mode": "generation",
           "finalizationMs": null,
-          "exportQueueWaitMs": 0,
+          "exportQueueWaitMs": 1037.1999999955297,
           "generation": {
-            "buildMs": 1330.1000000014901,
-            "preparationMs": 2515.5,
+            "buildMs": 1714.1000000014901,
+            "preparationMs": 2572.7999999970198,
             "finalizeMs": 0,
-            "previewMs": 22.799999997019768,
-            "totalMs": 3870.2999999970198,
+            "previewMs": 21.5,
+            "totalMs": 4310.69999999553,
             "contours": {
-              "adapterMs": 1.2000000029802322,
-              "fitMs": 384.6000000014901,
-              "guardMs": 41,
+              "adapterMs": 1.1000000014901161,
+              "fitMs": 389.29999999701977,
+              "guardMs": 42.099999994039536,
               "retryFitMs": 0,
-              "vectorBrushOpeningMs": 791.6000000014901,
-              "renderGeometryMs": 8.700000002980232,
+              "vectorBrushOpeningMs": 785.8999999985099,
+              "renderGeometryMs": 6.600000001490116,
               "vectorBrushCoreMs": 0.19999999552965164,
-              "totalMs": 1227.8999999985099,
-              "applicationMs": 1245
+              "totalMs": 1225.8999999985099,
+              "applicationMs": 1242.7000000029802
             }
           },
           "coreStages": {
-            "quantizationMs": 111,
-            "stripCleanupMs": 3,
-            "reductionMs": 134,
-            "refinementMs": 69,
-            "semanticNoiseMs": 92,
-            "microfieldMs": 71,
-            "textureCleanupMs": 3,
-            "visualDetailMs": 67,
-            "fieldBudgetMs": 50,
+            "quantizationMs": 125,
+            "stripCleanupMs": 4,
+            "reductionMs": 138,
+            "refinementMs": 72,
+            "semanticNoiseMs": 107,
+            "microfieldMs": 81,
+            "textureCleanupMs": 2,
+            "visualDetailMs": 62,
+            "fieldBudgetMs": 52,
             "sourceAccountMs": 24
           },
-          "exportsAndWritesMs": 1403.8999999985099,
-          "totalMs": 9100.29999999702
+          "exportsAndWritesMs": 1982.5,
+          "totalMs": 11379.80000000447
         }
       },
       {
-        "elapsedMs": 11145.19999999553,
+        "elapsedMs": 9848.5,
         "timings": {
           "scope": "Od wczytania zdjęcia do przygotowania raportu, z zapisami eksportów; bez końcowej publikacji metadanych.",
           "analysis": {
-            "analysisMs": 59.5,
-            "totalMs": 3615.60000000149,
+            "analysisMs": 57.5,
+            "totalMs": 3656.7000000029802,
             "candidates": [
               {
                 "colors": 18,
-                "ms": 436.79999999701977
+                "ms": 444.70000000298023
               },
               {
                 "colors": 20,
-                "ms": 374.80000000447035
+                "ms": 414.3999999985099
               },
               {
                 "colors": 22,
-                "ms": 500.5
+                "ms": 449.19999999552965
               },
               {
                 "colors": 23,
-                "ms": 372.79999999701977
+                "ms": 411.70000000298023
               },
               {
                 "colors": 24,
-                "ms": 456.6000000014901
+                "ms": 431.79999999701977
               },
               {
                 "colors": 26,
-                "ms": 379
+                "ms": 379.8999999985099
               },
               {
                 "colors": 27,
-                "ms": 504
+                "ms": 517.8999999985099
               },
               {
                 "colors": 29,
-                "ms": 519.1000000014901
+                "ms": 538.2999999970198
               }
             ]
           },
           "mode": "generation",
           "finalizationMs": null,
-          "exportQueueWaitMs": 964.9000000059605,
+          "exportQueueWaitMs": 0.10000000149011612,
           "generation": {
-            "buildMs": 1882,
-            "preparationMs": 2671,
+            "buildMs": 1478.8999999985099,
+            "preparationMs": 2623.6999999955297,
             "finalizeMs": 0,
-            "previewMs": 17.69999999552965,
-            "totalMs": 4573,
+            "previewMs": 28.69999999552965,
+            "totalMs": 4134,
             "contours": {
-              "adapterMs": 1.0999999940395355,
-              "fitMs": 375.1000000014901,
-              "guardMs": 44.29999999701977,
+              "adapterMs": 1.2999999970197678,
+              "fitMs": 381.20000000298023,
+              "guardMs": 43.100000001490116,
               "retryFitMs": 0,
-              "vectorBrushOpeningMs": 790.3999999985099,
-              "renderGeometryMs": 7.5,
-              "vectorBrushCoreMs": 0.29999999701976776,
-              "totalMs": 1219.1999999955297,
-              "applicationMs": 1444.8999999985099
+              "vectorBrushOpeningMs": 811.2999999970198,
+              "renderGeometryMs": 8.300000004470348,
+              "vectorBrushCoreMs": 0.19999999552965164,
+              "totalMs": 1245.8999999985099,
+              "applicationMs": 1264.8999999985099
             }
           },
           "coreStages": {
-            "quantizationMs": 104,
+            "quantizationMs": 110,
             "stripCleanupMs": 3,
-            "reductionMs": 126,
-            "refinementMs": 69,
-            "semanticNoiseMs": 108,
-            "microfieldMs": 72,
-            "textureCleanupMs": 2,
-            "visualDetailMs": 58,
-            "fieldBudgetMs": 52,
-            "sourceAccountMs": 22
+            "reductionMs": 129,
+            "refinementMs": 64,
+            "semanticNoiseMs": 92,
+            "microfieldMs": 82,
+            "textureCleanupMs": 3,
+            "visualDetailMs": 67,
+            "fieldBudgetMs": 47,
+            "sourceAccountMs": 23
           },
-          "exportsAndWritesMs": 1814.5,
-          "totalMs": 10998
+          "exportsAndWritesMs": 1569.7999999970198,
+          "totalMs": 9395.10000000149
         }
       },
       {
-        "elapsedMs": 8495.5,
+        "elapsedMs": 8908.20000000298,
         "timings": {
           "scope": "Od wczytania zdjęcia do przygotowania raportu, z zapisami eksportów; bez końcowej publikacji metadanych.",
           "analysis": {
-            "analysisMs": 35.69999999552965,
-            "totalMs": 3908.5,
+            "analysisMs": 32.69999999552965,
+            "totalMs": 4089.6999999955297,
             "candidates": [
               {
                 "colors": 18,
-                "ms": 568.1000000014901
+                "ms": 811.7999999970198
               },
               {
                 "colors": 20,
-                "ms": 575.2999999970198
+                "ms": 547.6000000014901
               },
               {
                 "colors": 22,
-                "ms": 591.2999999970198
+                "ms": 475.1000000014901
               },
               {
                 "colors": 23,
-                "ms": 417.3999999985099
+                "ms": 489.09999999403954
               },
               {
                 "colors": 24,
-                "ms": 487.6000000014901
+                "ms": 461.79999999701977
               },
               {
                 "colors": 26,
-                "ms": 406.70000000298023
+                "ms": 364.6000000014901
               },
               {
                 "colors": 27,
-                "ms": 426.69999999552965
+                "ms": 487.20000000298023
               },
               {
                 "colors": 29,
-                "ms": 390.29999999701977
+                "ms": 409.40000000596046
               }
             ]
           },
@@ -230,37 +230,37 @@
           "finalizationMs": null,
           "exportQueueWaitMs": 0,
           "generation": {
-            "buildMs": 1124,
-            "preparationMs": 2127.1999999955297,
+            "buildMs": 1196,
+            "preparationMs": 2282.7000000029802,
             "finalizeMs": 0,
-            "previewMs": 17.200000002980232,
-            "totalMs": 3270.10000000149,
+            "previewMs": 18.100000001490116,
+            "totalMs": 3498.89999999851,
             "contours": {
-              "adapterMs": 1,
-              "fitMs": 326.5,
-              "guardMs": 39.5,
+              "adapterMs": 1.1000000014901161,
+              "fitMs": 305.3999999985099,
+              "guardMs": 39.600000001490116,
               "retryFitMs": 0,
-              "vectorBrushOpeningMs": 617.1000000014901,
-              "renderGeometryMs": 6.5,
-              "vectorBrushCoreMs": 0.29999999701976776,
-              "totalMs": 991.2999999970198,
-              "applicationMs": 1007.3999999985099
+              "vectorBrushOpeningMs": 642.5,
+              "renderGeometryMs": 6.800000004470348,
+              "vectorBrushCoreMs": 0.3999999985098839,
+              "totalMs": 996.2000000029802,
+              "applicationMs": 1011.0999999940395
             }
           },
           "coreStages": {
-            "quantizationMs": 86,
+            "quantizationMs": 89,
             "stripCleanupMs": 3,
-            "reductionMs": 101,
-            "refinementMs": 62,
-            "semanticNoiseMs": 91,
-            "microfieldMs": 59,
-            "textureCleanupMs": 1,
-            "visualDetailMs": 46,
-            "fieldBudgetMs": 64,
-            "sourceAccountMs": 22
+            "reductionMs": 104,
+            "refinementMs": 60,
+            "semanticNoiseMs": 102,
+            "microfieldMs": 80,
+            "textureCleanupMs": 2,
+            "visualDetailMs": 61,
+            "fieldBudgetMs": 49,
+            "sourceAccountMs": 23
           },
-          "exportsAndWritesMs": 1188.5,
-          "totalMs": 8388
+          "exportsAndWritesMs": 1189.6999999955297,
+          "totalMs": 8799
         }
       }
     ],

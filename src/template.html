@@ -1521,6 +1521,130 @@
           width: 100%;
         }
       }
+      #palette-settings {
+        margin: auto;
+        width: min(1050px, calc(100vw - 32px));
+        max-height: calc(100dvh - 32px);
+        box-sizing: border-box;
+        border: 1px solid var(--b);
+        border-radius: 18px;
+        background: var(--bg);
+        color: var(--t);
+        padding: 24px;
+        overflow: auto;
+      }
+      #palette-settings::backdrop {
+        background: rgba(0, 0, 0, 0.65);
+      }
+      .palette-heading,
+      .palette-row-title {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 12px;
+      }
+      .palette-heading h2 {
+        margin: 4px 0 0;
+      }
+      .palette-heading small {
+        color: var(--a);
+        letter-spacing: 0.12em;
+      }
+      #palette-settings p,
+      #palette-settings small {
+        line-height: 1.5;
+      }
+      #palette-settings label {
+        display: grid;
+        gap: 6px;
+        margin-bottom: 12px;
+      }
+      .palette-default-label {
+        max-width: 460px;
+      }
+      .palette-layout {
+        display: grid;
+        grid-template-columns: 220px minmax(0, 1fr);
+        gap: 24px;
+      }
+      .palette-catalog {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+      .palette-catalog button {
+        text-align: left;
+      }
+      .palette-editor {
+        display: grid;
+        gap: 10px;
+        min-width: 0;
+      }
+      .palette-color-rows {
+        max-height: 360px;
+        overflow: auto;
+        padding: 6px;
+        border: 1px solid var(--b);
+        border-radius: 8px;
+      }
+      .palette-color-row {
+        display: grid;
+        grid-template-columns: 22px 40px 90px 80px minmax(80px, 1fr) 30px;
+        align-items: center;
+        gap: 6px;
+        margin: 4px 0;
+      }
+      #palette-settings .palette-color-row input {
+        min-width: 0;
+        width: 100%;
+        box-sizing: border-box;
+        padding: 6px;
+      }
+      #palette-settings .palette-color-row input[type="checkbox"] {
+        width: 18px;
+      }
+      #palette-settings .palette-color-row input[type="color"] {
+        height: 34px;
+        padding: 2px;
+      }
+      #palette-settings textarea {
+        width: 100%;
+        box-sizing: border-box;
+      }
+      #palette-settings [data-palette-notice] {
+        min-height: 24px;
+        color: var(--a);
+      }
+      #palette-settings .palette-error {
+        color: #ee9d95;
+      }
+      @media (max-width: 700px) {
+        #palette-settings {
+          padding: 16px;
+        }
+        .palette-layout {
+          grid-template-columns: minmax(0, 1fr);
+        }
+        .palette-catalog {
+          display: grid;
+          grid-template-columns: 1fr 1fr;
+        }
+        .palette-catalog label,
+        .palette-catalog small {
+          grid-column: 1 / -1;
+        }
+        .palette-color-row {
+          grid-template-columns: 20px 32px 78px minmax(42px, 1fr) 28px;
+        }
+        .palette-color-row input[aria-label^="Nazwa koloru"] {
+          grid-column: 2 / 5;
+          grid-row: 2;
+        }
+        .palette-color-row button {
+          grid-column: 5;
+          grid-row: 1;
+        }
+      }
       /* ORDER_DASHBOARD_STYLES */
     </style>
   </head>
@@ -1658,28 +1782,13 @@
         <summary>Lista kolorów <span id="pc"></span></summary>
         <div class="col">
           <select id="ls"></select>
-          <div class="r">
-            <button id="ln">Nowa</button><button id="lc">Kopia</button
-            ><button id="ld">Usuń</button>
-          </div>
+          <button data-open-palettes>Zarządzaj paletami</button>
           <small
             >Kliknij kolor, aby go włączyć/wyłączyć. Algorytm wybiera z
             włączonych tyle kolorów, ile ustawiono, najlepiej pasujących do
             zdjęcia.</small
           >
           <div id="pl"></div>
-          <textarea
-            id="pp"
-            rows="3"
-            placeholder="Wklej kolory: 255,255,0 lub #ffff00 (po jednym w linii)"
-          ></textarea>
-          <div class="r">
-            <button id="ap">Dodaj</button><button id="cp">Wyczyść listę</button>
-          </div>
-          <div class="r">
-            <button id="lds">Ustaw jako domyślną</button
-            ><button id="ldf">Przywróć fabryczną</button>
-          </div>
           <div>
             <label>Wykluczone z następnej generacji <b id="exn"></b></label>
             <div
@@ -1836,6 +1945,7 @@
           <p>Przygotuj, dopracuj i zapisz obraz do malowania.</p>
         </div>
         <div class="project-actions" id="project-actions">
+          <button data-open-palettes>Palety kolorów</button>
           <button id="open-orders" hidden>Automatyzacja</button>
           <button id="change-image" hidden>Zmień obraz</button>
           <button id="open-settings" hidden>Dostosuj ustawienia</button>
@@ -1921,6 +2031,7 @@
         </details>
         <details class="orders-help">
           <summary>Ustawienia automatyzacji</summary>
+          <button data-open-palettes>Palety kolorów i paleta domyślna</button>
           <label class="orders-parallel-option"
             ><input
               type="checkbox"
@@ -2710,6 +2821,74 @@
         <div id="color-panel-body"></div>
       </div>
     </main>
+    <dialog id="palette-settings" aria-labelledby="palette-settings-title">
+      <div class="palette-heading">
+        <div>
+          <small>USTAWIENIA PRACOWNI</small>
+          <h2 id="palette-settings-title">Palety kolorów</h2>
+        </div>
+        <button data-palette-close aria-label="Zamknij palety">×</button>
+      </div>
+      <p>
+        Paleta domyślna obowiązuje po uruchomieniu programu i przy generowaniu
+        zamówień. Zmiany palet nie zmieniają kolorów gotowego obrazu ani
+        otwartego projektu.
+      </p>
+      <label class="palette-default-label"
+        >Domyślna paleta
+        <select data-palette-default aria-label="Domyślna paleta"></select>
+      </label>
+      <p data-palette-notice role="status" aria-live="polite"></p>
+      <div class="palette-layout">
+        <section class="palette-catalog" aria-label="Biblioteka palet">
+          <label
+            >Edytowana paleta<select
+              data-palette-list
+              aria-label="Edytowana paleta"
+            ></select
+          ></label>
+          <button data-palette-new>Nowa paleta</button>
+          <button data-palette-copy>Utwórz kopię</button>
+          <button data-palette-current>
+            Dodaj z bieżącej palety generatora
+          </button>
+          <button data-palette-use>Użyj przy kolejnej generacji</button>
+          <button data-palette-delete>Usuń paletę</button>
+          <button data-palette-reset>Przywróć fabryczną Picartę</button>
+          <small
+            >Wyboru domyślnej palety nie zmienia otwieranie projektu .pbn.
+            Własne palety są zapisywane w tej przeglądarce.</small
+          >
+        </section>
+        <form data-palette-form class="palette-editor" onsubmit="return false;">
+          <label
+            >Nazwa palety<input
+              data-palette-name
+              aria-label="Nazwa palety"
+              maxlength="100"
+              required
+          /></label>
+          <div class="palette-row-title">
+            <strong>Kolory</strong><small data-palette-count></small>
+          </div>
+          <small>Włączony · próbnik · HEX · kod farby · nazwa koloru</small>
+          <div data-palette-rows class="palette-color-rows"></div>
+          <details>
+            <summary>Dodaj kolory z listy</summary>
+            <textarea
+              data-palette-paste
+              aria-label="Kolory do dodania"
+              rows="3"
+              placeholder="#AABBCC lub 170,187,204 — jeden kolor w wierszu"
+            ></textarea>
+            <button type="button" data-palette-add>Dodaj kolory</button>
+          </details>
+          <button type="button" data-palette-save class="p">
+            Zapisz paletę
+          </button>
+        </form>
+      </div>
+    </dialog>
     <dialog id="settings-drawer" aria-labelledby="drawer-title">
       <div class="drawer-heading">
         <h3 id="drawer-title">Dostosuj ustawienia</h3>

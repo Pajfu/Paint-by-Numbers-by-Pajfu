@@ -526,104 +526,6 @@ $("vb").onclick = () =>
     }
     msg("Gotowe");
   });
-$("ap").onclick = () => {
-  for (const m of $("pp").value.matchAll(
-    /(\d{1,3})\s*[,;\s]\s*(\d{1,3})\s*[,;\s]\s*(\d{1,3})|#?([0-9a-f]{6})\b/gi,
-  )) {
-    const c = m[4]
-      ? [0, 2, 4].map((j) => parseInt(m[4].substr(j, 2), 16))
-      : [+m[1], +m[2], +m[3]];
-    if (
-      c.some((v) => v > 255) ||
-      pal.length >= 250 ||
-      pal.some((p) => hex(p.c) === hex(c))
-    )
-      continue;
-    pal.push(mk(c));
-  }
-  $("pp").value = "";
-  rp();
-};
-const DEF = "Picarta — paleta główna";
-function save() {
-  try {
-    localStorage.setItem(
-      "pbn-lists",
-      JSON.stringify(
-        lists.slice(1).map((l) => ({
-          n: l.n,
-          p: l.p.map((x) => ({ ...x, l: undefined })),
-        })),
-      ),
-    );
-  } catch (e) {}
-}
-function ld0() {
-  lists = [
-    {
-      n: DEF,
-      p: PICARTA.colors.map((p) => ({ ...structuredClone(p), l: lab(...p.c) })),
-    },
-  ];
-  try {
-    JSON.parse(localStorage.getItem("pbn-lists") || "[]").forEach((l) =>
-      lists.push({
-        n: l.n,
-        p: l.p.map((p) =>
-          Array.isArray(p)
-            ? { c: p[0], on: !!p[1], l: lab(...p[0]) }
-            : { ...p, l: lab(...p.c) },
-        ),
-      }),
-    );
-  } catch (e) {}
-  {
-    const dn = defName();
-    li = Math.max(
-      0,
-      lists.findIndex((l) => l.n === dn),
-    );
-  }
-  pal = lists[li].p;
-  try {
-    excl = new Set(
-      JSON.parse(sessionStorage.getItem("pbn-excl") || "[]")
-        .filter((v) => /^#[0-9a-f]{6}$/i.test(v))
-        .map((v) => v.toLowerCase()),
-    );
-  } catch (e) {}
-}
-function rls() {
-  const o = $("ls");
-  o.innerHTML = "";
-  lists.forEach((l, i) =>
-    o.add(new Option(l.n + (l.n === defName() ? " ★ (startowa)" : ""), i)),
-  );
-  o.value = li;
-  $("ld").disabled = $("cp").disabled = !li;
-}
-function sel(i) {
-  li = i;
-  pal = lists[li].p;
-  rls();
-  rp();
-}
-$("lds").onclick = () => {
-  try {
-    localStorage.setItem("pbn-default-list", lists[li].n);
-    rls();
-    msg("Domyślna lista startowa: " + lists[li].n);
-  } catch (e) {
-    msg("Nie udało się zapisać (localStorage niedostępny).");
-  }
-};
-$("ldf").onclick = () => {
-  try {
-    localStorage.removeItem("pbn-default-list");
-  } catch (e) {}
-  sel(0);
-  msg("Przywrócono fabryczną listę startową.");
-};
 $("exb").onclick = () => exclude(selCol);
 $("exa").onclick = () => {
   excl.clear();
@@ -643,34 +545,8 @@ $("detdbg").addEventListener("change", () => {
   } catch (e) {}
 });
 $("ls").onchange = (e) => sel(+e.target.value);
-$("ln").onclick = () => {
-  const n = prompt("Nazwa nowej listy kolorów:");
-  if (n && n.trim()) {
-    lists.push({ n: n.trim(), p: [] });
-    sel(lists.length - 1);
-  }
-};
-$("lc").onclick = () => {
-  const n = prompt("Nazwa kopii listy:", lists[li].n + " (kopia)");
-  if (n && n.trim()) {
-    lists.push({ n: n.trim(), p: pal.map((x) => ({ ...x })) });
-    sel(lists.length - 1);
-  }
-};
-$("ld").onclick = () => {
-  if (li && confirm("Usunąć listę „" + lists[li].n + "”?")) {
-    lists.splice(li, 1);
-    sel(0);
-  }
-};
-$("cp").onclick = () => {
-  if (li) {
-    pal.length = 0;
-    rp();
-  }
-};
 $("free").onchange = (e) => {
-  $("pl").style.opacity = $("pp").style.opacity = e.target.checked ? 0.35 : 1;
+  $("pl").style.opacity = e.target.checked ? 0.35 : 1;
 };
 $("rn").onclick = () => ($("seed").value = (Math.random() * 1e6) | 0);
 $("go").onclick = $("go2").onclick = () => exclusive(gen);
@@ -751,6 +627,7 @@ Object.keys(SZ).forEach((k) =>
   (n === "Cofnij zmianę" ? $("bar") : $("export-options")).append(b);
 });
 ld0();
+initPaletteManager();
 rls();
 rp();
 rex();

@@ -106,18 +106,11 @@ const anSure = () => (scn().sureA ? "s" : "a"),
     $("sch").textContent = SCH[$("sc").value] || "";
   };
 // ---- domyślna lista startowa i wykluczanie kolorów ----
-const defName = () => {
-    try {
-      return localStorage.getItem("pbn-default-list") || "";
-    } catch (e) {
-      return "";
-    }
-  },
-  exSave = () => {
-    try {
-      sessionStorage.setItem("pbn-excl", JSON.stringify([...excl]));
-    } catch (e) {}
-  };
+const exSave = () => {
+  try {
+    sessionStorage.setItem("pbn-excl", JSON.stringify([...excl]));
+  } catch (_) {}
+};
 function rex() {
   const o = $("exl");
   o.innerHTML = "";
@@ -184,6 +177,15 @@ function rp() {
     i.title = hex(p.c);
     i.className = excl.has(hex(p.c)) ? "ex" : p.on ? "" : "off";
     i.onclick = () => {
+      if (
+        p.on &&
+        lists === paletteLibrary.palettes &&
+        lists[li].id === paletteLibrary.defaultId &&
+        pal.filter((c) => c.on).length === 1
+      )
+        return msg(
+          "Domyślna paleta musi mieć przynajmniej jeden włączony kolor.",
+        );
       p.on = !p.on;
       rp();
     };
