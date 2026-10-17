@@ -54,6 +54,7 @@ const { chromium } = require("playwright"),
     await p.waitForFunction(
       () => orderReviewSession && !orderReviewSession.pending,
     );
+    await p.locator("#order-review-details > summary").click();
   }
   async function parentUnchanged(p) {
     assert(

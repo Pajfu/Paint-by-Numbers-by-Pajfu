@@ -1,5 +1,5 @@
 {
-  "htmlSha256": "1da15a285708abbd917e77bd53ba215aeb5d1daacea1f1abeb83ca4523e48323",
+  "htmlSha256": "b26992da47a49a7f1b45d71fe79b2b67cfbf6fa4aa5752291deb62dd38cb86a0",
   "browser": "155.0.4283.45",
   "scope": "Native OPFS, OS picker substituted; actual browser restart. Public local corpus is used only for input thumbnails, not generation or photo-quality comparison.",
   "checks": {

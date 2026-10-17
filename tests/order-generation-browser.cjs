@@ -229,7 +229,7 @@ const { chromium } = require("playwright"),
       () => orderReviewSession && !orderReviewSession.pending,
     );
     assert.match(
-      await p.locator("#order-review-summary").innerText(),
+      await p.locator("#order-review-verdict").innerText(),
       /Do poprawy/,
     );
     assert(await p.locator("#order-review-approve").isDisabled());

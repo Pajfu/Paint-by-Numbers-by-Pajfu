@@ -319,6 +319,7 @@ const { chromium } = require("playwright"),
     await p.bringToFront();
     await review(p);
     const historySelect = p.locator("[data-order-history]");
+    await p.locator("#order-review-details > summary").click();
     assert.equal(await historySelect.locator("option").count(), 2);
     const oldVersion = original.result.files[0].split("/")[1];
     await historySelect.selectOption(oldVersion);
@@ -589,6 +590,7 @@ const { chromium } = require("playwright"),
     assert.deepEqual(restored.result, final.result);
     assert.equal(restored.svg, final.svg);
     await review(p);
+    await p.locator("#order-review-details > summary").click();
     assert.match(
       await p.locator("#order-review-summary").innerText(),
       /Ręcznie poprawiona wersja/,

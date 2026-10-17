@@ -1252,6 +1252,8 @@
       #order-review[open] {
         display: flex;
         flex-direction: column;
+        width: min(1600px, calc(100vw - 32px));
+        height: calc(100dvh - 32px);
       }
       #order-review h2 {
         font-size: 22px;
@@ -1264,6 +1266,20 @@
         flex: 1 1 auto;
         min-height: 80px;
         overflow: auto;
+        display: flex;
+        flex-direction: column;
+      }
+      #order-review-body > :not(#order-review-content) {
+        flex: none;
+      }
+      #order-review-content {
+        display: flex;
+        flex-direction: column;
+        flex: 1 1 auto;
+        min-height: 300px;
+      }
+      #order-review-content > :not(#order-review-viewport) {
+        flex: none;
       }
       #order-review-message,
       #order-review-summary {
@@ -1272,18 +1288,66 @@
         overflow-wrap: anywhere;
       }
       #order-review-viewport {
-        height: 44vh;
-        min-height: 150px;
+        flex: 1 1 auto;
+        min-height: 180px;
         overflow: auto;
         background: #eee;
         border-radius: 8px;
         margin-top: 12px;
+        cursor: grab;
+        touch-action: none;
+        overscroll-behavior: contain;
+        scrollbar-gutter: stable;
+      }
+      #order-review-viewport.dragging {
+        cursor: grabbing;
+      }
+      #order-review-stage {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: max-content;
+        min-width: 100%;
+        min-height: 100%;
       }
       #order-review-image {
         display: block;
         max-width: none;
         height: auto;
-        margin: auto;
+        flex: none;
+        user-select: none;
+      }
+      #order-review-details {
+        border: 1px solid var(--b);
+        border-radius: 8px;
+        padding: 0 14px;
+        margin: 12px 0;
+      }
+      #order-review-details > summary {
+        padding: 12px 0;
+        font-size: 13px;
+        text-transform: none;
+        letter-spacing: normal;
+        border: 0;
+      }
+      #order-review-verdict {
+        margin: 10px 0;
+        line-height: 1.6;
+      }
+      #order-review-zoom {
+        min-width: 48px;
+        text-align: center;
+      }
+      #order-review-content > .step-actions {
+        align-items: center;
+      }
+      #order-review-content > .step-actions select {
+        max-width: 100%;
+      }
+      #order-review-hint {
+        display: block;
+        margin: 8px 0;
+        color: var(--d);
       }
       .order-review-button {
         display: block;
@@ -1932,18 +1996,36 @@
         <h2 id="order-review-title">Wynik zamówienia</h2>
         <div id="order-review-body">
           <p id="order-review-message" role="status" aria-live="polite"></p>
-          <label
-            >Wersja wyniku
-            <select
-              aria-label="Wersja wyniku zamówienia"
-              data-order-history
-              disabled
-            >
-              <option value="">Bieżący wynik</option>
-            </select>
-          </label>
-          <p id="order-review-history-note" class="order-note"></p>
-          <div id="order-review-summary"></div>
+          <p id="order-review-verdict"></p>
+          <details id="order-review-details">
+            <summary>Informacje o wyniku i wersje</summary>
+            <label
+              >Wersja wyniku
+              <select
+                aria-label="Wersja wyniku zamówienia"
+                data-order-history
+                disabled
+              >
+                <option value="">Bieżący wynik</option>
+              </select>
+            </label>
+            <p id="order-review-history-note" class="order-note"></p>
+            <div id="order-review-summary"></div>
+            <p class="order-note">
+              Zatwierdzenie dotyczy wyglądu. Ponownie otwarty projekt i każdy
+              eksport nadal przechodzą kontrolę jakości.
+            </p>
+            <div class="step-actions">
+              <input type="file" accept=".pbn" data-order-resume-file hidden />
+              <button id="order-review-pick" disabled>
+                Wybierz zapisaną korektę .pbn
+              </button>
+              <button id="order-review-resume" disabled>
+                Wznów wybraną korektę
+              </button>
+            </div>
+            <p id="order-review-resume-name" class="order-note"></p>
+          </details>
           <div id="order-review-content" hidden>
             <div class="step-actions">
               <select aria-label="Rodzaj podglądu wyniku" data-order-preview>
@@ -1957,29 +2039,35 @@
               <button id="order-review-minus" aria-label="Oddal wynik">
                 −
               </button>
+              <output
+                id="order-review-zoom"
+                aria-label="Powiększenie względem dopasowania"
+                >100%</output
+              >
               <button id="order-review-fit">Dopasuj podgląd</button>
               <button id="order-review-plus" aria-label="Przybliż wynik">
                 +
               </button>
             </div>
-            <div id="order-review-viewport">
-              <img id="order-review-image" alt="Zapisany wynik zamówienia" />
+            <small id="order-review-hint"
+              >100% = cały obraz · Kółko: przybliż / oddal · Przeciągnij:
+              przesuń</small
+            >
+            <div
+              id="order-review-viewport"
+              tabindex="0"
+              aria-label="Podgląd wyniku — przewijaj lub przeciągaj powiększony obraz"
+              aria-describedby="order-review-hint"
+            >
+              <div id="order-review-stage">
+                <img
+                  id="order-review-image"
+                  alt="Zapisany wynik zamówienia"
+                  draggable="false"
+                />
+              </div>
             </div>
           </div>
-          <p class="order-note">
-            Zatwierdzenie dotyczy wyglądu. Ponownie otwarty projekt i każdy
-            eksport nadal przechodzą kontrolę jakości.
-          </p>
-          <div class="step-actions">
-            <input type="file" accept=".pbn" data-order-resume-file hidden />
-            <button id="order-review-pick" disabled>
-              Wybierz zapisaną korektę .pbn
-            </button>
-            <button id="order-review-resume" disabled>
-              Wznów wybraną korektę
-            </button>
-          </div>
-          <p id="order-review-resume-name" class="order-note"></p>
         </div>
         <div class="step-actions">
           <button id="order-review-close">Wróć do zamówień</button>

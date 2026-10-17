@@ -162,15 +162,100 @@ const { chromium } = require("playwright"),
     });
     await review(p);
     assert(await p.locator("#order-review-approve").isEnabled());
+    assert.equal(
+      await p.locator("#order-review-details").getAttribute("open"),
+      null,
+    );
+    assert(await p.locator("#order-review-summary").isHidden());
+    assert.match(
+      await p.locator("#order-review-verdict").innerText(),
+      /gotowy do oceny/,
+    );
+    await p.locator("#order-review-details > summary").click();
     assert.match(
       await p.locator("#order-review-summary").innerText(),
       /Użyte kolory:.*Pola:/,
     );
+    await p.locator("#order-review-details > summary").click();
     assert(await p.evaluate(() => $("order-review-image").naturalWidth > 0));
+    assert(
+      await p.evaluate(() => {
+        const d = $("order-review").getBoundingClientRect(),
+          v = $("order-review-viewport"),
+          i = $("order-review-image").getBoundingClientRect();
+        return (
+          d.width > 1200 &&
+          d.width <= innerWidth &&
+          i.width <= v.clientWidth + 1 &&
+          i.height <= v.clientHeight + 1
+        );
+      }),
+    );
     await p.locator("#order-review-plus").click();
     assert(await p.evaluate(() => orderReviewSession.zoom > 1));
+    const enlarged = await p.locator("#order-review-image").boundingBox();
+    await p.locator("#order-review-minus").click();
+    const reduced = await p.locator("#order-review-image").boundingBox();
+    assert(reduced.width < enlarged.width);
+    await p.locator("#order-review-fit").click();
+    assert.equal(await p.locator("#order-review-zoom").innerText(), "100%");
+    const viewport = p.locator("#order-review-viewport"),
+      box = await viewport.boundingBox();
+    await p.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await p.mouse.wheel(0, -400);
+    await p.waitForFunction(() => orderReviewSession.zoom > 1.5);
+    const anchor = await p.evaluate(() => {
+      const v = $("order-review-viewport").getBoundingClientRect(),
+        i = $("order-review-image").getBoundingClientRect();
+      return {
+        u: (v.left + v.width / 2 - i.left) / i.width,
+        v: (v.top + v.height / 2 - i.top) / i.height,
+      };
+    });
+    await p.mouse.wheel(0, -300);
+    await p.waitForFunction(() => orderReviewSession.zoom > 2.5);
+    const preservedAnchor = await p.evaluate(() => {
+      const v = $("order-review-viewport").getBoundingClientRect(),
+        i = $("order-review-image").getBoundingClientRect();
+      return {
+        u: (v.left + v.width / 2 - i.left) / i.width,
+        v: (v.top + v.height / 2 - i.top) / i.height,
+      };
+    });
+    assert(
+      Math.abs(anchor.u - preservedAnchor.u) < 0.005 &&
+        Math.abs(anchor.v - preservedAnchor.v) < 0.005,
+    );
+    const scrollBefore = await viewport.evaluate((v) => ({
+      left: v.scrollLeft,
+      top: v.scrollTop,
+    }));
+    await p.mouse.down();
+    await p.mouse.move(
+      box.x + box.width / 2 - 80,
+      box.y + box.height / 2 - 60,
+      { steps: 5 },
+    );
+    await p.mouse.up();
+    const scrollAfter = await viewport.evaluate((v) => ({
+      left: v.scrollLeft,
+      top: v.scrollTop,
+    }));
+    assert(
+      scrollAfter.left > scrollBefore.left + 50 &&
+        scrollAfter.top > scrollBefore.top + 30,
+    );
+    assert.equal(await p.evaluate(() => orderReviewPan), null);
     await p.screenshot({
       path: path.join(out, "preview-desktop.png"),
+      fullPage: true,
+    });
+    await p.locator("#order-review-fit").click();
+    assert(
+      await viewport.evaluate((v) => v.scrollLeft === 0 && v.scrollTop === 0),
+    );
+    await p.screenshot({
+      path: path.join(out, "preview-fit-desktop.png"),
       fullPage: true,
     });
     await parentUnchanged(p);
@@ -279,6 +364,24 @@ const { chromium } = require("playwright"),
     );
     await parentUnchanged(p);
     await p.setViewportSize({ width: 390, height: 844 });
+    await p.locator("#order-review-fit").click();
+    assert(
+      await p.evaluate(() => {
+        const d = $("order-review");
+        return (
+          d.getBoundingClientRect().width <= innerWidth &&
+          d.scrollWidth <= d.clientWidth &&
+          document.documentElement.scrollWidth <= innerWidth
+        );
+      }),
+    );
+    assert(
+      await p.evaluate(() => {
+        const v = $("order-review-viewport"),
+          i = $("order-review-image").getBoundingClientRect();
+        return i.width <= v.clientWidth + 1 && i.height <= v.clientHeight + 1;
+      }),
+    );
     await p.screenshot({
       path: path.join(out, "preview-mobile.png"),
       fullPage: true,
@@ -305,6 +408,7 @@ const { chromium } = require("playwright"),
     await choose(p);
     assert.equal(await p.locator(".order-status.approved").count(), 1);
     await review(p);
+    await p.locator("#order-review-details > summary").click();
     assert.match(
       await p.locator("#order-review-summary").innerText(),
       /Wygląd zatwierdzono/,

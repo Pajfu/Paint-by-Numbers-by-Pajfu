@@ -6,6 +6,8 @@ const orderPreviewSelect = $("order-review").querySelector(
 const orderHistorySelect = $("order-review").querySelector(
   "[data-order-history]",
 );
+const orderReviewViewport = $("order-review-viewport");
+let orderReviewPan = null;
 function reviewMessage(text, error = false) {
   $("order-review-message").textContent = text;
   $("order-review-message").classList.toggle("order-error", error);
@@ -35,6 +37,8 @@ function syncOrderReview() {
   $("order-review-resume").disabled =
     !available || !s.view.anchored || !s.resumeFile;
   orderResumeInput.disabled = !available || !s.view.anchored;
+  for (const id of ["minus", "plus", "fit"])
+    $("order-review-" + id).disabled = !available || !s.imageReady;
 }
 function refreshReviewedRow(s) {
   orderPreparation.rowViews.get(s.row)?.();
@@ -45,6 +49,7 @@ function closeOrderReview() {
   const s = orderReviewSession;
   if (!s) return;
   orderReviewSession = null;
+  endOrderReviewPan();
   s.imageId++;
   s.resumeFile = null;
   orderResumeInput.value = "";
@@ -61,10 +66,12 @@ $("order-review").addEventListener("cancel", (e) => {
 });
 function reviewFailure(s, error) {
   if (orderReviewSession !== s) return;
+  endOrderReviewPan();
   s.view = null;
   s.imageReady = false;
   $("order-review-content").hidden = true;
   $("order-review-summary").replaceChildren();
+  $("order-review-verdict").textContent = "";
   if (s.selectedVersion) {
     reviewMessage(
       "Nie można wyświetlić historycznej wersji: " + error.message,
@@ -80,12 +87,38 @@ function reviewFailure(s, error) {
 }
 function fitReviewImage(s) {
   const image = $("order-review-image"),
-    viewport = $("order-review-viewport");
+    viewport = orderReviewViewport;
+  if (!s.imageReady || !viewport.clientWidth || !viewport.clientHeight) return;
   image.style.width =
-    Math.max(1, Math.min(viewport.clientWidth, image.naturalWidth) * s.zoom) +
-    "px";
+    Math.max(
+      1,
+      Math.min(
+        viewport.clientWidth,
+        image.naturalWidth,
+        (viewport.clientHeight * image.naturalWidth) / image.naturalHeight,
+      ) * s.zoom,
+    ) + "px";
+  $("order-review-zoom").textContent = Math.round(s.zoom * 100) + "%";
+}
+function setOrderReviewZoom(zoom, clientX, clientY) {
+  const s = orderReviewSession;
+  if (!s?.imageReady || s.pending) return;
+  const image = $("order-review-image"),
+    viewport = orderReviewViewport,
+    box = viewport.getBoundingClientRect(),
+    before = image.getBoundingClientRect(),
+    x = clientX ?? box.left + viewport.clientWidth / 2,
+    y = clientY ?? box.top + viewport.clientHeight / 2,
+    u = (x - before.left) / before.width,
+    v = (y - before.top) / before.height;
+  s.zoom = Math.max(0.25, Math.min(8, zoom));
+  fitReviewImage(s);
+  const after = image.getBoundingClientRect();
+  viewport.scrollLeft += after.left + u * after.width - x;
+  viewport.scrollTop += after.top + v * after.height - y;
 }
 async function showOrderPreview(s) {
+  endOrderReviewPan();
   const id = ++s.imageId;
   s.imageReady = false;
   syncOrderReview();
@@ -101,6 +134,7 @@ async function showOrderPreview(s) {
     if (id !== s.imageId) return;
     s.imageReady = true;
     fitReviewImage(s);
+    orderReviewViewport.scrollLeft = orderReviewViewport.scrollTop = 0;
   } catch (e) {
     if (orderReviewSession === s && id === s.imageId)
       reviewFailure(s, Error("Nie można wyświetlić podglądu PNG."));
@@ -122,13 +156,90 @@ for (const [id, factor] of [
   $("order-review-" + id).onclick = () => {
     const s = orderReviewSession;
     if (!s?.imageReady) return;
-    s.zoom = factor ? Math.max(0.25, Math.min(8, s.zoom * factor)) : 1;
-    fitReviewImage(s);
+    setOrderReviewZoom(factor ? s.zoom * factor : 1);
+    if (!factor)
+      orderReviewViewport.scrollLeft = orderReviewViewport.scrollTop = 0;
   };
+orderReviewViewport.addEventListener(
+  "wheel",
+  (e) => {
+    const s = orderReviewSession;
+    if (!s?.imageReady || s.pending) return;
+    e.preventDefault();
+    const delta =
+      e.deltaY *
+      (e.deltaMode === 1
+        ? 16
+        : e.deltaMode === 2
+          ? orderReviewViewport.clientHeight
+          : 1);
+    setOrderReviewZoom(
+      s.zoom * Math.exp(-Math.max(-500, Math.min(500, delta)) * 0.0015),
+      e.clientX,
+      e.clientY,
+    );
+  },
+  { passive: false },
+);
+orderReviewViewport.addEventListener("pointerdown", (e) => {
+  if (
+    !orderReviewSession?.imageReady ||
+    orderReviewSession.pending ||
+    ![0, 1].includes(e.button) ||
+    orderReviewPan
+  )
+    return;
+  const box = orderReviewViewport.getBoundingClientRect();
+  if (
+    e.clientX >= box.left + orderReviewViewport.clientWidth ||
+    e.clientY >= box.top + orderReviewViewport.clientHeight
+  )
+    return;
+  e.preventDefault();
+  orderReviewPan = {
+    id: e.pointerId,
+    x: e.clientX,
+    y: e.clientY,
+    left: orderReviewViewport.scrollLeft,
+    top: orderReviewViewport.scrollTop,
+  };
+  orderReviewViewport.setPointerCapture(e.pointerId);
+  orderReviewViewport.classList.add("dragging");
+});
+orderReviewViewport.addEventListener("pointermove", (e) => {
+  if (orderReviewPan?.id !== e.pointerId) return;
+  orderReviewViewport.scrollLeft =
+    orderReviewPan.left + orderReviewPan.x - e.clientX;
+  orderReviewViewport.scrollTop =
+    orderReviewPan.top + orderReviewPan.y - e.clientY;
+});
+function endOrderReviewPan(e) {
+  if (!orderReviewPan || (e && orderReviewPan.id !== e.pointerId)) return;
+  const id = orderReviewPan.id;
+  orderReviewPan = null;
+  orderReviewViewport.classList.remove("dragging");
+  if (orderReviewViewport.hasPointerCapture(id))
+    orderReviewViewport.releasePointerCapture(id);
+}
+for (const type of ["pointerup", "pointercancel", "lostpointercapture"])
+  orderReviewViewport.addEventListener(type, endOrderReviewPan);
+new ResizeObserver(() => {
+  const s = orderReviewSession;
+  if (s?.imageReady) fitReviewImage(s);
+}).observe(orderReviewViewport);
 function renderOrderReport(s) {
   const { report: r, manifest: m } = s.view,
     box = $("order-review-summary");
   box.replaceChildren();
+  $("order-review-verdict").textContent = s.view.historical
+    ? "Wersja historyczna — tylko podgląd."
+    : !s.view.anchored
+      ? "Starszy wynik — zatwierdzenie wymaga nowej generacji."
+      : m.status !== "generated"
+        ? "Do poprawy — kontrola jakości zablokowała szablony. Otwórz projekt do edycji."
+        : s.row.result.approvedAt
+          ? "✓ Wygląd zatwierdzony."
+          : "Wynik gotowy do oceny. Sprawdź wygląd, oczy i drobne detale.";
   const line = (text) => box.append(orderElement("p", "order-note", text)),
     level = (n) =>
       Number.isInteger(n) && n >= 1 && n <= 5
@@ -207,6 +318,8 @@ async function openOrderReview(order, row) {
   syncOrderPreparationView();
   $("order-review-title").textContent = `Wynik: ${order.name} / ${row.name}`;
   $("order-review-summary").replaceChildren();
+  $("order-review-verdict").textContent = "";
+  $("order-review-details").open = false;
   $("order-review-resume-name").textContent = "";
   orderResumeInput.value = "";
   $("order-review-content").hidden = true;
@@ -286,6 +399,7 @@ orderHistorySelect.onchange = async () => {
   $("order-review-resume-name").textContent = "";
   $("order-review-content").hidden = true;
   $("order-review-summary").replaceChildren();
+  $("order-review-verdict").textContent = "";
   syncOrderReview();
   reviewMessage("Sprawdzanie wybranej wersji…");
   try {
