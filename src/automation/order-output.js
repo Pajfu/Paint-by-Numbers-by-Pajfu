@@ -1,5 +1,77 @@
 // Append-only output versions. A completion marker is published only after
 // every closed file has been read back and checked, and metadata saves succeed.
+async function reserveOrderOutputVersion(
+  order,
+  check = () => {},
+  now = new Date(),
+) {
+  check();
+  const results = await order.handle.getDirectoryHandle("wyniki", {
+      create: true,
+    }),
+    lock = await results.getFileHandle(".pbn-version-lock", { create: true });
+  let stream;
+  try {
+    // getDirectoryHandle(create:true) is not exclusive. Serialize the short
+    // scan/create reservation on disk, including tabs served from other origins.
+    stream = await lock.createWritable({ mode: "exclusive" });
+  } catch (e) {
+    if (e.name === "NoModificationAllowedError")
+      throw Error("Inna karta rezerwuje folder wyniku. Ponów zapis za chwilę.");
+    throw e;
+  }
+  try {
+    check();
+    const names = new Set();
+    let folders = 0,
+      highest = 0;
+    for await (const [name, handle] of results.entries()) {
+      check();
+      names.add(name);
+      if (handle.kind !== "directory") continue;
+      folders++;
+      const match = /-v(\d+)$/.exec(name),
+        n = match ? Number(match[1]) : 0;
+      if (Number.isSafeInteger(n)) highest = Math.max(highest, n);
+    }
+    const orderId =
+        order.name
+          .normalize("NFKD")
+          .replace(/[\u0300-\u036f]/g, "")
+          .replace(/ł/g, "l")
+          .replace(/Ł/g, "L")
+          .replace(/[^a-zA-Z0-9-]+/g, "-")
+          .replace(/^-+|-+$/g, "")
+          .slice(0, 80) || "zamowienie",
+      pad = (n) => String(n).padStart(2, "0"),
+      date = [
+        now.getFullYear(),
+        pad(now.getMonth() + 1),
+        pad(now.getDate()),
+      ].join("-"),
+      time = [now.getHours(), now.getMinutes(), now.getSeconds()]
+        .map(pad)
+        .join("-"),
+      prefix = `${orderId}-${date}-${time}-v`;
+    // Legacy and interrupted folders count too; never reuse their paths.
+    let number = Math.max(folders, highest),
+      version;
+    do {
+      if (!Number.isSafeInteger(++number))
+        throw Error("Przekroczono zakres numerów wersji.");
+      version = prefix + String(number).padStart(3, "0");
+    } while (names.has(version));
+    check();
+    const dir = await results.getDirectoryHandle(version, { create: true });
+    for await (const _ of dir.entries())
+      throw Error("Folder wynikowy nie jest pusty.");
+    check();
+    return { version, dir };
+  } finally {
+    // No payload is written to the lock file; abort only releases its handle.
+    await stream.abort();
+  }
+}
 async function writeOrderResult(
   model,
   order,
@@ -45,16 +117,9 @@ async function writeOrderResult(
   await assertCurrent();
   if ((await model.digest(input.file)) !== input.source.sha256)
     throw Error("Zdjęcie zmieniło się podczas odczytu.");
-  const version =
-      new Date().toISOString().replace(/[:.]/g, "-") +
-      "-" +
-      crypto.randomUUID(),
-    results = await order.handle.getDirectoryHandle("wyniki", { create: true }),
-    dir = await results.getDirectoryHandle(version, { create: true }),
+  const { version, dir } = await reserveOrderOutputVersion(order, check),
     artifacts = [];
   input.outputVersion = version;
-  for await (const _ of dir.entries())
-    throw Error("Folder wynikowy nie jest pusty.");
   const emit = async (name, blob) => {
     check();
     if (
@@ -194,4 +259,8 @@ function validOrderProvenance(p) {
   );
 }
 if (typeof module !== "undefined" && module.exports)
-  module.exports = { writeOrderResult, validOrderProvenance };
+  module.exports = {
+    writeOrderResult,
+    validOrderProvenance,
+    reserveOrderOutputVersion,
+  };

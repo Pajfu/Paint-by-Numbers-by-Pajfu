@@ -3,7 +3,10 @@ const { test } = require("node:test"),
   fs = require("node:fs/promises"),
   path = require("node:path"),
   { createOrderFolders } = require("../src/automation/order-folders.js");
-const { writeOrderResult } = require("../src/automation/order-output.js");
+const {
+  writeOrderResult,
+  reserveOrderOutputVersion,
+} = require("../src/automation/order-output.js");
 const { createOrderReview } = require("../src/automation/order-review.js");
 const { createOrderEditPublisher } = require("../src/automation/order-edit.js");
 const model = createOrderFolders([
@@ -437,11 +440,60 @@ async function fakeOutput(input, emit, status = "generated") {
   for (const name of names) await emit(name, new Blob([name]));
   return { status, timings: { totalMs: 1 } };
 }
+test("Readable output names use local date/time and advance across legacy, interrupted and occupied versions", async () => {
+  const { order, row } = await outputFixture(),
+    now = new Date(2026, 9, 17, 14, 35, 20);
+  const first = await reserveOrderOutputVersion(order, () => {}, now);
+  assert.equal(first.version, "100-2026-10-17-14-35-20-v001");
+  await fs.writeFile(path.join(first.dir.location, "keep.txt"), "old result");
+  const results = await order.handle.getDirectoryHandle("wyniki");
+  await results.getDirectoryHandle("2026-10-16T09-49-56-403Z-old-id", {
+    create: true,
+  });
+  const third = await reserveOrderOutputVersion(order, () => {}, now);
+  assert.match(third.version, /-v003$/);
+  await results.getDirectoryHandle("100-2026-10-01-09-00-00-v009", {
+    create: true,
+  });
+  await fs.writeFile(
+    path.join(results.location, "100-2026-10-17-14-35-20-v010"),
+    "occupied path",
+  );
+  const next = await reserveOrderOutputVersion(order, () => {}, now);
+  assert.match(next.version, /-v011$/);
+  assert.equal(
+    await fs.readFile(path.join(first.dir.location, "keep.txt"), "utf8"),
+    "old result",
+  );
+  assert.equal(
+    await fs.readFile(
+      path.join(results.location, "100-2026-10-17-14-35-20-v010"),
+      "utf8",
+    ),
+    "occupied path",
+  );
+  const later = await reserveOrderOutputVersion(
+    order,
+    () => {},
+    new Date(2026, 9, 18, 1, 2, 3),
+  );
+  assert.equal(later.version, "100-2026-10-18-01-02-03-v012");
+  const safe = await reserveOrderOutputVersion(
+    { ...order, name: "Zażółć / Łódź " + "x".repeat(200) },
+    () => {},
+    now,
+  );
+  assert.match(safe.version, /^Zazolc-Lodz-x/);
+  assert.match(safe.version, /^[a-zA-Z0-9-]{1,160}$/);
+  assert.equal(row.result, null);
+});
+
 test("Order outputs are append-only verified sets, with separate generated/review markers", async () => {
   const { root, order, row } = await outputFixture();
   const first = await writeOrderResult(model, order, row, fakeOutput),
     saved = structuredClone(row.result);
   assert.equal(first.status, "generated");
+  assert.match(first.version, /^100-\d{4}-\d{2}-\d{2}-\d{2}-\d{2}-\d{2}-v001$/);
   assert.equal(saved.files.length, 13);
   for (const file of saved.files)
     assert((await fs.stat(path.join(order.handle.location, file))).size > 0);
@@ -453,6 +505,7 @@ test("Order outputs are append-only verified sets, with separate generated/revie
     fakeOutput(i, e, "review"),
   );
   assert.notEqual(first.version, second.version);
+  assert.match(second.version, /-v002$/);
   assert.equal(model.state(row).label, "Do poprawy");
   assert(!row.result.files.some((f) => f.endsWith("szablon.svg")));
   assert.equal(

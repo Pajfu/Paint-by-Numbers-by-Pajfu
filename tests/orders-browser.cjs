@@ -278,6 +278,85 @@ const { chromium } = require("playwright"),
       await p.locator("#orders-message").innerText(),
       /Zapisane zamówienia: 1/,
     );
+    // Readable names replace UUIDs, so path reservation must be exclusive even
+    // when another tab tries to use the same order and second on the clock.
+    const reservation = await p.evaluate(async () => {
+      const order = orderPreparation.folder.orders.find(
+          (o) => o.name === "1002",
+        ),
+        before = order.text,
+        now = new Date(2026, 9, 17, 14, 35, 20),
+        first = await reserveOrderOutputVersion(order, () => {}, now),
+        results = await order.handle.getDirectoryHandle("wyniki"),
+        file = await first.dir.getFileHandle("keep.txt", { create: true }),
+        writer = await file.createWritable();
+      await writer.write("previous-result");
+      await writer.close();
+      window.nameReservationLock = await (
+        await results.getFileHandle(".pbn-version-lock")
+      ).createWritable({ mode: "exclusive" });
+      return { version: first.version, before };
+    });
+    assert.equal(reservation.version, "1002-2026-10-17-14-35-20-v001");
+    const competing = await context.newPage();
+    await competing.goto(url);
+    const conflict = await competing.evaluate(async (folderName) => {
+      const root = await (
+          await navigator.storage.getDirectory()
+        ).getDirectoryHandle(folderName),
+        handle = await root.getDirectoryHandle("1002");
+      try {
+        await reserveOrderOutputVersion({ name: "1002", handle });
+        return "unexpected reservation";
+      } catch (e) {
+        return e.message;
+      }
+    }, folderName);
+    assert.match(conflict, /Inna karta/);
+    await p.evaluate(async () => {
+      await nameReservationLock.abort();
+    });
+    const retried = await competing.evaluate(async (folderName) => {
+      const root = await (
+          await navigator.storage.getDirectory()
+        ).getDirectoryHandle(folderName),
+        order = { name: "1002", handle: await root.getDirectoryHandle("1002") };
+      let checks = 0,
+        canceled = false;
+      try {
+        await reserveOrderOutputVersion(order, () => {
+          if (++checks === 3) throw Error("cancel reservation");
+        });
+      } catch (e) {
+        canceled = e.message === "cancel reservation";
+      }
+      const next = await reserveOrderOutputVersion(
+          order,
+          () => {},
+          new Date(2026, 9, 17, 14, 35, 20),
+        ),
+        results = await order.handle.getDirectoryHandle("wyniki"),
+        original = await results.getDirectoryHandle(
+          "1002-2026-10-17-14-35-20-v001",
+        );
+      return {
+        canceled,
+        version: next.version,
+        original: await (
+          await (await original.getFileHandle("keep.txt")).getFile()
+        ).text(),
+        metadata: await (
+          await (
+            await order.handle.getFileHandle(OrderFolders.metadataName)
+          ).getFile()
+        ).text(),
+      };
+    }, folderName);
+    assert(retried.canceled);
+    assert.equal(retried.version, "1002-2026-10-17-14-35-20-v002");
+    assert.equal(retried.original, "previous-result");
+    assert.equal(retried.metadata, reservation.before);
+    await competing.close();
     await p.evaluate(() => {
       window.showDirectoryPicker = async () => {
         throw new DOMException("Canceled", "AbortError");
@@ -290,7 +369,7 @@ const { chromium } = require("playwright"),
     assert(await p.locator("#upload-image").isVisible());
     assert.deepEqual(errors, []);
     console.log(
-      "PASS order preparation: native OPFS read/write and real browser restart, multi-order settings, preserved originals/invalid metadata, completion/stale indicators, no engine calls, cancel, save failure/retry, mobile and normal mode.",
+      "PASS order preparation: native OPFS read/write and real browser restart, multi-order settings, preserved originals/invalid metadata, completion/stale indicators, no engine calls, cancel, save failure/retry, mobile and normal mode; readable output names, cross-tab exclusive reservation, cancel/retry, preserved prior files and metadata.",
     );
   } finally {
     await context?.close();
