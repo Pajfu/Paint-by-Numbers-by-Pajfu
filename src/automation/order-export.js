@@ -9,6 +9,7 @@ async function exportOrderResult(
     analysis = null,
     edited = false,
     finalizationMs = null,
+    exportQueueWaitMs = 0,
   } = {},
 ) {
   const png = async (canvas) => {
@@ -105,6 +106,7 @@ async function exportOrderResult(
       analysis,
       mode: edited ? "manual-edit" : "generation",
       finalizationMs,
+      exportQueueWaitMs,
       previousGeneration: edited ? R.generationTiming : undefined,
       generation: edited ? null : R.generationTiming,
       coreStages: edited ? undefined : R.stats?.stageTimings,

@@ -31,7 +31,7 @@ jobs:
       - run: node tests/brush-certificate-browser.cjs
         env:
           PBN_BROWSER: chromium
-      - run: node tests/project-integrity-browser.cjs && node tests/workflow-browser.cjs && node tests/guided-workflow-browser.cjs && node tests/start-category-browser.cjs && node tests/orders-browser.cjs && node tests/order-dashboard-browser.cjs && node tests/order-crop-browser.cjs && node tests/order-generation-browser.cjs && node tests/order-queue-browser.cjs && node tests/order-review-browser.cjs && node tests/order-edit-browser.cjs && node tests/order-resume-browser.cjs
+      - run: node tests/project-integrity-browser.cjs && node tests/workflow-browser.cjs && node tests/guided-workflow-browser.cjs && node tests/start-category-browser.cjs && node tests/orders-browser.cjs && node tests/order-dashboard-browser.cjs && node tests/order-crop-browser.cjs && node tests/order-generation-browser.cjs && node tests/order-queue-browser.cjs && node tests/order-parallel-browser.cjs && node tests/order-review-browser.cjs && node tests/order-edit-browser.cjs && node tests/order-resume-browser.cjs
         env:
           PBN_BROWSER: chromium
       - run: node tests/adaptive-browser.cjs

@@ -1,5 +1,47 @@
-// Planning/scheduling only. Generation, QA and transactional publication stay
-// in the existing single-photo executor. No concurrent heavy generators.
+// Resource limits affect scheduling only, never image/QA thresholds.
+function orderQueueResources({
+  parallel = false,
+  hardwareConcurrency = 1,
+  deviceMemory,
+  heapRatio = 0,
+} = {}) {
+  const cpu = Number.isFinite(hardwareConcurrency)
+      ? Math.max(1, Math.floor(hardwareConcurrency))
+      : 1,
+    concurrency =
+      parallel &&
+      cpu >= 4 &&
+      !(deviceMemory > 0 && deviceMemory <= 4) &&
+      heapRatio < 0.7
+        ? 2
+        : 1;
+  return {
+    concurrency,
+    fitWorkers:
+      concurrency === 1
+        ? 4
+        : Math.max(
+            1,
+            Math.min(4, Math.floor(Math.max(1, cpu - 2) / concurrency)),
+          ),
+  };
+}
+function createOrderWorkGate() {
+  let tail = Promise.resolve();
+  return async (work, check = () => {}) => {
+    const previous = tail;
+    let release;
+    tail = new Promise((r) => (release = r));
+    await previous;
+    try {
+      check();
+      return await work();
+    } finally {
+      release();
+    }
+  };
+}
+// Generation and QA stay in the existing isolated single-photo executor.
 function createOrderQueue(model) {
   const key = (row) =>
     JSON.stringify([
@@ -51,7 +93,20 @@ function createOrderQueue(model) {
         "Pozycja zmieniła się od przygotowania kolejki. Sprawdź ją i przygotuj listę ponownie.",
       );
   }
-  async function run(entries, { execute, check = () => {}, event = () => {} }) {
+  async function run(
+    entries,
+    {
+      execute,
+      check = () => {},
+      event = () => {},
+      concurrency = 1,
+      canStart = () => true,
+    },
+  ) {
+    const limit = concurrency === 2 ? 2 : 1,
+      began = performance.now(),
+      active = new Set(),
+      indices = new Map(entries.map((e, i) => [e, i]));
     const summary = {
       generated: 0,
       review: 0,
@@ -59,15 +114,17 @@ function createOrderQueue(model) {
       completed: [],
       cancelled: false,
       remaining: entries.length,
+      maxActive: 0,
     };
-    for (let index = 0; index < entries.length; index++) {
+    const work = async (index) => {
       const entry = entries[index];
       try {
         check();
       } catch (_) {
         summary.cancelled = true;
-        break;
+        return;
       }
+      const started = performance.now();
       event({ type: "started", entry, index, total: entries.length });
       let outcome;
       try {
@@ -81,15 +138,19 @@ function createOrderQueue(model) {
         } catch (_) {
           summary.cancelled = true;
           event({ type: "cancelled", entry, index, total: entries.length });
-          break;
+          return;
         }
         summary.errors.push({ entry, message: error.message });
         summary.remaining--;
         event({ type: "error", entry, index, total: entries.length, error });
-        continue;
+        return;
       }
       summary[outcome.status]++;
-      summary.completed.push({ entry, outcome });
+      summary.completed.push({
+        entry,
+        outcome,
+        elapsedMs: performance.now() - started,
+      });
       summary.remaining--;
       event({
         type: outcome.status,
@@ -98,10 +159,48 @@ function createOrderQueue(model) {
         total: entries.length,
         outcome,
       });
+    };
+    let next = 0;
+    try {
+      while (next < entries.length || active.size) {
+        try {
+          check();
+        } catch (_) {
+          summary.cancelled = true;
+        }
+        while (
+          !summary.cancelled &&
+          next < entries.length &&
+          active.size < limit
+        ) {
+          if (active.size && !canStart(entries[next], active.size)) break;
+          const index = next++,
+            job = Promise.resolve().then(() => work(index));
+          active.add(job);
+          summary.maxActive = Math.max(summary.maxActive, active.size);
+          job.then(
+            () => active.delete(job),
+            () => active.delete(job),
+          );
+        }
+        if (!active.size) break;
+        await Promise.race(active);
+      }
+    } finally {
+      await Promise.allSettled(active);
     }
+    summary.completed.sort(
+      (a, b) => indices.get(a.entry) - indices.get(b.entry),
+    );
+    summary.errors.sort((a, b) => indices.get(a.entry) - indices.get(b.entry));
+    summary.totalMs = performance.now() - began;
     return summary;
   }
   return { plan, assertCurrent, run };
 }
 if (typeof module !== "undefined" && module.exports)
-  module.exports = { createOrderQueue };
+  module.exports = {
+    createOrderQueue,
+    orderQueueResources,
+    createOrderWorkGate,
+  };

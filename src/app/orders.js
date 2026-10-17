@@ -9,7 +9,24 @@ const orderPreparation = {
   urls: [],
   rowViews: new WeakMap(),
   orderViews: new WeakMap(),
+  jobs: new Map(),
 };
+function renderOrderJobs() {
+  const box = $("orders-active-jobs");
+  if (orderPreparation.jobs.size && box.parentNode !== $("task-progress"))
+    $("task-progress").append(box);
+  box.hidden = !orderPreparation.jobs.size;
+  box.replaceChildren(
+    ...[...orderPreparation.jobs.values()].map((job) => {
+      const item = orderElement("div", "order-active-job");
+      item.append(
+        orderElement("strong", null, job.title),
+        orderElement("p", null, job.message),
+      );
+      return item;
+    }),
+  );
+}
 function orderMessage(text, error = false) {
   $("orders-message").textContent = text;
   $("orders-message").classList.toggle("order-error", error);
@@ -23,6 +40,8 @@ function syncOrderPreparationView(stage = document.body.dataset.stage) {
   $("open-orders").hidden = active || stage === "start";
   $("open-orders").disabled = operationBusy;
   const busy = orderPreparation.busy;
+  document.querySelector("[data-orders-parallel]").disabled =
+    busy || operationBusy;
   for (const id of [
     "orders-choose",
     "orders-refresh",

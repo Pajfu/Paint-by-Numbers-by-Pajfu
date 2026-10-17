@@ -440,6 +440,43 @@ async function fakeOutput(input, emit, status = "generated") {
   for (const name of names) await emit(name, new Blob([name]));
   return { status, timings: { totalMs: 1 } };
 }
+
+test("Two photos compute concurrently but publish both records safely in the same order", async () => {
+  const { root, order: original } = await outputFixture();
+  await fs.writeFile(
+    path.join(original.handle.location, "second.jpg"),
+    "second source",
+  );
+  const order = (await model.scan(root)).orders[0];
+  for (const row of order.items) {
+    row.settings.size = "45x55";
+    row.crop = approvedCrop(row);
+  }
+  await model.save(order);
+  let active = 0,
+    max = 0,
+    release;
+  const ready = new Promise((r) => (release = r));
+  const results = await Promise.all(
+    order.items.map((row) =>
+      writeOrderResult(model, order, row, async (input, emit) => {
+        active++;
+        max = Math.max(max, active);
+        if (active === 2) release();
+        await ready;
+        return fakeOutput(input, emit);
+      }),
+    ),
+  );
+  assert.equal(max, 2);
+  assert.equal(new Set(results.map((r) => r.version)).size, 2);
+  const reopened = (await model.scan(root)).orders[0];
+  assert(reopened.items.every((r) => model.state(r).key === "generated"));
+  assert.deepEqual(
+    reopened.items.map((r) => r.result),
+    order.items.map((r) => r.result),
+  );
+});
 test("Readable output names use local date/time and advance across legacy, interrupted and occupied versions", async () => {
   const { order, row } = await outputFixture(),
     now = new Date(2026, 9, 17, 14, 35, 20);
@@ -518,6 +555,24 @@ test("Order outputs are append-only verified sets, with separate generated/revie
     ),
     "projekt.pbn",
   );
+});
+
+test("Returned timing objects do not retain the producing generator's objects", async () => {
+  const { order, row } = await outputFixture(),
+    timings = { totalMs: 5, generation: { buildMs: 3 } };
+  const saved = await writeOrderResult(
+    model,
+    order,
+    row,
+    async (input, emit) => {
+      const output = await fakeOutput(input, emit);
+      output.timings = timings;
+      return output;
+    },
+  );
+  timings.generation.buildMs = 999;
+  assert.equal(saved.timings.generation.buildMs, 3);
+  assert.notEqual(saved.timings, timings);
 });
 test("Incomplete exports, cancellation, source changes and metadata conflicts never publish a success", async () => {
   const { order, row } = await outputFixture();

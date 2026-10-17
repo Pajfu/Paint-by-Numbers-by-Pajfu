@@ -1,0 +1,842 @@
+{
+  "htmlSha256": "5289028dd7847ef48dcb35fea2427754761f40bd373d975882e44e15e90ecd52",
+  "scope": "Two private real Picarta references, standard/level3/full default PNG exports and native OPFS. Four runs A/B/B/A, same browser profile; first run may include cold network/model cache. No universal speedup claim. File mirroring excluded from timing. Windows browser-family memory sampled once per second; private committed bytes and summed working sets are not unique physical RAM. System sleep request released at completion.",
+  "hardware": {
+    "logicalProcessors": 32,
+    "deviceMemoryHintGiB": 32
+  },
+  "singleMeanMs": 180205,
+  "parallelMeanMs": 116173,
+  "timeReductionPercent": 35.53286534779834,
+  "qualityIdentical": true,
+  "runs": [
+    {
+      "mode": "single",
+      "wallMs": 188593.70000000298,
+      "queueMs": 188589.6000000015,
+      "maxActive": 1,
+      "resources": {
+        "concurrency": 1,
+        "fitWorkers": 4
+      },
+      "records": [
+        {
+          "id": "TEST-1001",
+          "status": "generated",
+          "elapsedMs": 97029.89999999851,
+          "timings": {
+            "scope": "Od wczytania zdjęcia do przygotowania raportu, z zapisami eksportów; bez końcowej publikacji metadanych.",
+            "analysis": {
+              "analysisMs": 14905.60000000149,
+              "totalMs": 26963.79999999702,
+              "candidates": [
+                {
+                  "colors": 18,
+                  "ms": 1711.8999999985099
+                },
+                {
+                  "colors": 20,
+                  "ms": 1529.6000000014901
+                },
+                {
+                  "colors": 22,
+                  "ms": 1557.3999999985099
+                },
+                {
+                  "colors": 23,
+                  "ms": 1401
+                },
+                {
+                  "colors": 24,
+                  "ms": 1447.3000000044703
+                },
+                {
+                  "colors": 26,
+                  "ms": 1428.7999999970198
+                },
+                {
+                  "colors": 27,
+                  "ms": 1480.7000000029802
+                },
+                {
+                  "colors": 29,
+                  "ms": 1487.7000000029802
+                }
+              ]
+            },
+            "mode": "generation",
+            "finalizationMs": null,
+            "exportQueueWaitMs": 0.10000000149011612,
+            "generation": {
+              "buildMs": 19044.59999999404,
+              "preparationMs": 42437.70000000298,
+              "finalizeMs": 0,
+              "previewMs": 135.59999999403954,
+              "totalMs": 61620.5,
+              "contours": {
+                "adapterMs": 298.5,
+                "fitMs": 7065.70000000298,
+                "guardMs": 12240.399999983609,
+                "retryFitMs": 321.7000000178814,
+                "vectorBrushOpeningMs": 11161.19999999553,
+                "renderGeometryMs": 997.2000000029802,
+                "vectorBrushCoreMs": 3.7999999970197678,
+                "totalMs": 32098.20000000298,
+                "applicationMs": 32787.29999999702
+              }
+            },
+            "coreStages": {
+              "quantizationMs": 227,
+              "stripCleanupMs": 6,
+              "reductionMs": 974,
+              "refinementMs": 184,
+              "semanticNoiseMs": 241,
+              "microfieldMs": 279,
+              "textureCleanupMs": 4,
+              "visualDetailMs": 1585,
+              "fieldBudgetMs": 985,
+              "sourceAccountMs": 62
+            },
+            "exportsAndWritesMs": 6577.10000000149,
+            "totalMs": 95835.79999999702
+          },
+          "fields": 2094,
+          "usedColors": 29,
+          "labelCoverage": 1,
+          "blocking": 0,
+          "geometry": {
+            "map": "659e49ec7e375a458c1b732ca54fdd27a989037c570fdf3ae775e6613206b26d",
+            "source": "1da7a5ddf19f23823aae970400a3cd6dc908576a26749abb8805d2f8c159c7a8",
+            "priority": "281ce1514180f4b5ae23d8746314e40dcbb7b0a521239b7714de8a7ff5af718c",
+            "palette": "8041ab3478d5c02dda0d8e06b080cdf858b28f12ee0900167fbcf6d34e0d87bc",
+            "curves": "b5f8ac6742fdf7e998acdce7df05ddf82d629cd42a1daf736a1d934bfec0f8eb",
+            "labels": "62807c9abd47461bbd0bf4ae74d6af864ef98a74ab96d033717f228115fec482",
+            "drawing": "894f21ce8ae4d3dcc0fb9409c5e093030d17ce32bcb9b74d5cfc64bc92c38e19",
+            "preview": "9a41127c2fda4766c3e22b0a32c27041a5e508f0d4c6af5f9ac73805cff4f41d"
+          }
+        },
+        {
+          "id": "TEST-1002",
+          "status": "generated",
+          "elapsedMs": 91558.60000000149,
+          "timings": {
+            "scope": "Od wczytania zdjęcia do przygotowania raportu, z zapisami eksportów; bez końcowej publikacji metadanych.",
+            "analysis": {
+              "analysisMs": 954.8999999985099,
+              "totalMs": 13240.70000000298,
+              "candidates": [
+                {
+                  "colors": 18,
+                  "ms": 1800.7000000029802
+                },
+                {
+                  "colors": 20,
+                  "ms": 1575.0999999940395
+                },
+                {
+                  "colors": 22,
+                  "ms": 1662
+                },
+                {
+                  "colors": 23,
+                  "ms": 1485.5
+                },
+                {
+                  "colors": 24,
+                  "ms": 1409.7000000029802
+                },
+                {
+                  "colors": 26,
+                  "ms": 1468
+                },
+                {
+                  "colors": 27,
+                  "ms": 1347.8000000044703
+                },
+                {
+                  "colors": 29,
+                  "ms": 1528.3999999985099
+                }
+              ]
+            },
+            "mode": "generation",
+            "finalizationMs": null,
+            "exportQueueWaitMs": 0,
+            "generation": {
+              "buildMs": 22279.60000000149,
+              "preparationMs": 48393.39999999851,
+              "finalizeMs": 0,
+              "previewMs": 124.39999999850988,
+              "totalMs": 70799.10000000149,
+              "contours": {
+                "adapterMs": 213.79999999701977,
+                "fitMs": 7218.19999999553,
+                "guardMs": 12693.60000000894,
+                "retryFitMs": 338.3999999910593,
+                "vectorBrushOpeningMs": 11710,
+                "renderGeometryMs": 875.2000000029802,
+                "vectorBrushCoreMs": 3.600000001490116,
+                "totalMs": 33062,
+                "applicationMs": 33652.39999999851
+              }
+            },
+            "coreStages": {
+              "quantizationMs": 182,
+              "stripCleanupMs": 5,
+              "reductionMs": 990,
+              "refinementMs": 173,
+              "semanticNoiseMs": 255,
+              "microfieldMs": 324,
+              "textureCleanupMs": 331,
+              "visualDetailMs": 668,
+              "fieldBudgetMs": 823,
+              "sourceAccountMs": 49
+            },
+            "exportsAndWritesMs": 5977.19999999553,
+            "totalMs": 90635.79999999702
+          },
+          "fields": 1879,
+          "usedColors": 23,
+          "labelCoverage": 1,
+          "blocking": 0,
+          "geometry": {
+            "map": "07a23f124e4095a647187e6d08f52636914afdacaf0641751f365bd522e19d26",
+            "source": "ab0eedda6dcb3437675c38d30f7b814af9fba891b78700bf229f0009a94f2610",
+            "priority": "e6155e4cef8a7dcbff3f7cce227dd2d3a26caff1cf59be84ec2bca02aea96e50",
+            "palette": "559959d010521d464d0781f91c57eeb3c0b8c835f824fb7bdfd222f1cc201612",
+            "curves": "4169443ed31ac57eec3ad1cf676b22e5f3143067a7dd313a56a108d1c2e5a4fb",
+            "labels": "ebf918d66c3a9cf2948f90ed1919721a35f9d89e200b03a55743f0e563dda52d",
+            "drawing": "8b3ad5da53dc35b55f7fd375cca6b979b1a5e7126d116bd045790a76404b2072",
+            "preview": "833e6e7b4e0e88bb969894b758724dedc4929b7310f15ba7a1643c5a77a1d8c8"
+          }
+        }
+      ],
+      "memory": {
+        "samples": 178,
+        "peakPrivateBytes": 4048027648,
+        "peakWorkingSetBytes": 4522958848
+      }
+    },
+    {
+      "mode": "parallel",
+      "wallMs": 116374.10000000149,
+      "queueMs": 116371,
+      "maxActive": 2,
+      "resources": {
+        "concurrency": 2,
+        "fitWorkers": 4
+      },
+      "records": [
+        {
+          "id": "TEST-1001",
+          "status": "generated",
+          "elapsedMs": 109207.39999999851,
+          "timings": {
+            "scope": "Od wczytania zdjęcia do przygotowania raportu, z zapisami eksportów; bez końcowej publikacji metadanych.",
+            "analysis": {
+              "analysisMs": 1543.7000000029802,
+              "totalMs": 16746.20000000298,
+              "candidates": [
+                {
+                  "colors": 18,
+                  "ms": 2176.3000000044703
+                },
+                {
+                  "colors": 20,
+                  "ms": 1854.2000000029802
+                },
+                {
+                  "colors": 22,
+                  "ms": 2036.7000000029802
+                },
+                {
+                  "colors": 23,
+                  "ms": 1733.2000000029802
+                },
+                {
+                  "colors": 24,
+                  "ms": 1778.1999999955297
+                },
+                {
+                  "colors": 26,
+                  "ms": 1686.3999999985099
+                },
+                {
+                  "colors": 27,
+                  "ms": 1739.3000000044703
+                },
+                {
+                  "colors": 29,
+                  "ms": 1929.0999999940395
+                }
+              ]
+            },
+            "mode": "generation",
+            "finalizationMs": null,
+            "exportQueueWaitMs": 0,
+            "generation": {
+              "buildMs": 27757.39999999851,
+              "preparationMs": 53711.29999999702,
+              "finalizeMs": 0,
+              "previewMs": 143.69999999552965,
+              "totalMs": 81614.79999999702,
+              "contours": {
+                "adapterMs": 310,
+                "fitMs": 7353.5,
+                "guardMs": 16064.299999974668,
+                "retryFitMs": 407.8000000193715,
+                "vectorBrushOpeningMs": 15313.29999999702,
+                "renderGeometryMs": 1246.3999999985099,
+                "vectorBrushCoreMs": 5.300000004470348,
+                "totalMs": 40710.5,
+                "applicationMs": 41508
+              }
+            },
+            "coreStages": {
+              "quantizationMs": 285,
+              "stripCleanupMs": 4,
+              "reductionMs": 1156,
+              "refinementMs": 208,
+              "semanticNoiseMs": 333,
+              "microfieldMs": 337,
+              "textureCleanupMs": 7,
+              "visualDetailMs": 1787,
+              "fieldBudgetMs": 1178,
+              "sourceAccountMs": 84
+            },
+            "exportsAndWritesMs": 8850.10000000149,
+            "totalMs": 108081.79999999702
+          },
+          "fields": 2094,
+          "usedColors": 29,
+          "labelCoverage": 1,
+          "blocking": 0,
+          "geometry": {
+            "map": "659e49ec7e375a458c1b732ca54fdd27a989037c570fdf3ae775e6613206b26d",
+            "source": "1da7a5ddf19f23823aae970400a3cd6dc908576a26749abb8805d2f8c159c7a8",
+            "priority": "281ce1514180f4b5ae23d8746314e40dcbb7b0a521239b7714de8a7ff5af718c",
+            "palette": "8041ab3478d5c02dda0d8e06b080cdf858b28f12ee0900167fbcf6d34e0d87bc",
+            "curves": "b5f8ac6742fdf7e998acdce7df05ddf82d629cd42a1daf736a1d934bfec0f8eb",
+            "labels": "62807c9abd47461bbd0bf4ae74d6af864ef98a74ab96d033717f228115fec482",
+            "drawing": "894f21ce8ae4d3dcc0fb9409c5e093030d17ce32bcb9b74d5cfc64bc92c38e19",
+            "preview": "9a41127c2fda4766c3e22b0a32c27041a5e508f0d4c6af5f9ac73805cff4f41d"
+          }
+        },
+        {
+          "id": "TEST-1002",
+          "status": "generated",
+          "elapsedMs": 116364,
+          "timings": {
+            "scope": "Od wczytania zdjęcia do przygotowania raportu, z zapisami eksportów; bez końcowej publikacji metadanych.",
+            "analysis": {
+              "analysisMs": 2040.7000000029802,
+              "totalMs": 18547.30000000447,
+              "candidates": [
+                {
+                  "colors": 18,
+                  "ms": 2799.5
+                },
+                {
+                  "colors": 20,
+                  "ms": 1970.3999999985099
+                },
+                {
+                  "colors": 22,
+                  "ms": 1843.5
+                },
+                {
+                  "colors": 23,
+                  "ms": 1873.1000000014901
+                },
+                {
+                  "colors": 24,
+                  "ms": 1768.6999999955297
+                },
+                {
+                  "colors": 26,
+                  "ms": 1752.7999999970198
+                },
+                {
+                  "colors": 27,
+                  "ms": 1796.5
+                },
+                {
+                  "colors": 29,
+                  "ms": 2413.4000000059605
+                }
+              ]
+            },
+            "mode": "generation",
+            "finalizationMs": null,
+            "exportQueueWaitMs": 0,
+            "generation": {
+              "buildMs": 29284.39999999851,
+              "preparationMs": 62153.39999999851,
+              "finalizeMs": 0,
+              "previewMs": 139,
+              "totalMs": 91578.30000000447,
+              "contours": {
+                "adapterMs": 333.6000000014901,
+                "fitMs": 7294.80000000447,
+                "guardMs": 16328.29999998957,
+                "retryFitMs": 557.900000013411,
+                "vectorBrushOpeningMs": 15940.79999999702,
+                "renderGeometryMs": 1067.7999999970198,
+                "vectorBrushCoreMs": 4.200000002980232,
+                "totalMs": 41538.80000000447,
+                "applicationMs": 42136.60000000149
+              }
+            },
+            "coreStages": {
+              "quantizationMs": 212,
+              "stripCleanupMs": 7,
+              "reductionMs": 1177,
+              "refinementMs": 212,
+              "semanticNoiseMs": 300,
+              "microfieldMs": 351,
+              "textureCleanupMs": 351,
+              "visualDetailMs": 734,
+              "fieldBudgetMs": 1058,
+              "sourceAccountMs": 52
+            },
+            "exportsAndWritesMs": 4863,
+            "totalMs": 115594.39999999851
+          },
+          "fields": 1879,
+          "usedColors": 23,
+          "labelCoverage": 1,
+          "blocking": 0,
+          "geometry": {
+            "map": "07a23f124e4095a647187e6d08f52636914afdacaf0641751f365bd522e19d26",
+            "source": "ab0eedda6dcb3437675c38d30f7b814af9fba891b78700bf229f0009a94f2610",
+            "priority": "e6155e4cef8a7dcbff3f7cce227dd2d3a26caff1cf59be84ec2bca02aea96e50",
+            "palette": "559959d010521d464d0781f91c57eeb3c0b8c835f824fb7bdfd222f1cc201612",
+            "curves": "4169443ed31ac57eec3ad1cf676b22e5f3143067a7dd313a56a108d1c2e5a4fb",
+            "labels": "ebf918d66c3a9cf2948f90ed1919721a35f9d89e200b03a55743f0e563dda52d",
+            "drawing": "8b3ad5da53dc35b55f7fd375cca6b979b1a5e7126d116bd045790a76404b2072",
+            "preview": "833e6e7b4e0e88bb969894b758724dedc4929b7310f15ba7a1643c5a77a1d8c8"
+          }
+        }
+      ],
+      "memory": {
+        "samples": 109,
+        "peakPrivateBytes": 5462528000,
+        "peakWorkingSetBytes": 5031702528
+      }
+    },
+    {
+      "mode": "parallel",
+      "wallMs": 115971.89999999851,
+      "queueMs": 115967.60000000149,
+      "maxActive": 2,
+      "resources": {
+        "concurrency": 2,
+        "fitWorkers": 4
+      },
+      "records": [
+        {
+          "id": "TEST-1001",
+          "status": "generated",
+          "elapsedMs": 107138.70000000298,
+          "timings": {
+            "scope": "Od wczytania zdjęcia do przygotowania raportu, z zapisami eksportów; bez końcowej publikacji metadanych.",
+            "analysis": {
+              "analysisMs": 1578.8000000044703,
+              "totalMs": 16891.79999999702,
+              "candidates": [
+                {
+                  "colors": 18,
+                  "ms": 2036.8000000044703
+                },
+                {
+                  "colors": 20,
+                  "ms": 1872.1999999955297
+                },
+                {
+                  "colors": 22,
+                  "ms": 2050.10000000149
+                },
+                {
+                  "colors": 23,
+                  "ms": 1752.3999999985099
+                },
+                {
+                  "colors": 24,
+                  "ms": 1953.2999999970198
+                },
+                {
+                  "colors": 26,
+                  "ms": 1883.6000000014901
+                },
+                {
+                  "colors": 27,
+                  "ms": 1885.6000000014901
+                },
+                {
+                  "colors": 29,
+                  "ms": 1798.9000000059605
+                }
+              ]
+            },
+            "mode": "generation",
+            "finalizationMs": null,
+            "exportQueueWaitMs": 0.10000000149011612,
+            "generation": {
+              "buildMs": 27660.40000000596,
+              "preparationMs": 52676.39999999851,
+              "finalizeMs": 0.10000000149011612,
+              "previewMs": 125.90000000596046,
+              "totalMs": 80464.30000000447,
+              "contours": {
+                "adapterMs": 361.3999999985099,
+                "fitMs": 7258.5,
+                "guardMs": 15634.699999928474,
+                "retryFitMs": 413.70000007003546,
+                "vectorBrushOpeningMs": 15060.39999999851,
+                "renderGeometryMs": 1247.3999999985099,
+                "vectorBrushCoreMs": 5.5,
+                "totalMs": 39992.89999999851,
+                "applicationMs": 40810.69999999553
+              }
+            },
+            "coreStages": {
+              "quantizationMs": 281,
+              "stripCleanupMs": 6,
+              "reductionMs": 1187,
+              "refinementMs": 173,
+              "semanticNoiseMs": 293,
+              "microfieldMs": 350,
+              "textureCleanupMs": 4,
+              "visualDetailMs": 1847,
+              "fieldBudgetMs": 1164,
+              "sourceAccountMs": 85
+            },
+            "exportsAndWritesMs": 7314.20000000298,
+            "totalMs": 105441.60000000149
+          },
+          "fields": 2094,
+          "usedColors": 29,
+          "labelCoverage": 1,
+          "blocking": 0,
+          "geometry": {
+            "map": "659e49ec7e375a458c1b732ca54fdd27a989037c570fdf3ae775e6613206b26d",
+            "source": "1da7a5ddf19f23823aae970400a3cd6dc908576a26749abb8805d2f8c159c7a8",
+            "priority": "281ce1514180f4b5ae23d8746314e40dcbb7b0a521239b7714de8a7ff5af718c",
+            "palette": "8041ab3478d5c02dda0d8e06b080cdf858b28f12ee0900167fbcf6d34e0d87bc",
+            "curves": "b5f8ac6742fdf7e998acdce7df05ddf82d629cd42a1daf736a1d934bfec0f8eb",
+            "labels": "62807c9abd47461bbd0bf4ae74d6af864ef98a74ab96d033717f228115fec482",
+            "drawing": "894f21ce8ae4d3dcc0fb9409c5e093030d17ce32bcb9b74d5cfc64bc92c38e19",
+            "preview": "9a41127c2fda4766c3e22b0a32c27041a5e508f0d4c6af5f9ac73805cff4f41d"
+          }
+        },
+        {
+          "id": "TEST-1002",
+          "status": "generated",
+          "elapsedMs": 115958.20000000298,
+          "timings": {
+            "scope": "Od wczytania zdjęcia do przygotowania raportu, z zapisami eksportów; bez końcowej publikacji metadanych.",
+            "analysis": {
+              "analysisMs": 1348.2999999970198,
+              "totalMs": 17033.39999999851,
+              "candidates": [
+                {
+                  "colors": 18,
+                  "ms": 2148.5
+                },
+                {
+                  "colors": 20,
+                  "ms": 1907.8999999985099
+                },
+                {
+                  "colors": 22,
+                  "ms": 1978.3000000044703
+                },
+                {
+                  "colors": 23,
+                  "ms": 1952.4000000059605
+                },
+                {
+                  "colors": 24,
+                  "ms": 1887.8000000044703
+                },
+                {
+                  "colors": 26,
+                  "ms": 1854.2000000029802
+                },
+                {
+                  "colors": 27,
+                  "ms": 2034.1000000014901
+                },
+                {
+                  "colors": 29,
+                  "ms": 1911.7999999970198
+                }
+              ]
+            },
+            "mode": "generation",
+            "finalizationMs": null,
+            "exportQueueWaitMs": 0,
+            "generation": {
+              "buildMs": 31249.20000000298,
+              "preparationMs": 61153.29999999702,
+              "finalizeMs": 0.10000000149011612,
+              "previewMs": 132.19999999552965,
+              "totalMs": 92536.5,
+              "contours": {
+                "adapterMs": 348.09999999403954,
+                "fitMs": 7351.5,
+                "guardMs": 16070.200000025332,
+                "retryFitMs": 350.49999997764826,
+                "vectorBrushOpeningMs": 15460.30000000447,
+                "renderGeometryMs": 915.5,
+                "vectorBrushCoreMs": 6.699999995529652,
+                "totalMs": 40514.59999999404,
+                "applicationMs": 41101.10000000149
+              }
+            },
+            "coreStages": {
+              "quantizationMs": 209,
+              "stripCleanupMs": 4,
+              "reductionMs": 1188,
+              "refinementMs": 201,
+              "semanticNoiseMs": 313,
+              "microfieldMs": 383,
+              "textureCleanupMs": 357,
+              "visualDetailMs": 744,
+              "fieldBudgetMs": 1064,
+              "sourceAccountMs": 78
+            },
+            "exportsAndWritesMs": 4855.20000000298,
+            "totalMs": 114998.39999999851
+          },
+          "fields": 1879,
+          "usedColors": 23,
+          "labelCoverage": 1,
+          "blocking": 0,
+          "geometry": {
+            "map": "07a23f124e4095a647187e6d08f52636914afdacaf0641751f365bd522e19d26",
+            "source": "ab0eedda6dcb3437675c38d30f7b814af9fba891b78700bf229f0009a94f2610",
+            "priority": "e6155e4cef8a7dcbff3f7cce227dd2d3a26caff1cf59be84ec2bca02aea96e50",
+            "palette": "559959d010521d464d0781f91c57eeb3c0b8c835f824fb7bdfd222f1cc201612",
+            "curves": "4169443ed31ac57eec3ad1cf676b22e5f3143067a7dd313a56a108d1c2e5a4fb",
+            "labels": "ebf918d66c3a9cf2948f90ed1919721a35f9d89e200b03a55743f0e563dda52d",
+            "drawing": "8b3ad5da53dc35b55f7fd375cca6b979b1a5e7126d116bd045790a76404b2072",
+            "preview": "833e6e7b4e0e88bb969894b758724dedc4929b7310f15ba7a1643c5a77a1d8c8"
+          }
+        }
+      ],
+      "memory": {
+        "samples": 109,
+        "peakPrivateBytes": 5612412928,
+        "peakWorkingSetBytes": 5120028672
+      }
+    },
+    {
+      "mode": "single",
+      "wallMs": 171816.29999999702,
+      "queueMs": 171811.79999999702,
+      "maxActive": 1,
+      "resources": {
+        "concurrency": 1,
+        "fitWorkers": 4
+      },
+      "records": [
+        {
+          "id": "TEST-1001",
+          "status": "generated",
+          "elapsedMs": 80187.60000000149,
+          "timings": {
+            "scope": "Od wczytania zdjęcia do przygotowania raportu, z zapisami eksportów; bez końcowej publikacji metadanych.",
+            "analysis": {
+              "analysisMs": 1113,
+              "totalMs": 12679.30000000447,
+              "candidates": [
+                {
+                  "colors": 18,
+                  "ms": 1752.1999999955297
+                },
+                {
+                  "colors": 20,
+                  "ms": 1513
+                },
+                {
+                  "colors": 22,
+                  "ms": 1566.8999999985099
+                },
+                {
+                  "colors": 23,
+                  "ms": 1306.1000000014901
+                },
+                {
+                  "colors": 24,
+                  "ms": 1383.6000000014901
+                },
+                {
+                  "colors": 26,
+                  "ms": 1340.6000000014901
+                },
+                {
+                  "colors": 27,
+                  "ms": 1382.1999999955297
+                },
+                {
+                  "colors": 29,
+                  "ms": 1311.1999999955297
+                }
+              ]
+            },
+            "mode": "generation",
+            "finalizationMs": null,
+            "exportQueueWaitMs": 0.09999999403953552,
+            "generation": {
+              "buildMs": 18823.80000000447,
+              "preparationMs": 41521.59999999404,
+              "finalizeMs": 0,
+              "previewMs": 119.10000000149012,
+              "totalMs": 60466.10000000149,
+              "contours": {
+                "adapterMs": 279.5,
+                "fitMs": 7038.70000000298,
+                "guardMs": 11856.400000035763,
+                "retryFitMs": 338.5999999642372,
+                "vectorBrushOpeningMs": 11052.30000000447,
+                "renderGeometryMs": 915.5,
+                "vectorBrushCoreMs": 4.0999999940395355,
+                "totalMs": 31495,
+                "applicationMs": 32106.39999999851
+              }
+            },
+            "coreStages": {
+              "quantizationMs": 228,
+              "stripCleanupMs": 4,
+              "reductionMs": 973,
+              "refinementMs": 177,
+              "semanticNoiseMs": 235,
+              "microfieldMs": 301,
+              "textureCleanupMs": 4,
+              "visualDetailMs": 1565,
+              "fieldBudgetMs": 964,
+              "sourceAccountMs": 57
+            },
+            "exportsAndWritesMs": 5217.5,
+            "totalMs": 78981.10000000149
+          },
+          "fields": 2094,
+          "usedColors": 29,
+          "labelCoverage": 1,
+          "blocking": 0,
+          "geometry": {
+            "map": "659e49ec7e375a458c1b732ca54fdd27a989037c570fdf3ae775e6613206b26d",
+            "source": "1da7a5ddf19f23823aae970400a3cd6dc908576a26749abb8805d2f8c159c7a8",
+            "priority": "281ce1514180f4b5ae23d8746314e40dcbb7b0a521239b7714de8a7ff5af718c",
+            "palette": "8041ab3478d5c02dda0d8e06b080cdf858b28f12ee0900167fbcf6d34e0d87bc",
+            "curves": "b5f8ac6742fdf7e998acdce7df05ddf82d629cd42a1daf736a1d934bfec0f8eb",
+            "labels": "62807c9abd47461bbd0bf4ae74d6af864ef98a74ab96d033717f228115fec482",
+            "drawing": "894f21ce8ae4d3dcc0fb9409c5e093030d17ce32bcb9b74d5cfc64bc92c38e19",
+            "preview": "9a41127c2fda4766c3e22b0a32c27041a5e508f0d4c6af5f9ac73805cff4f41d"
+          }
+        },
+        {
+          "id": "TEST-1002",
+          "status": "generated",
+          "elapsedMs": 91623.39999999851,
+          "timings": {
+            "scope": "Od wczytania zdjęcia do przygotowania raportu, z zapisami eksportów; bez końcowej publikacji metadanych.",
+            "analysis": {
+              "analysisMs": 868.8999999985099,
+              "totalMs": 12901,
+              "candidates": [
+                {
+                  "colors": 18,
+                  "ms": 1770.5
+                },
+                {
+                  "colors": 20,
+                  "ms": 1566.7999999970198
+                },
+                {
+                  "colors": 22,
+                  "ms": 1666.4000000059605
+                },
+                {
+                  "colors": 23,
+                  "ms": 1500.8999999985099
+                },
+                {
+                  "colors": 24,
+                  "ms": 1342.8999999985099
+                },
+                {
+                  "colors": 26,
+                  "ms": 1392.2000000029802
+                },
+                {
+                  "colors": 27,
+                  "ms": 1322.2999999970198
+                },
+                {
+                  "colors": 29,
+                  "ms": 1461.1000000014901
+                }
+              ]
+            },
+            "mode": "generation",
+            "finalizationMs": null,
+            "exportQueueWaitMs": 0,
+            "generation": {
+              "buildMs": 21296.20000000298,
+              "preparationMs": 48479.29999999702,
+              "finalizeMs": 0,
+              "previewMs": 130.10000000149012,
+              "totalMs": 69907.89999999851,
+              "contours": {
+                "adapterMs": 249.79999999701977,
+                "fitMs": 7297.39999999851,
+                "guardMs": 12736.500000022352,
+                "retryFitMs": 310.0999999791384,
+                "vectorBrushOpeningMs": 11652.19999999553,
+                "renderGeometryMs": 877.8000000044703,
+                "vectorBrushCoreMs": 3.6999999955296516,
+                "totalMs": 33136.69999999553,
+                "applicationMs": 33748.20000000298
+              }
+            },
+            "coreStages": {
+              "quantizationMs": 179,
+              "stripCleanupMs": 6,
+              "reductionMs": 1022,
+              "refinementMs": 189,
+              "semanticNoiseMs": 275,
+              "microfieldMs": 283,
+              "textureCleanupMs": 278,
+              "visualDetailMs": 649,
+              "fieldBudgetMs": 816,
+              "sourceAccountMs": 54
+            },
+            "exportsAndWritesMs": 6699,
+            "totalMs": 90631.10000000149
+          },
+          "fields": 1879,
+          "usedColors": 23,
+          "labelCoverage": 1,
+          "blocking": 0,
+          "geometry": {
+            "map": "07a23f124e4095a647187e6d08f52636914afdacaf0641751f365bd522e19d26",
+            "source": "ab0eedda6dcb3437675c38d30f7b814af9fba891b78700bf229f0009a94f2610",
+            "priority": "e6155e4cef8a7dcbff3f7cce227dd2d3a26caff1cf59be84ec2bca02aea96e50",
+            "palette": "559959d010521d464d0781f91c57eeb3c0b8c835f824fb7bdfd222f1cc201612",
+            "curves": "4169443ed31ac57eec3ad1cf676b22e5f3143067a7dd313a56a108d1c2e5a4fb",
+            "labels": "ebf918d66c3a9cf2948f90ed1919721a35f9d89e200b03a55743f0e563dda52d",
+            "drawing": "8b3ad5da53dc35b55f7fd375cca6b979b1a5e7126d116bd045790a76404b2072",
+            "preview": "833e6e7b4e0e88bb969894b758724dedc4929b7310f15ba7a1643c5a77a1d8c8"
+          }
+        }
+      ],
+      "memory": {
+        "samples": 162,
+        "peakPrivateBytes": 3990421504,
+        "peakWorkingSetBytes": 4381405184
+      }
+    }
+  ]
+}

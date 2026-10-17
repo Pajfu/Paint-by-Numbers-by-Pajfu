@@ -2,6 +2,44 @@ const OrderQueue = createOrderQueue(OrderFolders);
 let orderQueuePlan = [],
   orderQueueSummary = null;
 const orderQueueDialog = $("order-queue");
+const orderParallelControl = document.querySelector("[data-orders-parallel]");
+try {
+  orderParallelControl.checked =
+    localStorage.getItem("pbn-orders-parallel") === "true";
+} catch (_) {}
+function orderHeapRatio() {
+  const m = performance.memory;
+  return m?.jsHeapSizeLimit > 0 ? m.usedJSHeapSize / m.jsHeapSizeLimit : 0;
+}
+function selectedOrderResources() {
+  return orderQueueResources({
+    parallel: orderParallelControl.checked,
+    hardwareConcurrency: navigator.hardwareConcurrency,
+    deviceMemory: navigator.deviceMemory,
+    heapRatio: orderHeapRatio(),
+  });
+}
+function syncOrderQueueMode() {
+  $("orders-execution-title").textContent = orderParallelControl.checked
+    ? "Kolejka może generować dwa obrazy jednocześnie."
+    : "Kolejka pracuje po jednym zdjęciu.";
+  $("order-queue-mode").textContent =
+    selectedOrderResources().concurrency === 2
+      ? "Tryb równoległy: maksymalnie dwa obrazy jednocześnie. Zapis dużych eksportów odbywa się kolejno."
+      : orderParallelControl.checked
+        ? "Dwa obrazy są włączone, ale dostępne zasoby ograniczają tę kolejkę do jednego obrazu."
+        : "Tryb pojedynczy: jeden obraz naraz.";
+}
+orderParallelControl.onchange = () => {
+  try {
+    localStorage.setItem(
+      "pbn-orders-parallel",
+      String(orderParallelControl.checked),
+    );
+  } catch (_) {}
+  syncOrderQueueMode();
+};
+syncOrderQueueMode();
 function syncOrderQueueSelection() {
   const selected = orderQueuePlan.filter((e) => e.selected && e.eligible);
   $("order-queue-selection").textContent =
@@ -46,6 +84,7 @@ function openOrderQueue() {
   $("order-queue-counts").textContent =
     `Nowe gotowe: ${counts.new} · Aktualne wyniki: ${counts.existing} · Do poprawy: ${counts.review} · Nieaktualne wyniki: ${counts.stale} · Brak kadru lub błąd: ${counts.blocked}.`;
   syncOrderQueueSelection();
+  syncOrderQueueMode();
   orderQueueDialog.showModal();
 }
 function renderOrderQueueSummary(summary) {
@@ -87,7 +126,11 @@ async function startOrderQueue(entries) {
     syncOrderPreparationView();
     $("orders-queue-results").hidden = true;
     const check = () => checkOperation(token),
-      preparationErrors = new Map();
+      preparationErrors = new Map(),
+      resources = selectedOrderResources(),
+      withExport = createOrderWorkGate();
+    orderPreparation.jobs.clear();
+    renderOrderJobs();
     try {
       // Persist every selected recipe before the expensive work, so closing and
       // reopening the folder can resume unprocessed photos from their crops.
@@ -108,21 +151,41 @@ async function startOrderQueue(entries) {
       }
       orderQueueSummary = await OrderQueue.run(entries, {
         check,
+        concurrency: resources.concurrency,
+        canStart: () => orderHeapRatio() < 0.7,
         execute: async (entry, index, total) => {
           if (preparationErrors.has(entry)) throw preparationErrors.get(entry);
-          return executeOrderPhoto(entry.order, entry.row, token, (text) => {
-            const line = `Zdjęcie ${index + 1} / ${total} · ${entry.order.name} / ${entry.row.name}: ${text}`;
-            orderMessage(line);
-            msg(line);
-          });
+          return executeOrderPhoto(
+            entry.order,
+            entry.row,
+            token,
+            (text) => {
+              const job = orderPreparation.jobs.get(entry.row);
+              if (job) {
+                job.message = text;
+                renderOrderJobs();
+              }
+              const line = `Zdjęcie ${index + 1} / ${total} · ${entry.order.name} / ${entry.row.name}: ${text}`;
+              orderMessage(line);
+              msg(line);
+            },
+            { fitWorkers: resources.fitWorkers, withExport },
+          );
         },
         event: (e) => {
           if (e.type === "started") {
+            orderPreparation.jobs.set(e.entry.row, {
+              title: `${e.entry.order.name} / ${e.entry.row.name}`,
+              message: "Rozpoczynanie…",
+            });
+            renderOrderJobs();
             const line = `Zdjęcie ${e.index + 1} / ${e.total}: ${e.entry.order.name} / ${e.entry.row.name}…`;
             orderMessage(line);
             msg(line);
           }
-          if (["generated", "review", "error"].includes(e.type)) {
+          if (["generated", "review", "error", "cancelled"].includes(e.type)) {
+            orderPreparation.jobs.delete(e.entry.row);
+            renderOrderJobs();
             orderPreparation.rowViews.get(e.entry.row)?.();
             orderPreparation.orderViews.get(e.entry.order)?.();
             syncOrderPreparationView();
@@ -150,6 +213,8 @@ async function startOrderQueue(entries) {
       msg(error.message);
       finishTaskProgress(error);
     } finally {
+      orderPreparation.jobs.clear();
+      renderOrderJobs();
       orderPreparation.busy = false;
       renderOrderPreparation();
     }

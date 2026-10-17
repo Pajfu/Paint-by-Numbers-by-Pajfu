@@ -1,5 +1,19 @@
 // Append-only output versions. A completion marker is published only after
 // every closed file has been read back and checked, and metadata saves succeed.
+const orderOutputGates = new WeakMap();
+async function withOrderOutputLock(order, work) {
+  const previous = orderOutputGates.get(order) || Promise.resolve();
+  let release;
+  const tail = new Promise((r) => (release = r));
+  orderOutputGates.set(order, tail);
+  await previous;
+  try {
+    return await work();
+  } finally {
+    release();
+    if (orderOutputGates.get(order) === tail) orderOutputGates.delete(order);
+  }
+}
 async function reserveOrderOutputVersion(
   order,
   check = () => {},
@@ -88,7 +102,9 @@ async function writeOrderResult(
   if (provenance && !validOrderProvenance(provenance))
     throw Error("Nieprawidłowe pochodzenie poprawionej wersji.");
   if (savePreparation && order.dirty)
-    await model.save(order, { check, onlyRow: row });
+    await withOrderOutputLock(order, () =>
+      model.save(order, { check, onlyRow: row }),
+    );
   let expectedResult = JSON.stringify(row.result);
   const previousResult = row.result ? structuredClone(row.result) : null;
   const input = {
@@ -117,7 +133,9 @@ async function writeOrderResult(
   await assertCurrent();
   if ((await model.digest(input.file)) !== input.source.sha256)
     throw Error("Zdjęcie zmieniło się podczas odczytu.");
-  const { version, dir } = await reserveOrderOutputVersion(order, check),
+  const { version, dir } = await withOrderOutputLock(order, () =>
+      reserveOrderOutputVersion(order, check),
+    ),
     artifacts = [];
   input.outputVersion = version;
   const emit = async (name, blob) => {
@@ -192,7 +210,7 @@ async function writeOrderResult(
     // Preserve the prior version's appearance decision after the live metadata
     // starts pointing at this version. This record never approves the new result.
     ...(previousResult ? { previousResult } : {}),
-    timings: outcome.timings,
+    timings: structuredClone(outcome.timings),
     ...(provenance ? { provenance: structuredClone(provenance) } : {}),
     artifacts: structuredClone(artifacts),
   };
@@ -212,41 +230,46 @@ async function writeOrderResult(
   };
   await verifyArtifacts();
   await assertCurrent();
-  const previous = { result: row.result, outputsExist: row.outputsExist };
-  row.result = {
-    status: outcome.status,
-    sourceSha256: input.source.sha256,
-    settingsKey: model.settingsKey(input.settings),
-    cropKey: model.cropKey(input.crop),
-    generatedAt: manifest.generatedAt,
-    manifestSha256: artifacts.find((a) => a.name === "wynik.json").sha256,
-    approvedAt: null,
-    files: artifacts.map((a) => `wyniki/${version}/${a.name}`),
-  };
-  row.outputsExist = true;
-  expectedResult = JSON.stringify(row.result);
-  try {
-    await model.save(order, {
-      check,
-      onlyRow: row,
-      beforeCommit: async () => {
-        if (beforeCommit) {
-          await beforeCommit();
-          await verifyArtifacts();
-        }
-        await assertCurrent();
-      },
-    });
-  } catch (e) {
-    Object.assign(row, previous);
-    throw e;
-  }
+  await withOrderOutputLock(order, async () => {
+    await assertCurrent();
+    const previous = { result: row.result, outputsExist: row.outputsExist };
+    row.result = {
+      status: outcome.status,
+      sourceSha256: input.source.sha256,
+      settingsKey: model.settingsKey(input.settings),
+      cropKey: model.cropKey(input.crop),
+      generatedAt: manifest.generatedAt,
+      manifestSha256: artifacts.find((a) => a.name === "wynik.json").sha256,
+      approvedAt: null,
+      files: artifacts.map((a) => `wyniki/${version}/${a.name}`),
+    };
+    row.outputsExist = true;
+    expectedResult = JSON.stringify(row.result);
+    try {
+      await model.save(order, {
+        check,
+        onlyRow: row,
+        beforeCommit: async () => {
+          if (beforeCommit) {
+            await beforeCommit();
+            await verifyArtifacts();
+          }
+          await assertCurrent();
+        },
+      });
+    } catch (e) {
+      Object.assign(row, previous);
+      throw e;
+    }
+  });
   row.resultIssue = "";
   return {
     version,
     status: outcome.status,
     files: row.result.files,
     projectSha256: artifacts.find((a) => a.name === "projekt.pbn").sha256,
+    // Child-realm objects can keep a disposed generator window alive.
+    timings: structuredClone(outcome.timings),
   };
 }
 function validOrderProvenance(p) {

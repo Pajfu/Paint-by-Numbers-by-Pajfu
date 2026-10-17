@@ -1,7 +1,11 @@
 const { test } = require("node:test"),
   assert = require("node:assert/strict"),
   { createOrderFolders } = require("../src/automation/order-folders.js"),
-  { createOrderQueue } = require("../src/automation/order-queue.js");
+  {
+    createOrderQueue,
+    orderQueueResources,
+    createOrderWorkGate,
+  } = require("../src/automation/order-queue.js");
 const model = createOrderFolders(["45x55"]),
   queue = createOrderQueue(model);
 function row(name) {
@@ -44,6 +48,159 @@ function complete(r, status = "generated") {
   r.outputsExist = true;
 }
 const folder = (items) => ({ orders: [{ name: "1001", items, error: "" }] });
+
+test("Parallel queue admits at most two, fills a released slot, isolates errors and reports in input order", async () => {
+  const entries = queue.plan(
+      folder([row("a"), row("b"), row("bad"), row("d")]),
+    ),
+    gates = new Map();
+  let active = 0,
+    max = 0;
+  const running = queue.run(entries, {
+    concurrency: 2,
+    execute: async ({ row: r }) => {
+      active++;
+      max = Math.max(max, active);
+      await new Promise((resolve) => gates.set(r.name, resolve));
+      active--;
+      if (r.name === "bad") throw Error("bad");
+      return { status: "generated" };
+    },
+  });
+  await new Promise(setImmediate);
+  assert.deepEqual([...gates.keys()], ["a", "b"]);
+  gates.get("b")();
+  await new Promise(setImmediate);
+  assert(gates.has("bad"));
+  gates.get("bad")();
+  await new Promise(setImmediate);
+  assert(gates.has("d"));
+  gates.get("d")();
+  gates.get("a")();
+  const summary = await running;
+  assert.equal(max, 2);
+  assert.equal(summary.maxActive, 2);
+  assert.equal(summary.generated, 3);
+  assert.equal(summary.errors.length, 1);
+  assert.equal(summary.remaining, 0);
+  assert.deepEqual(
+    summary.completed.map((c) => c.entry.row.name),
+    ["a", "b", "d"],
+  );
+  assert(
+    summary.totalMs >= 0 && summary.completed.every((c) => c.elapsedMs >= 0),
+  );
+});
+
+test("Cancel drains both active jobs, preserves a late committed success and never starts the next", async () => {
+  let canceled = false;
+  const gates = new Map(),
+    started = [];
+  const running = queue.run(
+    queue.plan(folder([row("a"), row("b"), row("c")])),
+    {
+      concurrency: 2,
+      check: () => {
+        if (canceled) throw Error("cancel");
+      },
+      execute: async ({ row: r }) => {
+        started.push(r.name);
+        await new Promise((resolve) => gates.set(r.name, resolve));
+        if (r.name === "b") throw Error("cancel");
+        return { status: "generated" };
+      },
+    },
+  );
+  await new Promise(setImmediate);
+  canceled = true;
+  gates.get("b")();
+  gates.get("a")();
+  const summary = await running;
+  assert(summary.cancelled);
+  assert.equal(summary.generated, 1);
+  assert.equal(summary.errors.length, 0);
+  assert.equal(summary.remaining, 2);
+  assert.deepEqual(started, ["a", "b"]);
+});
+
+test("Memory admission can reduce two slots to one without stranding work", async () => {
+  let active = 0,
+    max = 0;
+  const result = await queue.run(
+    queue.plan(folder([row("a"), row("b"), row("c")])),
+    {
+      concurrency: 2,
+      canStart: () => false,
+      execute: async () => {
+        active++;
+        max = Math.max(max, active);
+        await new Promise(setImmediate);
+        active--;
+        return { status: "generated" };
+      },
+    },
+  );
+  assert.equal(max, 1);
+  assert.equal(result.generated, 3);
+});
+
+test("Parallel resource policy preserves the default and bounds CPU/low-memory execution", () => {
+  assert.deepEqual(
+    orderQueueResources({ hardwareConcurrency: 32, deviceMemory: 8 }),
+    { concurrency: 1, fitWorkers: 4 },
+  );
+  assert.deepEqual(
+    orderQueueResources({
+      parallel: true,
+      hardwareConcurrency: 32,
+      deviceMemory: 8,
+    }),
+    { concurrency: 2, fitWorkers: 4 },
+  );
+  assert.deepEqual(
+    orderQueueResources({
+      parallel: true,
+      hardwareConcurrency: 8,
+      deviceMemory: 8,
+    }),
+    { concurrency: 2, fitWorkers: 3 },
+  );
+  for (const settings of [
+    { hardwareConcurrency: 2 },
+    { hardwareConcurrency: 32, deviceMemory: 4 },
+    { hardwareConcurrency: 32, heapRatio: 0.8 },
+  ])
+    assert.equal(
+      orderQueueResources({ parallel: true, ...settings }).concurrency,
+      1,
+    );
+});
+
+test("Shared export gate releases after failure and checks cancellation before waiting work starts", async () => {
+  const gate = createOrderWorkGate();
+  let release,
+    secondRan = false;
+  const first = gate(async () => {
+    await new Promise((r) => (release = r));
+    throw Error("first failed");
+  });
+  const second = gate(
+    () => {
+      secondRan = true;
+    },
+    () => {
+      throw Error("cancel");
+    },
+  );
+  const third = gate(() => 42);
+  await new Promise(setImmediate);
+  release();
+  const results = await Promise.allSettled([first, second, third]);
+  assert.equal(results[0].status, "rejected");
+  assert.equal(results[1].status, "rejected");
+  assert.equal(results[2].value, 42);
+  assert.equal(secondRan, false);
+});
 test("Queue defaults select only new approved crops, never prior results or invalid recipes", () => {
   const rows = Array.from({ length: 6 }, (_, i) => row(String(i)));
   complete(rows[1]);

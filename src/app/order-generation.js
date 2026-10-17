@@ -1,5 +1,5 @@
 // Shared executor for one photo; callers own the operation and its progress.
-async function executeOrderPhoto(order, row, token, progress) {
+async function executeOrderPhoto(order, row, token, progress, resources = {}) {
   let runner;
   const check = () => checkOperation(token),
     cancel = () => runner?.api.cancel();
@@ -11,9 +11,14 @@ async function executeOrderPhoto(order, row, token, progress) {
       order,
       row,
       (input, emit) =>
-        runner.api.run(input, emit, (text) => {
-          if (operation === token) progress(text);
-        }),
+        runner.api.run(
+          input,
+          emit,
+          (text) => {
+            if (operation === token) progress(text);
+          },
+          resources,
+        ),
       check,
     );
   } finally {

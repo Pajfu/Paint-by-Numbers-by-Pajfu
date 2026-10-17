@@ -1,4 +1,28 @@
 /* Order dashboard is scoped to automation; normal editing keeps its layout. */
+.orders-parallel-option {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 12px 0;
+}
+#orders-active-jobs {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+  gap: 12px;
+  margin: 16px 0;
+}
+.order-active-job {
+  padding: 14px;
+  border: 1px solid var(--b);
+  border-radius: 8px;
+  background: var(--s);
+  overflow-wrap: anywhere;
+}
+.order-active-job p {
+  margin-top: 8px;
+  color: var(--d);
+  line-height: 1.6;
+}
 body[data-stage="automation"] {
   --bg: #151816;
   --s: #1e2320;

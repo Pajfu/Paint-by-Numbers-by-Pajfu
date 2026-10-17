@@ -58,9 +58,12 @@ if (window.PBN_ORDER_RUNNER) {
       cancelOperation();
       for (const w of [...idleWorkers.values()]) discardWorker(w);
     },
-    async run(input, emit, progress) {
+    async run(input, emit, progress, resources = {}) {
       if (started) throw Error("Generator pozycji został już wykorzystany.");
       started = true;
+      globalThis.PBN_ORDER_FIT_WORKERS = Number.isInteger(resources.fitWorkers)
+        ? Math.max(1, Math.min(4, resources.fitWorkers))
+        : 4;
       const startedAt = performance.now(),
         check = () => {
           if (cancelled) throw Error("Anulowano generowanie zamówienia.");
@@ -114,11 +117,23 @@ if (window.PBN_ORDER_RUNNER) {
         throw Error(
           "Generowanie nie zakończyło się poprawnie: " + $("st").textContent,
         );
-      return await exportOrderResult(input, emit, {
-        check,
-        startedAt,
-        analysis: sugCache.v.timing,
-      });
+      let exportQueueWaitMs = 0;
+      const exportResult = () =>
+        exportOrderResult(input, emit, {
+          check,
+          startedAt,
+          analysis: sugCache.v.timing,
+          exportQueueWaitMs,
+        });
+      if (resources.withExport) {
+        msg("Oczekiwanie na zapis plików wyniku…");
+        const queued = performance.now();
+        return await resources.withExport(() => {
+          exportQueueWaitMs = performance.now() - queued;
+          return exportResult();
+        }, check);
+      }
+      return await exportResult();
     },
   };
 }

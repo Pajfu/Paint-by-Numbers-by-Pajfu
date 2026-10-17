@@ -83,6 +83,14 @@ async function runAdaptiveWorker(
   parallel = {},
   savedCurves = null,
 ) {
+  if (Number.isInteger(globalThis.PBN_ORDER_FIT_WORKERS))
+    parallel = {
+      ...parallel,
+      maxWorkers: Math.min(
+        parallel.maxWorkers ?? 4,
+        globalThis.PBN_ORDER_FIT_WORKERS,
+      ),
+    };
   const response = await workerJob("adaptive", adaptiveWorkerSource, {
     snapshot,
     options: { toleranceMm, parallel },

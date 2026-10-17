@@ -1919,12 +1919,33 @@
             Poprzednie wyniki i oryginały pozostają zachowane.
           </p>
         </details>
+        <details class="orders-help">
+          <summary>Ustawienia automatyzacji</summary>
+          <label class="orders-parallel-option"
+            ><input
+              type="checkbox"
+              data-orders-parallel
+              role="switch"
+              aria-label="Generuj dwa obrazy jednocześnie"
+            />
+            Generuj dwa obrazy jednocześnie</label
+          >
+          <p>
+            Wybór jest zapamiętywany na tym komputerze. Program ogranicza
+            równoległą pracę przy małej ilości pamięci lub słabszym procesorze.
+          </p>
+        </details>
         <progress
           id="orders-progress"
           aria-label="Odczyt lub zapis zamówień"
           hidden
         ></progress>
         <p id="orders-message" role="status" aria-live="polite"></p>
+        <div
+          id="orders-active-jobs"
+          aria-label="Aktualnie przetwarzane zdjęcia"
+          hidden
+        ></div>
         <div class="orders-location">
           <h3 id="orders-folder"></h3>
           <p id="orders-count"></p>
@@ -1981,7 +2002,9 @@
         </div>
         <div class="orders-queuebar">
           <div>
-            <strong>Kolejka pracuje po jednym zdjęciu.</strong>
+            <strong id="orders-execution-title"
+              >Kolejka pracuje po jednym zdjęciu.</strong
+            >
             <p>
               Wybierzesz zdjęcia z zatwierdzonym kadrem. Ukończone wyniki są
               domyślnie pomijane.
@@ -2083,6 +2106,7 @@
       <dialog id="order-queue" aria-labelledby="order-queue-title">
         <h2 id="order-queue-title">Przygotuj listę do generowania</h2>
         <p id="order-queue-counts"></p>
+        <p id="order-queue-mode" class="order-note"></p>
         <p>
           Nowe zdjęcia z zatwierdzonym kadrem są zaznaczone. Poprzednie wyniki,
           także te do poprawy, wymagają świadomego zaznaczenia. Powstanie wtedy
