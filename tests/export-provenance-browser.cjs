@@ -114,6 +114,11 @@ const { chromium } = require("playwright"),
       "SVG metadata must not change rendered pixels",
     );
     assert.equal(first.meta.software.licenseScope, "software-only");
+    assert.equal(
+      first.meta.software.version,
+      require("../package.json").version,
+    );
+    assert.equal(first.project.engine, require("../package.json").version);
     assert.equal(first.meta.software.licensor, "Mikołaj Pawełek");
     assert.equal(
       first.project.result.exportOrigin.patternId,

@@ -1,0 +1,30 @@
+{
+  "version": "3.0.0",
+  "releaseName": "3.0.0 Final",
+  "date": "2026-10-19",
+  "projectFormat": 3,
+  "htmlSha256": "b5caf43e047222bdcab0b887f6044c63d17af023b4a7dd6ad2a2df28e15a6d79",
+  "zipSha256": "57932f66482ee174a7a8c2b40b5b20cd7e03fcf4f55187396398f53c472396be",
+  "unitTests": {
+    "total": 473,
+    "passed": 473
+  },
+  "nativeSuites": [
+    "export-provenance-browser",
+    "guided-workflow-browser",
+    "legal-browser",
+    "palette-settings-browser",
+    "order-generation-browser",
+    "project-fast-open-browser"
+  ],
+  "checks": {
+    "frozenDependencyInstall": true,
+    "metadataVersionMatchesPackage": true,
+    "unchangedPNGAndSVGRendering": true,
+    "packageAllowlistAndEntryHashes": true,
+    "factoryPaletteColors": 150,
+    "privateReferencesAndPalettesExcludedFromDistribution": true
+  },
+  "ci": "Full Engine checks workflow for the release revision; publication follows a successful run.",
+  "scope": "Release preparation changes version metadata, documentation and CI coverage, not generation algorithms. Photo/print/background-browser limitations remain documented in PROJECT-STATE.md."
+}

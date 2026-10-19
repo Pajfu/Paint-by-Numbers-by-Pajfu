@@ -402,7 +402,7 @@ function projectData() {
   return {
     format: "pbn-project",
     version: 3,
-    engine: "2.0.0",
+    engine: APP_VERSION,
     attribution: exportAttribution(current),
     ...(current && orderProjectOrigins.has(current)
       ? { orderOrigin: copyOrderProjectOrigin(orderProjectOrigins.get(R)) }
