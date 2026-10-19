@@ -286,7 +286,12 @@ const { chromium } = require("playwright"),
         ),
         before = order.text,
         now = new Date(2026, 9, 17, 14, 35, 20),
-        first = await reserveOrderOutputVersion(order, () => {}, now),
+        first = await reserveOrderOutputVersion(
+          order,
+          { name: "photo.jpg" },
+          () => {},
+          now,
+        ),
         results = await order.handle.getDirectoryHandle("wyniki"),
         file = await first.dir.getFileHandle("keep.txt", { create: true }),
         writer = await file.createWritable();
@@ -297,7 +302,7 @@ const { chromium } = require("playwright"),
       ).createWritable({ mode: "exclusive" });
       return { version: first.version, before };
     });
-    assert.equal(reservation.version, "1002-2026-10-17-14-35-20-v001");
+    assert.equal(reservation.version, "1002-2026-10-17-14-35-20-photo-v001");
     const competing = await context.newPage();
     await competing.goto(url);
     const conflict = await competing.evaluate(async (folderName) => {
@@ -306,7 +311,10 @@ const { chromium } = require("playwright"),
         ).getDirectoryHandle(folderName),
         handle = await root.getDirectoryHandle("1002");
       try {
-        await reserveOrderOutputVersion({ name: "1002", handle });
+        await reserveOrderOutputVersion(
+          { name: "1002", handle },
+          { name: "photo.jpg" },
+        );
         return "unexpected reservation";
       } catch (e) {
         return e.message;
@@ -324,7 +332,7 @@ const { chromium } = require("playwright"),
       let checks = 0,
         canceled = false;
       try {
-        await reserveOrderOutputVersion(order, () => {
+        await reserveOrderOutputVersion(order, { name: "photo.jpg" }, () => {
           if (++checks === 3) throw Error("cancel reservation");
         });
       } catch (e) {
@@ -332,12 +340,13 @@ const { chromium } = require("playwright"),
       }
       const next = await reserveOrderOutputVersion(
           order,
+          { name: "photo.jpg" },
           () => {},
           new Date(2026, 9, 17, 14, 35, 20),
         ),
         results = await order.handle.getDirectoryHandle("wyniki"),
         original = await results.getDirectoryHandle(
-          "1002-2026-10-17-14-35-20-v001",
+          "1002-2026-10-17-14-35-20-photo-v001",
         );
       return {
         canceled,
@@ -353,7 +362,7 @@ const { chromium } = require("playwright"),
       };
     }, folderName);
     assert(retried.canceled);
-    assert.equal(retried.version, "1002-2026-10-17-14-35-20-v002");
+    assert.equal(retried.version, "1002-2026-10-17-14-35-20-photo-v002");
     assert.equal(retried.original, "previous-result");
     assert.equal(retried.metadata, reservation.before);
     await competing.close();

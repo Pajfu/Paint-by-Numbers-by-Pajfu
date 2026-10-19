@@ -14,20 +14,98 @@ async function withOrderOutputLock(order, work) {
     if (orderOutputGates.get(order) === tail) orderOutputGates.delete(order);
   }
 }
+function outputNamePart(value, fallback, limit) {
+  return (
+    value
+      .normalize("NFKD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .replace(/ł/g, "l")
+      .replace(/Ł/g, "L")
+      .replace(/[^a-zA-Z0-9-]+/g, "-")
+      .replace(/^-+|-+$/g, "")
+      .slice(0, limit)
+      .replace(/-+$/g, "") || fallback
+  );
+}
+function validatePhotoVersionIndex(value) {
+  if (
+    !value ||
+    value.format !== "pbn-photo-version-index" ||
+    value.version !== 1 ||
+    !Array.isArray(value.photos) ||
+    value.photos.length > 5000
+  )
+    throw Error(
+      "Nieprawidłowy indeks wersji zdjęć. Zachowano dotychczasowe wyniki.",
+    );
+  const names = new Set(),
+    stems = new Set();
+  return {
+    format: value.format,
+    version: 1,
+    photos: value.photos.map((p) => {
+      if (
+        !p ||
+        typeof p.photo !== "string" ||
+        !p.photo ||
+        p.photo.length > 255 ||
+        /[\\/\x00-\x1f]/.test(p.photo) ||
+        [".", ".."].includes(p.photo) ||
+        names.has(p.photo) ||
+        typeof p.stem !== "string" ||
+        !/^[a-zA-Z0-9-]{1,56}$/.test(p.stem) ||
+        stems.has(p.stem.toLowerCase()) ||
+        !Number.isSafeInteger(p.highest) ||
+        p.highest < 0
+      )
+        throw Error(
+          "Nieprawidłowy indeks wersji zdjęć. Zachowano dotychczasowe wyniki.",
+        );
+      names.add(p.photo);
+      stems.add(p.stem.toLowerCase());
+      return { photo: p.photo, stem: p.stem, highest: p.highest };
+    }),
+  };
+}
+function addPhotoVersionEntry(index, photo) {
+  const existing = index.photos.find((p) => p.photo === photo);
+  if (existing) return existing;
+  if (index.photos.length >= 5000)
+    throw Error("Przekroczono limit zdjęć w indeksie wersji zamówienia.");
+  const base = outputNamePart(photo.replace(/\.[^.]+$/, ""), "obraz", 44);
+  let stem = base,
+    suffix = 1;
+  while (index.photos.some((p) => p.stem.toLowerCase() === stem.toLowerCase()))
+    stem = base + "-" + ++suffix;
+  const entry = { photo, stem, highest: 0 };
+  index.photos.push(entry);
+  return entry;
+}
 async function reserveOrderOutputVersion(
   order,
+  row,
   check = () => {},
   now = new Date(),
 ) {
+  // The full source filename identifies a photo; source contents/settings may
+  // change without resetting its sequence. The index is naming data, never QA.
+  validatePhotoVersionIndex({
+    format: "pbn-photo-version-index",
+    version: 1,
+    photos: [{ photo: row?.name, stem: "obraz", highest: 0 }],
+  });
+  if (!(now instanceof Date) || !Number.isFinite(now.getTime()))
+    throw Error("Nieprawidłowa data wyniku.");
   check();
   const results = await order.handle.getDirectoryHandle("wyniki", {
       create: true,
     }),
     lock = await results.getFileHandle(".pbn-version-lock", { create: true });
-  let stream;
+  let stream,
+    closed = false;
   try {
-    // getDirectoryHandle(create:true) is not exclusive. Serialize the short
-    // scan/create reservation on disk, including tabs served from other origins.
+    // The committed file doubles as an index. Read only after acquiring the
+    // exclusive stream; close publishes counters and releases the disk lock.
     stream = await lock.createWritable({ mode: "exclusive" });
   } catch (e) {
     if (e.name === "NoModificationAllowedError")
@@ -36,27 +114,85 @@ async function reserveOrderOutputVersion(
   }
   try {
     check();
-    const names = new Set();
-    let folders = 0,
-      highest = 0;
+    const file = await lock.getFile();
+    if (file.size > 1e6) throw Error("Indeks wersji zdjęć jest zbyt duży.");
+    const text = await file.text(),
+      names = new Set(),
+      directories = [];
+    let index;
+    try {
+      index = text.trim() ? validatePhotoVersionIndex(JSON.parse(text)) : null;
+    } catch (_) {
+      throw Error(
+        "Nie można odczytać indeksu wersji zdjęć. Zachowano dotychczasowe wyniki.",
+      );
+    }
     for await (const [name, handle] of results.entries()) {
       check();
-      names.add(name);
-      if (handle.kind !== "directory") continue;
-      folders++;
-      const match = /-v(\d+)$/.exec(name),
-        n = match ? Number(match[1]) : 0;
-      if (Number.isSafeInteger(n)) highest = Math.max(highest, n);
+      names.add(name.toLowerCase());
+      if (handle.kind === "directory") directories.push(handle);
     }
-    const orderId =
-        order.name
-          .normalize("NFKD")
-          .replace(/[\u0300-\u036f]/g, "")
-          .replace(/ł/g, "l")
-          .replace(/Ł/g, "L")
-          .replace(/[^a-zA-Z0-9-]+/g, "-")
-          .replace(/^-+|-+$/g, "")
-          .slice(0, 80) || "zamowienie",
+    if (!index) {
+      index = { format: "pbn-photo-version-index", version: 1, photos: [] };
+      const counts = new Map(),
+        maxima = new Map();
+      // Import the final 3.0.0 history once. Its vNNN was order-wide, so count
+      // manifests for each exact photo rather than inheriting that suffix.
+      directories.sort((a, b) => a.name.localeCompare(b.name, "en"));
+      for (const dir of directories) {
+        check();
+        let manifest;
+        try {
+          const f = await (await dir.getFileHandle("wynik.json")).getFile();
+          if (f.size > 2e6)
+            throw Error("Raport historycznego wyniku jest zbyt duży.");
+          manifest = JSON.parse(await f.text());
+        } catch (e) {
+          if (e.name === "NotFoundError") continue; // Interrupted/unrelated folder.
+          throw Error(
+            "Nie można ustalić wersji zdjęcia z folderu „" +
+              dir.name +
+              "”. Zachowano wyniki.",
+          );
+        }
+        if (
+          manifest.format !== "pbn-order-result" ||
+          manifest.version !== 1 ||
+          manifest.orderId !== order.name
+        )
+          continue;
+        validatePhotoVersionIndex({
+          format: index.format,
+          version: 1,
+          photos: [{ photo: manifest.photo, stem: "obraz", highest: 0 }],
+        });
+        const photo = manifest.photo;
+        counts.set(photo, (counts.get(photo) || 0) + 1);
+        if (manifest.photoVersion !== undefined) {
+          const v = manifest.photoVersion;
+          if (!v || v.number < 1)
+            throw Error("Nieprawidłowa wersja zdjęcia w historii wyników.");
+          validatePhotoVersionIndex({
+            format: index.format,
+            version: 1,
+            photos: [{ photo, stem: v.stem, highest: v.number }],
+          });
+          const existing = index.photos.find((p) => p.photo === photo);
+          if (existing && existing.stem !== v.stem)
+            throw Error("Sprzeczne nazwy zdjęcia w historii wyników.");
+          if (!existing) index.photos.push({ photo, stem: v.stem, highest: 0 });
+          validatePhotoVersionIndex(index);
+          maxima.set(photo, Math.max(maxima.get(photo) || 0, v.number));
+        }
+      }
+      for (const photo of [...counts.keys()].sort())
+        addPhotoVersionEntry(index, photo).highest = Math.max(
+          counts.get(photo),
+          maxima.get(photo) || 0,
+        );
+    }
+    const entry = addPhotoVersionEntry(index, row.name),
+      orderId = outputNamePart(order.name, "zamowienie", 60),
       pad = (n) => String(n).padStart(2, "0"),
       date = [
         now.getFullYear(),
@@ -66,24 +202,45 @@ async function reserveOrderOutputVersion(
       time = [now.getHours(), now.getMinutes(), now.getSeconds()]
         .map(pad)
         .join("-"),
-      prefix = `${orderId}-${date}-${time}-v`;
-    // Legacy and interrupted folders count too; never reuse their paths.
-    let number = Math.max(folders, highest),
+      prefix = orderId + "-" + date + "-" + time + "-" + entry.stem + "-v";
+    let number = entry.highest,
       version;
+    // A canceled counter commit or a copied newer output can leave a folder
+    // ahead of the index. Recognize only this exact source's full namespace.
+    const reservedName = new RegExp(
+      "^" +
+        orderId +
+        "-\\d{4,6}-\\d{2}-\\d{2}-\\d{2}-\\d{2}-\\d{2}-" +
+        entry.stem +
+        "-v(\\d+)$",
+      "i",
+    );
+    for (const handle of directories) {
+      const match = reservedName.exec(handle.name),
+        n = match ? Number(match[1]) : 0;
+      if (Number.isSafeInteger(n)) number = Math.max(number, n);
+    }
     do {
       if (!Number.isSafeInteger(++number))
         throw Error("Przekroczono zakres numerów wersji.");
       version = prefix + String(number).padStart(3, "0");
-    } while (names.has(version));
+    } while (names.has(version.toLowerCase()));
     check();
     const dir = await results.getDirectoryHandle(version, { create: true });
     for await (const _ of dir.entries())
       throw Error("Folder wynikowy nie jest pusty.");
+    entry.highest = number;
+    const encoded = JSON.stringify(validatePhotoVersionIndex(index));
+    if (new TextEncoder().encode(encoded).length > 1e6)
+      throw Error("Indeks wersji zdjęć jest zbyt duży.");
+    await stream.write(encoded);
     check();
-    return { version, dir };
+    await stream.close();
+    closed = true;
+    check();
+    return { version, dir, photoVersion: { number, stem: entry.stem } };
   } finally {
-    // No payload is written to the lock file; abort only releases its handle.
-    await stream.abort();
+    if (!closed) await stream.abort();
   }
 }
 async function writeOrderResult(
@@ -133,8 +290,8 @@ async function writeOrderResult(
   await assertCurrent();
   if ((await model.digest(input.file)) !== input.source.sha256)
     throw Error("Zdjęcie zmieniło się podczas odczytu.");
-  const { version, dir } = await withOrderOutputLock(order, () =>
-      reserveOrderOutputVersion(order, check),
+  const { version, dir, photoVersion } = await withOrderOutputLock(order, () =>
+      reserveOrderOutputVersion(order, row, check),
     ),
     artifacts = [];
   input.outputVersion = version;
@@ -202,6 +359,7 @@ async function writeOrderResult(
     version: 1,
     orderId: order.name,
     photo: row.name,
+    photoVersion,
     source: input.source,
     settings: input.settings,
     crop: input.crop,

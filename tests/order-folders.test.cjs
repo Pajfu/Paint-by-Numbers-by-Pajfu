@@ -469,6 +469,7 @@ test("Two photos compute concurrently but publish both records safely in the sam
     ),
   );
   assert.equal(max, 2);
+  assert(results.every((r) => /-v001$/.test(r.version)));
   assert.equal(new Set(results.map((r) => r.version)).size, 2);
   const reopened = (await model.scan(root)).orders[0];
   assert(reopened.items.every((r) => model.state(r).key === "generated"));
@@ -477,52 +478,269 @@ test("Two photos compute concurrently but publish both records safely in the sam
     order.items.map((r) => r.result),
   );
 });
-test("Readable output names use local date/time and advance across legacy, interrupted and occupied versions", async () => {
+test("Source filenames have independent versions across dates, interruptions and collisions", async () => {
   const { order, row } = await outputFixture(),
-    now = new Date(2026, 9, 17, 14, 35, 20);
-  const first = await reserveOrderOutputVersion(order, () => {}, now);
-  assert.equal(first.version, "100-2026-10-17-14-35-20-v001");
-  await fs.writeFile(path.join(first.dir.location, "keep.txt"), "old result");
-  const results = await order.handle.getDirectoryHandle("wyniki");
-  await results.getDirectoryHandle("2026-10-16T09-49-56-403Z-old-id", {
-    create: true,
-  });
-  const third = await reserveOrderOutputVersion(order, () => {}, now);
-  assert.match(third.version, /-v003$/);
-  await results.getDirectoryHandle("100-2026-10-01-09-00-00-v009", {
-    create: true,
-  });
-  await fs.writeFile(
-    path.join(results.location, "100-2026-10-17-14-35-20-v010"),
-    "occupied path",
-  );
-  const next = await reserveOrderOutputVersion(order, () => {}, now);
-  assert.match(next.version, /-v011$/);
-  assert.equal(
-    await fs.readFile(path.join(first.dir.location, "keep.txt"), "utf8"),
-    "old result",
-  );
-  assert.equal(
-    await fs.readFile(
-      path.join(results.location, "100-2026-10-17-14-35-20-v010"),
-      "utf8",
-    ),
-    "occupied path",
-  );
-  const later = await reserveOrderOutputVersion(
+    now = new Date(2026, 9, 19, 9, 2, 14);
+  const first = await reserveOrderOutputVersion(order, row, () => {}, now);
+  assert.equal(first.version, "100-2026-10-19-09-02-14-zdjecie-v001");
+  await fs.writeFile(path.join(first.dir.location, "keep.txt"), "old bytes");
+  const secondPhoto = await reserveOrderOutputVersion(
     order,
-    () => {},
-    new Date(2026, 9, 18, 1, 2, 3),
-  );
-  assert.equal(later.version, "100-2026-10-18-01-02-03-v012");
-  const safe = await reserveOrderOutputVersion(
-    { ...order, name: "Zażółć / Łódź " + "x".repeat(200) },
+    { name: "kot.png" },
     () => {},
     now,
   );
-  assert.match(safe.version, /^Zazolc-Lodz-x/);
-  assert.match(safe.version, /^[a-zA-Z0-9-]{1,160}$/);
-  assert.equal(row.result, null);
+  assert.equal(secondPhoto.version, "100-2026-10-19-09-02-14-kot-v001");
+  const thirdPhoto = await reserveOrderOutputVersion(
+    order,
+    { name: "samochod.jpg" },
+    () => {},
+    now,
+  );
+  assert.match(thirdPhoto.version, /-samochod-v001$/);
+  const correction = await reserveOrderOutputVersion(order, row, () => {}, now);
+  assert.match(correction.version, /-zdjecie-v002$/);
+  const results = await order.handle.getDirectoryHandle("wyniki");
+  const occupied = "100-2026-10-19-09-02-14-zdjecie-v003";
+  await fs.writeFile(path.join(results.location, occupied), "occupied path");
+  const next = await reserveOrderOutputVersion(order, row, () => {}, now);
+  assert.match(next.version, /-zdjecie-v004$/);
+  const later = await reserveOrderOutputVersion(
+    order,
+    row,
+    () => {},
+    new Date(2026, 9, 20, 1, 2, 3),
+  );
+  assert.equal(later.version, "100-2026-10-20-01-02-03-zdjecie-v005");
+  assert.match(
+    (await reserveOrderOutputVersion(order, { name: "kot.png" }, () => {}, now))
+      .version,
+    /-kot-v002$/,
+  );
+  assert.equal(
+    await fs.readFile(path.join(first.dir.location, "keep.txt"), "utf8"),
+    "old bytes",
+  );
+  assert.equal(
+    await fs.readFile(path.join(results.location, occupied), "utf8"),
+    "occupied path",
+  );
+});
+
+test("Final 3.0.0 history counts each source's own manifests, retaining folders and restarting safely", async () => {
+  const { order, row } = await outputFixture(),
+    results = await order.handle.getDirectoryHandle("wyniki", { create: true }),
+    now = new Date(2026, 9, 19, 9, 2, 14);
+  const originals = [];
+  for (const [i, photo] of [
+    row.name,
+    "kot.png",
+    "auto.jpg",
+    row.name,
+  ].entries()) {
+    const name = "100-2026-10-19-08-00-00-v00" + (i + 1),
+      dir = await results.getDirectoryHandle(name, { create: true });
+    const text = JSON.stringify({
+      format: "pbn-order-result",
+      version: 1,
+      orderId: order.name,
+      photo,
+    });
+    await fs.writeFile(path.join(dir.location, "wynik.json"), text);
+    originals.push([dir.location, text]);
+  }
+  // The old exclusive-lock file was empty.
+  await fs.writeFile(path.join(results.location, ".pbn-version-lock"), "");
+  const next = await reserveOrderOutputVersion(order, row, () => {}, now);
+  assert.match(next.version, /-zdjecie-v003$/);
+  assert.match(
+    (await reserveOrderOutputVersion(order, { name: "kot.png" }, () => {}, now))
+      .version,
+    /-kot-v002$/,
+  );
+  assert.match(
+    (
+      await reserveOrderOutputVersion(
+        order,
+        { name: "nowy.jpg" },
+        () => {},
+        now,
+      )
+    ).version,
+    /-nowy-v001$/,
+  );
+  for (const [dir, text] of originals)
+    assert.equal(await fs.readFile(path.join(dir, "wynik.json"), "utf8"), text);
+});
+
+test("Sanitized source collisions, extensions, case and long names retain distinct stable namespaces", async () => {
+  const { order } = await outputFixture(),
+    now = new Date(2026, 9, 19, 9, 2, 14),
+    names = [
+      "żółć.jpg",
+      "zolc.png",
+      "ZOLC.jpg",
+      "x".repeat(230) + ".jpg",
+      "😀.png",
+    ];
+  const versions = [];
+  for (const name of names)
+    versions.push(
+      await reserveOrderOutputVersion(
+        { ...order, name: "Zażółć / Łódź " + "x".repeat(200) },
+        { name },
+        () => {},
+        now,
+      ),
+    );
+  assert.equal(
+    new Set(versions.map((v) => v.version.toLowerCase())).size,
+    names.length,
+  );
+  for (const v of versions) {
+    assert.match(v.version, /^[a-zA-Z0-9-]{1,160}$/);
+    assert.match(v.version, /-v001$/);
+    assert.match(v.version, /^Zazolc-Lodz-x/);
+  }
+  for (const name of names)
+    assert.match(
+      (await reserveOrderOutputVersion(order, { name }, () => {}, now)).version,
+      /-v002$/,
+    );
+});
+
+test("Corrupt counters or historical manifests fail without replacing saved files or metadata", async () => {
+  const { order, row } = await outputFixture(),
+    results = await order.handle.getDirectoryHandle("wyniki", { create: true });
+  const lock = path.join(results.location, ".pbn-version-lock");
+  await fs.writeFile(lock, "bad json");
+  await assert.rejects(reserveOrderOutputVersion(order, row), /indeksu wersji/);
+  assert.equal(await fs.readFile(lock, "utf8"), "bad json");
+  await fs.writeFile(lock, "");
+  const dir = await results.getDirectoryHandle("old-result", { create: true });
+  await fs.writeFile(path.join(dir.location, "wynik.json"), "broken");
+  await assert.rejects(reserveOrderOutputVersion(order, row), /ustalić wersji/);
+  assert.equal(
+    await fs.readFile(path.join(dir.location, "wynik.json"), "utf8"),
+    "broken",
+  );
+  for (const name of ["../x.jpg", "a/b.jpg", "", null])
+    await assert.rejects(
+      reserveOrderOutputVersion(order, { name }),
+      /indeks wersji/,
+    );
+});
+
+test("Published per-photo manifests can rebuild an empty counter file without changing colliding stems", async () => {
+  const { order } = await outputFixture(),
+    now = new Date(2026, 9, 19, 9, 2, 14),
+    results = await order.handle.getDirectoryHandle("wyniki", { create: true });
+  // Reserve the second colliding name before the lexical first one.
+  for (const photo of ["zolc.png", "żółć.jpg"]) {
+    const r = await reserveOrderOutputVersion(
+      order,
+      { name: photo },
+      () => {},
+      now,
+    );
+    await fs.writeFile(
+      path.join(r.dir.location, "wynik.json"),
+      JSON.stringify({
+        format: "pbn-order-result",
+        version: 1,
+        orderId: order.name,
+        photo,
+        photoVersion: r.photoVersion,
+      }),
+    );
+  }
+  await fs.writeFile(path.join(results.location, ".pbn-version-lock"), "");
+  const next = await reserveOrderOutputVersion(
+    order,
+    { name: "żółć.jpg" },
+    () => {},
+    now,
+  );
+  assert.match(next.version, /-zolc-2-v002$/);
+  assert.match(
+    (
+      await reserveOrderOutputVersion(
+        order,
+        { name: "zolc.png" },
+        () => {},
+        now,
+      )
+    ).version,
+    /-zolc-v002$/,
+  );
+});
+
+test("Canceled or failed counter commits release the reservation without altering the previous index", async () => {
+  const { order, row } = await outputFixture(),
+    now = new Date(2026, 9, 19, 9, 2, 14);
+  await reserveOrderOutputVersion(order, row, () => {}, now);
+  const results = await order.handle.getDirectoryHandle("wyniki"),
+    indexPath = path.join(results.location, ".pbn-version-lock"),
+    before = await fs.readFile(indexPath, "utf8"),
+    original = order.handle.getDirectoryHandle.bind(order.handle);
+  for (const mode of ["cancel", "close-failure"]) {
+    let written = false,
+      aborted = false;
+    order.handle.getDirectoryHandle = async (...args) => {
+      const handle = await original(...args),
+        getFile = handle.getFileHandle.bind(handle);
+      handle.getFileHandle = async (...a) => {
+        const file = await getFile(...a);
+        if (a[0] !== ".pbn-version-lock") return file;
+        const create = file.createWritable.bind(file);
+        file.createWritable = async (...c) => {
+          const stream = await create(...c),
+            write = stream.write;
+          stream.write = async (bytes) => {
+            await write(bytes);
+            written = true;
+          };
+          if (mode === "close-failure")
+            stream.close = async () => {
+              throw Error("counter close failed");
+            };
+          stream.abort = async () => {
+            aborted = true;
+          };
+          return stream;
+        };
+        return file;
+      };
+      return handle;
+    };
+    await assert.rejects(
+      reserveOrderOutputVersion(
+        order,
+        row,
+        () => {
+          if (mode === "cancel" && written) throw Error("cancel counter");
+        },
+        now,
+      ),
+      /counter/,
+    );
+    assert(aborted);
+    assert.equal(await fs.readFile(indexPath, "utf8"), before);
+    order.handle.getDirectoryHandle = original;
+  }
+  // Empty reservations left by failures remain occupied, never overwritten.
+  const retried = await reserveOrderOutputVersion(order, row, () => {}, now);
+  assert.match(retried.version, /-zdjecie-v004$/);
+  await results.getDirectoryHandle("100-2026-10-19-10-00-00-zdjecie-v007", {
+    create: true,
+  });
+  const tomorrow = await reserveOrderOutputVersion(
+    order,
+    row,
+    () => {},
+    new Date(2026, 9, 20, 1, 2, 3),
+  );
+  assert.match(tomorrow.version, /-zdjecie-v008$/);
 });
 
 test("Order outputs are append-only verified sets, with separate generated/review markers", async () => {
@@ -530,7 +748,10 @@ test("Order outputs are append-only verified sets, with separate generated/revie
   const first = await writeOrderResult(model, order, row, fakeOutput),
     saved = structuredClone(row.result);
   assert.equal(first.status, "generated");
-  assert.match(first.version, /^100-\d{4}-\d{2}-\d{2}-\d{2}-\d{2}-\d{2}-v001$/);
+  assert.match(
+    first.version,
+    /^100-\d{4}-\d{2}-\d{2}-\d{2}-\d{2}-\d{2}-zdjecie-v001$/,
+  );
   assert.equal(saved.files.length, 13);
   for (const file of saved.files)
     assert((await fs.stat(path.join(order.handle.location, file))).size > 0);

@@ -1,0 +1,36 @@
+{
+  "htmlSha256": "76694abf98085cbf300d4d5da0cb5ce05f2c8cb7a13a93dae19a3c98ac1e1bbe",
+  "scope": "Per-source folder naming and counters. Native tests use synthetic OPFS orders; no real photo generation or performance comparison.",
+  "schema": {
+    "folder": "order-localDate-localTime-sourceStem-vNNN",
+    "index": "pbn-photo-version-index v1 in .pbn-version-lock",
+    "manifestExtension": "photoVersion.number/stem; existing manifest v1 and project v3 retained"
+  },
+  "unitTests": {
+    "total": 478,
+    "passed": 478
+  },
+  "checks": {
+    "independentPerSourceVersions": true,
+    "correctionAdvancesOnlyItsSource": true,
+    "continuesAcrossDaysAndSessions": true,
+    "legacy300ResultsCountedByPhoto": true,
+    "legacyFoldersAndFilesUnchanged": true,
+    "collidingNamesAndExtensionsIndependent": true,
+    "safe160CharacterFolderNames": true,
+    "caseInsensitivePathCollisionGuard": true,
+    "interruptedAndCopiedReservationsNotReused": true,
+    "counterCancelAndCloseFailureRetainPreviousIndex": true,
+    "corruptHistoryAndCounterFailWithoutOverwriting": true,
+    "exclusiveCrossTabReservation": true,
+    "parallelSourcesStartAtV001": true,
+    "nativeEditStartsV002AndRetainsPreviousVersion": true
+  },
+  "nativeSuites": [
+    "orders-browser",
+    "order-generation-browser",
+    "order-parallel-browser",
+    "order-edit-browser",
+    "order-resume-browser"
+  ]
+}

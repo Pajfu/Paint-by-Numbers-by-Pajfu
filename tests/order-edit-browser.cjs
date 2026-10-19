@@ -252,6 +252,11 @@ const { chromium } = require("playwright"),
       ),
     );
     const edited = await current();
+    assert.deepEqual(edited.manifest.photoVersion, {
+      number: 2,
+      stem: "photo",
+    });
+    assert(edited.result.files.every((f) => /-photo-v002\//.test(f)));
     assert.equal(edited.result.approvedAt, null);
     assert.equal(
       edited.manifest.previousResult.approvedAt,

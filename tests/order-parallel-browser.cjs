@@ -206,6 +206,7 @@ const { chromium } = require("playwright"),
     assert(result.workerCaps.every((n) => n === 3));
     assert.deepEqual(result.saved, ["generated", "generated", "generated"]);
     assert.equal(new Set(result.versions).size, 3);
+    assert(result.versions.every((v) => /-(a|b|c)-v001$/.test(v)));
     assert(result.parent);
     assert(
       await p.evaluate(() =>

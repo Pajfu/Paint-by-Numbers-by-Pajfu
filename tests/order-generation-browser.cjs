@@ -179,6 +179,8 @@ const { chromium } = require("playwright"),
     assert.equal(project.controls.land.checked, true);
     assert.equal(project.controls["production-profile"].value, "1024");
     assert.equal(manifest.status, "generated");
+    assert.deepEqual(manifest.photoVersion, { number: 1, stem: "photo" });
+    assert(first.result.files.every((f) => /-photo-v001\//.test(f)));
     assert.equal(first.files["oryginal.svg"].text, svg);
     assert.equal(report.attribution.software.licenseScope, "software-only");
     assert.equal(report.attribution.software.licensor, "Mikołaj Pawełek");
@@ -266,6 +268,7 @@ const { chromium } = require("playwright"),
     await generate();
     await idle();
     const review = await getResult();
+    assert(review.result.files.every((f) => /-photo-v002\//.test(f)));
     const reviewReport = JSON.parse(review.files["raport.json"].text);
     assert.notEqual(
       reviewReport.attribution.patternId,
