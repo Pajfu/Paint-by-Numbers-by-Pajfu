@@ -117,6 +117,7 @@ async function gen() {
       );
     const preparationMs = performance.now() - preparationStart,
       finalStart = performance.now();
+    ExportProvenance.ensure(built);
     R = built;
     if (R.fieldBudget?.adjustment) {
       $("dt").value = String(R.dt);
@@ -474,6 +475,7 @@ $("vb").onclick = () =>
         dt: Math.min(5, Math.round(bd + Math.floor(i / id) * sd)),
       });
       await prepareProduction(r);
+      ExportProvenance.ensure(r);
       if (
         sharedSource &&
         r.sourceRGB?.length === sharedSource.length &&
@@ -584,7 +586,8 @@ Object.keys(SZ).forEach((k) =>
   [
     "PNG: wzornik kolorów",
     async () => {
-      const canvas = sheet(R),
+      const attribution = exportAttribution(R),
+        canvas = sheet(R),
         name = `${R.size}-wzornik-kolorow.png`;
       try {
         const blob = await new Promise((resolve) =>
@@ -594,7 +597,7 @@ Object.keys(SZ).forEach((k) =>
           throw Error(
             "Nie udało się zapisać wzornika kolorów PNG. Spróbuj ponownie.",
           );
-        dl(blob, name);
+        dl(await pngAttribution(blob, attribution), name);
       } finally {
         canvas.width = canvas.height = 1;
       }

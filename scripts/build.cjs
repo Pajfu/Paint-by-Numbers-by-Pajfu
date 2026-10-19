@@ -51,6 +51,9 @@ let code =
   "const DEFAULT_PALETTE = " +
   JSON.stringify(defaultPalette) +
   ";\n" +
+  "const APP_VERSION = " +
+  JSON.stringify(require("../package.json").version) +
+  ";\n" +
   modules
     .map(
       (f) =>

@@ -150,6 +150,23 @@ const { chromium } = require("playwright"),
           };
           if (/\.(json|pbn|svg)$/.test(file))
             files[parts.at(-1)].text = await f.text();
+          if (/\.png$/.test(file)) {
+            const bytes = new Uint8Array(await f.arrayBuffer());
+            for (let i = 8; i < bytes.length;) {
+              const n = new DataView(bytes.buffer, i, 4).getUint32(0),
+                type = String.fromCharCode(...bytes.subarray(i + 4, i + 8)),
+                data = bytes.subarray(i + 8, i + n + 8);
+              if (
+                type === "iTXt" &&
+                new TextDecoder().decode(data.subarray(0, 11)) ===
+                  "PBN-Origin\0"
+              )
+                files[parts.at(-1)].attribution = JSON.parse(
+                  new TextDecoder().decode(data.subarray(15)),
+                );
+              i += n + 12;
+            }
+          }
         }
         return { result: row.result, files };
       });
@@ -163,6 +180,40 @@ const { chromium } = require("playwright"),
     assert.equal(project.controls["production-profile"].value, "1024");
     assert.equal(manifest.status, "generated");
     assert.equal(first.files["oryginal.svg"].text, svg);
+    assert.equal(report.attribution.software.licenseScope, "software-only");
+    assert.equal(report.attribution.software.licensor, "Mikołaj Pawełek");
+    assert.deepEqual(manifest.attribution, report.attribution);
+    assert.deepEqual(project.attribution, report.attribution);
+    assert.equal(
+      project.result.exportOrigin.patternId,
+      report.attribution.patternId,
+    );
+    assert.deepEqual(
+      JSON.parse(first.files["paleta.json"].text).attribution,
+      report.attribution,
+    );
+    for (const name of [
+      "podglad.png",
+      "paleta.png",
+      "ukonczony.png",
+      "ponumerowany.png",
+      "szablon.png",
+    ])
+      assert.deepEqual(first.files[name].attribution, report.attribution, name);
+    const vectorOrigins = await p.evaluate(
+      (files) =>
+        ["ukonczony.svg", "ponumerowany.svg", "szablon.svg"].map(
+          (name) =>
+            JSON.parse(
+              new DOMParser()
+                .parseFromString(files[name].text, "image/svg+xml")
+                .querySelector("metadata").textContent,
+            ).attribution,
+        ),
+      first.files,
+    );
+    for (const origin of vectorOrigins)
+      assert.deepEqual(origin, report.attribution);
     for (const a of manifest.artifacts)
       assert.equal(first.files[a.name].hash, a.sha256);
     assert.match(first.files["szablon.svg"].text, /width="55cm" height="45cm"/);
@@ -215,6 +266,19 @@ const { chromium } = require("playwright"),
     await generate();
     await idle();
     const review = await getResult();
+    const reviewReport = JSON.parse(review.files["raport.json"].text);
+    assert.notEqual(
+      reviewReport.attribution.patternId,
+      report.attribution.patternId,
+    );
+    assert.deepEqual(
+      review.files["podglad.png"].attribution,
+      reviewReport.attribution,
+    );
+    assert.deepEqual(
+      JSON.parse(review.files["wynik.json"].text).attribution,
+      reviewReport.attribution,
+    );
     assert.equal(review.result.status, "review");
     assert.equal(await p.locator(".order-status.review").count(), 1);
     assert(!review.files["szablon.svg"] && !review.files["szablon.png"]);

@@ -155,6 +155,7 @@ test("Project source RGB round-trips losslessly and legacy projects remain reada
     atob,
     Uint8Array,
     performance,
+    ExportProvenance: require("../src/export/provenance.js"),
     SZ: { test: true },
     validatePalette: (p) => p,
   };

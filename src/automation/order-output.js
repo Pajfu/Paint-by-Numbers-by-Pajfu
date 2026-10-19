@@ -206,6 +206,9 @@ async function writeOrderResult(
     settings: input.settings,
     crop: input.crop,
     status: outcome.status,
+    ...(outcome.attribution
+      ? { attribution: structuredClone(outcome.attribution) }
+      : {}),
     generatedAt: new Date().toISOString(),
     // Preserve the prior version's appearance decision after the live metadata
     // starts pointing at this version. This record never approves the new result.

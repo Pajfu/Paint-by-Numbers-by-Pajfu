@@ -51,6 +51,14 @@ Jeśli eksport blokuje konkretne pole, rozwiń **Pola wymagające poprawy**. Pod
 
 Poprawne wczytanie nowego zdjęcia rozpoczyna nowy wzór: usuwa poprzedni wynik i historię z bieżącego edytora. Poprzednią pracę można wcześniej zapisać do `.pbn`. Anulowanie wyboru lub nieudane wczytanie zachowują otwartą pracę. Po zmianie kadru lub płótna poprzedni wynik nie może być edytowany, eksportowany ani zapisany jako wynik nowego kadru; projekt zapisuje się wtedy jako przygotowanie do ponownej generacji. Uszkodzony lub nieobsługiwany `.pbn` jest odrzucany bez zmiany otwartej pracy.
 
+## Niewidoczne oznaczenie pochodzenia
+
+Eksportowane PNG, SVG, projekty `.pbn`, palety JSON i raporty zawierają metadane `pbn-export-origin`: nazwę/wersję programu, Mikołaja Pawełka jako licencjodawcę oprogramowania i identyfikator wzoru. SVG zapisuje je w `<metadata>`, a PNG w tekstowym bloku iTXt `PBN-Origin`; piksele, kontury i numery pozostają bez zmian. Plik programu ma również oznaczenie licencjodawcy w metadanych HTML i pełne warunki w zwijanej sekcji licencji.
+
+Wzór otrzymuje losowy UUID, zachowywany przy edycji, Cofnij/Ponów oraz zapisaniu i ponownym otwarciu projektu. Ponowne generowanie tworzy nowy UUID. Ręcznie poprawiane wersje mogą więc mieć wspólny identyfikator, mimo różnych sum plików. Przy zapisie przygotowania bez wygenerowanego wyniku identyfikator jest pusty. Automatyzacja umieszcza oznaczenie także w `wynik.json`, obok istniejących sum SHA-256; oryginalne zdjęcie zamówienia pozostaje bez zmian. Nie zapisujemy w tym oznaczeniu danych klienta, komputera ani ścieżek i nie wysyłamy go do serwera.
+
+Metadane można usunąć lub skopiować. To informacja o pochodzeniu z programu i jego licencji, nie podpis cyfrowy, certyfikat autentyczności ani zastrzeżenie praw do zdjęcia lub obrazu wynikowego. Sam UUID nie potwierdza identyczności plików ani poprawności wzoru.
+
 ## Profile, palety i limit pól
 
 - **Standard:** dłuższy bok do 1024 px, próg małych pól 16 px (regulowany).

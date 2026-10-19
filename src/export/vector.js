@@ -667,6 +667,15 @@ function paint(r, S, mode, fr) {
   }
   return cv;
 }
+function exportAttribution(r) {
+  return ExportProvenance.describe(r, APP_VERSION);
+}
+async function pngAttribution(blob, attribution, dpi) {
+  const bytes = new Uint8Array(await blob.arrayBuffer());
+  return new Blob(ExportProvenance.pngParts(bytes, attribution, dpi), {
+    type: "image/png",
+  });
+}
 function svgDocument(r, fill = true, showLabels = true) {
   refreshSemanticWarnings(r);
   if (!r.geometry) rf(r);
@@ -680,7 +689,7 @@ function svgDocument(r, fill = true, showLabels = true) {
   const opening = r.geometry.adaptive
     ? r.adaptiveState?.report.brushOpening?.opening
     : null;
-  let s = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}cm" height="${h}cm" viewBox="0 0 ${r.W} ${r.H}"><title>Malowanie po numerach · Engine V2</title><desc>Każde pole ma numer wewnątrz konturu.</desc><metadata>${xmlEscape(JSON.stringify({ engine: "2", seed: r.seed, quality: r.quality, vectorBrushCore: cores ? { method: cores.method, brushMm: cores.brushMm, scope: cores.scope, counts: cores.counts } : undefined, vectorBrushOpening: opening ? { method: opening.method, brushMm: opening.brushMm, scope: opening.scope, counts: opening.counts, inaccessibleFraction: opening.inaccessibleFraction } : undefined }))}</metadata><rect width="100%" height="100%" fill="white"/>`;
+  let s = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}cm" height="${h}cm" viewBox="0 0 ${r.W} ${r.H}"><title>Malowanie po numerach · Engine V2</title><desc>Każde pole ma numer wewnątrz konturu.</desc><metadata>${xmlEscape(JSON.stringify({ attribution: exportAttribution(r), engine: "2", seed: r.seed, quality: r.quality, vectorBrushCore: cores ? { method: cores.method, brushMm: cores.brushMm, scope: cores.scope, counts: cores.counts } : undefined, vectorBrushOpening: opening ? { method: opening.method, brushMm: opening.brushMm, scope: opening.scope, counts: opening.counts, inaccessibleFraction: opening.inaccessibleFraction } : undefined }))}</metadata><rect width="100%" height="100%" fill="white"/>`;
   if (fill)
     s +=
       '<g id="kolory">' +
@@ -715,31 +724,8 @@ function svgDocument(r, fill = true, showLabels = true) {
 function svg(fill) {
   return svgDocument(R, !!fill);
 }
-async function pngDensity(blob, dpi) {
-  const bytes = new Uint8Array(await blob.arrayBuffer()),
-    parts = [bytes.subarray(0, 8)],
-    chunk = new Uint8Array(21),
-    view = new DataView(chunk.buffer);
-  view.setUint32(0, 9);
-  chunk.set([112, 72, 89, 115], 4);
-  view.setUint32(8, Math.round(dpi / 0.0254));
-  view.setUint32(12, Math.round(dpi / 0.0254));
-  chunk[16] = 1;
-  let crc = 0xffffffff;
-  for (const byte of chunk.subarray(4, 17)) {
-    crc ^= byte;
-    for (let b = 0; b < 8; b++)
-      crc = crc & 1 ? 0xedb88320 ^ (crc >>> 1) : crc >>> 1;
-  }
-  view.setUint32(17, (crc ^ 0xffffffff) >>> 0);
-  for (let i = 8; i < bytes.length;) {
-    const n = new DataView(bytes.buffer, bytes.byteOffset + i, 4).getUint32(0),
-      type = String.fromCharCode(...bytes.subarray(i + 4, i + 8));
-    if (type !== "pHYs") parts.push(bytes.subarray(i, i + n + 12));
-    if (type === "IHDR") parts.push(chunk);
-    i += n + 12;
-  }
-  return new Blob(parts, { type: "image/png" });
+async function pngDensity(blob, dpi, attribution = exportAttribution(R)) {
+  return pngAttribution(blob, attribution, dpi);
 }
 let pngExportPending = false;
 async function exportPNG(mode, name) {
@@ -754,7 +740,8 @@ async function exportPNG(mode, name) {
 async function writePNG(mode, name) {
   if (!(await finishEditorEdits())) return false;
   if (!productionReady(R)) return false;
-  const r = { ...R },
+  const attribution = exportAttribution(R),
+    r = { ...R },
     dpi = +$("dpi").value,
     scale = dpi / 2.54 / r.px,
     width = Math.round(r.W * scale),
@@ -790,7 +777,7 @@ async function writePNG(mode, name) {
       throw Error(
         "Nie udało się zapisać pełnego PNG. Zmniejsz DPI albo zapisz SVG.",
       );
-    dl(await pngDensity(blob, dpi), `${r.size}-${name}.png`);
+    dl(await pngDensity(blob, dpi, attribution), `${r.size}-${name}.png`);
     msg(`Gotowe: jeden pełny PNG, ${width} × ${height} px, ${dpi} DPI.`);
     return true;
   } finally {

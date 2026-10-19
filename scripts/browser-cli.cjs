@@ -64,6 +64,7 @@ async function convert(input, output, recipe = {}, browser) {
     const result = await page.evaluate((fill) => {
       if (!R) throw Error("Project does not contain generated fields");
       return {
+        attribution: exportAttribution(R),
         svg: svgDocument(R, fill),
         result: resultData(R),
         quality: R.quality,
@@ -77,6 +78,7 @@ async function convert(input, output, recipe = {}, browser) {
       JSON.stringify(
         {
           pipeline: "browser-ui",
+          attribution: result.attribution,
           recipe,
           result: result.result,
           quality: result.quality,

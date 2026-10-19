@@ -324,8 +324,10 @@ function loadDataImage(url) {
 }
 function resultData(r, packed = false) {
   if (!r) return null;
+  ExportProvenance.ensure(r);
   if (!r.editorPending) refreshSemanticWarnings(r);
   const keys = [
+    "exportOrigin",
     "W",
     "H",
     "px",
@@ -361,6 +363,7 @@ function resultData(r, packed = false) {
     "frameKey",
   ];
   const o = Object.fromEntries(keys.map((k) => [k, r[k]]));
+  o.exportOrigin = ExportProvenance.copyIdentity(r.exportOrigin);
   if (
     !r.editorPending &&
     r.smoothing === "adaptive" &&
@@ -400,6 +403,7 @@ function projectData() {
     format: "pbn-project",
     version: 3,
     engine: "2.0.0",
+    attribution: exportAttribution(current),
     ...(current && orderProjectOrigins.has(current)
       ? { orderOrigin: copyOrderProjectOrigin(orderProjectOrigins.get(R)) }
       : {}),
@@ -456,6 +460,8 @@ function validatePalette(p) {
 }
 function decodeResult(r) {
   if (!r) return null;
+  if (r.exportOrigin != null)
+    r.exportOrigin = ExportProvenance.copyIdentity(r.exportOrigin);
   // A file cannot provide a trusted worker result or its validation cache.
   // Rebuild geometry and revalidate the selected mode after deserialization.
   delete r.adaptiveState;
@@ -969,6 +975,7 @@ $("export-palette").onclick = () => {
           {
             format: "pbn-palette",
             version: 1,
+            attribution: exportAttribution(R),
             colors: values.map((p) => ({
               id: p.id,
               c: p.c,
@@ -1243,6 +1250,7 @@ reportButton.onclick = async () => {
         [
           JSON.stringify(
             {
+              attribution: exportAttribution(R),
               quality: R.quality,
               semanticQA: R.semanticQA,
               semanticWarnings: R.semanticWarnings,

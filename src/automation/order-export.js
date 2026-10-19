@@ -12,6 +12,7 @@ async function exportOrderResult(
     exportQueueWaitMs = 0,
   } = {},
 ) {
+  const attribution = exportAttribution(R);
   const png = async (canvas) => {
     try {
       const blob = await new Promise((resolve) =>
@@ -19,7 +20,7 @@ async function exportOrderResult(
       );
       check();
       if (!blob) throw Error("Nie udało się przygotować PNG.");
-      return blob;
+      return await pngAttribution(blob, attribution);
     } finally {
       canvas.width = canvas.height = 1;
     }
@@ -56,6 +57,7 @@ async function exportOrderResult(
       json({
         format: "pbn-palette",
         version: 1,
+        attribution,
         colors: R.pal.map((p) => ({
           id: p.id,
           c: p.c,
@@ -119,6 +121,7 @@ async function exportOrderResult(
         format: "pbn-order-report",
         version: 1,
         status,
+        attribution,
         requested: input.settings,
         provenance: input.provenance,
         effective: {
@@ -145,7 +148,7 @@ async function exportOrderResult(
       }),
     );
     check();
-    return { status, timings };
+    return { status, timings, attribution };
   } finally {
     dl = savedDownload;
   }

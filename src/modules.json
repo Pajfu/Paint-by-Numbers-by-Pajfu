@@ -4,6 +4,7 @@
   "app/crop-geometry.js",
   "app/task-yield.js",
   "app/palette-library.js",
+  "export/provenance.js",
   "app/setup.js",
   "engine/legacy.js",
   "detection/face-search.js",

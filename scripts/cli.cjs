@@ -4,7 +4,8 @@ const fs = require("node:fs"),
   path = require("node:path"),
   sharp = require("sharp"),
   P = require("../src/engine/core.js"),
-  Paintability = require("../src/engine/paintability.js");
+  Paintability = require("../src/engine/paintability.js"),
+  ExportProvenance = require("../src/export/provenance.js");
 async function convert(input, output, settings = {}) {
   const widthCm = settings.widthCm || 45,
     heightCm = settings.heightCm || 45,
@@ -127,7 +128,15 @@ async function convert(input, output, settings = {}) {
     throw Error(
       "Eksport zablokowany: brak wiarygodnej oceny pędzla przy tej rozdzielczości.",
     );
-  let s = `<svg xmlns="http://www.w3.org/2000/svg" width="${widthCm}cm" height="${heightCm}cm" viewBox="0 0 ${W} ${H}"><rect width="100%" height="100%" fill="white"/>`;
+  const attribution = ExportProvenance.describe(
+      r,
+      require("../package.json").version,
+    ),
+    metadata = JSON.stringify({ attribution })
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;");
+  let s = `<svg xmlns="http://www.w3.org/2000/svg" width="${widthCm}cm" height="${heightCm}cm" viewBox="0 0 ${W} ${H}"><metadata>${metadata}</metadata><rect width="100%" height="100%" fill="white"/>`;
   if (settings.fill !== false)
     s += g.paths
       .map(
@@ -159,6 +168,7 @@ async function convert(input, output, settings = {}) {
   fs.mkdirSync(path.dirname(path.resolve(output)), { recursive: true });
   fs.writeFileSync(output, s);
   const report = {
+    attribution,
     input,
     settings: options,
     stats: r.stats,

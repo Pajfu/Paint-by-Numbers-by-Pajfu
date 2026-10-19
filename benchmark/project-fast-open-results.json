@@ -1,6 +1,6 @@
 {
   "scope": "Synthetic native fresh-session roundtrip, not a photo speedup. Identical SVG/map/labels, corrupt/stale cache fallback with fresh QA, non-authorizing early preview, atomic cancellation and draft/edit/Undo.",
-  "htmlHash": "1da15a285708abbd917e77bd53ba215aeb5d1daacea1f1abeb83ca4523e48323",
+  "htmlHash": "3178f51da18bd88bd0426e1a2b2069b6a27fddca72b5f669c7551a2f9c06eeb5",
   "checks": [
     "fresh-session-exact-svg-labels-map-history",
     "safe-fallback-missing",
@@ -15,7 +15,7 @@
     "undo-edit-draft-roundtrip-final-export"
   ],
   "timing": {
-    "totalMs": 147.40000000037253,
-    "previewMs": 10
+    "totalMs": 152.5,
+    "previewMs": 10.200000017881393
   }
 }
