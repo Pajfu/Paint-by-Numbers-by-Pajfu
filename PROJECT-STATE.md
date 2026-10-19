@@ -2,7 +2,7 @@
 
 ## Working rules
 - Własna część programu ma własnościowe zasady w LICENSE: Mikołaj Pawełek, użycie przez inne osoby tylko za indywidualną zgodą obejmującą odpowiedni zakres komercyjny. Nie zmieniaj licencji na otwartą ani widoczności repo bez polecenia. Zachowuj wyjątki i prawa do składników zewnętrznych z THIRD-PARTY-NOTICES.md/licenses/ oraz licencje zdjęć. Dokumenty są projektem zasad, nie potwierdzeniem wyłącznych praw do AI/cudzego kodu.
-- `main` utrzymuj jako wydanie 3.0.0 Final zatwierdzone przez użytkownika. Kolejne zmiany rozwijaj na osobnych branchach; nie zmieniaj opublikowanych tagów ani plików wydania.
+- `main` utrzymuj jako wydanie 3.1.0 zatwierdzone przez użytkownika. Kolejne zmiany rozwijaj na osobnych branchach; nie zmieniaj opublikowanych tagów ani plików wcześniejszych wydań.
 - Zachowuj nieznane lokalne zmiany; najpierw sprawdź Git.
 - Edytuj źródła w `src/`, nie wygenerowany HTML.
 - Nie commituj prywatnych zdjęć, projektów, geometrii referencji, palet użytkownika ani lokalnych ścieżek. Palety importuj jako lokalne dane, nie osadzaj ich w kodzie ani fabrycznym JSON. Prywatne konfiguracje i snapshoty pozostają w ignorowanym `benchmark/outputs/`.
@@ -12,14 +12,13 @@
 - Od 3.0.0 Final zachowuj zgodność projektów `.pbn` zapisanych w tym wydaniu (format v3) i opublikowanych wyników automatyzacji. Nie odrzucaj projektu wyłącznie dlatego, że wersja aplikacji lub revision opcjonalnego cache są inne; cache ma bezpieczny fallback do pełnej walidacji. Niezgodna przyszła zmiana formatu wymaga nowej wersji i obsługi dotychczasowych finalnych zapisów. Nigdy nie nadpisuj starego pliku podczas migracji. Zgodność dawnych formatów sprzed Final nie jest wymagana. Zachowuj aktualny zapis/odczyt/Undo/Redo oraz atomowe odrzucanie błędnych danych bez zmiany otwartej pracy.
 
 ## Verified revision
-- Wydanie: `3.0.0 Final`; branch wydania `main`, tag `v3.0.0`. Użytkownik zatwierdził publikację obecnego stanu.
-- Zweryfikowany kod: `14f52f8`; późniejszy commit dokumentacyjny nie zmienia aplikacji.
+- Wydanie: `3.1.0`; docelowy branch `main`, tag `v3.1.0`. Publikacja zatwierdzona przez użytkownika.
+- Baza kodu i uporządkowanych testów: `761bc62`; checkpoint wydania dodaje numer 3.1.0, dokumentację oraz sumy paczki. Algorytmy generatora bez dodatkowych zmian.
 - Aktualizacja: 2026-10-19.
-- SHA-256 portable HTML: `b5caf43e047222bdcab0b887f6044c63d17af023b4a7dd6ad2a2df28e15a6d79`.
-- Build i 473 unit PASS. Native wydania: export-provenance (w tym wersja 3.0.0 w .pbn/metadanych), guided-workflow, legal, palette-settings, order-generation i project-fast-open PASS. Pozostałe regresje eksportu, edycji i równoległości mają wcześniejszy udany przebieg na tym samym kodzie funkcjonalnym przed zmianą numeru wersji; pełna suita GitHub Actions jest bramką publikacji.
-- Zmiany przygotowania Final: numer aplikacji 3.0.0, identyczny numer w nowych .pbn, dokumentacja zgodności i dodanie istniejącej regresji pochodzenia do CI. Algorytmy, kolory, progi QA i geometria bez zmian. Ograniczenia P1 poniżej pozostają jawne; brak fizycznego wydruku i brak testu rzeczywistej minimalizacji Chrome nie są zastępowane wydaniem. Paczka dystrybucyjna obejmuje HTML i dokumenty licencji, bez prywatnych zdjęć/palet/projektów.
-
-- Rozwój po wydaniu: branch `manual-boundary-editing`, baza `d3011ad`, aktualizacja 2026-10-19. HTML SHA-256 `de41e0be2e8315da213c316d3fc58a112c1791ebe46bc2c35c90eb06118489d1`. Build + 487 unit PASS. Native boundary-edit/batch-edit/edit-contours/field-selection/manual-contours/project-integrity/project-fast-open/workflow i order-edit/resume PASS. Format .pbn v3 i opublikowany main/tag/artefakty 3.0.0 bez zmian.
+- SHA-256 portable HTML: `ab24e9787bf64f32f3da1bde2dcf3b1aca215c62c8f87f8d92065361ef631285`.
+- Build, frozen install, 487 unit oraz 36 core + 19 extended PASS. Po zmianie numeru ponownie 487 unit oraz native export-provenance, boundary-edit, project-fast-open, legal, guided-workflow i order-generation PASS. Live inferencji i corpus zdjęć nie były wykonywane w przygotowaniu wydania.
+- Zgodność: projekty clean i draft zapisane przez rzeczywisty HTML 3.0.0 Final otwarto w 3.1.0; mapa, manual mask i UUID zachowane, clean geometria identyczna, draft przechodzi końcową walidację bez zmiany mapy. Nieaktualny cache bezpiecznie odrzucony. Format .pbn pozostaje v3.
+- Dowód wydania: `benchmark/release-3.1.0-results.json`. Pełny Engine checks dla dokładnego commita wydania jest bramką publikacji. Ograniczenia P1 poniżej pozostają jawne; brak fizycznego wydruku i rzeczywistego testu minimalizacji Chrome nie są zastępowane wydaniem.
 
 ## Product goal
 Wierny, rozpoznawalny obraz z sensownymi, zwartymi polami i czytelnym numerem w każdym polu na docelowym płótnie. Zachować ważną strukturę, bez obowiązku zachowywania każdej tonalnej wyspy. Bez krzyżyków i atlasu zastępującego numery.

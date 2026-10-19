@@ -1,0 +1,59 @@
+{
+  "version": "3.1.0",
+  "releaseName": "3.1.0",
+  "date": "2026-10-19",
+  "projectFormat": 3,
+  "htmlSha256": "ab24e9787bf64f32f3da1bde2dcf3b1aca215c62c8f87f8d92065361ef631285",
+  "zipSha256": "ba24ecc7a93ca61be042257e324b80a74b37503b209c23d4cff2fbbdd2128479",
+  "unitTests": {
+    "total": 487,
+    "passed": 487
+  },
+  "browserSuites": {
+    "core": 36,
+    "extended": 19,
+    "liveExecuted": false,
+    "photoCorpusExecuted": false
+  },
+  "nativeSuitesAfterVersion": [
+    "export-provenance-browser",
+    "boundary-edit-browser",
+    "project-fast-open-browser",
+    "legal-browser",
+    "guided-workflow-browser",
+    "order-generation-browser"
+  ],
+  "compatibility": [
+    {
+      "sourceEngine": "3.0.0",
+      "engine": "3.1.0",
+      "draft": false,
+      "exactMap": true,
+      "exactManualMask": true,
+      "retainedOrigin": true,
+      "exactCleanGeometry": true,
+      "cacheRestored": false,
+      "ready": true
+    },
+    {
+      "sourceEngine": "3.0.0",
+      "engine": "3.1.0",
+      "draft": true,
+      "exactMap": true,
+      "exactManualMask": true,
+      "retainedOrigin": true,
+      "exactCleanGeometry": null,
+      "cacheRestored": false,
+      "ready": true
+    }
+  ],
+  "checks": {
+    "frozenDependencyInstall": true,
+    "metadataVersionMatchesPackage": true,
+    "packageAllowlistAndEntryHashes": true,
+    "factoryPaletteColors": 150,
+    "privateReferencesAndPalettesExcludedFromDistribution": true
+  },
+  "ci": "Full Engine checks workflow for the exact release revision must succeed before publication.",
+  "scope": "Manual shared-boundary editing remains experimental; per-source-image result versioning and test consolidation included. Release preparation changes metadata and documentation, not generation algorithms. Existing print/background-browser limitations remain documented in PROJECT-STATE.md."
+}
