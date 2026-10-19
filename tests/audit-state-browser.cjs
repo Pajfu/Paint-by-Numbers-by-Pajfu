@@ -175,6 +175,7 @@ const { chromium } = require("playwright"),
     checks.push("drop-during-generation");
     const stale = await page.evaluate(async () => {
       const old = R,
+        oldSeq = imgSeq,
         original = runEngine;
       runEngine = async (...args) => {
         const r = await original(...args);
@@ -183,7 +184,11 @@ const { chromium } = require("playwright"),
       };
       await exclusive(gen);
       runEngine = original;
-      return { kept: R === old, message: $("st").textContent };
+      const result = { kept: R === old, message: $("st").textContent };
+      // This scenario changes the frame counter to simulate stale inference.
+      // Restore the fixture before testing a separate history roundtrip.
+      imgSeq = oldSeq;
+      return result;
     });
     assert(
       stale.kept && /zmieniły|zmienił/.test(stale.message),
@@ -203,9 +208,9 @@ const { chromium } = require("playwright"),
       await exclusive(() =>
         openProject(new File([JSON.stringify(projectData())], "history.pbn")),
       );
-      undo();
+      await undo();
       const undone = { smoothing: R.smoothing, toleranceMm: R.toleranceMm };
-      $("redo").onclick();
+      await $("redo").onclick();
       const redone = { smoothing: R.smoothing, toleranceMm: R.toleranceMm };
       return { undone, redone };
     });
@@ -289,7 +294,12 @@ const { chromium } = require("playwright"),
         left: $("editor-viewport").scrollLeft,
         top: $("editor-viewport").scrollTop,
       };
-      apply(0, 1 - R.a.fields[0].color);
+      const map = R.cm.slice(),
+        source = R.a.fields[0].color,
+        target = R.pal.findIndex((_, i) => i !== source);
+      if (target < 0) throw Error("Fixture must contain another valid paint");
+      apply(0, target);
+      const changed = R.cm.some((v, i) => v !== map[i]);
       const after = {
         zoom: editorView.zoom,
         width: $("pv").width,
@@ -297,10 +307,20 @@ const { chromium } = require("playwright"),
         top: $("editor-viewport").scrollTop,
       };
       undo();
-      return { before, after, undoWidth: $("pv").width };
+      return {
+        before,
+        after,
+        undoWidth: $("pv").width,
+        changed,
+        restored: R.cm.every((v, i) => v === map[i]),
+      };
     });
     assert.deepEqual(zoom.after, zoom.before);
     assert.equal(zoom.undoWidth, zoom.before.width);
+    assert(
+      zoom.changed && zoom.restored,
+      "Zoom regression must perform and undo a real valid-color edit",
+    );
     checks.push("zoom-quality-after-edit-undo");
     const png = await page.evaluate(async () => {
       R.px = 20;

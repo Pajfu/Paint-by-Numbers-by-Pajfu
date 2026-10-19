@@ -178,41 +178,17 @@ Oryginały, wyniki i ręczne poprawki nie są nadpisywane. Uszkodzony lub nieobs
 
 ```sh
 pnpm install --frozen-lockfile
-node scripts/build.cjs
-node --test tests/*.test.cjs
-node tests/browser.cjs
-node tests/production-browser.cjs
-node tests/brush-certificate-browser.cjs
-node tests/workflow-browser.cjs
-node tests/start-category-browser.cjs
-node tests/orders-browser.cjs
-node tests/order-crop-browser.cjs
-node tests/order-generation-browser.cjs
-node tests/order-queue-browser.cjs
-node tests/order-review-browser.cjs
-node tests/order-edit-browser.cjs
-node tests/order-resume-browser.cjs
-node tests/task-yield-browser.cjs
-node tests/recommendation-browser.cjs
-node tests/visual-detail-browser.cjs
-node tests/batch-edit-browser.cjs
-node tests/project-fast-open-browser.cjs
-node tests/problem-edit-browser.cjs
-node tests/guided-workflow-browser.cjs
-node tests/exports.cjs
-node tests/adaptive-browser.cjs
-node tests/face-search-browser.cjs
-node tests/semantic-final-browser.cjs
-node tests/region-contract-browser.cjs
-node tests/repair-refresh-browser.cjs
-node tests/manual-contours-browser.cjs
-node tests/glyph-ink-browser.cjs
-node tests/number-aware-budget-browser.cjs
-node tests/pet-face-browser.cjs
-node tests/final-geometry-reuse-browser.cjs
+pnpm build
+pnpm test                         # wszystkie testy jednostkowe
+pnpm test:browser                 # podstawowe regresje, ten sam zestaw co CI
+pnpm test:browser:extended        # pozostałe regresje funkcjonalne
+pnpm test:browser:all             # core + extended, przed wydaniem
+node scripts/test-browser.cjs all --list
 ```
 
-Testy przeglądarkowe korzystają z lokalnego Edge; główne testy CI obsługują `PBN_BROWSER=chromium` po `pnpm exec playwright install chromium`. Testy detekcji wymagają dostępnych modeli. Bieżące ograniczenia, invariants i jeden następny task: [PROJECT-STATE.md](PROJECT-STATE.md).
+Jedyną listą skryptów przeglądarkowych jest `tests/suites.json`: `core` (36), `extended` (19), `live` (1). Runner sprawdza, czy każdy skrypt jest przypisany dokładnie raz, i zatrzymuje się na pierwszym błędzie. Testy jednostkowe są odkrywane przez `*.test.cjs`; fixtures nie są osobnymi testami. Testy przeglądarkowe domyślnie korzystają z Edge; dla Chromium ustaw `PBN_BROWSER=chromium` po `pnpm exec playwright install chromium`.
+
+`pnpm test:browser:live` wymaga sieci/modeli i sprawdza rzeczywistą inferencję, dlatego nie jest częścią `all` ani zwykłego CI. `pnpm benchmark:semantics` to opcjonalny benchmark zdjęć (może generować podglądy), nie bramka testowa. Historyczne wyniki benchmarków pozostają zachowane. Bieżące ograniczenia, invariants i jeden następny task: [PROJECT-STATE.md](PROJECT-STATE.md).
 
 ## CLI
 

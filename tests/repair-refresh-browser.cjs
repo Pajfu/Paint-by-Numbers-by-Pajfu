@@ -43,6 +43,13 @@ const { chromium } = require("playwright"),
             for (const x of [20, 40, 60])
               for (let y = 30; y < 140; y++) cm[y * W + x] = 1;
             const r = {
+              // Both strategies process the same pattern; compare exact SVG,
+              // including metadata, without two independently random origins.
+              exportOrigin: {
+                version: 1,
+                patternId: "00000000-0000-4000-8000-000000000002",
+                createdAt: "2026-10-19T00:00:00.000Z",
+              },
               W,
               H,
               cm,

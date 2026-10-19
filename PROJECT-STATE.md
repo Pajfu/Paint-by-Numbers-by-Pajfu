@@ -30,6 +30,8 @@ Kadr/profil → detekcja i uzgodnienie human/pet → sparse evidence zmierzonych
 Source ledger rozlicza dodatni wzrost źródłowego ΔE względem original quantization w bieżącej palecie. Poprawa innych pikseli nie kasuje szkody. Limity opcjonalnych zmian: mean loss 2,4, semantic mean loss 1,2; tag 3 (heurystyczna tekstura/łaty) ma zwykłą wagę 1, tagi ≥4 nadal wagę 4. Rozległa maska sierści nie otrzymuje dodatkowego mnożnika anatomicznego; measured-feature i manual gates pozostają niezależne. Odsetek zmienionych pikseli jest diagnostyką, nie samodzielnym veto. Obowiązkowe usuwanie hard microfields może przekroczyć limit i jest nadal rozliczane; późniejszy etap nie dostaje nowego konta. Istniejące lokalne limity napraw pozostają. To kontrola opcjonalnej edycji, nie certyfikat wyglądu ani nowy blocker eksportu. Legacy physical reducer nie otrzymał pełnej nowej polityki bazowego rankingu.
 
 ## Verified working
+- **Weryfikacja uporządkowanej suity:** build aplikacji bez zmian, 487 unit oraz 36 core + 19 extended PASS. W dotąd niepodpiętym audit-state naprawiono fixture po celowym zwiększeniu imgSeq i niepoprawny wybór farby `1 - color` (indeks nie musi być 0/1); sprawdzenie zoomu teraz wymaga rzeczywistej zmiany i Undo. Porównania tej samej pracy w repair-refresh/quality-refresh mają wspólny testowy UUID, zachowując dokładne porównanie SVG zamiast wycinania metadanych. Dane audytu: `benchmark/test-suite-audit-results.json`. Tag nie uruchamia drugi raz CI dla już sprawdzonego commita brancha. Sieciowy live i corpus zdjęć nie były wykonywane w tym cleanupie.
+- **Porządek testów:** 69 plików unit / 487 przypadków pozostaje. Usunięto osobne runnery number-indicator/manual-contours po przeniesieniu Canvas↔SVG 6/9 do glyph-ink oraz wszystkich manual locks (w tym rzeczywistego adaptive Workera) do smoothing. Usunięto sprawdzenie niepełnego starego resultData bez smoothing, nie testy finalnego formatu .pbn v3. Corpus zdjęć przeniesiono z tests/semantics do benchmark/semantic-corpus; dane/fixtures/baselines i test live inferencji zachowane. tests/suites.json jest kanoniczną listą 36 core / 19 extended / 1 live; runner odrzuca duplikaty, brakujące i nieprzypisane skrypty. CI korzysta z core, README z tych samych komend. Normalizacja PBN_BROWSER także w dawnych runnerach z twardym Edge; algorytm aplikacji bez zmian.
 - **Ręczne krawędzie — testowe:** wybór pola → chwyt wspólnej granicy → lokalne rozszerzenie/zwężenie. Fizyczny promień 1–30 mm/default 8 mm, ruch normalny ograniczony do R/3, lekki przerywany preview bez fittingu/QA na pointermove. Raster zmienia wyłącznie parę komponentów; brzeg/węzły/pozostałe interfejsy i manual field locks nieruchome. Weryfikacja 4-connectivity obu pól, lokalnego Euler number, nowych diagonal crossings i kontaktu obcych wysp tego samego koloru; niebezpieczny/zerowy ruch nie publikuje ani nie tworzy historii. Jedno puszczenie = jedno Undo; Escape/cancel/lost capture/blur/zmiana widoku anuluje chwyt. Draft zachowuje niezmienione flattened shared chains, pełny fitting/label/brush QA raz po serii/przed eksportem, bez automatycznego region repair. Opcjonalny `editorShapePending` w .pbn v3/history, mapy i label overrides odtwarzane; flag nie uprawnia do eksportu. „Usuń ochronę pola” jest jawne i odwracalne. Native obejmuje rzeczywiste pointer/zoom, wyspy, blokadę manual, failure rollback, fresh draft/final roundtrip i shape→color→save→final. Scalar `benchmark/manual-boundary-results.json`; syntetyczne before/after w tej samej skali w ignorowanym `benchmark/outputs/optimization-review/manual-boundary/`. To narzędzie rastrowe, nie subpixelowy edytor węzłów SVG; końcowe wygładzenie może odejść od nowej mapy w istniejącym budżecie tolerancji. Testowe metadata fixture w batch-edit ma wspólny UUID/date dla obu ścieżek, aby porównanie dokładnego SVG nie myliło nowego ID z regresją geometrii.
 - **Niewidoczne oznaczenie pochodzenia:** `export/provenance.js` tworzy losowy UUID wzoru, zachowuje go przy edycji/Undo/Redo i odczycie .pbn, a nowa generacja/wariant otrzymuje nowy. `pbn-export-origin` opisuje program/wersję, licencjodawcę Mikołaja Pawełka i zakres software-only, bez roszczeń do zdjęcia/wyniku. SVG `<metadata>`, PNG UTF-8 iTXt `PBN-Origin`, PBN/paleta/raport JSON i manifest automatyzacji współdzielą identyfikator; oryginał zamówienia jest niezmieniony. W HTML są także oznaczenia licencjodawcy i dotychczasowe pełne teksty licencji. ID nie jest podpisem ani dowodem praw, nie zastępuje QA i nie trafia na serwer. PNG zachowuje dokładne bloki IDAT, piksele i DPI; test CRC jest niezależny (zlib). Native potwierdza identyczne piksele PNG/render SVG, legendę, wszystkie pliki zamówienia, fresh import, edycję i atomowe odrzucenie wadliwego ID. Scalar `benchmark/export-provenance-results.json`, syntetyczne próbki lokalnie w `benchmark/outputs/export-provenance/`. W osobnych generacjach SVG/PNG mogą różnić się metadanymi mimo identycznego rysunku; porównując geometrię/piksele nie interpretuj nowego UUID jako regresji.
 
@@ -94,7 +96,7 @@ Source ledger rozlicza dodatni wzrost źródłowego ΔE względem original quant
 - Edytor: zoom 50–800%, dopasowanie całego obrazu, przesuwanie przyciskiem/Shift/środkowym przyciskiem. Próbnik jest nad paletą; sąsiedzi pierwsi według długości wspólnej granicy, dalej użyte i dostępne farby. Próbnik może dodać nieużytą farbę z palety projektu; operacja ma Undo. Widok nie zmienia mapy ani eksportu.
 - Wykluczenia RGB są niezależne od wielkości liter; zachowane przy regeneracji, zmianie profilu/seeda, zapisie/importowaniu projektu i odświeżeniu sesji. Paleta swobodna odrzuca także bliskie odcienie według istniejącej reguły. Testy obejmują rzeczywiste generowanie z paletą stałą/swobodną i błąd przy braku dozwolonych farb.
 - Nawigacja Kadr/Ustawienia/Generowanie/Edycja/Eksport, zwinięte opcje dodatkowe, wspólna sekcja pobierania. Postęp pokazuje etapy i rzeczywiste liczniki, bez pozornego procentu całości; przerwanie pozostaje dostępne. Karta jakości rozdziela blokady od uwag, szczegóły i raport zachowane. `workflow-results.json` zawiera syntetyczne przebiegi i czasy całości/faz; to nie pomiar przyspieszenia ani ocena zdjęć.
-- Poprzedni checkpoint obsługi: build i 351 unit PASS. Native Edge: główny browser, adaptive integration, brush-certificate, production (1024/2000), exports (PNG/DPI/PDF/anulowanie), glyph-ink (456 SVG labels) PASS. Dowody adaptive odnoszą się do tamtego HTML. Aktualny workflow sprawdza realne kliknięcia/zoom/pan, picker, wykluczenia/projekt/sesję, analizę/postęp, anulowanie, PNG i brak poziomego overflow przy 390 px. Pełnej sieciowej suity `semantics.cjs` nie uruchamiano w etapie UI; dostosowano tylko odsłonięcie schowanej opcji debug. Nie generowano nowej galerii zdjęć.
+- Poprzedni checkpoint obsługi: build i 351 unit PASS. Native Edge: główny browser, adaptive integration, brush-certificate, production (1024/2000), exports (PNG/DPI/PDF/anulowanie), glyph-ink (456 SVG labels) PASS. Dowody adaptive odnoszą się do tamtego HTML. Aktualny workflow sprawdza realne kliknięcia/zoom/pan, picker, wykluczenia/projekt/sesję, analizę/postęp, anulowanie, PNG i brak poziomego overflow przy 390 px. Pełnej sieciowego benchmarku `benchmark/semantic-corpus.cjs` nie uruchamiano w etapie UI; dostosowano tylko odsłonięcie schowanej opcji debug. Nie generowano nowej galerii zdjęć.
 - Dopasowanie: prywatny przygotowany indeks odległości używa stosu wielokrotnie i przechowuje dolne ograniczenia odległości do bbox; silniejsze konserwatywne Euclidean box bounds pomijają tylko odcinki, które nie mogą poprawić minimum. Każdy możliwy zwycięzca nadal korzysta z oryginalnego projection/hypot. Numery/ochrona/1,2 mm/próbki/QA nie są zmienione. Publiczny nieprzygotowany pomiar i squared brush kernel zachowują poprzednią ścieżkę; `preparedTraversal:false` odtwarza dawny traversal do kalibracji. Regresje obejmują exhaustive minima, ties, mikroskopijne odcinki, duże translacje, nietypowe query, fresh ownership oraz pełne open/closed/corner fits przy 10/16/20/40 px/cm.
 - `fitting-profile-results.json` wskazuje koszt wyszukiwania odległości. `prepared-traversal-results.json`: 5877 pełnych fit candidates/bounds/fallback/order identycznych z dawnym kodem i pierwotnym profilem; dwie naprzemienne pary Node, 19,317→17,683 s (−8,46%), CPU −10,02%. `prepared-traversal-browser-results.json`: Edge, pełne rozgrzanie obu wariantów po 5877 granic, potem dwie naprzemienne pary, 17,073→16,245 s (−4,85%), wszystkie candidates/bounds/fallback/order dokładnie identyczne w obrębie przeglądarki. Node i Edge dały osobne hashe; dowód identyczności dotyczy par stare/nowe w obrębie każdego runtime, nie porównania między nimi. RAM zapisany per próba, idle-sleep request zwolniony. To czas fitting, nie całej aplikacji. Wstępna próba projection rejection nie wykazała stałego zysku i nie trafiła do produkcji; jej dane eksploracyjne zachowano lokalnie.
 - `prepared-traversal-{group-standard,animal-portrait,animal-scene}-results.json`: świeży pełny controller/Worker na trzech zaakceptowanych mapach, bez segmentacji/detekcji/galerii. SVG każdego pliku identyczny bajt w bajt, w sumie 4747 pól / wszystkie brush cores fit, Worker zwolniony. Pełne QA pozostaje aktywne. Czasy controller replay 54,42 / 32,67 / 46,38 s zapisane wraz z fazami; RAM przy rozpoczęciu 577 / 1120 / 793 MB. Nie wyliczać speedupu/regresji całości względem starszych generacji w innych warunkach.
@@ -153,62 +155,18 @@ Pomiar optymalizacji: te same wejścia/ustawienia, rozgrzanie, naprzemienne A/B,
 Bazowy audyt: `benchmark/pre-release-audit-results.json` zachowuje oryginalne cztery reprodukcje A01–A04 i hash poprzedniego HTML. Aktualne regresje napraw są w `project-integrity-results.json` i `order-dashboard-results.json`. Lokalny `benchmark/outputs/audit-ui-2026-10-16/mockup.html` był zaakceptowaną propozycją; bieżący dashboard działa na danych zamówień.
 
 ```sh
-node scripts/build.cjs
-node --test --test-concurrency=2 tests/*.test.cjs
-node tests/browser.cjs
-node tests/export-provenance-browser.cjs
-node tests/workflow-browser.cjs
-node tests/difficulty-browser.cjs
-node tests/recommendation-browser.cjs
-node tests/visual-detail-browser.cjs
-node tests/edit-contours-browser.cjs
-node tests/batch-edit-browser.cjs
-node tests/boundary-edit-browser.cjs
-node tests/project-integrity-browser.cjs
-node tests/project-fast-open-browser.cjs
-node tests/problem-edit-browser.cjs
-node tests/guided-workflow-browser.cjs
-node tests/legal-browser.cjs
-node tests/start-category-browser.cjs
-node tests/order-folder-memory-browser.cjs
-node tests/orders-browser.cjs
-node tests/order-dashboard-browser.cjs
-node tests/order-crop-browser.cjs
-node tests/order-generation-browser.cjs
-node tests/palette-settings-browser.cjs
-node tests/order-parallel-browser.cjs
-node tests/order-queue-browser.cjs
-node tests/order-review-browser.cjs
-node tests/order-edit-browser.cjs
-node tests/order-resume-browser.cjs
-node tests/task-yield-browser.cjs
-node tests/field-selection-browser.cjs
-node tests/audit-state-browser.cjs
-node tests/quality-refresh-browser.cjs
-node tests/performance-workflow-browser.cjs
-node tests/detection-reuse-live.cjs # modele i sieć; publiczne zdjęcia, bez galerii
-node tests/adaptive-browser.cjs
-node tests/production-browser.cjs
-node tests/brush-certificate-browser.cjs
-node tests/exports.cjs
-node tests/semantic-final-browser.cjs
-node tests/region-contract-browser.cjs
-node tests/repair-refresh-browser.cjs
-node tests/manual-contours-browser.cjs
-node tests/neck-repair-browser.cjs
-node tests/lobe-labels-browser.cjs
-node tests/glyph-ink-browser.cjs
-node tests/number-aware-budget-browser.cjs
-node tests/number-budget-browser.cjs
-node tests/group-glyph-browser.cjs
-node tests/texture-cleanup-browser.cjs
-node tests/pet-face-browser.cjs
-node tests/final-geometry-reuse-browser.cjs
-node tests/face-search-browser.cjs
-node benchmark/reference-repair-check.cjs --resume # prywatna konfiguracja w outputs/reference-repair-check/cases-private.json
-node benchmark/repair-preflight-browser.cjs --paired # prywatne snapshoty i baseline HTML w outputs/repair-preflight
-node benchmark/optimization-review.cjs # lokalna konfiguracja cases-private.json i istniejące mapy; zapis PNG/crops/index
+pnpm build
+pnpm test
+pnpm test:browser                 # core: 36 suites, używane przez CI
+pnpm test:browser:extended        # 19 dodatkowych regresji
+pnpm test:browser:all             # komplet 55 bez live; przed wydaniem
+pnpm test:browser:live            # jawny test modeli/sieci
+node scripts/test-browser.cjs all --list
+pnpm benchmark:semantics         # opcjonalny corpus zdjęć; nie CI
 ```
+
+Opcjonalny pomiar prywatnych snapshotów: `node benchmark/repair-preflight-browser.cjs --paired` (baseline w outputs/repair-preflight).
+
 Frozen probes: `short-spatial-probe.cjs`, `ring-distance-probe.cjs`, `ring-opening-browser.cjs` w `benchmark/`; wymagają prywatnych snapshotów. Zdjęcia: `node benchmark/region-contract-review.cjs`, tylko po istotnej zmianie, z ignorowaną konfiguracją `benchmark/outputs/region-contract-review/cases-private.json` (`inputRoot`, `cases` zawierające id/file/size/land/faces/crop). `--reference COMMIT --output-key KEY --frozen` porównuje zapisane przygotowane wejścia bez detekcji, zachowując wcześniejsze dowody. Kalibracja: `node benchmark/base-glyph-probe.cjs INPUT KEY 1,2` — native core/glyph/consolidation, nie cała generacja; `--budget-tradeoff` strict/bounded, `--group-glyph` pair/group, `--source-account` rebuild/reuse, `--texture` off/on wczesnego cleanupu, `--feature-anchor` dawny pełny scan/live anchors (1 = wariant odniesienia, 2 = nowy). Dla dwóch naprzemiennych par: `1,2,2,1`. CPU/wall: `node benchmark/contour-runtime-probe.cjs INPUT --profile` (Node), `node benchmark/frozen-worker-runtime.cjs PRIVATE_RESULT KEY` (Edge, finalne SVG musi być identyczne). Diagnostyka bez nowej generacji: `node benchmark/texture-triage.cjs PRIVATE_RESULT KEY`; odtwarza native QA z zapisanej mapy i sprawdza sampling/certyfikaty na małych lokalnych maskach. `--sampling-only` używa ignorowanego cache po sprawdzeniu hashy wejścia/HTML; po zmianie części native diagnostyki uruchom pełny replay. Nie twórz rutynowych galerii.
 
 Nowy lokalny certyfikat: `node benchmark/brush-certificate-probe.cjs PRIVATE_FINAL PRIVATE_TRIAGE KEY` — używa masek z istniejącego triage, niezależnie weryfikuje witnesses; bez generacji ani final-vector claim.

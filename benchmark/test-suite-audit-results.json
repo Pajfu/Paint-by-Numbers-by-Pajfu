@@ -1,0 +1,59 @@
+{
+  "date": "2026-10-19",
+  "baseRevision": "566b088a57bddf7d79880c9caa71aa2c4f463482",
+  "applicationChanged": false,
+  "unitFiles": {
+    "before": 69,
+    "after": 69
+  },
+  "unitCases": {
+    "total": 487,
+    "passed": 487
+  },
+  "browserRunners": {
+    "before": 59,
+    "after": 56,
+    "core": 36,
+    "extended": 19,
+    "live": 1
+  },
+  "consolidated": [
+    {
+      "removed": "tests/number-indicator-browser.cjs",
+      "retainedIn": "tests/glyph-ink-browser.cjs",
+      "coverage": "Actual application Canvas/SVG pixels for upright/rotated 6 and 9; all four checks retained alongside the 456 SVG glyph cases."
+    },
+    {
+      "removed": "tests/manual-contours-browser.cjs",
+      "retainedIn": "tests/smoothing-browser.cjs",
+      "coverage": "Six manual-lock modes retained, including real adaptive worker preparation; physical-resolution/glyph/roundtrip cases retained."
+    }
+  ],
+  "moved": {
+    "from": "tests/semantics.cjs",
+    "to": "benchmark/semantic-corpus.cjs",
+    "reason": "Photo/model corpus benchmark, not a deterministic regression gate; implementation and data retained."
+  },
+  "obsoleteRemoved": "ResultData without smoothing from before Final; actual format v3 project regressions retained.",
+  "fixtureFixes": [
+    "Restore mocked imgSeq before history scenario",
+    "Use a real palette index and verify actual edit plus Undo",
+    "Shared deterministic origins when comparing the same pattern in two strategies"
+  ],
+  "validation": {
+    "corePassed": 36,
+    "extendedPassed": 19,
+    "liveExecuted": false,
+    "initialCorePrefixPassed": 33,
+    "coreTailPassedAfterFixtureFix": 3,
+    "allAssertionsForCurrentReleasePreserved": true,
+    "inventoryExact": true,
+    "invalidSuiteRejected": true
+  },
+  "policy": {
+    "ciUsesCanonicalCore": true,
+    "tagOnlyDuplicateRunsRemoved": true,
+    "fixturesBaselinesAndHistoricalResultsRetained": true
+  },
+  "scope": "Test inventory/consolidation only. Full local validation comprises the initial 33 core runners, the repaired audit runner and remaining two core runners, plus all 19 extended runners. No test of real model availability and no new photo-quality benchmark."
+}

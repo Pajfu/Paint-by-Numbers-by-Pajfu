@@ -71,7 +71,20 @@ const root = path.join(__dirname, "..");
       generationTiming: R.generationTiming,
       geometry: R.geometry.chains.length,
     }));
-    console.log(JSON.stringify(summary));
+    fs.mkdirSync(path.join(root, "benchmark/outputs"), { recursive: true });
+    fs.writeFileSync(
+      path.join(root, "benchmark/outputs/browser-summary.json"),
+      JSON.stringify(summary, null, 2) + "\n",
+    );
+    console.log(
+      JSON.stringify({
+        colors: summary.colors,
+        fields: summary.quality.facets,
+        labelCoverage: summary.quality.labelCoverage,
+        chains: summary.geometry,
+        generationTiming: summary.generationTiming,
+      }),
+    );
     assert.ok(summary.colors > 0);
     assert.ok(summary.geometry > 0);
     assert(

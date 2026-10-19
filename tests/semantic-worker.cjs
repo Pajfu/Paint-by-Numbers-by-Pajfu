@@ -3,7 +3,10 @@ const { chromium } = require("playwright"),
   fs = require("node:fs"),
   assert = require("node:assert/strict");
 (async () => {
-  const b = await chromium.launch({ headless: true, channel: "msedge" });
+  const b = await chromium.launch({
+    headless: true,
+    channel: process.env.PBN_BROWSER || "msedge",
+  });
   try {
     const page = await b.newPage();
     await page.goto(

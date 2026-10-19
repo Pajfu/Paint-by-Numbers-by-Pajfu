@@ -2,7 +2,10 @@ const { chromium } = require("playwright"),
   path = require("node:path"),
   assert = require("node:assert/strict");
 (async () => {
-  const browser = await chromium.launch({ channel: "msedge", headless: true });
+  const browser = await chromium.launch({
+    channel: process.env.PBN_BROWSER || "msedge",
+    headless: true,
+  });
   try {
     const page = await browser.newPage();
     await page.goto(
@@ -63,9 +66,6 @@ const { chromium } = require("playwright"),
             const saved = resultData(r),
               restored = decodeResult(structuredClone(saved));
             rf(restored);
-            delete saved.smoothing;
-            const legacy = decodeResult(saved);
-            rf(legacy);
             return {
               changed: paths !== original,
               status: r.smoothingStatus,
@@ -75,7 +75,6 @@ const { chromium } = require("playwright"),
                 r.labels.some((l) => l.r === id && !l.unresolved),
               ),
               roundtrip: JSON.stringify(restored.geometry.paths) === paths,
-              legacy: JSON.stringify(legacy.geometry.paths) === original,
             };
           },
           { mode, px },
@@ -85,11 +84,71 @@ const { chromium } = require("playwright"),
         assert.equal(result.before, 0);
         assert.equal(result.after, 0);
         assert.ok(result.preservesReadable);
-        assert.ok(result.roundtrip && result.legacy);
+        assert.ok(result.roundtrip);
       }
     }
+    // Whole-component manual locks share this smoothing suite and browser.
+    const rows = await page.evaluate(async () => {
+      const rows = [];
+      for (const smoothing of [
+        "off",
+        "gentle",
+        "medium",
+        "strong",
+        "long",
+        "adaptive",
+      ]) {
+        const W = 64,
+          H = 64,
+          cm = new Uint8Array(W * H),
+          protect = new Uint8Array(W * H);
+        for (let y = 12; y < 45; y++)
+          for (let x = 14; x < 42 + (y % 3); x++) cm[y * W + x] = 1;
+        protect[20 * W + 20] = 1;
+        const r = {
+          W,
+          H,
+          cm,
+          protect,
+          px: 20,
+          size: "45x55",
+          pal: [{ c: [40, 40, 40] }, { c: [200, 200, 200] }],
+          minFontPt: 4.5,
+          brushMm: 1,
+          toleranceMm: 1.2,
+          smoothing,
+        };
+        rf(r);
+        if (smoothing === "adaptive") await prepareAdaptiveContours(r);
+        const id = r.a.id[20 * W + 20];
+        rows.push({
+          smoothing,
+          exactRaw: r.geometry.chains
+            .filter((c) => c.left === id || c.right === id)
+            .every((c) => JSON.stringify(c.points) === JSON.stringify(c.raw)),
+          exactPixelShape: Array.from(
+            r.cm,
+            (_, p) =>
+              PBN.inside(
+                r.geometry.paths[id],
+                (p % W) + 0.5,
+                Math.floor(p / W) + 0.5,
+              ) ===
+              (r.a.id[p] === id),
+          ).every((v) => v),
+          missing: r.labels.filter((l) => l.unresolved).length,
+        });
+      }
+      return rows;
+    });
+    for (const r of rows) {
+      assert(r.exactRaw, r.smoothing);
+      assert(r.exactPixelShape, r.smoothing);
+      assert.equal(r.missing, 0, r.smoothing);
+    }
+
     console.log(
-      "PASS smoothing: 10/16/20/40 px/cm, per-field real glyphs, saved geometry roundtrip and legacy contour compatibility",
+      "PASS smoothing: 10/16/20/40 px/cm, per-field real glyphs, saved geometry roundtrip and manual locks",
     );
   } finally {
     await browser.close();

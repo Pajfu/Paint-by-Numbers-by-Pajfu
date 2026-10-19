@@ -2,7 +2,10 @@ const { chromium } = require("playwright"),
   path = require("node:path"),
   assert = require("node:assert/strict");
 (async () => {
-  const browser = await chromium.launch({ channel: "msedge", headless: true });
+  const browser = await chromium.launch({
+    channel: process.env.PBN_BROWSER || "msedge",
+    headless: true,
+  });
   try {
     const page = await browser.newPage();
     await page.goto(
@@ -41,8 +44,10 @@ const { chromium } = require("playwright"),
       pattern.pri.fill(3);
       pattern.repairReferenceCM = pattern.cm.slice();
       await prepareProduction(pattern);
-      const patternPass = productionReady(pattern, true) &&
-        pattern.cm[4444] === 1 && pattern.shapeRepairAttempts?.some(a=>a.result) &&
+      const patternPass =
+        productionReady(pattern, true) &&
+        pattern.cm[4444] === 1 &&
+        pattern.shapeRepairAttempts?.some((a) => a.result) &&
         pattern.repairState.pixels > 0;
       const worked = await runPaintabilityBatch(r, {}, "micro");
       const liveUnchanged = r.cm.every((v, i) => v === original[i]);

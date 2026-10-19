@@ -36,6 +36,11 @@ const hash = (value) => crypto.createHash("sha256").update(value).digest("hex");
             );
           if (blocked) for (let y = 45; y < 75; y++) cm[y * W + 95] = 1;
           R = {
+            exportOrigin: {
+              version: 1,
+              patternId: "00000000-0000-4000-8000-000000000003",
+              createdAt: "2026-10-19T00:00:00.000Z",
+            },
             W,
             H,
             cm,
