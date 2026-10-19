@@ -2,22 +2,22 @@
 
 ## Working rules
 - Własna część programu ma własnościowe zasady w LICENSE: Mikołaj Pawełek, użycie przez inne osoby tylko za indywidualną zgodą obejmującą odpowiedni zakres komercyjny. Nie zmieniaj licencji na otwartą ani widoczności repo bez polecenia. Zachowuj wyjątki i prawa do składników zewnętrznych z THIRD-PARTY-NOTICES.md/licenses/ oraz licencje zdjęć. Dokumenty są projektem zasad, nie potwierdzeniem wyłącznych praw do AI/cudzego kodu.
-- `main` utrzymuj jako wersję wydaną. Kolejne zmiany rozwijaj na osobnych branchach; użytkownik zatwierdził wydanie 2.0.0 i wskazał automatyzację jako następny etap.
+- `main` utrzymuj jako wydanie 3.0.0 Final zatwierdzone przez użytkownika. Kolejne zmiany rozwijaj na osobnych branchach; nie zmieniaj opublikowanych tagów ani plików wydania.
 - Zachowuj nieznane lokalne zmiany; najpierw sprawdź Git.
 - Edytuj źródła w `src/`, nie wygenerowany HTML.
 - Nie commituj prywatnych zdjęć, projektów, geometrii referencji, palet użytkownika ani lokalnych ścieżek. Palety importuj jako lokalne dane, nie osadzaj ich w kodzie ani fabrycznym JSON. Prywatne konfiguracje i snapshoty pozostają w ignorowanym `benchmark/outputs/`.
 - Nie merge'uj do main bez wyraźnego polecenia.
 - Po zmianach wykonuj właściwy build/testy. Zdjęcia porównuj po istotnych etapach; zapisuj czas całości i faz. Każde wykonane porównanie zapisuj też wizualnie w ignorowanym `benchmark/outputs/optimization-review/` (podgląd, zbliżenia, status akceptacji; prywatne zdjęcia pozostają lokalne). Nie twórz rutynowych galerii.
 - Nie twórz HANDOFF/AGENTS ani kolejnych dokumentów statusowych. Stan techniczny aktualizuj tylko tutaj; README opisuje używanie projektu.
-- Kompatybilność wsteczna `.pbn` i historii wyników sprzed wersji finalnej nie jest wymagana. Nie dodawaj dla nich migracji ani warstw zgodności. Obowiązek stabilności zapisów zaczyna się od przyszłej uzgodnionej wersji finalnej, nie od bieżących checkpointów. Przy niezgodnej zmianie formatu podnieś wersję i odrzucaj nieobsługiwany plik czytelnym komunikatem bez modyfikacji otwartej pracy. Zachowaj poprawny zapis/odczyt/Undo/Redo aktualnego formatu. Nie dotyczy to fallbacków jakościowych geometrii ani ochrony istniejących plików przed nadpisaniem.
+- Od 3.0.0 Final zachowuj zgodność projektów `.pbn` zapisanych w tym wydaniu (format v3) i opublikowanych wyników automatyzacji. Nie odrzucaj projektu wyłącznie dlatego, że wersja aplikacji lub revision opcjonalnego cache są inne; cache ma bezpieczny fallback do pełnej walidacji. Niezgodna przyszła zmiana formatu wymaga nowej wersji i obsługi dotychczasowych finalnych zapisów. Nigdy nie nadpisuj starego pliku podczas migracji. Zgodność dawnych formatów sprzed Final nie jest wymagana. Zachowuj aktualny zapis/odczyt/Undo/Redo oraz atomowe odrzucanie błędnych danych bez zmiany otwartej pracy.
 
 ## Verified revision
-- Wydanie: `2.0.0`; branch wydania `main`, tag `v2.0.0`.
-- Zweryfikowany kod: `ce01531` (późniejszy commit samej dokumentacji nie zmienia tego kodu).
-- Aktualizacja: 2026-10-15.
-- SHA-256 portable HTML: `59a3b9b0df5980e4bd1841ac98e3b9251fad9c9a987954186fd8d8233eca75cc`.
-- Użytkownik zaakceptował obecny program jako wydanie główne. Przygotowanie 2.0.0 zmienia oznaczenie wersji i konfigurację pobierania historii w CI (historyczny test równoważności wymaga starszego commita), bez zmiany algorytmów, progów QA lub polityki rekomendacji. Build + 406 unit, native guided workflow, production i exports (PNG/DPI/PDF/variants/cancel) PASS; szczegółowe wcześniejsze dowody poniżej. Ograniczenia P1 pozostają jawne; wydanie nie oznacza potwierdzenia wszystkich wejść ani fizycznego wydruku.
-- Rozwój po wydaniu: branch `ui-orders-polish`, zweryfikowany kod `ad2f7cc`, aktualizacja 2026-10-19. SHA-256 HTML: `3178f51da18bd88bd0426e1a2b2069b6a27fddca72b5f669c7551a2f9c06eeb5`. Build + 473 unit PASS. Native: export-provenance, exports, browser, project-fast-open, edit-contours, order-generation, order-parallel, order-review i legal PASS. Profile Standard/Szczegółowy, fabryczna niezależna paleta 150 RGB, prywatne palety importowane lokalnie. Bieżąca zmiana dodaje metadane pochodzenia/licencji bez zmiany algorytmów, progów czy geometrii. .pbn v3 ma dodatkowe pole identyfikatora; revision cache konturów zmienia się przez hash źródeł eksportu/projektu. Main pozostaje wcześniejszym wydaniem 2.0.0; historia Git nie była przepisywana.
+- Wydanie: `3.0.0 Final`; branch wydania `main`, tag `v3.0.0`. Użytkownik zatwierdził publikację obecnego stanu.
+- Zweryfikowany kod: `14f52f8`; późniejszy commit dokumentacyjny nie zmienia aplikacji.
+- Aktualizacja: 2026-10-19.
+- SHA-256 portable HTML: `b5caf43e047222bdcab0b887f6044c63d17af023b4a7dd6ad2a2df28e15a6d79`.
+- Build i 473 unit PASS. Native wydania: export-provenance (w tym wersja 3.0.0 w .pbn/metadanych), guided-workflow, legal, palette-settings, order-generation i project-fast-open PASS. Pozostałe regresje eksportu, edycji i równoległości mają wcześniejszy udany przebieg na tym samym kodzie funkcjonalnym przed zmianą numeru wersji; pełna suita GitHub Actions jest bramką publikacji.
+- Zmiany przygotowania Final: numer aplikacji 3.0.0, identyczny numer w nowych .pbn, dokumentacja zgodności i dodanie istniejącej regresji pochodzenia do CI. Algorytmy, kolory, progi QA i geometria bez zmian. Ograniczenia P1 poniżej pozostają jawne; brak fizycznego wydruku i brak testu rzeczywistej minimalizacji Chrome nie są zastępowane wydaniem. Paczka dystrybucyjna obejmuje HTML i dokumenty licencji, bez prywatnych zdjęć/palet/projektów.
 
 ## Product goal
 Wierny, rozpoznawalny obraz z sensownymi, zwartymi polami i czytelnym numerem w każdym polu na docelowym płótnie. Zachować ważną strukturę, bez obowiązku zachowywania każdej tonalnej wyspy. Bez krzyżyków i atlasu zastępującego numery.
