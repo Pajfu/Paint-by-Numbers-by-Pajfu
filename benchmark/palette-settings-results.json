@@ -1,5 +1,5 @@
 {
-  "htmlSha256": "6a854405b1de2bff62d658e0379705539a46d8adfcf211349124b16b4eb73389",
+  "htmlSha256": "e7d147c587840506f0cf580854d855051729a04b59843a2653a282662e8e94a3",
   "scope": "Native browser preferences, actual browser restart, synthetic ordinary generation and isolated OPFS order generation. No photo-quality or performance claim.",
   "checks": {
     "renameRGBMetadataAndFactoryReset": true,
@@ -13,6 +13,7 @@
     "parentProjectAndPreferencesRetained": true,
     "mobileWithoutHorizontalOverflow": true,
     "localPaletteJSONImportAndRestart": true,
+    "visibleAutomationPaletteAccessDesktopAndMobile": true,
     "previousLibraryPreservedWithNewFactory": true
   }
 }

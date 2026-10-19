@@ -32,6 +32,35 @@ const { chromium } = require("playwright"),
     show = () => p.locator(".project-actions [data-open-palettes]").click();
   try {
     await open();
+    // Automation hides the ordinary header; its palette entry must be visible
+    // without expanding advanced settings, including on a narrow viewport.
+    await p.locator("#start-advanced > summary").click();
+    await p.locator("#start-orders").click();
+    await p.waitForFunction(() => document.body.dataset.stage === "automation");
+    const automationPalettes = p.locator(
+      "#p-orders .orders-topbar [data-open-palettes]",
+    );
+    assert.equal(await automationPalettes.count(), 1);
+    for (const width of [1440, 390]) {
+      await p.setViewportSize({ width, height: 1000 });
+      assert(await automationPalettes.isVisible());
+      await automationPalettes.click();
+      assert(await p.locator("#palette-settings").isVisible());
+      assert.equal(await q("rows").locator(".palette-color-row").count(), 150);
+      await q("close").click();
+      assert.equal(
+        await p.evaluate(() => document.body.dataset.stage),
+        "automation",
+      );
+      assert(
+        await p.evaluate(
+          () => document.documentElement.scrollWidth <= innerWidth + 1,
+        ),
+      );
+      await p.screenshot({ path: path.join(out, `automation-${width}.png`) });
+    }
+    await p.setViewportSize({ width: 1440, height: 1000 });
+    await p.locator("#orders-normal").click();
     await show();
     assert.equal(await q("rows").locator(".palette-color-row").count(), 150);
     await q("copy").click();
@@ -469,6 +498,7 @@ const { chromium } = require("playwright"),
             parentProjectAndPreferencesRetained: true,
             mobileWithoutHorizontalOverflow: true,
             localPaletteJSONImportAndRestart: true,
+            visibleAutomationPaletteAccessDesktopAndMobile: true,
             previousLibraryPreservedWithNewFactory: true,
           },
         },
