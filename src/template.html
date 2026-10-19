@@ -1645,6 +1645,33 @@
           grid-row: 1;
         }
       }
+      .legal-footer {
+        grid-column: 1 / -1;
+        padding: 20px 28px;
+        color: var(--d);
+        font-size: 12px;
+        border-top: 1px solid var(--b);
+      }
+      .legal-footer > p {
+        margin-bottom: 8px;
+      }
+      .legal-footer details {
+        max-width: 1100px;
+        margin: auto;
+      }
+      .legal-footer section {
+        margin: 16px 0;
+      }
+      .legal-footer h3 {
+        margin: 8px 0;
+        font-size: 13px;
+      }
+      .legal-footer pre {
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+        font: inherit;
+        line-height: 1.6;
+      }
       /* ORDER_DASHBOARD_STYLES */
     </style>
   </head>
@@ -2904,6 +2931,16 @@
         Gotowe — wróć do obrazu
       </button>
     </dialog>
+    <footer class="legal-footer" aria-label="Licencja programu">
+      <p>
+        © 2026 Mikołaj Pawełek. Prawa do części własnej zastrzeżone. Korzystanie
+        wymaga indywidualnej zgody.
+      </p>
+      <details id="legal-information">
+        <summary>Licencja i składniki zewnętrzne</summary>
+        <!-- LEGAL_NOTICE -->
+      </details>
+    </footer>
     <!-- APP_SCRIPTS -->
   </body>
 </html>

@@ -12,6 +12,9 @@ const crypto = require("node:crypto"),
   template = fs
     .readFileSync(path.join(root, "src/template.html"), "utf8")
     .replace(/\r\n/g, "\n")
+    .replace("<!-- LEGAL_NOTICE -->", () =>
+      require("./legal-bundle.cjs").legalBundle(root),
+    )
     .replace(
       "/* ORDER_DASHBOARD_STYLES */",
       fs
@@ -62,7 +65,8 @@ let code =
 new vm.Script(code);
 const html = template.replace(
   "<!-- APP_SCRIPTS -->",
-  "<script>\n" + code.replace(/<\/script/gi, "<\\/script") + "\n</script>",
+  () =>
+    "<script>\n" + code.replace(/<\/script/gi, "<\\/script") + "\n</script>",
 );
 fs.writeFileSync(path.join(root, "malowanie-po-numerach.html"), html);
 console.log("Built portable HTML (" + Buffer.byteLength(html) + " bytes).");

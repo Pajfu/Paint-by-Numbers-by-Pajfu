@@ -7,7 +7,8 @@ function isolatedOrderDocument() {
     prefix = `window.PBN_ORDER_RUNNER=true;const localStorage={getItem:()=>null,setItem:()=>{},removeItem:()=>{}};const sessionStorage=localStorage;\n`;
   return APP_TEMPLATE.replace(
     "<!-- APP_SCRIPTS -->",
-    "<script>" +
+    () =>
+      "<script>" +
       (source.startsWith(prefix) ? source : prefix + source).replace(
         /<\/script/gi,
         "<\\/script",

@@ -223,3 +223,14 @@ node benchmark/run.cjs
 Importer domyślnie czyta `DodatkoweReferencje` w katalogu nadrzędnym repo i nie zmienia oryginałów. Prywatne referencje i lokalne wyniki pozostają ignorowane przez Git. Pełny benchmark/galerię uruchamiaj celowo, nie jako rutynowy test każdej zmiany dokumentacji.
 
 Pomiar kolejki: `node benchmark/order-parallel-review.cjs PRIVATE_CONFIG` kopiuje referencje do osobnych testowych zamówień i wykonuje natywne OPFS A/B/B/A (pojedynczo/równolegle). Konfiguracja oraz zdjęcia, projekty, podglądy i wyniki plikowe pozostają w ignorowanym `benchmark/outputs/`. Raportuje czas paczki i faz, szczyt pamięci procesów przeglądarki oraz zgodność map/palet/numerów/krzywych/podglądów. Kopiowanie wyników na dysk jest poza czasem kolejki; wybór zewnętrznego folderu przez systemowy picker pozostaje osobną próbą operatora.
+
+
+## Prawa i zasady korzystania
+
+Program ma charakter własnościowy. Uprawniony do części własnej, w zakresie przysługujących mu praw: **Mikołaj Pawełek** (osoba fizyczna). Nie udzielamy ogólnej licencji publicznej. Korzystanie przez inne osoby, w tym zarobkowe, wymaga indywidualnej zgody o odpowiednim zakresie. Dostęp do pliku lub repozytorium sam nie jest takim upoważnieniem. Zgoda na używanie nie przenosi praw majątkowych i domyślnie nie pozwala na dalsze udostępnianie programu.
+
+Pełne warunki zawiera [LICENSE](LICENSE). Biblioteki, modele, generator referencyjny i zdjęcia benchmarkowe zachowują odrębne licencje: [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md), [licenses/](licenses/) oraz [atrybucje zdjęć](benchmark/ATTRIBUTION.md). Nie zastrzegamy wyłączności na cudzy kod, zdjęcia klientów, wszystkie wyniki ani samą ideę PBN. Zastrzeżenie nie tworzy praw do treści niepodlegających ochronie, w tym fragmentów wygenerowanych wyłącznie przez AI.
+
+Build osadza pełne warunki i dołączone teksty licencji także w samodzielnym HTML, w zwijanej sekcji **Licencja i składniki zewnętrzne**. Aktualizuj dokumenty źródłowe, a następnie wykonaj build. Nie jest to techniczna blokada kopiowania ani zmiana prywatności repozytorium. Przy publicznym udostępnieniu obowiązują również uprawnienia wynikające z zasad platformy. Do dystrybucji narzędzi Node/binariów potrzebna jest ponadto kontrola ich zależności przechodnich i obowiązków właściwych licencji.
+
+Dokumenty stanowią przygotowany projekt zasad korzystania; nie są opinią prawną ani potwierdzeniem kompletnego łańcucha praw do każdej historycznej części kodu. Przed użyciem jako umowy dla odbiorców lub komercyjną dystrybucją zalecana jest weryfikacja przez prawnika.
