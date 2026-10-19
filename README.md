@@ -43,6 +43,12 @@ W trybie automatycznym program porównuje ludzkie siatki twarzy z wykrytymi psam
 
 Ta sama ostrożna reguła działa w awaryjnej detekcji twarzy. Odrzucenie fałszywego wykrycia nie usuwa maski zachowanej twarzy w nakładającym się obszarze.
 
+**Ręczne przesuwanie krawędzi — testowe:** w narzędziach edycji wybierz **Przesuń krawędź**, kliknij wnętrze pola, a następnie złap podświetloną wspólną granicę i przeciągnij ją prostopadle. Możesz rozszerzyć lub zwęzić pole kosztem sąsiada. **Promień edycji** (domyślnie 8 mm, zakres 1–30 mm) określa zasięg łagodnego przesunięcia; pojedynczy ruch jest ograniczony do ⅓ promienia. Większą zmianę wykonaj kilkoma ruchami albo większym promieniem. Działa zoom i przesuwanie widoku; Escape anuluje ruch. Jeden zatwierdzony ruch to jedna pozycja Cofnij/Ponów.
+
+Przerywana linia podczas przeciągania jest orientacyjna. Po puszczeniu powstaje roboczy podgląd nowej mapy pól, bez ponownego dopasowywania krzywych po każdym ruchu. **Zakończ edycję** lub przejście do eksportu uruchamia wygładzanie i pełną kontrolę całej serii. Kształt jest zapisywany w `.pbn`, także przed końcową kontrolą; nie jest jedynie przesunięciem linii SVG. Dokładność ruchu ogranicza rozdzielczość mapy wzoru. Program nie przemalowuje ani nie naprawia automatycznie ręcznych zmian. Jeśli po zwężeniu nie mieści się numer lub pole stało się niemalowalne, trzeba poprawić kształt przed eksportem.
+
+Brzeg płótna i węzły kilku granic pozostają nieruchome. Narzędzie odrzuca usunięcie/rozdzielenie pola, zmianę liczby jego otworów oraz naruszenie innych połączeń. Ręcznie chronione pole blokuje przesuwanie każdej jego granicy, także gdy znak ochrony jest daleko od chwytu. Narzędzie **Usuń ochronę pola** odblokowuje całe wskazane pole i również obsługuje Cofnij/Ponów. Automatycznie wykryte cechy nie blokują świadomej ręcznej korekty.
+
 Ręczna ochrona dotyczy całego połączonego pola. Przy ponownym generowaniu wymaga tego samego kadru i rozdzielczości. Automatyczne rozpoznawanie cech jest pomocą, nie gwarancją poprawności każdej twarzy/zwierzęcia.
 
 Ostrzeżenia o utracie rozróżnienia kolorów oka są odświeżane po końcowych naprawach oraz po edycji i wczytaniu projektu, bez ponownej detekcji. To ograniczona kontrola widocznych oczu, nie potwierdzenie zachowania wszystkich ich części. Starszy projekt bez zapisanych danych detekcji nie otrzymuje takiego potwierdzenia.

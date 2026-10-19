@@ -29,6 +29,13 @@ const { chromium } = require("playwright"),
                 : 2,
           );
         R = {
+          // Both paths edit the SAME synthetic work. Independent generated
+          // UUID/timestamp metadata would invalidate the exact SVG assertion.
+          exportOrigin: {
+            version: 1,
+            patternId: "00000000-0000-4000-8000-000000000001",
+            createdAt: "2026-10-19T00:00:00.000Z",
+          },
           W,
           H,
           cm,

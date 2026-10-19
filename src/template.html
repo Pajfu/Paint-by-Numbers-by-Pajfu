@@ -2386,11 +2386,13 @@
         <label
           >Narzędzie<select id="edit-tool">
             <option value="color">Kolor pola</option>
+            <option value="boundary">Przesuń krawędź — testowe</option>
             <option value="merge">
               Połącz sąsiadujące pola (2 kliknięcia)
             </option>
             <option value="split">Rozdziel pole linią (2 kliknięcia)</option>
             <option value="protect">Chroń detal</option>
+            <option value="unprotect">Usuń ochronę pola</option>
             <option value="label">
               Przesuń numer (wybierz pole, potem punkt)
             </option>
@@ -2402,6 +2404,14 @@
             min="1"
             max="50"
             value="5" /></label
+        ><label hidden
+          >Promień edycji (mm)<input
+            id="boundary-radius"
+            type="number"
+            min="1"
+            max="30"
+            step="1"
+            value="8" /></label
         ><button id="finish-edit">Zakończ edycję</button
         ><button id="redo">Ponów</button
         ><button id="global-color">Zmień kolor we wszystkich polach</button
@@ -2755,6 +2765,9 @@
         <div id="editor-viewport" tabindex="0" aria-label="Obraz do edycji">
           <div id="stk"><canvas id="ov"></canvas></div>
         </div>
+        <small id="boundary-note" role="status" aria-live="polite" hidden
+          >Wybierz pole i przeciągnij krawędź. Ruch można cofnąć.</small
+        >
         <small id="editor-view-hint"
           >Najedź na pole i kliknij, aby zmienić jego kolor na inny z
           palety.</small

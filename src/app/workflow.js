@@ -293,6 +293,9 @@ function finishWorkflowLayout() {
   const toolOptions = () => {
     $("protect-radius").closest("label").hidden =
       $("edit-tool").value !== "protect";
+    $("boundary-radius").closest("label").hidden =
+      $("edit-tool").value !== "boundary";
+    if (R) syncEditorView();
   };
   $("edit-tool").addEventListener("change", toolOptions);
   toolOptions();
@@ -412,6 +415,12 @@ function editorRenderScale(r) {
 }
 function syncEditorView() {
   if (!R || !$("pv")) return;
+  $("boundary-note").hidden =
+    $("edit-tool").value !== "boundary" || editorView.finished;
+  $("boundary-radius").closest("label").hidden =
+    $("edit-tool").value !== "boundary";
+  $("protect-radius").closest("label").hidden =
+    $("edit-tool").value !== "protect";
   $("stk").dataset.finished = String(editorView.finished);
   $("editor-show-fields").setAttribute(
     "aria-pressed",
@@ -423,7 +432,9 @@ function syncEditorView() {
   );
   $("editor-view-hint").textContent = editorView.finished
     ? "Podgląd bez konturów i numerów. Aby edytować pola, wybierz „Pola i numery”."
-    : "Najedź na pole i kliknij, aby zmienić jego kolor na inny z palety.";
+    : $("edit-tool").value === "boundary"
+      ? "Wybierz pole, potem przeciągnij podświetloną krawędź. Esc anuluje ruch. Większy promień daje łagodniejsze, szersze przesunięcie."
+      : "Najedź na pole i kliknij, aby zmienić jego kolor na inny z palety.";
   const viewport = $("editor-viewport");
   if (editorView.source !== R) {
     editorView.source = R;
@@ -551,7 +562,7 @@ function renderQualitySummary(r) {
     $("quality").className = "quality-card";
     $("quality-title").textContent = "Edycja — kontrola końcowa oczekuje";
     $("quality-metrics").textContent =
-      "Zmiany kolorów są widoczne. Kontury i numery w podglądzie są robocze.";
+      "Zmiany są widoczne. Kontury i numery w podglądzie są robocze.";
     $("quality-blockers").textContent =
       "Zakończ edycję lub wybierz eksport, aby raz przeliczyć całą serię zmian.";
     $("quality-warnings").textContent = "";

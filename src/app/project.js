@@ -103,6 +103,7 @@ function editSnapshot() {
     repairBlocked: structuredClone(R.repairBlocked || {}),
     settings: structuredClone(R.settings || {}),
     editorPending: !!R.editorPending,
+    editorShapePending: !!R.editorShapePending,
     editorPartition: packByteMap(R.editorPartition),
   };
   editorSnapshotViews.set(
@@ -234,7 +235,12 @@ async function finishEditorEdits() {
   let completed = false;
   await exclusive(async (token) => {
     const started = performance.now(),
-      candidate = { ...previous, editorPending: false, labelOverrides: {} };
+      candidate = {
+        ...previous,
+        editorPending: false,
+        editorShapePending: false,
+        labelOverrides: {},
+      };
     delete candidate.editorPartition;
     const next = PBN.facets(
       candidate.cm,
@@ -353,6 +359,7 @@ function resultData(r, packed = false) {
     "generationTiming",
     "settings",
     "editorPending",
+    "editorShapePending",
     "editorTiming",
     "pal",
     "availablePalette",
@@ -566,6 +573,12 @@ function decodeResult(r) {
     }
   if (r.editorPending && !r.editorPartition)
     throw Error("Brak mapy roboczej edycji.");
+  if (
+    r.editorShapePending !== undefined &&
+    (typeof r.editorShapePending !== "boolean" ||
+      (r.editorShapePending && !r.editorPending))
+  )
+    throw Error("Nieprawidłowy stan ręcznej edycji krawędzi.");
   r.originalCM ||= r.cm.slice();
   if (r.repairState) {
     for (const k of ["pixels", "cost", "semanticCost"])
@@ -739,6 +752,7 @@ async function openProjectData(file, token) {
         repairBlocked: {},
         settings: h.settings,
         editorPending: !!h.editorPending,
+        editorShapePending: !!h.editorShapePending,
         editorPartition: packByteMap(h.editorPartition),
       };
     });
@@ -858,6 +872,7 @@ stk.onclick = async (e) => {
   )
     return;
   const tool = $("edit-tool").value;
+  if (tool === "boundary") return;
   if (tool !== "color" && R.editorPending && !(await finishEditorEdits()))
     return;
   const r = at(e);
@@ -883,6 +898,17 @@ stk.onclick = async (e) => {
         if (Math.hypot(X - x, Y - y) <= radius) R.protect[Y * R.W + X] = 1;
     msg("Detal chroniony przy następnym generowaniu tego kadru.");
     return;
+  }
+  if (tool === "unprotect") {
+    if (
+      !R.protect ||
+      !R.a.od.subarray(R.a.off[r], R.a.off[r + 1]).some((i) => R.protect[i])
+    )
+      return msg("To pole nie ma ręcznej ochrony.");
+    return editResult((candidate) => {
+      for (let q = R.a.off[r]; q < R.a.off[r + 1]; q++)
+        if (candidate.protect) candidate.protect[R.a.od[q]] = 0;
+    });
   }
   if (!editorFirst) {
     editorFirst = { r, x, y };

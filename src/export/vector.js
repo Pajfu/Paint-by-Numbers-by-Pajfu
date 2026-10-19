@@ -791,8 +791,9 @@ function updateQuality() {
 }
 function renderQualityDetails() {
   if (R.editorPending) {
-    $("quality-detail").textContent =
-      "Podgląd roboczy zachowuje wygładzone granice sprzed serii zmian. Po zakończeniu edycji połączymy pola tego samego koloru i przeliczymy numery, kontury oraz kontrolę malowalności. Ręczne kolory pozostaną zachowane.";
+    $("quality-detail").textContent = R.editorShapePending
+      ? "Ręczne krawędzie są zapisane w mapie pól. To podgląd roboczy; po zakończeniu edycji przeliczymy wygładzenie, numery i kontrolę malowalności. Program nie naprawia automatycznie ręcznego kształtu."
+      : "Podgląd roboczy zachowuje wygładzone granice sprzed serii zmian. Po zakończeniu edycji połączymy pola tego samego koloru i przeliczymy numery, kontury oraz kontrolę malowalności. Ręczne kolory pozostaną zachowane.";
     updateProblemInspector();
     renderQualitySummary(R);
     return;
