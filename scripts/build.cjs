@@ -5,8 +5,8 @@ const root = path.join(__dirname, "..");
 const modules = JSON.parse(
   fs.readFileSync(path.join(root, "src/modules.json"), "utf8"),
 );
-const picarta = JSON.parse(
-  fs.readFileSync(path.join(root, "palettes/picarta.json"), "utf8"),
+const defaultPalette = JSON.parse(
+  fs.readFileSync(path.join(root, "palettes/default.json"), "utf8"),
 );
 const crypto = require("node:crypto"),
   template = fs
@@ -48,8 +48,8 @@ let code =
   "const CONTOUR_CACHE_REVISION = " +
   JSON.stringify(contourRevision) +
   ";\n" +
-  "const PICARTA = " +
-  JSON.stringify(picarta) +
+  "const DEFAULT_PALETTE = " +
+  JSON.stringify(defaultPalette) +
   ";\n" +
   modules
     .map(

@@ -79,17 +79,39 @@ const PaletteLibrary = (() => {
       throw Error(
         "Domyślna paleta musi mieć przynajmniej jeden włączony kolor.",
       );
-    if (!ids.has("picarta")) throw Error("Brak palety bazowej Picarta.");
     return { version: 1, defaultId: value.defaultId, palettes };
   }
-  function factory(picarta) {
+  function withFactory(value, colors) {
+    const saved = validate(value);
+    // Existing preferences are user data, not an embedded manufacturer list.
+    // Preserve their names, colors, identifiers and explicitly chosen default.
+    if (
+      !saved.palettes.some((p) => p.id === "factory-150") &&
+      saved.palettes.length < 100
+    ) {
+      const base = factory(colors).palettes[0];
+      let suffix = 2;
+      const n = base.n;
+      while (
+        saved.palettes.some(
+          (p) => p.n.toLocaleLowerCase("pl") === base.n.toLocaleLowerCase("pl"),
+        )
+      )
+        base.n = n + " (" + suffix++ + ")";
+      saved.palettes.push(base);
+    }
+    return validate(saved);
+  }
+  function factory(colors) {
     return validate({
       version: 1,
-      defaultId: "picarta",
-      palettes: [{ id: "picarta", n: "Picarta — paleta główna", p: picarta }],
+      defaultId: "factory-150",
+      palettes: [
+        { id: "factory-150", n: "Paleta podstawowa — 150 kolorów", p: colors },
+      ],
     });
   }
-  return { name, colors, validate, factory };
+  return { name, colors, validate, factory, withFactory };
 })();
 if (typeof module !== "undefined" && module.exports)
   module.exports = PaletteLibrary;

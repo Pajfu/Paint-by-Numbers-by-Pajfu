@@ -250,7 +250,7 @@ function renderOrderReport(s) {
         ? n.toLocaleString("pl-PL", { maximumFractionDigits: 1 })
         : "brak danych";
   line(
-    `Płótno: ${r.effective.size.replace("x", " × ")} cm · ${r.effective.landscape ? "poziomo" : "pionowo"} · Picarta ${m.settings.profile === "2000" ? "Szczegółowy" : "Standard"}`,
+    `Płótno: ${r.effective.size.replace("x", " × ")} cm · ${r.effective.landscape ? "poziomo" : "pionowo"} · ${m.settings.profile === "2000" ? "Szczegółowy" : "Standard"}`,
   );
   line(
     `Trudność: ${level(r.effective.difficulty)} · Użyte kolory: ${number(r.effective.usedColors)} · Pola: ${number(r.fields)}`,

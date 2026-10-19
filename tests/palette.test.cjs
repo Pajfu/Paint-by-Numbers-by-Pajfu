@@ -1,9 +1,25 @@
 const test = require("node:test"),
   assert = require("node:assert/strict"),
-  { parse } = require("../scripts/import-picarta.cjs"),
+  { parse } = require("../scripts/import-palette.cjs"),
   P = require("../src/engine/core.js"),
-  palette = require("../palettes/picarta.json");
-test("Picarta importer validates RGB and preserves duplicate source rows", () => {
+  palette = require("../palettes/default.json");
+test("default 150 paints are independently reproducible and cover neutral/dark/light colors", () => {
+  assert.deepEqual(
+    require("../scripts/generate-default-palette.cjs").generate(),
+    palette,
+  );
+  assert.equal(palette.colors.length, 150);
+  assert.equal(new Set(palette.colors.map((p) => p.id)).size, 150);
+  assert(palette.colors.some((p) => p.c.every((v) => v === 12)));
+  assert(palette.colors.some((p) => p.c.every((v) => v === 255)));
+  assert(
+    palette.colors.every(
+      (p) =>
+        p.c.every((v) => Number.isInteger(v) && v >= 0 && v <= 255) && p.on,
+    ),
+  );
+});
+test("RGB importer validates RGB and preserves duplicate source rows", () => {
   const p = parse("21,125,75\n 26,28,26\n21,125,75\n");
   assert.equal(p.colors.length, 2);
   assert.deepEqual(p.colors[0].sourceRows, [1, 3]);
@@ -11,8 +27,8 @@ test("Picarta importer validates RGB and preserves duplicate source rows", () =>
   assert.throws(() => parse("256,0,0"), /255/);
   assert.throws(() => parse("-1,0,0"), /Invalid/);
   assert.throws(() => parse(""), /Empty/);
-  assert.equal(palette.colors.length, 117);
-  assert.equal(palette.duplicates.length, 1);
+  assert.equal(palette.colors.length, 150);
+  assert.equal(new Set(palette.colors.map((p) => p.c.join(","))).size, 150);
 });
 test("Final field recoloring improves color without erasing protected detail boundaries", () => {
   const paints = [

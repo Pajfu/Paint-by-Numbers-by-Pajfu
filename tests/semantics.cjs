@@ -5,7 +5,7 @@ const { chromium } = require("playwright"),
 const root = path.join(__dirname, "..");
 const pairs = process.env.PBN_PAIRS === "1";
 const local = process.env.PBN_LOCAL === "1" || pairs,
-  picarta = process.env.PBN_PALETTE !== "free";
+  fixedPalette = process.env.PBN_PALETTE !== "free";
 const cases = pairs
   ? require("../benchmark/local-pairs.json")
       .records.filter(
@@ -60,7 +60,7 @@ const cases = pairs
           dc();
         });
       await page.evaluate(() => openWorkflowSettings());
-      if (picarta) await page.uncheck("#free");
+      if (fixedPalette) await page.uncheck("#free");
       else await page.check("#free");
       await page.locator("#px").evaluate((e) => {
         e.value = "10";
@@ -110,9 +110,9 @@ const cases = pairs
           : 0,
       }));
       assert.ok(record.quality?.facets > 0, record.status);
-      if (picarta) {
+      if (fixedPalette) {
         const allowed = new Set(
-          require("../palettes/picarta.json").colors.map((p) => p.c.join(",")),
+          require("../palettes/default.json").colors.map((p) => p.c.join(",")),
         );
         assert.ok(record.colors.every((c) => allowed.has(c.join(","))));
       }
@@ -146,10 +146,10 @@ const cases = pairs
         root,
         pairs
           ? "benchmark/local-production-semantics.json"
-          : picarta
+          : fixedPalette
             ? local
-              ? "benchmark/local-picarta-semantics.json"
-              : "benchmark/picarta-semantics.json"
+              ? "benchmark/local-default-palette-semantics.json"
+              : "benchmark/default-palette-semantics.json"
             : local
               ? "benchmark/local-semantics.json"
               : "benchmark/semantics.json",

@@ -24,7 +24,7 @@ const hash = (x) => crypto.createHash("sha256").update(x).digest("hex");
         )
         .replace(/^\uFEFF/, ""),
     ),
-    palette = require("../palettes/picarta.json").colors.map((p) => ({
+    palette = require("../palettes/default.json").colors.map((p) => ({
       ...p,
       l: P.lab(p.c),
     })),

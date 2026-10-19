@@ -24,8 +24,8 @@ const root = path.join(__dirname, "..");
       free: $("free").checked,
     }));
     assert.deepEqual(defaults, {
-      name: "Picarta — paleta główna",
-      count: 117,
+      name: "Paleta podstawowa — 150 kolorów",
+      count: 150,
       free: false,
     });
     await page
@@ -173,7 +173,7 @@ const root = path.join(__dirname, "..");
     await page.locator("#go").click();
     await page.waitForFunction(() => !operationBusy, null, { timeout: 120000 });
     const allowed = new Set(
-      require("../palettes/picarta.json").colors.map((p) => p.c.join(",")),
+      require("../palettes/default.json").colors.map((p) => p.c.join(",")),
     );
     assert.ok(
       (await page.evaluate(() => R.pal.map((p) => p.c))).every((c) =>
@@ -183,9 +183,15 @@ const root = path.join(__dirname, "..");
     assert.ok(
       await page.evaluate(() => {
         const before = JSON.stringify(R.pal),
-          originalPrompt = window.prompt;
+          originalPrompt = window.prompt,
+          inventory = new Set((R.availablePalette || []).map((p) => hex(p.c))),
+          forbidden = Array.from({ length: 256 }, (_, i) =>
+            hex([1, 2, i]),
+          ).find((c) => !inventory.has(c));
+        if (!inventory.size || !forbidden)
+          throw Error("Missing inventory for rejection test");
         selCol = hex(R.pal[0].c);
-        window.prompt = () => "#ffffff";
+        window.prompt = () => forbidden;
         try {
           $("global-color").onclick();
           return JSON.stringify(R.pal) === before;

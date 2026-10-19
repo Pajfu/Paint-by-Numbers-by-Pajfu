@@ -38,7 +38,7 @@ Prawa do tego generatora pozostają przy jego uprawnionych. Dokument nie zmienia
 
 - Zdjęcia publicznego benchmarku zachowują indywidualne licencje wskazane w [benchmark/ATTRIBUTION.md](benchmark/ATTRIBUTION.md) i `benchmark/manifest.json`, m.in. CC BY, CC BY-SA, CC0 lub domenę publiczną. Wymagania atrybucji i ShareAlike dla właściwych materiałów i ich pochodnych nie znikają po przetworzeniu zdjęcia. Zamknięta licencja kodu ich nie zastępuje.
 - Prywatne zdjęcia referencyjne, pliki klientów, projekty i lokalne wyniki nie są udostępniane tą licencją. Ich przetwarzanie i wykorzystanie wymaga odpowiednich uprawnień.
-- Lista kolorów `palettes/picarta.json` pochodzi z listy dostarczonej przez użytkownika. Zachowuje metadane źródła. Nazwa Picarta jest oznaczeniem używanej palety; nie deklarujemy własności tej marki, rekomendacji producenta ani wyłącznych praw do wartości RGB.
+- `palettes/default.json` zawiera autorski, syntetyczny zestaw 150 kolorów roboczych, generowany w CIELAB przez `scripts/generate-default-palette.cjs`. To orientacyjne kolory ekranowe, nie katalog ani pomiary fizycznych farb konkretnego producenta. Prywatne palety użytkownika są importowane lokalnie i nie są częścią fabrycznego zestawu repozytorium.
 - Własnościowe warunki programu nie przyznają Uprawnionemu praw do wszystkich obrazów wyjściowych i nie ustanawiają licencji open source dla samego generatora.
 
 Pełne teksty licencji w katalogu `licenses/` są zachowane jako teksty źródłowe; opis po polsku ma charakter informacyjny i ich nie zastępuje. Data sprawdzenia wymienionych składników: 19 października 2026 r. Przy zmianie zależności, modeli lub sposobu dystrybucji należy ponownie sprawdzić ich warunki.

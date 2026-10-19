@@ -2,7 +2,7 @@ const fs = require("fs"),
   path = require("path"),
   sharp = require("sharp"),
   P = require("../src/engine/core.js"),
-  palette = require("../palettes/picarta.json").colors;
+  palette = require("../palettes/default.json").colors;
 (async () => {
   const records = [],
     local = process.env.PBN_LOCAL === "1",
@@ -61,7 +61,7 @@ const fs = require("fs"),
         await sharp(rgb, { raw: { width: W, height: H, channels: 3 } })
           .png()
           .toFile(
-            "benchmark/outputs/picarta/" +
+            "benchmark/outputs/default-palette/" +
               image.id +
               "-refine-" +
               name +

@@ -1731,19 +1731,17 @@
         <label>Profil przygotowania</label>
         <select id="production-profile">
           <option value="1024" selected>
-            Picarta standard — do 1024 px, pola od 16 px
+            Standard — do 1024 px, pola od 16 px
           </option>
-          <option value="2000">
-            Picarta szczegółowy — do 2000 px, pola od 13 px
-          </option>
+          <option value="2000">Szczegółowy — do 2000 px, pola od 13 px</option>
           <option value="physical">
             Własny — dobór pól do pędzla i numerów
           </option>
         </select>
         <small
           >Limit dotyczy dłuższego boku kadru; mniejsze zdjęcia nie są
-          powiększane. Najmniejsze pola łączymy najpierw. W profilach Picarta
-          każde pole musi pomieścić czytelny numer. Ważne detale są
+          powiększane. Najmniejsze pola łączymy najpierw. W profilach Standard i
+          Szczegółowy każde pole musi pomieścić czytelny numer. Ważne detale są
           chronione.</small
         >
         <div id="manual-resolution">
@@ -2881,12 +2879,19 @@
           ></label>
           <button data-palette-new>Nowa paleta</button>
           <button data-palette-copy>Utwórz kopię</button>
+          <button data-palette-import>Importuj paletę JSON</button>
+          <input
+            type="file"
+            data-palette-file
+            accept=".json,application/json"
+            hidden
+          />
           <button data-palette-current>
             Dodaj z bieżącej palety generatora
           </button>
           <button data-palette-use>Użyj przy kolejnej generacji</button>
           <button data-palette-delete>Usuń paletę</button>
-          <button data-palette-reset>Przywróć fabryczną Picartę</button>
+          <button data-palette-reset>Przywróć paletę podstawową</button>
           <small
             >Wyboru domyślnej palety nie zmienia otwieranie projektu .pbn.
             Własne palety są zapisywane w tej przeglądarce.</small

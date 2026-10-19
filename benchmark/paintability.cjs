@@ -54,7 +54,7 @@ const persist = () =>
           colors: 30,
           seed: 42,
           brushMm: 1,
-          palette: require("../palettes/picarta.json").colors,
+          palette: require("../palettes/default.json").colors,
           ...(budget === "baseline"
             ? {
                 minFacetPixels: resolution === 1024 ? 16 : 13,

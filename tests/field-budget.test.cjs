@@ -73,7 +73,7 @@ test("Explicit standard difficulty preserves default core map, source and palett
     assert.deepEqual(b[key], a[key]);
   assert.equal(b.fieldBudget.limit, a.fieldBudget.limit);
 });
-test("Difficulty affects actual Picarta segmentation, without changing quantization or colors", () => {
+test("Difficulty affects preset segmentation, without changing quantization or colors", () => {
   const W = 200,
     H = 200,
     data = new Uint8ClampedArray(W * H * 4);

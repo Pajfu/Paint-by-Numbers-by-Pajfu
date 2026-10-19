@@ -27,7 +27,7 @@ async function convert(input, output, settings = {}) {
     detail: 3,
     maxFacets: settings.fieldsPerDm2 !== undefined ? undefined : 1500,
     brushMm: 1,
-    palette: require("../palettes/picarta.json").colors,
+    palette: require("../palettes/default.json").colors,
     ...settings,
   };
   const baselineOptions = { ...options };

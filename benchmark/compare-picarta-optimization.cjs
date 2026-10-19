@@ -3,7 +3,7 @@ const fs = require("fs"),
   cp = require("child_process"),
   sharp = require("sharp"),
   P = require("../src/engine/core.js"),
-  palette = require("../palettes/picarta.json").colors;
+  palette = require("../palettes/default.json").colors;
 const beforeModule = new (require("node:module"))(__filename);
 beforeModule._compile(
   cp.execFileSync("git", ["show", "01d7435:src/engine/core.js"], {
@@ -36,7 +36,7 @@ const old = beforeModule.exports;
     console.log(records.at(-1));
   }
   fs.writeFileSync(
-    "benchmark/picarta-optimization.json",
+    "benchmark/default-palette-optimization.json",
     JSON.stringify(records, null, 2),
   );
 })().catch((e) => {

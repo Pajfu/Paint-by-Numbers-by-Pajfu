@@ -4,20 +4,20 @@ const fs = require("node:fs"),
   P = require("../src/engine/core.js"),
   legacy = require("./legacy.cjs"),
   reference = require("./reference.cjs");
-const picarta = process.env.PBN_PALETTE !== "synthetic",
-  paintList = require("../palettes/picarta.json"),
+const defaultPalette = process.env.PBN_PALETTE !== "synthetic",
+  paintList = require("../palettes/default.json"),
   paletteHash = cryptoHash(JSON.stringify(paintList.colors.map((p) => p.c)));
 function cryptoHash(v) {
   return require("node:crypto").createHash("sha256").update(v).digest("hex");
 }
-const modes = picarta ? ["picarta"] : ["free", "fixed"];
+const modes = defaultPalette ? ["default-palette"] : ["free", "fixed"];
 const local = process.env.PBN_LOCAL === "1",
   resultFile = path.join(
     __dirname,
-    picarta
+    defaultPalette
       ? local
-        ? "local-picarta-results.json"
-        : "picarta-results.json"
+        ? "local-default-palette-results.json"
+        : "default-palette-results.json"
       : local
         ? "local-results.json"
         : "results.json",
@@ -36,7 +36,11 @@ const manifest = JSON.parse(
       )
       .replace(/^\uFEFF/, ""),
   ),
-  out = path.join(__dirname, "outputs", picarta ? "picarta" : "synthetic");
+  out = path.join(
+    __dirname,
+    "outputs",
+    defaultPalette ? "default-palette" : "synthetic",
+  );
 const outputRelative = path.relative(__dirname, out).replace(/\\/g, "/");
 fs.mkdirSync(out, { recursive: true });
 const escape = (s) =>
@@ -95,7 +99,7 @@ async function main() {
     for (const seed of [42, 73])
       for (const mode of modes) {
         const palette =
-            mode === "picarta"
+            mode === "default-palette"
               ? paintList.colors.map((p) => ({ ...p, l: P.lab(p.c) }))
               : mode === "fixed"
                 ? Array.from({ length: 32 }, (_, i) => {
@@ -240,8 +244,8 @@ async function main() {
             seeds: [42, 73],
             colors: 20,
             mode: modes,
-            palette: picarta ? paintList.name : "synthetic/free",
-            paletteHash: picarta ? paletteHash : null,
+            palette: defaultPalette ? paintList.name : "synthetic/free",
+            paletteHash: defaultPalette ? paletteHash : null,
             semanticDetection: false,
             metricNote:
               "Common raster-derived field/label assessment, conservative font width; not native V1/reference label output. RSS is cumulative process RSS, not per-engine peak. Reference performs its native vector steps; v1/v2 ms measure processing before common geometry.",
@@ -263,15 +267,15 @@ async function main() {
   fs.writeFileSync(
     path.join(
       __dirname,
-      picarta
+      defaultPalette
         ? local
-          ? "local-picarta-gallery.html"
-          : "picarta-gallery.html"
+          ? "local-default-palette-gallery.html"
+          : "default-palette-gallery.html"
         : local
           ? "local-gallery.html"
           : "gallery.html",
     ),
-    `<!doctype html><meta charset="utf-8"><title>Porównanie generatorów</title><style>body{font:14px system-ui;background:#eee;padding:20px}.grid{display:grid;grid-template-columns:repeat(4,1fr)}figure{margin:5px}img{max-width:100%}article{background:white;padding:20px;margin:20px 0}</style><h1>V1 / V2 / referencja — ${manifest.length} obrazów, seed 42, 20 kolorów, ${picarta ? "paleta Picarta" : "paleta swobodna"}</h1><p>To porównanie rdzenia bez detekcji semantycznej. Nie zastępuje oceny portretów, czytelności wydruku ani testów z ludźmi.</p>${rows}`,
+    `<!doctype html><meta charset="utf-8"><title>Porównanie generatorów</title><style>body{font:14px system-ui;background:#eee;padding:20px}.grid{display:grid;grid-template-columns:repeat(4,1fr)}figure{margin:5px}img{max-width:100%}article{background:white;padding:20px;margin:20px 0}</style><h1>V1 / V2 / referencja — ${manifest.length} obrazów, seed 42, 20 kolorów, ${defaultPalette ? "paleta podstawowa 150" : "paleta swobodna"}</h1><p>To porównanie rdzenia bez detekcji semantycznej. Nie zastępuje oceny portretów, czytelności wydruku ani testów z ludźmi.</p>${rows}`,
   );
 }
 main().catch((e) => {

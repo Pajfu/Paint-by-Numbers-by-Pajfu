@@ -24,3 +24,7 @@ benchmark/local-pairs*.json
 benchmark/local-production*.json
 benchmark/local-production*.html
 benchmark/local-readability*.json
+
+# Local custom palette measurements and results
+benchmark/local-default-palette-*.json
+benchmark/local-default-palette-*.html

@@ -21,10 +21,10 @@ function parse(text) {
       continue;
     }
     const value = {
-      id: "picarta-" + c.map((v) => v.toString(16).padStart(2, "0")).join(""),
+      id: "paint-" + c.map((v) => v.toString(16).padStart(2, "0")).join(""),
       c,
       on: true,
-      name: "Picarta RGB " + key,
+      name: "Kolor RGB " + key,
       code: "",
       sourceRows: [i + 1],
     };
@@ -35,8 +35,8 @@ function parse(text) {
   return {
     format: "pbn-palette",
     version: 1,
-    name: "Picarta — paleta główna",
-    source: "KoloryPicarta.txt — lista użytkownika",
+    name: "Paleta użytkownika",
+    source: "Lista RGB użytkownika",
     sourceSha256: crypto.createHash("sha256").update(text).digest("hex"),
     note: "Rows are positions in the supplied list, not manufacturer paint codes. Identical RGB entries share one paint ID.",
     duplicates,
@@ -44,12 +44,19 @@ function parse(text) {
   };
 }
 if (require.main === module) {
-  const file = path.resolve(
-      process.argv[2] ||
-        path.join(__dirname, "../../DodatkoweReferencje/KoloryPicarta.txt"),
-    ),
+  if (!process.argv[2])
+    throw Error(
+      "Usage: node scripts/import-palette.cjs INPUT.txt [OUTPUT.json]",
+    );
+  const file = path.resolve(process.argv[2]),
     palette = parse(fs.readFileSync(file, "utf8")),
-    out = path.join(__dirname, "../palettes/picarta.json");
+    out = path.resolve(
+      process.argv[3] ||
+        path.join(
+          __dirname,
+          "../benchmark/outputs/local-palettes/palette.json",
+        ),
+    );
   fs.mkdirSync(path.dirname(out), { recursive: true });
   fs.writeFileSync(out, JSON.stringify(palette, null, 2) + "\n");
   console.log(

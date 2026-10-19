@@ -332,8 +332,8 @@ function finishGuidedWorkflowLayout() {
   difficultySummary.id = "difficulty-summary";
   difficulty.append(difficultySummary);
   $("settings-start").after($("difficulty-hint"));
-  $("production-profile").options[0].textContent = "Picarta Standard";
-  $("production-profile").options[1].textContent = "Picarta Szczegółowy";
+  $("production-profile").options[0].textContent = "Standard";
+  $("production-profile").options[1].textContent = "Szczegółowy";
   $("production-profile").options[2].textContent = "Własny — zaawansowane";
   $("dt").querySelector('[value="3"]').textContent = "Standardowy — zalecany";
   profile.querySelector("small").textContent =

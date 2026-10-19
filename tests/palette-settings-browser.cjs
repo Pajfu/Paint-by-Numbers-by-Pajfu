@@ -33,7 +33,7 @@ const { chromium } = require("playwright"),
   try {
     await open();
     await show();
-    assert.equal(await q("rows").locator(".palette-color-row").count(), 117);
+    assert.equal(await q("rows").locator(".palette-color-row").count(), 150);
     await q("copy").click();
     await q("name").fill("Paleta testowa");
     const first = q("rows").locator(".palette-color-row").first();
@@ -86,7 +86,7 @@ const { chromium } = require("playwright"),
       .first()
       .getByRole("textbox", { name: "HEX, kolor 1", exact: true })
       .fill("#123456");
-    await q("name").fill("Picarta — paleta główna");
+    await q("name").fill("Paleta podstawowa — 150 kolorów");
     await q("save").click();
     assert.match(await q("notice").innerText(), /nazwie/);
     await q("name").fill("Moja domyślna");
@@ -94,25 +94,28 @@ const { chromium } = require("playwright"),
     await p.locator("#palette-settings details summary").click();
     await q("paste").fill("#010203\n7,8,9");
     await q("add").click();
-    assert.equal(await q("rows").locator(".palette-color-row").count(), 119);
+    assert.equal(await q("rows").locator(".palette-color-row").count(), 152);
     await q("rows")
-      .getByRole("button", { name: "Usuń kolor 119", exact: true })
+      .getByRole("button", { name: "Usuń kolor 152", exact: true })
       .click();
     await q("save").click();
-    assert.equal(await p.evaluate(() => defaultOrderPalette().p.length), 118);
+    assert.equal(await p.evaluate(() => defaultOrderPalette().p.length), 151);
     assert(await q("delete").isDisabled());
-    await q("list").selectOption("picarta");
-    await q("name").fill("Picarta edytowana");
+    await q("list").selectOption("factory-150");
+    await q("name").fill("Paleta edytowana");
     await q("save").click();
     await q("close").click();
     await p.reload();
     await show();
     assert.equal(await q("list").inputValue(), custom);
-    await q("list").selectOption("picarta");
-    assert.equal(await q("name").inputValue(), "Picarta edytowana");
+    await q("list").selectOption("factory-150");
+    assert.equal(await q("name").inputValue(), "Paleta edytowana");
     p.once("dialog", (d) => d.accept());
     await q("reset").click();
-    assert.equal(await q("name").inputValue(), "Picarta — paleta główna");
+    assert.equal(
+      await q("name").inputValue(),
+      "Paleta podstawowa — 150 kolorów",
+    );
     await p.setViewportSize({ width: 390, height: 844 });
     assert(
       await p.evaluate(() => {
@@ -268,6 +271,116 @@ const { chromium } = require("playwright"),
       safe: true,
       frames: 0,
     });
+    await show();
+    const beforeImport = await p.evaluate(() =>
+      localStorage.getItem(PALETTE_LIBRARY_KEY),
+    );
+    await q("file").setInputFiles({
+      name: "broken.json",
+      mimeType: "application/json",
+      buffer: Buffer.from("{bad"),
+    });
+    await p.waitForFunction(() =>
+      document
+        .querySelector("[data-palette-notice]")
+        .textContent.includes("Nieprawidłowy plik JSON"),
+    );
+    assert.equal(
+      await p.evaluate(() => localStorage.getItem(PALETTE_LIBRARY_KEY)),
+      beforeImport,
+    );
+    await p.evaluate(() => {
+      window.originalPaletteFileRead = File.prototype.text;
+      File.prototype.text = function () {
+        if (this.name === "late.json")
+          return new Promise((r) => (window.releasePaletteFile = r));
+        return originalPaletteFileRead.call(this);
+      };
+    });
+    await q("file").setInputFiles({
+      name: "late.json",
+      mimeType: "application/json",
+      buffer: Buffer.from("{}"),
+    });
+    await q("close").click();
+    await show();
+    await p.evaluate(() => {
+      releasePaletteFile(
+        JSON.stringify({
+          format: "pbn-palette",
+          version: 1,
+          name: "Spóźniona paleta",
+          colors: [{ c: [1, 2, 3] }],
+        }),
+      );
+      File.prototype.text = originalPaletteFileRead;
+    });
+    assert.equal(
+      await p.evaluate(() => localStorage.getItem(PALETTE_LIBRARY_KEY)),
+      beforeImport,
+    );
+    const imported = {
+      format: "pbn-palette",
+      version: 1,
+      name: "Paleta importowana",
+      colors: [
+        { id: "my-a", c: [14, 35, 56], on: true, name: "Własny A", code: "A" },
+        { id: "my-b", c: [80, 90, 100], on: true, name: "Własny B", code: "B" },
+        {
+          id: "my-c",
+          c: [210, 220, 230],
+          on: false,
+          name: "Własny C",
+          code: "C",
+        },
+      ],
+    };
+    await q("file").setInputFiles({
+      name: "my-paints.json",
+      mimeType: "application/json",
+      buffer: Buffer.from(JSON.stringify(imported)),
+    });
+    await p.waitForFunction(
+      () =>
+        document.querySelector("[data-palette-name]").value ===
+        "Paleta importowana",
+    );
+    await q("default").selectOption(await q("list").inputValue());
+    await q("close").click();
+    await p.reload();
+    assert.deepEqual(
+      await p.evaluate(() => PaletteLibrary.colors(pal)),
+      imported.colors,
+    );
+    assert.equal(await p.evaluate(() => lists[li].n), imported.name);
+    // A saved local library from before the new factory remains private user data.
+    await p.evaluate(() =>
+      localStorage.setItem(
+        PALETTE_LIBRARY_KEY,
+        JSON.stringify({
+          version: 1,
+          defaultId: "saved-local",
+          palettes: [
+            {
+              id: "saved-local",
+              n: "Zapisana paleta",
+              p: [{ id: "custom-rgb", c: [17, 34, 51], on: true }],
+            },
+          ],
+        }),
+      ),
+    );
+    await p.reload();
+    assert.equal(await p.evaluate(() => lists[li].n), "Zapisana paleta");
+    assert.deepEqual(await p.evaluate(() => pal[0].c), [17, 34, 51]);
+    assert.equal(
+      await p.evaluate(
+        () =>
+          paletteLibrary.palettes.find((p) => p.id === "factory-150").p.length,
+      ),
+      150,
+    );
+    assert.equal(await p.evaluate(() => !!paletteStorageIssue), false);
     // Existing local custom palettes import once, without treating a project as a library.
     await p.evaluate(() => {
       localStorage.removeItem(PALETTE_LIBRARY_KEY);
@@ -308,7 +421,7 @@ const { chromium } = require("playwright"),
     await p.reload();
     assert.equal(
       await p.evaluate(() => lists[li].n),
-      "Picarta — paleta główna",
+      "Paleta podstawowa — 150 kolorów",
     );
     assert.equal(
       await p.evaluate(() => localStorage.getItem(PALETTE_LIBRARY_KEY)),
@@ -328,7 +441,7 @@ const { chromium } = require("playwright"),
     assert.match(await q("notice").innerText(), /Nie udało się zapisać/);
     assert.equal(
       await p.evaluate(() => paletteLibrary.palettes[0].n),
-      "Picarta — paleta główna",
+      "Paleta podstawowa — 150 kolorów",
     );
     await p.evaluate(() => {
       Storage.prototype.setItem = window.paletteOriginalSet;
@@ -355,6 +468,8 @@ const { chromium } = require("playwright"),
             defaultUsedInNativeOrder: true,
             parentProjectAndPreferencesRetained: true,
             mobileWithoutHorizontalOverflow: true,
+            localPaletteJSONImportAndRestart: true,
+            previousLibraryPreservedWithNewFactory: true,
           },
         },
         null,

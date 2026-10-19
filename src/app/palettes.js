@@ -2,7 +2,9 @@ const PALETTE_LIBRARY_KEY = "pbn-palette-library";
 let paletteLibrary,
   paletteStorageIssue = "",
   paletteDraft,
-  paletteDraftId;
+  paletteDraftId,
+  paletteDialogRevision = 0,
+  paletteImportRevision = 0;
 const paletteDialog = $("palette-settings"),
   pq = (selector) => paletteDialog.querySelector(selector);
 function paletteLabs(library) {
@@ -10,10 +12,14 @@ function paletteLabs(library) {
   return library;
 }
 function ld0() {
-  paletteLibrary = PaletteLibrary.factory(PICARTA.colors);
+  paletteLibrary = PaletteLibrary.factory(DEFAULT_PALETTE.colors);
   try {
     const raw = localStorage.getItem(PALETTE_LIBRARY_KEY);
-    if (raw) paletteLibrary = PaletteLibrary.validate(JSON.parse(raw));
+    if (raw)
+      paletteLibrary = PaletteLibrary.withFactory(
+        JSON.parse(raw),
+        DEFAULT_PALETTE.colors,
+      );
     else {
       // One-time import of existing local user lists; no project migration.
       const old = JSON.parse(localStorage.getItem("pbn-lists") || "[]");
@@ -29,13 +35,13 @@ function ld0() {
         next.defaultId =
           next.palettes.find(
             (p) => p.n === localStorage.getItem("pbn-default-list"),
-          )?.id || "picarta";
+          )?.id || "factory-150";
         paletteLibrary = PaletteLibrary.validate(next);
       }
     }
   } catch (_) {
     paletteStorageIssue =
-      "Nie udało się odczytać zapisanych palet. Użyto Picarty; zapisane dane nie zostały nadpisane.";
+      "Nie udało się odczytać zapisanych palet. Użyto palety podstawowej; zapisane dane nie zostały nadpisane.";
   }
   paletteLabs(paletteLibrary);
   lists = paletteLibrary.palettes;
@@ -147,8 +153,8 @@ function loadPaletteDraft(id) {
   pq("[data-palette-name]").value = paletteDraft.n;
   pq("[data-palette-paste]").value = "";
   pq("[data-palette-delete]").disabled =
-    id === "picarta" || id === paletteLibrary.defaultId;
-  pq("[data-palette-reset]").hidden = id !== "picarta";
+    id === "factory-150" || id === paletteLibrary.defaultId;
+  pq("[data-palette-reset]").hidden = id !== "factory-150";
   renderPaletteDraft();
 }
 function renderPaletteDraft() {
@@ -232,6 +238,7 @@ function initPaletteManager() {
   document.querySelectorAll("[data-open-palettes]").forEach((b) => {
     b.onclick = () => {
       if (operationBusy || orderPreparation.busy) return;
+      paletteDialogRevision++;
       loadPaletteDraft(paletteLibrary.defaultId);
       paletteNotice(
         paletteStorageIssue ||
@@ -242,7 +249,10 @@ function initPaletteManager() {
     };
   });
   const close = () => {
-    if (mayDiscardPaletteDraft()) paletteDialog.close();
+    if (mayDiscardPaletteDraft()) {
+      paletteDialogRevision++;
+      paletteDialog.close();
+    }
   };
   pq("[data-palette-close]").onclick = close;
   paletteDialog.addEventListener("cancel", (e) => {
@@ -272,7 +282,7 @@ function initPaletteManager() {
       } finally {
         e.target.value = paletteLibrary.defaultId;
         pq("[data-palette-delete]").disabled =
-          paletteDraftId === "picarta" ||
+          paletteDraftId === "factory-150" ||
           paletteDraftId === paletteLibrary.defaultId;
       }
     });
@@ -321,14 +331,56 @@ function initPaletteManager() {
       if (mayDiscardPaletteDraft())
         copy({ n: lists[li].n, p: pal }, " (z generatora)");
     });
+  pq("[data-palette-import]").onclick = () => pq("[data-palette-file]").click();
+  pq("[data-palette-file]").onchange = async (event) => {
+    const file = event.target.files[0],
+      draftId = paletteDraftId,
+      session = paletteDialogRevision,
+      request = ++paletteImportRevision;
+    event.target.value = "";
+    if (!file || operationBusy || orderPreparation.busy) return;
+    try {
+      if (file.size > 1e6) throw Error("Paleta przekracza 1 MB.");
+      const value = JSON.parse(await file.text());
+      if (
+        !paletteDialog.open ||
+        paletteDraftId !== draftId ||
+        session !== paletteDialogRevision ||
+        request !== paletteImportRevision ||
+        operationBusy ||
+        orderPreparation.busy
+      )
+        return;
+      if (value.format !== "pbn-palette" || value.version !== 1)
+        throw Error("Nieprawidłowy format palety JSON.");
+      const p = PaletteLibrary.colors(value.colors),
+        n = PaletteLibrary.name(
+          value.name || file.name.replace(/\.json$/i, ""),
+        );
+      if (!p.length) throw Error("Importowana paleta jest pusta.");
+      if (mayDiscardPaletteDraft()) copy({ n, p }, "");
+    } catch (e) {
+      if (
+        paletteDialog.open &&
+        session === paletteDialogRevision &&
+        request === paletteImportRevision
+      )
+        paletteNotice(
+          e instanceof SyntaxError
+            ? "Nieprawidłowy plik JSON palety."
+            : e.message,
+          true,
+        );
+    }
+  };
   pq("[data-palette-delete]").onclick = () =>
     paletteAction(() => {
       if (
-        paletteDraftId === "picarta" ||
+        paletteDraftId === "factory-150" ||
         paletteDraftId === paletteLibrary.defaultId
       )
         throw Error(
-          "Najpierw wybierz inną domyślną paletę. Bazową Picartę można przywrócić, ale nie usunąć.",
+          "Najpierw wybierz inną domyślną paletę. Paletę podstawową można przywrócić, ale nie usunąć.",
         );
       if (!confirm("Usunąć paletę „" + paletteDraft.n + "”?")) return;
       commitPaletteLibrary({
@@ -342,14 +394,16 @@ function initPaletteManager() {
     });
   pq("[data-palette-reset]").onclick = () =>
     paletteAction(() => {
-      if (!confirm("Przywrócić fabryczną nazwę i wszystkie kolory Picarty?"))
+      if (
+        !confirm("Przywrócić fabryczną nazwę i 150 kolorów palety podstawowej?")
+      )
         return;
       const next = structuredClone(paletteLibrary);
-      next.palettes[next.palettes.findIndex((p) => p.id === "picarta")] =
-        PaletteLibrary.factory(PICARTA.colors).palettes[0];
+      next.palettes[next.palettes.findIndex((p) => p.id === "factory-150")] =
+        PaletteLibrary.factory(DEFAULT_PALETTE.colors).palettes[0];
       commitPaletteLibrary(next);
-      loadPaletteDraft("picarta");
-      paletteNotice("Przywrócono fabryczną Picartę.");
+      loadPaletteDraft("factory-150");
+      paletteNotice("Przywrócono paletę podstawową.");
     });
   pq("[data-palette-use]").onclick = () =>
     paletteAction(() => {

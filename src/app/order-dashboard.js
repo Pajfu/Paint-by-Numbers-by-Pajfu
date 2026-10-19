@@ -206,8 +206,8 @@ function createOrderPhoto(order, row) {
       "profile",
       "Profil",
       [
-        ["1024", "Picarta Standard"],
-        ["2000", "Picarta Szczegółowy"],
+        ["1024", "Standard"],
+        ["2000", "Szczegółowy"],
       ],
     ],
     [
@@ -272,9 +272,7 @@ function createOrderPhoto(order, row) {
         portrait: "Pionowo",
         landscape: "Poziomo",
       }[row.settings.orientation],
-      row.settings.profile === "2000"
-        ? "Picarta Szczegółowy"
-        : "Picarta Standard",
+      row.settings.profile === "2000" ? "Szczegółowy" : "Standard",
       PBN.difficultyPreset(row.settings.difficulty).label,
     ].join(" · ");
     for (const control of config.querySelectorAll("select"))

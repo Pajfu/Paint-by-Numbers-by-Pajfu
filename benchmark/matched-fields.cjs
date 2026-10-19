@@ -11,7 +11,7 @@ const fs = require("node:fs"),
         .replace(/^\uFEFF/, ""),
     ),
     baseline = require("./picarta-results.json"),
-    palette = require("../palettes/picarta.json").colors,
+    palette = require("../palettes/default.json").colors,
     records = [];
   for (const image of manifest) {
     const W = 256,

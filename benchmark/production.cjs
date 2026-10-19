@@ -5,7 +5,7 @@ const fs = require("node:fs"),
   sharp = require("sharp");
 const { Worker } = require("node:worker_threads");
 const P = require("../src/engine/core.js"),
-  palette = require("../palettes/picarta.json").colors;
+  palette = require("../palettes/default.json").colors;
 const profiles = {
   standard: { resolution: 1024, minFacetPixels: 16 },
   detailed: { resolution: 2000, minFacetPixels: 13 },
