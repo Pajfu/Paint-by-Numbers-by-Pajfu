@@ -215,6 +215,7 @@ function createOrderPhoto(order, row) {
       "Trudność",
       [1, 2, 3, 4, 5].map((v) => [v, PBN.difficultyPreset(v).label]),
     ],
+    ["paletteId", "Paleta", []],
   ];
   for (const [key, label, options] of choices) {
     const wrap = document.createElement("label"),
@@ -240,6 +241,11 @@ function createOrderPhoto(order, row) {
     wrap.append(control);
     config.append(wrap);
   }
+  const paletteControl = config.querySelector('[data-setting="paletteId"]'),
+    paletteNote = orderElement("small", "order-note");
+  paletteNote.setAttribute("role", "status");
+  config.append(paletteNote);
+  let paletteOptionsKey;
   const cropButton = orderElement("button", "order-crop-button", "Ustaw kadr"),
     generateButton = orderElement("button", "order-generate-button"),
     reviewButton = orderElement(
@@ -260,6 +266,49 @@ function createOrderPhoto(order, row) {
   entry.refresh = () => {
     const state = OrderFolders.state(row),
       busy = orderPreparation.busy || operationBusy;
+    const defaultPalette = paletteLibrary.palettes.find(
+        (p) => p.id === paletteLibrary.defaultId,
+      ),
+      options = [
+        ["", `Domyślna: ${defaultPalette.n}`, false],
+        ...paletteLibrary.palettes.map((p) => [
+          p.id,
+          `${p.n} (${p.p.filter((c) => c.on).length} kolorów)`,
+          !p.p.some((c) => c.on),
+        ]),
+      ];
+    if (
+      row.settings.paletteId != null &&
+      !paletteLibrary.palettes.some((p) => p.id === row.settings.paletteId)
+    )
+      options.push([
+        row.settings.paletteId,
+        "Niedostępna paleta — wybierz inną",
+        true,
+      ]);
+    const optionsKey = JSON.stringify(options);
+    if (optionsKey !== paletteOptionsKey) {
+      paletteOptionsKey = optionsKey;
+      paletteControl.replaceChildren(
+        ...options.map(([value, label, disabled]) => {
+          const option = new Option(label, value);
+          option.disabled = disabled;
+          return option;
+        }),
+      );
+    }
+    paletteControl.value = row.settings.paletteId ?? "";
+    paletteControl.title = paletteControl.selectedOptions[0]?.textContent || "";
+    let paletteIssue = "";
+    try {
+      defaultOrderPalette(row.settings.paletteId);
+    } catch (e) {
+      paletteIssue = e.message;
+    }
+    paletteNote.textContent =
+      paletteIssue ||
+      "Paleta obowiązuje przy kolejnej generacji tego zdjęcia. Domyślną i kolory możesz zmienić w „Palety kolorów”.";
+    paletteNote.classList.toggle("order-error", !!paletteIssue);
     status.className = "order-status " + state.key;
     status.textContent = state.label;
     dirty.hidden = !OrderFolders.rowNeedsSave(order, row);
@@ -279,7 +328,7 @@ function createOrderPhoto(order, row) {
       control.disabled = !!row.error || busy;
     cropButton.disabled = !!row.error || !row.settings.size || busy;
     generateButton.disabled =
-      !!row.error || !OrderFolders.cropCurrent(row) || busy;
+      !!row.error || !!paletteIssue || !OrderFolders.cropCurrent(row) || busy;
     generateButton.textContent = row.result ? "Generuj nową wersję" : "Generuj";
     reviewButton.disabled = !!row.error || !row.result || busy;
     const next = row.error

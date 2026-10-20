@@ -223,83 +223,237 @@ const { chromium } = require("playwright"),
       valid: true,
     });
     // True isolated runner applies the current default before its real analysis/build.
-    const runner = await p.evaluate(async () => {
-      const selected = defaultOrderPalette(),
-        before = JSON.stringify(projectData()),
-        storage = localStorage.getItem(PALETTE_LIBRARY_KEY),
-        root = await navigator.storage.getDirectory(),
-        dir = await root.getDirectoryHandle("palette-order", { create: true }),
-        h = await dir.getFileHandle("test.svg", { create: true }),
-        w = await h.createWritable();
-      await w.write(
-        '<svg xmlns="http://www.w3.org/2000/svg" width="180" height="180"><rect width="180" height="180" fill="#123456"/><circle cx="90" cy="90" r="55" fill="#bca17b"/></svg>',
-      );
-      await w.close();
-      const order = (await OrderFolders.scan(root)).orders.find(
-          (o) => o.name === "palette-order",
-        ),
-        row = order.items[0];
-      row.settings = {
-        size: "45x45",
-        orientation: "portrait",
-        profile: "1024",
-        difficulty: 3,
-      };
-      row.crop = {
-        version: 1,
-        sourceSha256: row.source.sha256,
-        size: "45x45",
-        orientation: "portrait",
-        landscape: false,
-        sourceWidth: 180,
-        sourceHeight: 180,
-        transform: { rot: 0, flipX: false, flipY: false, angle: 0 },
-        view: { x: 0.5, y: 0.5, z: 1 },
-        background: "#ffffff",
-        approvedAt: new Date().toISOString(),
-      };
-      const original = createOrderRunner;
-      createOrderRunner = async (...args) => {
-        const r = await original(...args),
-          f = document.querySelector("iframe");
-        f.contentWindow.eval('$("sc").value="none";$("dpi").value="72";');
-        return r;
-      };
-      let outcome;
-      try {
-        await exclusive(async (token) => {
-          outcome = await executeOrderPhoto(order, row, token, () => {});
-        });
-      } finally {
-        createOrderRunner = original;
-      }
-      const files = outcome.files || row.result.files;
-      const file = files.find((p) => p.endsWith("projekt.pbn"));
-      let d = dir;
-      const parts = file.split("/");
-      for (const name of parts.slice(0, -1))
-        d = await d.getDirectoryHandle(name);
-      const data = JSON.parse(
-        await (await (await d.getFileHandle(parts.at(-1))).getFile()).text(),
-      );
-      return {
-        name: data.palettes[data.activePalette].n,
-        selected:
-          JSON.stringify(
-            data.palettes[data.activePalette].p.map((p) => p.c),
-          ) === JSON.stringify(selected.p.map((p) => p.c)),
-        safe:
-          before === JSON.stringify(projectData()) &&
-          storage === localStorage.getItem(PALETTE_LIBRARY_KEY),
-        frames: document.querySelectorAll("iframe").length,
-      };
-    });
+    const runOrder = (paletteId) =>
+      p.evaluate(async (paletteId) => {
+        const selected = defaultOrderPalette(paletteId),
+          before = JSON.stringify(projectData()),
+          storage = localStorage.getItem(PALETTE_LIBRARY_KEY),
+          root = await navigator.storage.getDirectory(),
+          dir = await root.getDirectoryHandle("palette-order", {
+            create: true,
+          }),
+          h = await dir.getFileHandle("test.svg", { create: true }),
+          w = paletteId == null ? await h.createWritable() : null;
+        // Rewriting invalidates the native File used by the inspector thumbnail.
+        // The second run changes only palette settings, not source bytes.
+        if (w) {
+          await w.write(
+            '<svg xmlns="http://www.w3.org/2000/svg" width="180" height="180"><rect width="180" height="180" fill="#123456"/><circle cx="90" cy="90" r="55" fill="#bca17b"/></svg>',
+          );
+          await w.close();
+        }
+        const order = (await OrderFolders.scan(root)).orders.find(
+            (o) => o.name === "palette-order",
+          ),
+          row = order.items[0];
+        row.settings = {
+          size: "45x45",
+          orientation: "portrait",
+          profile: "1024",
+          difficulty: 3,
+          ...(paletteId == null ? {} : { paletteId }),
+        };
+        row.crop = {
+          version: 1,
+          sourceSha256: row.source.sha256,
+          size: "45x45",
+          orientation: "portrait",
+          landscape: false,
+          sourceWidth: 180,
+          sourceHeight: 180,
+          transform: { rot: 0, flipX: false, flipY: false, angle: 0 },
+          view: { x: 0.5, y: 0.5, z: 1 },
+          background: "#ffffff",
+          approvedAt: new Date().toISOString(),
+        };
+        const original = createOrderRunner;
+        createOrderRunner = async (...args) => {
+          const r = await original(...args),
+            f = document.querySelector("iframe");
+          f.contentWindow.eval('$("sc").value="none";$("dpi").value="72";');
+          return r;
+        };
+        let outcome;
+        try {
+          await exclusive(async (token) => {
+            outcome = await executeOrderPhoto(order, row, token, () => {});
+          });
+        } finally {
+          createOrderRunner = original;
+        }
+        const files = outcome.files || row.result.files;
+        const file = files.find((p) => p.endsWith("projekt.pbn"));
+        let d = dir;
+        const parts = file.split("/");
+        for (const name of parts.slice(0, -1))
+          d = await d.getDirectoryHandle(name);
+        const data = JSON.parse(
+          await (await (await d.getFileHandle(parts.at(-1))).getFile()).text(),
+        );
+        return {
+          name: data.palettes[data.activePalette].n,
+          selected:
+            JSON.stringify(
+              data.palettes[data.activePalette].p.map((p) => p.c),
+            ) === JSON.stringify(selected.p.map((p) => p.c)),
+          safe:
+            before === JSON.stringify(projectData()) &&
+            storage === localStorage.getItem(PALETTE_LIBRARY_KEY),
+          frames: document.querySelectorAll("iframe").length,
+        };
+      }, paletteId);
+    const runner = await runOrder(null);
     assert.deepEqual(runner, {
       name: "Moja domyślna",
       selected: true,
       safe: true,
       frames: 0,
     });
+    // Per-photo inspector selection is independent of the normal editor and default.
+    await p.evaluate(async () => {
+      openOrderPreparation();
+      const folder = await OrderFolders.scan(
+        await navigator.storage.getDirectory(),
+      );
+      orderPreparation.folder = {
+        ...folder,
+        orders: folder.orders.filter((o) => o.name === "palette-order"),
+      };
+      window.beforeOrderPalette = JSON.stringify(projectData());
+      window.beforePaletteLibrary = localStorage.getItem(PALETTE_LIBRARY_KEY);
+      renderOrderPreparation();
+    });
+    const photoPalette = p.getByRole("combobox", {
+      name: "Paleta: palette-order / test.svg",
+      exact: true,
+    });
+    assert.equal(await photoPalette.inputValue(), "");
+    assert.match(
+      await photoPalette.locator('option[value=""]').innerText(),
+      /Moja domyślna/,
+    );
+    await photoPalette.selectOption("factory-150");
+    assert.equal(
+      await p.evaluate(() => {
+        const row = orderPreparation.folder.orders[0].items[0];
+        return (
+          OrderFolders.cropCurrent(row) &&
+          OrderFolders.state(row).key === "stale"
+        );
+      }),
+      true,
+    );
+    assert.equal(
+      await p.evaluate(
+        () =>
+          JSON.stringify(projectData()) === beforeOrderPalette &&
+          localStorage.getItem(PALETTE_LIBRARY_KEY) === beforePaletteLibrary,
+      ),
+      true,
+    );
+    await p.locator("#p-orders .orders-topbar [data-open-palettes]").click();
+    await q("list").selectOption("factory-150");
+    await q("name").fill("Paleta do zamówienia");
+    await q("save").click();
+    await q("close").click();
+    assert.match(
+      await photoPalette.locator("option:checked").innerText(),
+      /Paleta do zamówienia/,
+    );
+    assert.equal(await photoPalette.inputValue(), "factory-150");
+    assert.equal(
+      await p.evaluate(() => defaultOrderPalette().n),
+      "Moja domyślna",
+    );
+    await p.locator("#orders-save").click();
+    await p.waitForFunction(() => !orderPreparation.busy);
+    for (const width of [1440, 390]) {
+      await p.setViewportSize({ width, height: 1000 });
+      assert(await photoPalette.isVisible());
+      assert(
+        await p.evaluate(
+          () => document.documentElement.scrollWidth <= innerWidth + 1,
+        ),
+      );
+      await p.screenshot({
+        path: path.join(out, `photo-palette-${width}.png`),
+        fullPage: true,
+      });
+    }
+    await p.setViewportSize({ width: 1440, height: 1000 });
+    await p.reload();
+    await p.evaluate(async () => {
+      openOrderPreparation();
+      const folder = await OrderFolders.scan(
+        await navigator.storage.getDirectory(),
+      );
+      orderPreparation.folder = {
+        ...folder,
+        orders: folder.orders.filter((o) => o.name === "palette-order"),
+      };
+      renderOrderPreparation();
+    });
+    assert.equal(await photoPalette.inputValue(), "factory-150");
+    const selectedName = await p.evaluate(
+      () => defaultOrderPalette("factory-150").n,
+    );
+    const explicit = await runOrder("factory-150");
+    assert.deepEqual(explicit, {
+      name: selectedName,
+      selected: true,
+      safe: true,
+      frames: 0,
+    });
+    await p.evaluate(() => {
+      const row = orderPreparation.folder.orders[0].items[0];
+      row.settings.paletteId = "deleted-palette";
+      renderOrderPreparation();
+    });
+    assert.equal(await photoPalette.inputValue(), "deleted-palette");
+    assert(
+      await p
+        .locator("#orders-inspector-content .order-generate-button")
+        .isDisabled(),
+    );
+    assert.match(
+      await p.locator("#orders-inspector-content [role=status]").innerText(),
+      /nie jest dostępna/,
+    );
+    assert.equal(
+      await p.evaluate(() => {
+        try {
+          defaultOrderPalette("deleted-palette");
+          return false;
+        } catch (_) {
+          return true;
+        }
+      }),
+      true,
+    );
+    assert.equal(
+      await photoPalette.isEnabled(),
+      true,
+      JSON.stringify(
+        await p.evaluate(() => ({
+          busy: orderPreparation.busy,
+          operationBusy,
+          error: orderPreparation.folder.orders[0].items[0].error,
+          orderError: orderPreparation.folder.orders[0].error,
+        })),
+      ),
+    );
+    await photoPalette.selectOption("");
+    assert.equal(
+      await p.evaluate(() =>
+        OrderFolders.cropCurrent(orderPreparation.folder.orders[0].items[0]),
+      ),
+      true,
+    );
+    await p.evaluate(() => {
+      orderPreparation.folder = null;
+      renderOrderPreparation();
+    });
+    await p.locator("#orders-normal").click();
     await show();
     const beforeImport = await p.evaluate(() =>
       localStorage.getItem(PALETTE_LIBRARY_KEY),
@@ -499,6 +653,8 @@ const { chromium } = require("playwright"),
             mobileWithoutHorizontalOverflow: true,
             localPaletteJSONImportAndRestart: true,
             visibleAutomationPaletteAccessDesktopAndMobile: true,
+            perPhotoPaletteInspectorPersistenceAndGeneration: true,
+            missingPaletteRejectsSilentFallback: true,
             previousLibraryPreservedWithNewFactory: true,
           },
         },

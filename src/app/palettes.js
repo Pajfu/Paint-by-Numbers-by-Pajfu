@@ -93,10 +93,16 @@ function sel(i) {
   rls();
   rp();
 }
-function defaultOrderPalette() {
+function defaultOrderPalette(paletteId = null) {
   const l = paletteLibrary.palettes.find(
-    (p) => p.id === paletteLibrary.defaultId,
+    (p) => p.id === (paletteId ?? paletteLibrary.defaultId),
   );
+  if (!l)
+    throw Error(
+      "Wybrana paleta nie jest dostępna. Wybierz inną paletę dla zdjęcia.",
+    );
+  if (!l.p.some((p) => p.on))
+    throw Error("Wybrana paleta nie ma włączonych kolorów.");
   return { id: l.id, n: l.n, p: PaletteLibrary.colors(l.p) };
 }
 function commitPaletteLibrary(next, selectId) {
@@ -122,6 +128,7 @@ function commitPaletteLibrary(next, selectId) {
       ),
     );
   } else rls();
+  syncOrderPreparationView();
 }
 function paletteNotice(text, error = false) {
   pq("[data-palette-notice]").textContent = text;

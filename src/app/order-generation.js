@@ -1,6 +1,9 @@
 // Shared executor for one photo; callers own the operation and its progress.
 async function executeOrderPhoto(order, row, token, progress, resources = {}) {
-  resources = { ...resources, palette: defaultOrderPalette() };
+  resources = {
+    ...resources,
+    palette: defaultOrderPalette(row.settings.paletteId),
+  };
   let runner;
   const check = () => checkOperation(token),
     cancel = () => runner?.api.cancel();

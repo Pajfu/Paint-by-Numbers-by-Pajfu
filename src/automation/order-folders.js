@@ -33,13 +33,24 @@ function createOrderFolders(sizes) {
       !["1024", "2000"].includes(s.profile) ||
       !Number.isInteger(s.difficulty) ||
       s.difficulty < 1 ||
-      s.difficulty > 5
+      s.difficulty > 5 ||
+      (s.paletteId != null &&
+        (typeof s.paletteId !== "string" ||
+          !s.paletteId.length ||
+          s.paletteId.length > 200))
     )
       fail("Nieprawidłowe ustawienia zdjęcia.");
     return s;
   }
   const settingsKey = (s) =>
-    JSON.stringify([s.size, s.orientation, s.profile, s.difficulty]);
+    JSON.stringify([
+      s.size,
+      s.orientation,
+      s.profile,
+      s.difficulty,
+      // Preserve keys of existing Final orders with the default palette.
+      ...(s.paletteId == null ? [] : [s.paletteId]),
+    ]);
   const date = (v) => typeof v === "string" && Number.isFinite(Date.parse(v));
   const bounded = (v, lo, hi) => Number.isFinite(v) && v >= lo && v <= hi;
   function validateCrop(c) {

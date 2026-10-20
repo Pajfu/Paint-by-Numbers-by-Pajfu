@@ -88,7 +88,7 @@ if (window.PBN_ORDER_RUNNER) {
           },
         ];
         if (!lists[0].p.some((p) => p.on))
-          throw Error("Domyślna paleta nie ma włączonych kolorów.");
+          throw Error("Wybrana paleta nie ma włączonych kolorów.");
         li = 0;
         pal = lists[0].p;
         $("free").checked = false;

@@ -201,6 +201,31 @@ test("Order folders preserve independent settings and source bytes across a fres
     "old-output",
   );
 });
+test("Per-photo palette choice survives saving without changing crop, siblings or legacy default keys", async () => {
+  const root = await fixture(),
+    folder = await model.scan(root),
+    order = folder.orders[0],
+    row = order.items[0],
+    oldKey = model.settingsKey(row.settings);
+  assert.equal(oldKey, JSON.stringify([null, "auto", "1024", 3]));
+  assert.equal(model.settingsKey({ ...row.settings, paletteId: null }), oldKey);
+  const crop = (row.crop = { approved: "unchanged" });
+  model.updateSettings(row, "paletteId", "test-palette");
+  assert.strictEqual(row.crop, crop);
+  row.crop = null;
+  assert.notEqual(model.settingsKey(row.settings), oldKey);
+  for (const invalid of ["", 5, {}, "x".repeat(201)])
+    assert.throws(() => model.updateSettings(row, "paletteId", invalid));
+  assert.equal(row.settings.paletteId, "test-palette");
+  await model.save(order);
+  const fresh = await model.scan(root);
+  assert.equal(fresh.orders[0].items[0].settings.paletteId, "test-palette");
+  assert.equal(fresh.orders[1].items[0].settings.paletteId, undefined);
+  model.updateSettings(row, "paletteId", null);
+  assert.equal(model.settingsKey(row.settings), oldKey);
+  assert.equal(model.rowNeedsSave(order, row), true);
+});
+
 test("Completion indicators require the same source/settings and existing result files; they are not QA", async () => {
   const root = await fixture(),
     scanned = await model.scan(root),
@@ -226,6 +251,10 @@ test("Completion indicators require the same source/settings and existing result
   doc.items[0].result.approvedAt = new Date().toISOString();
   await store(order, doc);
   current = (await model.scan(root)).orders[0].items[0];
+  assert.equal(model.state(current).key, "approved");
+  model.updateSettings(current, "paletteId", "different-palette");
+  assert.equal(model.state(current).key, "stale");
+  model.updateSettings(current, "paletteId", null);
   assert.equal(model.state(current).key, "approved");
   current.settings.difficulty = 4;
   assert.equal(model.state(current).key, "stale");
