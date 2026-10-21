@@ -518,18 +518,19 @@ function createPBN() {
   // than resetting the allowance at each cleanup/repair boundary. Improvements
   // on other pixels never cancel positive damage. Sessions own source inputs;
   // proposals are private and reject stale maps before applying an edit.
-  function sourceLedger(r) {
+  function sourceLedger(r, { reportOnly = false } = {}) {
+    const own = (a) => (reportOnly ? a : a?.slice());
     const N = r.cm.length,
-      reference = (r.originalCM || r.repairReferenceCM || r.cm).slice(),
-      rgb = r.sourceRGB?.slice(),
-      L = r.sourceLabs?.slice(),
-      pri = r.pri?.slice(),
+      reference = own(r.originalCM || r.repairReferenceCM || r.cm),
+      rgb = own(r.sourceRGB),
+      L = own(r.sourceLabs),
+      pri = own(r.pri),
       palette = r.pal.map((p) => ({
         c: (p.c || p.l).slice(),
         l: (p.l || lab(p.c)).slice(),
       })),
       available = !!(rgb || L),
-      values = new Float64Array(N),
+      values = reportOnly ? null : new Float64Array(N),
       labs = new Map(),
       proposals = new WeakMap(),
       limits = { meanLoss: 2.4, semanticMeanLoss: 1.2 };
@@ -567,9 +568,10 @@ function createPBN() {
       pixels = 0,
       version = 0;
     for (let p = 0; p < N; p++) {
-      values[p] = loss(p, r.cm[p]);
-      total += values[p];
-      semantic += values[p] * semanticWeight(p);
+      const value = loss(p, r.cm[p]);
+      if (values) values[p] = value;
+      total += value;
+      semantic += value * semanticWeight(p);
       pixels += changed(p, r.cm[p]);
     }
     const report = (t = total, s = semantic, n = pixels) => ({
@@ -584,6 +586,7 @@ function createPBN() {
       changedFraction: n / N,
       limits: { ...limits },
     });
+    if (reportOnly) return { report };
     function propose(ids, paintAt) {
       const points = [...new Set(ids)],
         edits = [];
@@ -3137,13 +3140,16 @@ function createPBN() {
         : null;
     }
     const sourceAccountStarted = clock(),
-      sourceBudget = sourceLedger({
-        cm: q.cm,
-        pal: q.pal,
-        originalCM,
-        sourceLabs: L,
-        pri: options.pri,
-      }).report(),
+      sourceBudget = sourceLedger(
+        {
+          cm: q.cm,
+          pal: q.pal,
+          originalCM,
+          sourceLabs: L,
+          pri: options.pri,
+        },
+        { reportOnly: true },
+      ).report(),
       sourceAccountMs = clock() - sourceAccountStarted;
     progress("Gotowe");
     return {

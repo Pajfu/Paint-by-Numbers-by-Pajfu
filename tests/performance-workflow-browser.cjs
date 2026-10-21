@@ -16,6 +16,7 @@ const { chromium } = require("playwright"),
       "file:///" +
         path.resolve("malowanie-po-numerach.html").replaceAll("\\", "/"),
     );
+    await page.evaluate(require("./helpers/synthetic-canvas.cjs"));
     const workers = await page.evaluate(async () => {
       const NativeWorker = Worker,
         messages = [];
@@ -250,7 +251,7 @@ const { chromium } = require("playwright"),
         W,
         H,
         px: 20,
-        size: "45x45",
+        size: fixtureCanvas(W, H, 20),
         smoothing: "off",
         toleranceMm: 0,
         brushMm: 1,
@@ -278,6 +279,7 @@ const { chromium } = require("playwright"),
           redo: redoStack.length,
         }),
         saved = projectData();
+      paintingSaved();
       await openProject(new File([JSON.stringify(saved)], "packed.pbn"));
       const after = JSON.stringify({
         cm: Array.from(R.cm),

@@ -19,15 +19,17 @@ const { chromium } = require("playwright"),
       "file:///" +
         path.resolve("malowanie-po-numerach.html").replaceAll("\\", "/"),
     );
+    await page.evaluate(require("./helpers/synthetic-canvas.cjs"));
     await page.evaluate(() => {
       const W = 120,
         H = 120,
         px = 20;
+      window.confirm = () => true; // Intentional replacement of synthetic edits.
       R = {
         W,
         H,
         px,
-        size: "45x45",
+        size: fixtureCanvas(W, H, px),
         land: false,
         smoothing: "off",
         toleranceMm: 0.4,

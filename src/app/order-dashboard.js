@@ -21,6 +21,7 @@ function selectOrderDashboardEntry(entry) {
       other.store.append(other.config);
   }
   orderDashboard.selection = entry ? entry.key : null;
+  if (entry) entry.ensureConfig();
   const content = $("orders-inspector-content");
   if (!entry) content.replaceChildren();
   else if (entry.config.parentNode !== content)
@@ -184,131 +185,8 @@ function createOrderPhoto(order, row) {
   select.append(picture, heading, caption);
   body.append(properties, dirty, primary);
   card.append(select, body, store);
-  const choices = [
-    [
-      "size",
-      "Płótno",
-      [
-        ["", "Wybierz…"],
-        ...Object.keys(SZ).map((s) => [s, s.replace("x", " × ") + " cm"]),
-      ],
-    ],
-    [
-      "orientation",
-      "Orientacja",
-      [
-        ["auto", "Zaproponuj"],
-        ["portrait", "Pionowa"],
-        ["landscape", "Pozioma"],
-      ],
-    ],
-    [
-      "profile",
-      "Profil",
-      [
-        ["1024", "Standard"],
-        ["2000", "Szczegółowy"],
-      ],
-    ],
-    [
-      "difficulty",
-      "Trudność",
-      [1, 2, 3, 4, 5].map((v) => [v, PBN.difficultyPreset(v).label]),
-    ],
-    ["paletteId", "Paleta", []],
-  ];
-  for (const [key, label, options] of choices) {
-    const wrap = document.createElement("label"),
-      control = document.createElement("select");
-    wrap.textContent = label;
-    control.setAttribute("aria-label", `${label}: ${order.name} / ${row.name}`);
-    control.dataset.setting = key;
-    for (const [value, name] of options) control.add(new Option(name, value));
-    control.value = row.settings[key] ?? "";
-    control.onchange = () => {
-      OrderFolders.updateSettings(
-        row,
-        key,
-        key === "difficulty" ? +control.value : control.value || null,
-      );
-      order.dirty = order.items.some((r) =>
-        OrderFolders.rowNeedsSave(order, r),
-      );
-      entry.refresh();
-      orderPreparation.orderViews.get(order)?.();
-      syncOrderPreparationView();
-    };
-    wrap.append(control);
-    config.append(wrap);
-  }
-  const paletteControl = config.querySelector('[data-setting="paletteId"]'),
-    paletteNote = orderElement("small", "order-note");
-  paletteNote.setAttribute("role", "status");
-  config.append(paletteNote);
-  let paletteOptionsKey;
-  const cropButton = orderElement("button", "order-crop-button", "Ustaw kadr"),
-    generateButton = orderElement("button", "order-generate-button"),
-    reviewButton = orderElement(
-      "button",
-      "order-review-button",
-      "Podgląd wyniku",
-    );
-  for (const [button, label, action] of [
-    [cropButton, "Ustaw kadr", () => openOrderCrop(order, row)],
-    [generateButton, "Generuj", () => generateOrderPhoto(order, row)],
-    [reviewButton, "Podgląd wyniku", () => openOrderReview(order, row)],
-  ]) {
-    button.type = "button";
-    button.setAttribute("aria-label", `${label}: ${order.name} / ${row.name}`);
-    button.onclick = action;
-    config.append(button);
-  }
-  entry.refresh = () => {
-    const state = OrderFolders.state(row),
-      busy = orderPreparation.busy || operationBusy;
-    const defaultPalette = paletteLibrary.palettes.find(
-        (p) => p.id === paletteLibrary.defaultId,
-      ),
-      options = [
-        ["", `Domyślna: ${defaultPalette.n}`, false],
-        ...paletteLibrary.palettes.map((p) => [
-          p.id,
-          `${p.n} (${p.p.filter((c) => c.on).length} kolorów)`,
-          !p.p.some((c) => c.on),
-        ]),
-      ];
-    if (
-      row.settings.paletteId != null &&
-      !paletteLibrary.palettes.some((p) => p.id === row.settings.paletteId)
-    )
-      options.push([
-        row.settings.paletteId,
-        "Niedostępna paleta — wybierz inną",
-        true,
-      ]);
-    const optionsKey = JSON.stringify(options);
-    if (optionsKey !== paletteOptionsKey) {
-      paletteOptionsKey = optionsKey;
-      paletteControl.replaceChildren(
-        ...options.map(([value, label, disabled]) => {
-          const option = new Option(label, value);
-          option.disabled = disabled;
-          return option;
-        }),
-      );
-    }
-    paletteControl.value = row.settings.paletteId ?? "";
-    paletteControl.title = paletteControl.selectedOptions[0]?.textContent || "";
-    let paletteIssue = "";
-    try {
-      defaultOrderPalette(row.settings.paletteId);
-    } catch (e) {
-      paletteIssue = e.message;
-    }
-    paletteNote.textContent =
-      paletteIssue ||
-      "Paleta obowiązuje przy kolejnej generacji tego zdjęcia. Domyślną i kolory możesz zmienić w „Palety kolorów”.";
-    paletteNote.classList.toggle("order-error", !!paletteIssue);
+  function refreshSummary() {
+    const state = OrderFolders.state(row);
     status.className = "order-status " + state.key;
     status.textContent = state.label;
     dirty.hidden = !OrderFolders.rowNeedsSave(order, row);
@@ -324,42 +202,207 @@ function createOrderPhoto(order, row) {
       row.settings.profile === "2000" ? "Szczegółowy" : "Standard",
       PBN.difficultyPreset(row.settings.difficulty).label,
     ].join(" · ");
-    for (const control of config.querySelectorAll("select"))
-      control.disabled = !!row.error || busy;
-    cropButton.disabled = !!row.error || !row.settings.size || busy;
-    generateButton.disabled =
-      !!row.error || !!paletteIssue || !OrderFolders.cropCurrent(row) || busy;
-    generateButton.textContent = row.result ? "Generuj nową wersję" : "Generuj";
-    reviewButton.disabled = !!row.error || !row.result || busy;
-    const next = row.error
-      ? null
-      : !row.settings.size
-        ? "settings"
-        : !OrderFolders.cropCurrent(row)
-          ? cropButton
-          : row.result
-            ? reviewButton
-            : generateButton;
-    for (const button of [cropButton, generateButton, reviewButton])
-      button.classList.toggle("p", button === next);
+  }
+  entry.refresh = () => {
+    refreshSummary();
+    const busy = orderPreparation.busy || operationBusy,
+      state = OrderFolders.state(row);
     primary.disabled = busy || !!row.error;
-    primary.textContent =
-      next === "settings"
-        ? "Wybierz płótno →"
-        : next === cropButton
-          ? "Ustaw kadr →"
-          : next === generateButton
-            ? "Generuj wzór →"
-            : next === reviewButton
-              ? state.key === "generated"
-                ? "Oceń wynik →"
-                : "Sprawdź wynik →"
-              : "Sprawdź plik";
+    primary.textContent = !row.settings.size
+      ? "Wybierz płótno →"
+      : !OrderFolders.cropCurrent(row)
+        ? "Ustaw kadr →"
+        : row.result
+          ? state.key === "generated"
+            ? "Oceń wynik →"
+            : "Sprawdź wynik →"
+          : "Generuj wzór →";
     primary.onclick = () => {
+      if (orderPreparation.busy || operationBusy) return;
       selectOrderDashboardEntry(entry);
-      if (next === "settings") config.querySelector("select").focus();
-      else next?.click();
+      if (entry.configReady) primary.onclick();
     };
+  };
+  entry.ensureConfig = () => {
+    if (entry.configReady) return;
+    entry.configReady = true;
+    const choices = [
+      [
+        "size",
+        "Płótno",
+        [
+          ["", "Wybierz…"],
+          ...Object.keys(SZ).map((s) => [s, s.replace("x", " × ") + " cm"]),
+        ],
+      ],
+      [
+        "orientation",
+        "Orientacja",
+        [
+          ["auto", "Zaproponuj"],
+          ["portrait", "Pionowa"],
+          ["landscape", "Pozioma"],
+        ],
+      ],
+      [
+        "profile",
+        "Profil",
+        [
+          ["1024", "Standard"],
+          ["2000", "Szczegółowy"],
+        ],
+      ],
+      [
+        "difficulty",
+        "Trudność",
+        [1, 2, 3, 4, 5].map((v) => [v, PBN.difficultyPreset(v).label]),
+      ],
+      ["paletteId", "Paleta", []],
+    ];
+    for (const [key, label, options] of choices) {
+      const wrap = document.createElement("label"),
+        control = document.createElement("select");
+      wrap.textContent = label;
+      control.setAttribute(
+        "aria-label",
+        `${label}: ${order.name} / ${row.name}`,
+      );
+      control.dataset.setting = key;
+      for (const [value, name] of options) control.add(new Option(name, value));
+      control.value = row.settings[key] ?? "";
+      control.onchange = () => {
+        OrderFolders.updateSettings(
+          row,
+          key,
+          key === "difficulty" ? +control.value : control.value || null,
+        );
+        order.dirty = order.items.some((r) =>
+          OrderFolders.rowNeedsSave(order, r),
+        );
+        entry.refresh();
+        orderPreparation.orderViews.get(order)?.();
+        syncOrderPreparationView();
+      };
+      wrap.append(control);
+      config.append(wrap);
+    }
+    const paletteControl = config.querySelector('[data-setting="paletteId"]'),
+      paletteNote = orderElement("small", "order-note");
+    paletteNote.setAttribute("role", "status");
+    config.append(paletteNote);
+    let paletteOptionsKey;
+    const cropButton = orderElement(
+        "button",
+        "order-crop-button",
+        "Ustaw kadr",
+      ),
+      generateButton = orderElement("button", "order-generate-button"),
+      reviewButton = orderElement(
+        "button",
+        "order-review-button",
+        "Podgląd wyniku",
+      );
+    for (const [button, label, action] of [
+      [cropButton, "Ustaw kadr", () => openOrderCrop(order, row)],
+      [generateButton, "Generuj", () => generateOrderPhoto(order, row)],
+      [reviewButton, "Podgląd wyniku", () => openOrderReview(order, row)],
+    ]) {
+      button.type = "button";
+      button.setAttribute(
+        "aria-label",
+        `${label}: ${order.name} / ${row.name}`,
+      );
+      button.onclick = action;
+      config.append(button);
+    }
+    entry.refresh = () => {
+      const state = OrderFolders.state(row),
+        busy = orderPreparation.busy || operationBusy;
+      const defaultPalette = paletteLibrary.palettes.find(
+          (p) => p.id === paletteLibrary.defaultId,
+        ),
+        options = [
+          ["", `Domyślna: ${defaultPalette.n}`, false],
+          ...paletteLibrary.palettes.map((p) => [
+            p.id,
+            `${p.n} (${p.p.filter((c) => c.on).length} kolorów)`,
+            !p.p.some((c) => c.on),
+          ]),
+        ];
+      if (
+        row.settings.paletteId != null &&
+        !paletteLibrary.palettes.some((p) => p.id === row.settings.paletteId)
+      )
+        options.push([
+          row.settings.paletteId,
+          "Niedostępna paleta — wybierz inną",
+          true,
+        ]);
+      const optionsKey = JSON.stringify(options);
+      if (optionsKey !== paletteOptionsKey) {
+        paletteOptionsKey = optionsKey;
+        paletteControl.replaceChildren(
+          ...options.map(([value, label, disabled]) => {
+            const option = new Option(label, value);
+            option.disabled = disabled;
+            return option;
+          }),
+        );
+      }
+      paletteControl.value = row.settings.paletteId ?? "";
+      paletteControl.title =
+        paletteControl.selectedOptions[0]?.textContent || "";
+      let paletteIssue = "";
+      try {
+        defaultOrderPalette(row.settings.paletteId);
+      } catch (e) {
+        paletteIssue = e.message;
+      }
+      paletteNote.textContent =
+        paletteIssue ||
+        "Paleta obowiązuje przy kolejnej generacji tego zdjęcia. Domyślną i kolory możesz zmienić w „Palety kolorów”.";
+      paletteNote.classList.toggle("order-error", !!paletteIssue);
+      refreshSummary();
+      for (const control of config.querySelectorAll("select"))
+        control.disabled = !!row.error || busy;
+      cropButton.disabled = !!row.error || !row.settings.size || busy;
+      generateButton.disabled =
+        !!row.error || !!paletteIssue || !OrderFolders.cropCurrent(row) || busy;
+      generateButton.textContent = row.result
+        ? "Generuj nową wersję"
+        : "Generuj";
+      reviewButton.disabled = !!row.error || !row.result || busy;
+      const next = row.error
+        ? null
+        : !row.settings.size
+          ? "settings"
+          : !OrderFolders.cropCurrent(row)
+            ? cropButton
+            : row.result
+              ? reviewButton
+              : generateButton;
+      for (const button of [cropButton, generateButton, reviewButton])
+        button.classList.toggle("p", button === next);
+      primary.disabled = busy || !!row.error;
+      primary.textContent =
+        next === "settings"
+          ? "Wybierz płótno →"
+          : next === cropButton
+            ? "Ustaw kadr →"
+            : next === generateButton
+              ? "Generuj wzór →"
+              : next === reviewButton
+                ? state.key === "generated"
+                  ? "Oceń wynik →"
+                  : "Sprawdź wynik →"
+                : "Sprawdź plik";
+      primary.onclick = () => {
+        selectOrderDashboardEntry(entry);
+        if (next === "settings") config.querySelector("select").focus();
+        else next?.click();
+      };
+    };
+    entry.refresh();
   };
   entry.refresh();
   return entry;

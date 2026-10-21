@@ -32,6 +32,7 @@ const root = path.join(__dirname, "..");
         phases.push({ at: Date.now(), stage: m.text().slice(17) });
     });
     p.on("pageerror", (e) => errors.push(e.message));
+    p.on("dialog", (d) => (d.type() === "confirm" ? d.accept() : d.dismiss()));
     const load = async () => {
       await p.goto(
         "file:///" +

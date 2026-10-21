@@ -2418,15 +2418,18 @@ function createPaintability(P) {
       !micro.remainingHardMicrofields &&
       !micro.nonManualSingletons &&
       P.sourceAccountAdmissible(
-        P.sourceLedger(before).report(),
-        P.sourceLedger({
-          ...after,
-          originalCM: before.originalCM,
-          repairReferenceCM: before.repairReferenceCM,
-          sourceRGB: before.sourceRGB,
-          sourceLabs: before.sourceLabs,
-          pri: before.pri,
-        }).report(),
+        P.sourceLedger(before, { reportOnly: true }).report(),
+        P.sourceLedger(
+          {
+            ...after,
+            originalCM: before.originalCM,
+            repairReferenceCM: before.repairReferenceCM,
+            sourceRGB: before.sourceRGB,
+            sourceLabs: before.sourceLabs,
+            pri: before.pri,
+          },
+          { reportOnly: true },
+        ).report(),
       )
     );
   }

@@ -12,6 +12,7 @@ function createOrderReview(model) {
       row.source,
       model.settingsKey(row.settings),
       model.cropKey(row.crop),
+      model.paletteState(row),
       r && [
         r.status,
         r.sourceSha256,
@@ -149,7 +150,8 @@ function createOrderReview(model) {
       m.source?.sha256 !== r.sourceSha256 ||
       m.generatedAt !== r.generatedAt ||
       !["generated", "review"].includes(m.status) ||
-      m.status !== (r.status || "generated")
+      m.status !== (r.status || "generated") ||
+      (m.paletteFingerprint ?? null) !== (r.paletteFingerprint ?? null)
     )
       fail("Manifest nie pasuje do zapisanej pozycji.");
     model.validateSettings(m.settings);
@@ -266,8 +268,11 @@ function createOrderReview(model) {
       version,
       historical: !!archived,
       anchored: !archived && r.manifestSha256 === manifestHash,
+      paletteVerified: !!r.paletteFingerprint,
+      paletteChanged: !archived && !!model.paletteChanged(row),
       canApprove:
         !archived &&
+        !model.paletteChanged(row) &&
         m.status === "generated" &&
         r.manifestSha256 === manifestHash,
     };

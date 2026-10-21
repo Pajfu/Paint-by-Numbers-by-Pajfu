@@ -31,6 +31,9 @@ const AI = { provider: new ManualAIProvider() },
     rejected: "odrzucone",
     failed: "błąd",
   };
+let aiReadRevision = 0,
+  aiJobRevision = 0,
+  aiAcceptedInput = null;
 const aiMsg = (t) => ($("aiw").textContent = t),
   crKey = () =>
     [
@@ -74,6 +77,9 @@ function rcmp() {
   $("cr").replaceChildren(...(t.res ? [t.res] : []));
 }
 function aiReset() {
+  aiReadRevision++;
+  aiJobRevision++;
+  aiAcceptedInput = null;
   job = null;
   aiRes = null;
   jb = {};
@@ -132,6 +138,9 @@ async function aiNew(type) {
     aiMsg("Najpierw wgraj obraz.");
     return null;
   }
+  const request = ++aiJobRevision,
+    imageRevision = imgSeq,
+    sourceFrame = crKey();
   type = type || aiType();
   const [w, h] = dm($("size").value, $("land").checked),
     c = wk(1536 / Math.max(w, h), 1, type.includes("expand"));
@@ -146,6 +155,14 @@ async function aiNew(type) {
       : "",
   );
   const blob = await new Promise((r) => c.toBlob(r, "image/png"));
+  if (
+    request !== aiJobRevision ||
+    imageRevision !== imgSeq ||
+    sourceFrame !== crKey()
+  )
+    return null;
+  if (!blob) throw Error("Nie udało się przygotować obrazu AI.");
+  aiAcceptedInput = null;
   if (job) delete jb[job.id];
   job = {
     id: Date.now().toString(36) + Math.random().toString(36).slice(2, 5),
@@ -157,6 +174,7 @@ async function aiNew(type) {
     resultImage: null,
     source: "manual",
     key: crKey(),
+    imageRevision: imgSeq,
     settings: {
       canvasWidth: w,
       canvasHeight: h,
@@ -170,7 +188,15 @@ async function aiNew(type) {
   jobs.push(job);
   jb[job.id] = { input: blob, thumb: thumbOf(c, 320) };
   aiRes = null;
-  const pkg = await AI.provider.prepare(job, { input: blob });
+  const preparedJob = job;
+  const pkg = await AI.provider.prepare(preparedJob, { input: blob });
+  if (
+    request !== aiJobRevision ||
+    imageRevision !== imgSeq ||
+    sourceFrame !== crKey() ||
+    job !== preparedJob
+  )
+    return null;
   aiSync(type);
   $("apr").value = pkg.prompt;
   setSt("pending");
@@ -183,7 +209,13 @@ async function aiEnsure(type) {
     return null;
   }
   type = type || aiType();
-  if (!job || job.type !== type || job.key !== crKey()) await aiNew(type);
+  if (
+    !job ||
+    job.type !== type ||
+    job.key !== crKey() ||
+    job.imageRevision !== imgSeq
+  )
+    await aiNew(type);
   return job;
 }
 async function aiCopy(type) {
@@ -250,30 +282,67 @@ function loadAI(f) {
 $("aif").onchange = async (e) => {
   const f = e.target.files[0];
   e.target.value = "";
-  if (!f) return;
+  if (!f || operationBusy) return;
+  const request = ++aiReadRevision,
+    imageRevision = imgSeq;
   if (!img) {
     aiMsg("Najpierw wgraj obraz.");
     return;
   }
+  if (job && (job.imageRevision !== imgSeq || job.key !== crKey())) {
+    aiMsg(
+      "Zdjęcie lub kadr zadania AI zmieniły się. Utwórz nowe zadanie dla bieżącego obrazu przed wczytaniem wyniku.",
+    );
+    return;
+  }
   if (!job) await aiNew();
+  const selected = job,
+    frame = crKey();
+  const current = () =>
+    request === aiReadRevision &&
+    imageRevision === imgSeq &&
+    selected === job &&
+    selected?.imageRevision === imageRevision &&
+    selected?.key === frame &&
+    crKey() === frame &&
+    !operationBusy;
+  if (!current()) return;
   try {
-    aiRes = await AI.provider.collect(job, f);
-    jb[job.id].res = thumbOf(aiRes, 320);
+    const result = await AI.provider.collect(selected, f);
+    if (!current()) return;
+    aiRes = result;
+    aiAcceptedInput = { job: selected, imageRevision, frame };
+    jb[job.id].res = thumbOf(result, 320);
     job.resultImage = f.name;
     setSt("ready");
     rcmp();
     aiMsg("Wynik wczytany – porównaj i zaakceptuj lub odrzuć.");
   } catch (er) {
+    if (!current()) return;
     aiRes = null;
+    aiAcceptedInput = null;
     setSt("failed");
     aiMsg("Błąd: " + er.message);
   }
 };
 function aiAccept() {
+  if (operationBusy) return;
   if (!aiRes) {
     aiMsg("Brak wyniku AI – najpierw wczytaj wynik.");
     return;
   }
+  if (
+    !aiAcceptedInput ||
+    aiAcceptedInput.job !== job ||
+    aiAcceptedInput.imageRevision !== imgSeq ||
+    aiAcceptedInput.frame !== crKey()
+  ) {
+    aiMsg(
+      "Zdjęcie, kadr lub zadanie zmieniły się. Wczytaj wynik AI dla bieżącego kadru ponownie.",
+    );
+    return;
+  }
+  if (!confirmPaintingReplacement()) return;
   orig = aiRes;
   rot = 0;
   fx = 0;
@@ -287,6 +356,8 @@ function aiAccept() {
   if ($("aig").checked) exclusive(gen);
 }
 function aiReject() {
+  aiReadRevision++;
+  aiAcceptedInput = null;
   if (!job) return;
   aiRes = null;
   if (jb[job.id]) delete jb[job.id].res;
@@ -299,6 +370,7 @@ function aiRestore() {
     aiMsg("Brak oryginału.");
     return;
   }
+  if (!confirmPaintingReplacement()) return;
   orig = orig0;
   rot = 0;
   fx = 0;
@@ -321,7 +393,10 @@ $("aiy").onclick = aiAccept;
 $("ain").onclick = aiReject;
 $("aio").onclick = aiRestore;
 try {
-  jobs = JSON.parse(localStorage.getItem("pbn-jobs") || "[]");
+  const stored = JSON.parse(localStorage.getItem("pbn-jobs") || "[]");
+  jobs = Array.isArray(stored)
+    ? stored.filter((j) => j && typeof j.id === "string").slice(-30)
+    : [];
 } catch (e) {
   jobs = [];
 }

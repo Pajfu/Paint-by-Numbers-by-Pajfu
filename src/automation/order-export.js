@@ -1,5 +1,5 @@
 // Shared exact exports for generated and manually edited orders.
-// Downloads are captured only for this operation and always restored.
+// Each publication owns an immutable rendering session, validated once.
 async function exportOrderResult(
   input,
   emit,
@@ -29,9 +29,9 @@ async function exportOrderResult(
     new Blob([JSON.stringify(value, null, 2)], {
       type: "application/json",
     });
-  const savedDownload = dl;
-  try {
-    const ready = productionReady(R, true),
+  {
+    const session = createExportSession(R),
+      ready = !!session,
       status = ready ? "generated" : "review",
       exportStart = performance.now();
     await emit(
@@ -51,7 +51,7 @@ async function exportOrderResult(
       photo: input.name,
       publicationId: input.outputVersion,
     });
-    await emit("projekt.pbn", json(project));
+    await emit("projekt.pbn", projectBlob(project));
     await emit(
       "paleta.json",
       json({
@@ -76,27 +76,20 @@ async function exportOrderResult(
         check();
         await emit(
           name + ".svg",
-          new Blob([svgDocument(R, fill, labels)], { type: "image/svg+xml" }),
+          new Blob([session.svg(fill, labels)], { type: "image/svg+xml" }),
         );
       }
-      // Reuse the real PNG exporter, including fresh QA, size limit and DPI.
-      // Its download callback is a synchronous capture, never a browser save.
-      let download;
-      dl = (blob) => {
-        download = blob;
-      };
+      // Same PNG renderer, size limit and DPI as manual export; the private
+      // session cannot be changed by live edits between asynchronous writes.
       for (const [mode, name] of [
         ["done", "ukonczony"],
         ["pnt", "ponumerowany"],
         ["tpl", "szablon"],
       ]) {
         check();
-        download = null;
-        if (!(await writePNG(mode, name)) || !download)
-          throw Error("Eksport PNG został zablokowany.");
+        const download = await session.png(mode, +$("dpi").value);
         check();
         await emit(name + ".png", download);
-        download = null;
       }
       await emit("paleta.png", await png(sheet(R)));
     }
@@ -141,15 +134,18 @@ async function exportOrderResult(
         paintability: R.paintabilityDiagnostic,
         semanticWarnings: R.semanticWarnings,
         semanticQA: R.semanticQA,
-        sourceChangeBudget: PBN.sourceLedger(R).report(),
+        sourceChangeBudget: PBN.sourceLedger(R, { reportOnly: true }).report(),
         unresolved: R.labels.filter((l) => l.unresolved),
         fields: R.a.n,
         contourTimings: R.adaptiveState?.report.timings,
       }),
     );
     check();
-    return { status, timings, attribution };
-  } finally {
-    dl = savedDownload;
+    return {
+      status,
+      timings,
+      attribution,
+      paletteFingerprint: PaletteLibrary.fingerprint(lists[li].p),
+    };
   }
 }

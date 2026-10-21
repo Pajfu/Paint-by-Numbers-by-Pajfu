@@ -249,6 +249,14 @@ function renderOrderReport(s) {
       Number.isFinite(n)
         ? n.toLocaleString("pl-PL", { maximumFractionDigits: 1 })
         : "brak danych";
+  if (!s.view.paletteVerified)
+    line(
+      "Starszy wynik nie zapisuje zawartości palety. Zgodność z obecną biblioteką nie została potwierdzona; istniejące pliki pozostają bez zmian.",
+    );
+  else if (s.view.paletteChanged)
+    line(
+      "Zawartość wybranej palety zmieniła się. Ten wynik wymaga ponownego wygenerowania.",
+    );
   line(
     `Płótno: ${r.effective.size.replace("x", " × ")} cm · ${r.effective.landscape ? "poziomo" : "pionowo"} · ${m.settings.profile === "2000" ? "Szczegółowy" : "Standard"}`,
   );
@@ -471,8 +479,7 @@ $("order-review-approve").onclick = async () => {
 async function importOrderProjectFile(file) {
   let imported = false;
   await exclusive(async (token) => {
-    await openProject(file, token);
-    imported = true;
+    imported = (await openProject(file, token)) !== false;
   }, "Otwieranie projektu zamówienia");
   return imported;
 }

@@ -20,6 +20,8 @@ const { chromium } = require("playwright"),
     await p.goto(
       pathToFileURL(path.resolve("malowanie-po-numerach.html")).href,
     );
+    await p.evaluate(require("./helpers/synthetic-canvas.cjs"));
+    p.on("dialog", (d) => (d.type() === "confirm" ? d.accept() : d.dismiss()));
     await p.evaluate(async () => {
       const W = 120,
         H = 120,
@@ -38,7 +40,7 @@ const { chromium } = require("playwright"),
         H,
         cm,
         px: 20,
-        size: "45x45",
+        size: fixtureCanvas(W, H, 20),
         land: false,
         originalCM: cm.slice(),
         repairReferenceCM: cm.slice(),
@@ -267,11 +269,12 @@ const { chromium } = require("playwright"),
     await fresh.goto(
       pathToFileURL(path.resolve("malowanie-po-numerach.html")).href,
     );
-    await fresh.evaluate(
-      async (saved) =>
-        openProject(new File([JSON.stringify(saved)], "manual.pbn")),
-      saved,
-    );
+    await fresh.evaluate(require("./helpers/synthetic-canvas.cjs"));
+    await fresh.evaluate(async (saved) => {
+      fixtureCanvas(saved.result.W, saved.result.H, saved.result.px);
+      window.confirm = () => true; // Deliberate replacement in later roundtrips.
+      return openProject(new File([JSON.stringify(saved)], "manual.pbn"));
+    }, saved);
     assert.deepEqual(await fresh.evaluate(() => Array.from(R.cm)), draft.map);
     assert(
       await fresh.evaluate(async () => {

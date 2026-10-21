@@ -99,6 +99,7 @@ $("order-editor-publish").onclick = async () => {
           disconnected,
         ]);
         orderProjectOrigins.set(R, copyOrderProjectOrigin(result.orderOrigin));
+        paintingSaved();
         message(
           result.status === "generated"
             ? "✓ Zapisano nową wersję zamówienia. Oczekuje ponownej oceny wyglądu. Folder: wyniki/" +

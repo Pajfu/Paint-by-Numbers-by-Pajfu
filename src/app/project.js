@@ -1,8 +1,70 @@
 const editorSnapshotViews = new WeakMap();
+const editorViewByteBudget = 64 * 1024 * 1024;
+function trimEditorViews(snapshots = [...hist, ...redoStack]) {
+  // Only evict derived acceleration data. Compressed Undo/Redo is retained and
+  // restores through the ordinary full validation path after eviction.
+  const buffers = new Set(),
+    seen = new Set();
+  let bytes = 0;
+  function count(value) {
+    if (typeof value === "string") {
+      bytes += value.length * 2;
+      return;
+    }
+    if (!value || typeof value !== "object" || seen.has(value)) return;
+    seen.add(value);
+    if (ArrayBuffer.isView(value)) {
+      if (!buffers.has(value.buffer)) {
+        buffers.add(value.buffer);
+        bytes += value.buffer.byteLength;
+      }
+    } else if (value instanceof ArrayBuffer) {
+      if (!buffers.has(value)) {
+        buffers.add(value);
+        bytes += value.byteLength;
+      }
+    } else {
+      bytes += Array.isArray(value)
+        ? value.length * 8
+        : Object.keys(value).length * 24;
+      for (const child of Object.values(value)) count(child);
+    }
+  }
+  for (const snapshot of [...snapshots].reverse()) {
+    const view = editorSnapshotViews.get(snapshot);
+    if (!view) continue;
+    count(view);
+    if (bytes > editorViewByteBudget) editorSnapshotViews.delete(snapshot);
+  }
+}
 // File payloads are only candidates. They never become an in-memory QA cache.
 const importedContourCaches = new WeakMap();
 const orderProjectOrigins = new WeakMap();
 let projectOpeningTiming = null;
+const editedPaintings = new WeakSet();
+let paintingRevision = 0,
+  savedPainting = null;
+function paintingUnsaved() {
+  return (
+    !!R &&
+    (editedPaintings.has(R) ||
+      hist.length > 0 ||
+      redoStack.length > 0 ||
+      R.editorPending) &&
+    (savedPainting?.result !== R || savedPainting.revision !== paintingRevision)
+  );
+}
+function paintingSaved() {
+  savedPainting = { result: R, revision: paintingRevision };
+}
+function confirmPaintingReplacement() {
+  return (
+    !paintingUnsaved() ||
+    confirm(
+      "Bieżący wzór ma niezapisane zmiany. Zastąpić go? Wybierz Anuluj, aby najpierw zapisać projekt .pbn.",
+    )
+  );
+}
 async function projectDigest(value) {
   const bytes = await crypto.subtle.digest(
     "SHA-256",
@@ -110,9 +172,12 @@ function editSnapshot() {
     snapshot,
     Object.fromEntries(editorViewKeys.map((k) => [k, R[k]])),
   );
+  trimEditorViews([...hist, ...redoStack, snapshot]);
   return snapshot;
 }
 function rememberEdit() {
+  editedPaintings.add(R);
+  paintingRevision++;
   hist.push(editSnapshot());
   if (hist.length > 20) hist.shift();
   redoStack = [];
@@ -126,6 +191,8 @@ function publishEditorResult(candidate, commit, preview = false) {
       if (R !== previous) throw Error("Obraz zmienił się podczas edycji.");
       commit();
       Object.assign(R, candidate);
+      editedPaintings.add(R);
+      paintingRevision++;
       for (const [id, key] of [
         ["smoothing", "smoothing"],
         ["tolerance-mm", "toleranceMm"],
@@ -309,13 +376,36 @@ function restoreEdit(s, commit = () => {}) {
   if (view) Object.assign(candidate, view);
   return publishEditorResult(candidate, commit, !!view);
 }
+const projectImageURLs = new WeakMap();
 function imageURL(source) {
   if (!source) return null;
+  // Native decoded files are immutable in our workflow. Never cache mutable
+  // canvases (AI/crop/fixtures may redraw those without replacing the object).
+  const key =
+    source instanceof HTMLImageElement ? source.currentSrc || source.src : null;
+  const cached = key && projectImageURLs.get(source);
+  if (cached?.key === key) return cached.data;
   const c = document.createElement("canvas");
   c.width = source.naturalWidth || source.width;
   c.height = source.naturalHeight || source.height;
-  c.getContext("2d").drawImage(source, 0, 0);
-  return c.toDataURL("image/png");
+  try {
+    c.getContext("2d").drawImage(source, 0, 0);
+    const data = c.toDataURL("image/png");
+    if (key) projectImageURLs.set(source, { key, data });
+    return data;
+  } finally {
+    c.width = c.height = 1;
+  }
+}
+function projectBlob(project = projectData()) {
+  const blob = new Blob([JSON.stringify(project)], {
+    type: "application/json",
+  });
+  if (blob.size > 250 * 1024 * 1024)
+    throw Error(
+      "Projekt przekracza limit odczytu 250 MB. Zmniejsz zdjęcie źródłowe przed zapisaniem; bieżąca praca pozostaje otwarta.",
+    );
+  return blob;
 }
 function loadDataImage(url) {
   return new Promise((resolve, reject) => {
@@ -515,7 +605,48 @@ function decodeResult(r) {
     r.px <= 0
   )
     throw Error("Nieprawidłowe wymiary projektu.");
+  if (r.land !== undefined && typeof r.land !== "boolean")
+    throw Error("Nieprawidłowa orientacja projektu.");
+  for (const [key, min, max] of [
+    ["minFontPt", 4, 12],
+    ["brushMm", 0.2, 10],
+    ["toleranceMm", 0, 1.2],
+  ])
+    if (
+      r[key] !== undefined &&
+      (!Number.isFinite(r[key]) || r[key] < min || r[key] > max)
+    )
+      throw Error("Nieprawidłowy parametr fizyczny projektu: " + key);
   r.pal = validatePalette(r.pal);
+  if (r.numberById !== undefined) {
+    if (
+      !r.numberById ||
+      typeof r.numberById !== "object" ||
+      Array.isArray(r.numberById)
+    )
+      throw Error("Nieprawidłowe numery farb.");
+    if (
+      Object.values(r.numberById).some(
+        (n) => !Number.isInteger(n) || n < 1 || n >= 100000,
+      )
+    )
+      throw Error("Nieprawidłowy zapis numerów farb.");
+    const seen = new Set();
+    for (const id of new Set(
+      r.pal.map((p) => p.id || "paint-" + hex(p.c).slice(1)),
+    )) {
+      const number = r.numberById[id];
+      if (number === undefined) continue;
+      if (
+        !Number.isInteger(number) ||
+        number < 1 ||
+        number >= 100000 ||
+        seen.has(number)
+      )
+        throw Error("Różne farby muszą mieć różne poprawne numery.");
+      seen.add(number);
+    }
+  }
   if (r.availablePalette)
     r.availablePalette = validatePalette(r.availablePalette);
   const n = r.W * r.H;
@@ -594,12 +725,13 @@ async function openProject(file, token = operation) {
   const timing = { started: began, previewMs: null };
   projectOpeningTiming = timing;
   try {
-    await openProjectData(file, token);
+    const opened = await openProjectData(file, token);
     if (R)
       R.projectOpenTiming = {
         totalMs: performance.now() - began,
         previewMs: timing.previewMs,
       };
+    return opened;
   } finally {
     if (projectOpeningTiming === timing) projectOpeningTiming = null;
     hideProjectOpeningPreview();
@@ -610,7 +742,8 @@ async function openProjectData(file, token) {
   imageLoadRevision++;
   backgroundLoadRevision++;
   checkOperation(token);
-  if (file.size > 250e6) throw Error("Projekt przekracza limit 250 MB.");
+  if (file.size > 250 * 1024 * 1024)
+    throw Error("Projekt przekracza limit 250 MB.");
   const text = await cancellable(file.text());
   checkOperation(token);
   const p = JSON.parse(text);
@@ -708,6 +841,20 @@ async function openProjectData(file, token) {
         p: validatePalette(l.p),
       };
     });
+  if (result) {
+    const [w, h] = dm(result.size, !!result.land);
+    if (
+      result.W !== Math.round(w * result.px) ||
+      result.H !== Math.round(h * result.px)
+    )
+      throw Error("Mapa pól, skala i rozmiar płótna projektu nie są zgodne.");
+  }
+  if (
+    result &&
+    ((p.controls?.size && p.controls.size.value !== result.size) ||
+      (p.controls?.land && !!p.controls.land.checked !== !!result.land))
+  )
+    throw Error("Płótno projektu nie odpowiada zapisanej mapie pól.");
   if (result && orderOrigin) orderProjectOrigins.set(result, orderOrigin);
   if (!newLists.length) throw Error("Brak list kolorów.");
   await showProjectOpeningPreview(p.preview, token);
@@ -765,6 +912,7 @@ async function openProjectData(file, token) {
     await prepareEditorState(result, token);
   }
   checkOperation(token);
+  if (!confirmPaintingReplacement()) return false;
   hideProjectOpeningPreview();
   // Projects saved before production profiles retain their original processing.
   if (!p.controls?.["production-profile"])
@@ -824,14 +972,20 @@ async function openProjectData(file, token) {
     R.frameKey = imgSeq + "|" + crKey();
     tabTo("pv");
   } else tabTo("crop");
+  aiReset();
+  paintingSaved();
   msg("Projekt odtworzony wraz z paletą i poprawkami.");
+  return true;
 }
 $("save-project").onclick = () => {
   try {
-    dl(
-      new Blob([JSON.stringify(projectData())], { type: "application/json" }),
-      "malowanie.pbn",
-    );
+    const project = projectData();
+    dl(projectBlob(project), "malowanie.pbn");
+    if (!R || project.result) paintingSaved();
+    else if (paintingUnsaved())
+      msg(
+        "Zapisano bieżący kadr bez nieaktualnego wzoru. Wróć do jego płótna i kadru, aby zapisać wcześniejsze poprawki; nadal są niezapisane.",
+      );
   } catch (e) {
     msg(e.message);
   }
@@ -1020,17 +1174,54 @@ $("export-palette").onclick = () => {
   );
 };
 $("import-palette").onclick = () => $("palette-file").click();
+let paletteReadRevision = 0;
 $("palette-file").onchange = async (e) => {
+  const file = e.target.files[0],
+    source = lists,
+    image = imgSeq,
+    request = ++paletteReadRevision;
+  e.target.value = "";
+  if (!file || operationBusy) return;
   try {
-    const f = e.target.files[0];
-    if (!f || f.size > 1e6) throw Error("Paleta przekracza 1 MB.");
-    const p = JSON.parse(await f.text());
-    if (p.format !== "pbn-palette") throw Error("Nieprawidłowy format palety.");
-    const colors = validatePalette(p.colors);
-    lists.push({ n: f.name, p: colors });
-    sel(lists.length - 1);
+    if (file.size > 1e6) throw Error("Paleta przekracza 1 MB.");
+    const p = JSON.parse(await file.text());
+    if (
+      request !== paletteReadRevision ||
+      operationBusy ||
+      lists !== source ||
+      imgSeq !== image
+    )
+      return;
+    if (p.format !== "pbn-palette" || p.version !== 1)
+      throw Error("Nieprawidłowy format palety.");
+    const colors = PaletteLibrary.colors(p.colors);
+    if (!colors.length) throw Error("Importowana paleta jest pusta.");
+    const n = PaletteLibrary.name(p.name || file.name.replace(/\.json$/i, ""));
+    if (lists === paletteLibrary.palettes) {
+      const next = structuredClone(paletteLibrary),
+        id = crypto.randomUUID();
+      next.palettes.push({ id, n, p: colors });
+      commitPaletteLibrary(next, id);
+    } else {
+      if (
+        lists.length >= 100 ||
+        lists.some(
+          (l) => l.n.toLocaleLowerCase("pl") === n.toLocaleLowerCase("pl"),
+        )
+      )
+        throw Error(
+          "Paleta o tej nazwie już istnieje lub osiągnięto limit 100 palet.",
+        );
+      lists = [
+        ...lists,
+        { id: crypto.randomUUID(), n, p: validatePalette(colors) },
+      ];
+      sel(lists.length - 1);
+    }
     msg("Zaimportowano paletę.");
   } catch (err) {
+    if (request !== paletteReadRevision || imgSeq !== image || operationBusy)
+      return;
     msg(err.message);
   }
 };
@@ -1283,7 +1474,9 @@ reportButton.onclick = async () => {
               generationTiming: R.generationTiming,
               editorTiming: R.editorTiming,
               coreStageTimings: R.stats?.stageTimings,
-              sourceChangeBudget: PBN.sourceLedger(R).report(),
+              sourceChangeBudget: PBN.sourceLedger(R, {
+                reportOnly: true,
+              }).report(),
               tailRepair: R.tailRepair,
               contourTimings: R.geometry?.adaptive
                 ? R.adaptiveState?.report.timings

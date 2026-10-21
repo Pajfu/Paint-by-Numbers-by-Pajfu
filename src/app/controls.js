@@ -89,6 +89,7 @@ function tabTo(t) {
 }
 async function gen() {
   if (!img) return msg("Najpierw wgraj obraz.");
+  if (!confirmPaintingReplacement()) return;
   if (!$("dt").value) {
     msg("Najpierw wybierz poziom trudności, aby dobrać ustawienia.");
     $("dt").focus();
@@ -507,6 +508,7 @@ $("vb").onclick = () =>
       );
       d.onclick = () => {
         if (operationBusy) return;
+        if (!confirmPaintingReplacement()) return;
         $("seed").value = r.seed;
         $("nc").value = r.nc;
         $("dt").value = r.dt;

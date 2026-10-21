@@ -15,7 +15,9 @@ const { chromium } = require("playwright"),
       p = await browser.newPage(),
       errors = [];
     p.on("pageerror", (e) => errors.push(e.message));
+    p.on("dialog", (d) => (d.type() === "confirm" ? d.accept() : d.dismiss()));
     await p.goto(url);
+    await p.evaluate(require("./helpers/synthetic-canvas.cjs"));
     const baseline = await p.evaluate(async () => {
       const W = 120,
         H = 100,
@@ -31,7 +33,7 @@ const { chromium } = require("playwright"),
         H,
         cm,
         px: 20,
-        size: "45x45",
+        size: fixtureCanvas(W, H, 20),
         land: false,
         originalCM: cm.slice(),
         repairReferenceCM: cm.slice(),
@@ -84,7 +86,9 @@ const { chromium } = require("playwright"),
     const context = await browser.newContext(),
       fresh = await context.newPage();
     await fresh.goto(url);
+    await fresh.evaluate(require("./helpers/synthetic-canvas.cjs"));
     const restored = await fresh.evaluate(async (saved) => {
+      fixtureCanvas(saved.result.W, saved.result.H, saved.result.px);
       window.fitCalls = [];
       const old = runAdaptiveWorker;
       runAdaptiveWorker = async (...args) => {
@@ -146,7 +150,7 @@ const { chromium } = require("playwright"),
               }),
             );
           }
-          if (kind === "font") copy.result.minFontPt = 20;
+          if (kind === "font") copy.result.minFontPt = 8;
           if (kind === "preview")
             copy.preview = { ...copy.preview, width: 999999 };
           await exclusive(() =>

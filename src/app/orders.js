@@ -1,6 +1,8 @@
 // Local order preparation. This module never calls build/repair/export or
 // imports saved metadata into the painting's controls or quality state.
-const OrderFolders = createOrderFolders(Object.keys(SZ));
+const OrderFolders = createOrderFolders(Object.keys(SZ), {
+  paletteState: (settings) => orderPaletteState(settings.paletteId),
+});
 const orderPreparation = {
   folder: null,
   busy: false,
@@ -152,7 +154,7 @@ function renderOrderPreparation() {
       const entry = createOrderPhoto(order, row);
       orderDashboard.entries.push(entry);
       card.append(entry.card);
-      orderPreparation.rowViews.set(row, entry.refresh);
+      orderPreparation.rowViews.set(row, () => entry.refresh());
     }
     orderPreparation.orderViews.set(order, () => {
       changed.hidden = !order.dirty;
@@ -302,7 +304,7 @@ $("orders-save").onclick = async () => {
   }
 };
 window.addEventListener("beforeunload", (event) => {
-  if (dirtyOrders().length) {
+  if (dirtyOrders().length || paintingUnsaved()) {
     event.preventDefault();
     event.returnValue = "";
   }

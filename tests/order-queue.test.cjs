@@ -48,6 +48,38 @@ function complete(r, status = "generated") {
   r.outputsExist = true;
 }
 const folder = (items) => ({ orders: [{ name: "1001", items, error: "" }] });
+test("Palette content changes invalidate saved results and prepared queues; missing inventory is blocked before execution", () => {
+  const Library = require("../src/app/palette-library.js");
+  const colors = [
+    { id: "p1", c: [30, 60, 90], on: true },
+    { id: "p2", c: [150, 180, 200], on: true },
+  ];
+  let issue = "";
+  const m = createOrderFolders(["45x55"], {
+    paletteState: () => ({ issue, fingerprint: Library.fingerprint(colors) }),
+  });
+  const q = createOrderQueue(m),
+    r = row("palette");
+  complete(r);
+  r.result.paletteFingerprint = Library.fingerprint(colors);
+  assert.equal(m.state(r).key, "generated");
+  const planned = q.plan(folder([r]))[0];
+  colors[0].name = "Only a display name";
+  q.assertCurrent(planned);
+  assert.equal(m.state(r).key, "generated");
+  colors[0].c[0]++;
+  assert.equal(m.state(r).key, "stale");
+  assert.throws(() => q.assertCurrent(planned));
+  r.result.paletteFingerprint = Library.fingerprint(colors);
+  colors[0].on = false;
+  assert.equal(m.state(r).key, "stale");
+  issue = "Missing selected palette";
+  const blocked = q.plan(folder([r]))[0];
+  assert.equal(blocked.category, "blocked");
+  assert(!blocked.eligible);
+  assert.equal(blocked.reason, issue);
+  assert.throws(() => q.assertCurrent(blocked));
+});
 
 test("Parallel queue admits at most two, fills a released slot, isolates errors and reports in input order", async () => {
   const entries = queue.plan(

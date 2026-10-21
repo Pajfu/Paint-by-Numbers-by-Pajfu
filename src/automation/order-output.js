@@ -255,6 +255,8 @@ async function writeOrderResult(
   if (!model.cropCurrent(row) || row.error || order.error)
     throw Error("Najpierw zatwierdź aktualny kadr i sprawdź dane zamówienia.");
   model.validateSettings(row.settings);
+  const palette = model.paletteState(row);
+  if (palette.issue) throw Error(palette.issue);
   model.validateCrop(row.crop);
   if (provenance && !validOrderProvenance(provenance))
     throw Error("Nieprawidłowe pochodzenie poprawionej wersji.");
@@ -269,6 +271,7 @@ async function writeOrderResult(
     orderId: order.name,
     source: structuredClone(row.source),
     settings: structuredClone(row.settings),
+    ...(palette.fingerprint ? { paletteFingerprint: palette.fingerprint } : {}),
     crop: structuredClone(row.crop),
     file: await row.fileHandle.getFile(),
     ...(provenance ? { provenance: structuredClone(provenance) } : {}),
@@ -277,6 +280,8 @@ async function writeOrderResult(
     check();
     if (
       model.settingsKey(row.settings) !== model.settingsKey(input.settings) ||
+      (model.paletteState(row).fingerprint ?? null) !==
+        (input.paletteFingerprint ?? null) ||
       model.cropKey(row.crop) !== model.cropKey(input.crop) ||
       JSON.stringify(row.result) !== expectedResult ||
       (await model.digest(await row.fileHandle.getFile())) !==
@@ -364,6 +369,12 @@ async function writeOrderResult(
     settings: input.settings,
     crop: input.crop,
     status: outcome.status,
+    ...(outcome.paletteFingerprint || input.paletteFingerprint
+      ? {
+          paletteFingerprint:
+            outcome.paletteFingerprint || input.paletteFingerprint,
+        }
+      : {}),
     ...(outcome.attribution
       ? { attribution: structuredClone(outcome.attribution) }
       : {}),
@@ -401,6 +412,9 @@ async function writeOrderResult(
       cropKey: model.cropKey(input.crop),
       generatedAt: manifest.generatedAt,
       manifestSha256: artifacts.find((a) => a.name === "wynik.json").sha256,
+      ...(manifest.paletteFingerprint
+        ? { paletteFingerprint: manifest.paletteFingerprint }
+        : {}),
       approvedAt: null,
       files: artifacts.map((a) => `wyniki/${version}/${a.name}`),
     };

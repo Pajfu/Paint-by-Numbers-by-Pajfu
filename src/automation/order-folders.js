@@ -1,5 +1,20 @@
 // Folder preparation only. Saved completion markers are never export QA.
-function createOrderFolders(sizes) {
+function createOrderFolders(
+  sizes,
+  {
+    paletteState: resolvePalette = () => ({ issue: "", fingerprint: null }),
+  } = {},
+) {
+  const legacyPaletteObservations = new WeakMap();
+  const paletteState = (row) => resolvePalette(row.settings);
+  function paletteChanged(row) {
+    const current = paletteState(row);
+    if (!legacyPaletteObservations.has(row))
+      legacyPaletteObservations.set(row, current.fingerprint);
+    const previous =
+      row.result?.paletteFingerprint ?? legacyPaletteObservations.get(row);
+    return !!previous && (!!current.issue || previous !== current.fingerprint);
+  }
   const metadataName = ".pbn-zamowienie.json",
     format = "pbn-order-preparation",
     imageName = /\.(jpe?g|png|webp|avif|bmp|gif|svg)$/i,
@@ -157,6 +172,8 @@ function createOrderFolders(sizes) {
           (r.cropKey != null && typeof r.cropKey !== "string") ||
           !date(r.generatedAt) ||
           (r.manifestSha256 != null && !hashPattern.test(r.manifestSha256)) ||
+          (r.paletteFingerprint != null &&
+            !hashPattern.test(r.paletteFingerprint)) ||
           (r.approvedAt != null && !date(r.approvedAt)) ||
           !Array.isArray(r.files) ||
           !r.files.length ||
@@ -219,13 +236,14 @@ function createOrderFolders(sizes) {
       if (
         row.result.sourceSha256 !== row.source.sha256 ||
         row.result.settingsKey !== settingsKey(row.settings) ||
+        paletteChanged(row) ||
         (row.result.cropKey ?? null) !== cropKey(row.crop)
       )
         return {
           key: "stale",
           label: "Wynik nieaktualny",
           reason:
-            "Zmieniono zdjęcie lub ustawienia. Dotychczasowe pliki zachowano.",
+            "Zmieniono zdjęcie, ustawienia lub zawartość palety. Dotychczasowe pliki zachowano.",
         };
       if (!row.outputsExist)
         return {
@@ -463,6 +481,8 @@ function createOrderFolders(sizes) {
     rowNeedsSave,
     state,
     settingsKey,
+    paletteState,
+    paletteChanged,
     defaults,
     validateDocument,
     validateSettings,

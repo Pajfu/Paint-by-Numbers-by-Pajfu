@@ -21,10 +21,13 @@ function selectBudgetCandidate(r, candidate) {
         originalCM: r.originalCM || r.repairReferenceCM || r.cm,
       },
       sourceBefore = hasSource
-        ? PBN.sourceLedger(accountingBase).report()
+        ? PBN.sourceLedger(accountingBase, { reportOnly: true }).report()
         : null,
       sourceAfter = hasSource
-        ? PBN.sourceLedger({ ...accountingBase, cm: trial.cm }).report()
+        ? PBN.sourceLedger(
+            { ...accountingBase, cm: trial.cm },
+            { reportOnly: true },
+          ).report()
         : null,
       sourceAdmissible =
         !hasSource || PBN.sourceAccountAdmissible(sourceBefore, sourceAfter);

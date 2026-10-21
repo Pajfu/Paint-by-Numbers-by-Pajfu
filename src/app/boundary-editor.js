@@ -175,7 +175,7 @@ function commitBoundaryDrag(drag) {
   for (const [id, label] of Object.entries(R.labelOverrides || {}))
     if (mapping.has(+id))
       candidate.labelOverrides[mapping.get(+id)] = { ...label };
-  rf(candidate);
+  rf(candidate, a);
   candidate.geometry = boundaryDraftGeometry(
     candidate.geometry,
     previous.geometry,

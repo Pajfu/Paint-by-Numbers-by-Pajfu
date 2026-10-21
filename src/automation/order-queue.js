@@ -49,12 +49,17 @@ function createOrderQueue(model) {
       model.settingsKey(row.settings),
       model.cropKey(row.crop),
       row.result ?? null,
+      model.paletteState(row),
     ]);
   function plan(folder) {
     return (folder?.orders || []).flatMap((order) =>
       order.items.map((row) => {
         const state = model.state(row),
-          eligible = !order.error && !row.error && model.cropCurrent(row);
+          eligible =
+            !order.error &&
+            !row.error &&
+            !model.paletteState(row).issue &&
+            model.cropCurrent(row);
         const category = !eligible
           ? "blocked"
           : ["generated", "approved"].includes(state.key)
@@ -74,6 +79,7 @@ function createOrderQueue(model) {
           reason: !eligible
             ? row.error ||
               order.error ||
+              model.paletteState(row).issue ||
               "Brak zatwierdzonego aktualnego kadru."
             : row.result
               ? "Nowa wersja; dotychczasowe pliki pozostaną zachowane."
@@ -87,6 +93,7 @@ function createOrderQueue(model) {
       key(entry.row) !== entry.key ||
       entry.order.error ||
       entry.row.error ||
+      model.paletteState(entry.row).issue ||
       !model.cropCurrent(entry.row)
     )
       throw Error(

@@ -15,6 +15,9 @@ const { chromium } = require("playwright"),
   try {
     const page = await browser.newPage();
     page.on("pageerror", (e) => errors.push(e.message));
+    page.on("dialog", (d) =>
+      d.type() === "confirm" ? d.accept() : d.dismiss(),
+    );
     await page.goto(
       pathToFileURL(path.resolve("malowanie-po-numerach.html")).href,
     );

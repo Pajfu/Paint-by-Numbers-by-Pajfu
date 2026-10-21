@@ -11,6 +11,24 @@ function fixture() {
     pal: [0, 128, 255].map((v) => ({ c: [v, v, v], l: P.lab([v, v, v]) })),
   };
 }
+test("Report-only source accounting exactly matches the owned proposal ledger", () => {
+  for (const source of ["rgb", "lab", "none"])
+    for (const priority of [0, 3, 4, 15]) {
+      const r = fixture();
+      r.pri.fill(priority);
+      r.cm.fill(1, 0, 17);
+      r.originalCM.fill(2, 40, 55);
+      if (source !== "rgb") delete r.sourceRGB;
+      if (source === "lab")
+        r.sourceLabs = Float32Array.from({ length: 300 }, (_, i) =>
+          i % 3 ? 0 : 35,
+        );
+      const full = P.sourceLedger(r),
+        report = P.sourceLedger(r, { reportOnly: true });
+      assert.deepEqual(report.report(), full.report());
+      assert.deepEqual(Object.keys(report), ["report"]);
+    }
+});
 test("A later source account includes earlier changes instead of resetting its allowance", () => {
   const r = fixture(),
     early = P.sourceLedger(r);

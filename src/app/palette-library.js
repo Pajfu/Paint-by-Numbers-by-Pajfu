@@ -111,7 +111,20 @@ const PaletteLibrary = (() => {
       ],
     });
   }
-  return { name, colors, validate, factory, withFactory };
+  function fingerprint(value) {
+    const digest =
+      typeof contentHash === "function"
+        ? contentHash
+        : require("./content-hash.js");
+    return digest(
+      JSON.stringify(
+        colors(value)
+          .filter((p) => p.on)
+          .map(({ id, c }) => [id, ...c]),
+      ),
+    );
+  }
+  return { name, colors, validate, factory, withFactory, fingerprint };
 })();
 if (typeof module !== "undefined" && module.exports)
   module.exports = PaletteLibrary;

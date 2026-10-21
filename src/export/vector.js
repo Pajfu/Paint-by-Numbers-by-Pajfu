@@ -3,7 +3,7 @@ const xmlEscape = (s) =>
     /[<>&"]/g,
     (c) => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;", '"': "&quot;" })[c],
   );
-function rf(r) {
+function rf(r, preparedFacets = null) {
   const smoothing = r.smoothing === "adaptive" ? "strong" : r.smoothing;
   const initialNumbers =
     !r.numberById && !Object.keys(r.labelOverrides || {}).length;
@@ -11,7 +11,8 @@ function rf(r) {
     p.id = p.id || "paint-" + hex(p.c).slice(1);
     p.l = p.l || lab(...p.c);
   });
-  r.a = PBN.facets(r.cm, r.W, r.H, r.pri);
+  // Only internal synchronous callers may supply a just-built partition.
+  r.a = preparedFacets || PBN.facets(r.cm, r.W, r.H, r.pri);
   if (r.fieldBudget)
     r.fieldBudget = {
       ...r.fieldBudget,
@@ -317,7 +318,7 @@ async function prepareProduction(r) {
       refreshSemanticWarnings(r);
       r.stats ||= {};
       const accountStarted = performance.now();
-      r.stats.sourceBudget = PBN.sourceLedger(r).report();
+      r.stats.sourceBudget = PBN.sourceLedger(r, { reportOnly: true }).report();
       r.stats.finalSourceAccountMs = performance.now() - accountStarted;
       if (r.fieldBudget?.mode === "auto" && r.a.n > r.fieldBudget.limit)
         productionReady(r, true);
@@ -597,33 +598,35 @@ async function prepareProduction(r) {
     return r;
   }
 }
+function renderFaceData(g) {
+  return g.paths
+    ? g.paths.map((p, i) => g.faceData?.[i] || PBN.pathData(p))
+    : g.faceData;
+}
+function renderChainData(g) {
+  return g.chains
+    ? g.chains.map(
+        (c, i) =>
+          g.chainData?.[i] || "M" + c.points.map((p) => p.join(" ")).join("L"),
+      )
+    : g.chainData;
+}
 function drawResult(ctx, r, mode) {
   const fill = mode !== "tpl",
     labels = mode !== "done";
   ctx.fillStyle = "#fff";
   ctx.fillRect(0, 0, r.W, r.H);
   if (fill)
-    r.geometry.paths.forEach((loops, i) => {
+    renderFaceData(r.geometry).forEach((data, i) => {
       ctx.fillStyle = hex(r.pal[r.a.fields[i].color].c);
-      ctx.fill(
-        new Path2D(r.geometry.faceData?.[i] || PBN.pathData(loops)),
-        "evenodd",
-      );
+      ctx.fill(new Path2D(data), "evenodd");
     });
   if (labels) {
     ctx.strokeStyle = "#444";
     ctx.lineWidth = 0.022 * r.px;
     ctx.lineJoin = "round";
     ctx.lineCap = "round";
-    ctx.stroke(
-      new Path2D(
-        r.geometry.chainData
-          ? r.geometry.chainData.join("")
-          : r.geometry.chains
-              .map((c) => "M" + c.points.map((p) => p.join(" ")).join("L"))
-              .join(""),
-      ),
-    );
+    ctx.stroke(new Path2D(renderChainData(r.geometry).join("")));
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     for (const l of [...r.labels, ...(r.extraLabels || [])]) {
@@ -668,7 +671,10 @@ function paint(r, S, mode, fr) {
   return cv;
 }
 function exportAttribution(r) {
-  return ExportProvenance.describe(r, APP_VERSION);
+  const attribution = ExportProvenance.describe(r, APP_VERSION);
+  if (typeof APP_BUILD_ID === "string")
+    attribution.software.build = APP_BUILD_ID;
+  return attribution;
 }
 async function pngAttribution(blob, attribution, dpi) {
   const bytes = new Uint8Array(await blob.arrayBuffer());
@@ -677,12 +683,14 @@ async function pngAttribution(blob, attribution, dpi) {
   });
 }
 function svgDocument(r, fill = true, showLabels = true) {
-  refreshSemanticWarnings(r);
   if (!r.geometry) rf(r);
   if (!productionReady(r, true))
     throw Error(
       "Eksport zablokowany: pola wymagają czytelnych numerów i miejsca na pędzel.",
     );
+  return renderSVGDocument(r, fill, showLabels);
+}
+function renderSVGDocument(r, fill = true, showLabels = true) {
   const [w, h] = dm(r.size, r.land),
     unresolved = r.labels.filter((l) => l.unresolved);
   const cores = r.geometry.adaptive ? r.adaptiveState?.report.brushCores : null;
@@ -693,21 +701,18 @@ function svgDocument(r, fill = true, showLabels = true) {
   if (fill)
     s +=
       '<g id="kolory">' +
-      r.geometry.paths
+      renderFaceData(r.geometry)
         .map(
-          (p, i) =>
-            `<path data-field="${i}" fill="${hex(r.pal[r.a.fields[i].color].c)}" fill-rule="evenodd" d="${r.geometry.faceData?.[i] || PBN.pathData(p)}"/>`,
+          (data, i) =>
+            `<path data-field="${i}" fill="${hex(r.pal[r.a.fields[i].color].c)}" fill-rule="evenodd" d="${data}"/>`,
         )
         .join("") +
       "</g>";
   if (showLabels) {
     s +=
       `<g id="kontury" fill="none" stroke="#444" stroke-width="${0.022 * r.px}" stroke-linejoin="round" stroke-linecap="round">` +
-      r.geometry.chains
-        .map(
-          (c, i) =>
-            `<path d="${r.geometry.chainData?.[i] || "M" + c.points.map((p) => p.join(" ")).join("L")}"/>`,
-        )
+      renderChainData(r.geometry)
+        .map((data) => `<path d="${data}"/>`)
         .join("") +
       '</g><g id="numery" font-family="sans-serif" text-anchor="middle" dominant-baseline="central">';
     for (const l of [...r.labels, ...(r.extraLabels || [])]) {
@@ -740,10 +745,18 @@ async function exportPNG(mode, name) {
 async function writePNG(mode, name) {
   if (!(await finishEditorEdits())) return false;
   if (!productionReady(R)) return false;
-  const attribution = exportAttribution(R),
-    r = { ...R },
+  const r = { ...R },
     dpi = +$("dpi").value,
-    scale = dpi / 2.54 / r.px,
+    attribution = exportAttribution(R);
+  const blob = await renderPNGBlob(r, mode, dpi, attribution);
+  dl(blob, `${r.size}-${name}.png`);
+  msg(
+    `Gotowe: jeden pełny PNG, ${Math.round((r.W * dpi) / 2.54 / r.px)} × ${Math.round((r.H * dpi) / 2.54 / r.px)} px, ${dpi} DPI.`,
+  );
+  return true;
+}
+async function renderPNGBlob(r, mode, dpi, attribution) {
+  const scale = dpi / 2.54 / r.px,
     width = Math.round(r.W * scale),
     height = Math.round(r.H * scale);
   // Bound the RGBA allocation before asking the browser for a large canvas.
@@ -777,12 +790,55 @@ async function writePNG(mode, name) {
       throw Error(
         "Nie udało się zapisać pełnego PNG. Zmniejsz DPI albo zapisz SVG.",
       );
-    dl(await pngDensity(blob, dpi, attribution), `${r.size}-${name}.png`);
-    msg(`Gotowe: jeden pełny PNG, ${width} × ${height} px, ${dpi} DPI.`);
-    return true;
+    return await pngDensity(blob, dpi, attribution);
   } finally {
     cv.width = cv.height = 1;
   }
+}
+// An export set owns a private immutable drawing. QA is fresh at construction;
+// no view/file cache authorizes it, and later live edits cannot change its files.
+function createExportSession(r) {
+  const ready = productionReady(r, true);
+  if (!ready) return null;
+  const drawing = structuredClone(
+    Object.fromEntries(
+      [
+        "W",
+        "H",
+        "px",
+        "size",
+        "land",
+        "pal",
+        "num",
+        "labels",
+        "extraLabels",
+        "quality",
+        "seed",
+        "exportOrigin",
+      ].map((k) => [k, r[k]]),
+    ),
+  );
+  // Renderers need encoded paths, not raw grid chains, the fitting graph,
+  // spatial indexes or baseline rings. Strings are immutable; own the arrays.
+  drawing.geometry = {
+    faceData: renderFaceData(r.geometry).slice(),
+    chainData: renderChainData(r.geometry).slice(),
+    adaptive: !!r.geometry.adaptive,
+  };
+  drawing.a = { fields: r.a.fields.map(({ color }) => ({ color })) };
+  drawing.adaptiveState = r.adaptiveState
+    ? {
+        report: structuredClone({
+          brushCores: r.adaptiveState.report.brushCores,
+          brushOpening: r.adaptiveState.report.brushOpening,
+        }),
+      }
+    : null;
+  const attribution = exportAttribution(drawing);
+  return {
+    svg: (fill, labels) => renderSVGDocument(drawing, fill, labels),
+    png: (mode, dpi) => renderPNGBlob(drawing, mode, dpi, attribution),
+  };
 }
 
 function updateQuality() {

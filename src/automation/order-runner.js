@@ -1,5 +1,23 @@
 // The exact bundled application runs in its own document/realm. An in-memory
 // preferences store prevents startup or palette writes affecting the operator.
+let orderVisionRuntime = null;
+const orderDetectorPool = createDetectorPool(async (kind) => {
+  if (!orderVisionRuntime)
+    orderVisionRuntime = (async () => {
+      const ns = await import(MPC.lib),
+        m = ns.FilesetResolver ? ns : ns.default;
+      if (!m?.FilesetResolver || !m.FaceLandmarker || !m.ObjectDetector)
+        throw Error("Nieprawidłowy moduł detekcji.");
+      return { m, files: await m.FilesetResolver.forVisionTasks(MPC.wasm) };
+    })().catch((error) => {
+      orderVisionRuntime = null;
+      throw error;
+    });
+  const { m, files } = await orderVisionRuntime;
+  return (
+    kind === "animal" ? m.ObjectDetector : m.FaceLandmarker
+  ).createFromOptions(files, detectorOptions(kind, MPC));
+});
 function isolatedOrderDocument() {
   const source = [...document.scripts].find((s) =>
       s.textContent.includes("// Source: app/setup.js"),
@@ -65,6 +83,7 @@ if (window.PBN_ORDER_RUNNER) {
       globalThis.PBN_ORDER_FIT_WORKERS = Number.isInteger(resources.fitWorkers)
         ? Math.max(1, Math.min(4, resources.fitWorkers))
         : 4;
+      globalThis.PBN_ORDER_DETECTORS = resources.detectors || null;
       const startedAt = performance.now(),
         check = () => {
           if (cancelled) throw Error("Anulowano generowanie zamówienia.");

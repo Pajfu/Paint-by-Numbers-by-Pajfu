@@ -26,6 +26,9 @@ const { chromium } = require("playwright"),
       }),
       errors = [];
     page.on("pageerror", (e) => errors.push(e.message));
+    page.on("dialog", (d) =>
+      d.type() === "confirm" ? d.accept() : d.dismiss(),
+    );
     await page.goto(
       "file:///" +
         path.resolve("malowanie-po-numerach.html").replaceAll("\\", "/"),

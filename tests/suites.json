@@ -1,5 +1,6 @@
 {
   "core": [
+    "audit-fixes-browser.cjs",
     "browser.cjs",
     "production-browser.cjs",
     "task-yield-browser.cjs",

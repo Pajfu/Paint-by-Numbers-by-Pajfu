@@ -366,6 +366,7 @@ function lf(f) {
       sourceRevision !== imgSeq
     )
       return;
+    if (!confirmPaintingReplacement()) return;
     let transformed;
     try {
       transformed = transformCropImage(i, {

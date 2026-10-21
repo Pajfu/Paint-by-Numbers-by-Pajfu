@@ -1,0 +1,424 @@
+{
+  "date": "2026-10-21",
+  "branch": "automation-image-palette",
+  "baselineRevision": "30100e7dffc0febad397d0ce9b5f04a43c3e6492",
+  "applicationVersion": "3.1.0",
+  "applicationChanged": true,
+  "publishedReleaseChanged": false,
+  "portableHTML": {
+    "sha256": "16fec8ef517aa4a91da82234490c4fec160bdb15e15bf1e79f36c287f2a40467",
+    "bytes": 1193645
+  },
+  "fixes": [
+    {
+      "id": "U01",
+      "priority": "P1",
+      "status": "FIXED",
+      "problem": "Ordinary editor lost unsaved edits on replacement or unload",
+      "resolution": "Save points plus dirty tracking cover edits, Undo/Redo, replacement, AI, and unload. Saving only a different frame does not mark an omitted result saved."
+    },
+    {
+      "id": "U02",
+      "priority": "P1",
+      "status": "FIXED",
+      "problem": "Imported projects allowed contradictory physical scale or duplicate paint numbers",
+      "resolution": "Atomic validation of dimensions, canvas, orientation, physical parameters and unique numbers per distinct paint; valid Final v3 imports retained."
+    },
+    {
+      "id": "U03",
+      "priority": "P1",
+      "status": "FIXED",
+      "problem": "Order freshness ignored effective palette content changes",
+      "resolution": "SHA-256 of active paint IDs/RGB/order participates in freshness, queue snapshots, manifests and review. Legacy results remain readable with explicit unverified palette state."
+    },
+    {
+      "id": "U04",
+      "priority": "P1",
+      "status": "FIXED",
+      "problem": "A late AI upload could be applied to another image job",
+      "resolution": "Source, frame, job and request ownership checked before publication and acceptance; late or reversed results ignored."
+    },
+    {
+      "id": "U05",
+      "priority": "P2",
+      "status": "FIXED",
+      "problem": "Legacy palette importer mutated the library before validation",
+      "resolution": "Validate and persist a separate candidate before publication; duplicate name or invalid data leaves storage and live library unchanged."
+    },
+    {
+      "id": "U06",
+      "priority": "P2",
+      "status": "FIXED",
+      "problem": "Queue accepted an unavailable palette",
+      "resolution": "Missing/empty selected palette blocks queue eligibility before executing a generator."
+    }
+  ],
+  "validation": {
+    "unit": {
+      "passed": 496,
+      "failed": 0
+    },
+    "browser": {
+      "core": 37,
+      "extended": 19,
+      "passed": 56,
+      "failed": 0,
+      "elapsedSeconds": 810.4
+    },
+    "formatting": "PASS for all changed source/script/test files",
+    "finalFormatCompatibility": [
+      {
+        "sourceEngine": "3.0.0",
+        "engine": "3.1.0",
+        "draft": false,
+        "exactMap": true,
+        "exactManualMask": true,
+        "retainedOrigin": true,
+        "exactCleanGeometry": true,
+        "cacheRestored": false,
+        "ready": true
+      },
+      {
+        "sourceEngine": "3.0.0",
+        "engine": "3.1.0",
+        "draft": true,
+        "exactMap": true,
+        "exactManualMask": true,
+        "retainedOrigin": true,
+        "exactCleanGeometry": null,
+        "cacheRestored": false,
+        "ready": true
+      }
+    ],
+    "liveModels": {
+      "htmlHash": "16fec8ef517aa4a91da82234490c4fec160bdb15e15bf1e79f36c287f2a40467",
+      "scope": "Actual CPU models, public photos, complete exact feature/mask comparison with uncached inference; not a detection accuracy certificate",
+      "rows": [
+        {
+          "id": "portraits-01",
+          "sharedModelsIdentical": true,
+          "coldModelMs": 113.29999999701977,
+          "warmModelMs": 0,
+          "identical": true,
+          "objects": 1,
+          "mode": "MediaPipe Face Landmarker",
+          "eyebrows": 1731
+        },
+        {
+          "id": "glasses-05",
+          "sharedModelsIdentical": true,
+          "coldModelMs": 0.09999999403953552,
+          "warmModelMs": 0,
+          "identical": true,
+          "objects": 1,
+          "mode": "MediaPipe Face Landmarker",
+          "eyebrows": 2446
+        },
+        {
+          "id": "cats-01",
+          "sharedModelsIdentical": true,
+          "coldModelMs": 13385.5,
+          "warmModelMs": 0,
+          "identical": true,
+          "objects": 1,
+          "mode": "MediaPipe Object Detector (EfficientDet-Lite0)",
+          "eyebrows": null
+        },
+        {
+          "id": "dogs-05",
+          "sharedModelsIdentical": true,
+          "coldModelMs": 0,
+          "warmModelMs": 0,
+          "identical": true,
+          "objects": 1,
+          "mode": "MediaPipe Object Detector (EfficientDet-Lite0)",
+          "eyebrows": null
+        }
+      ]
+    },
+    "auditRegressionGroups": [
+      "atomic physical scale, distinct paint numbers and parameter validation",
+      "unsaved edits, unload, declined replacement and save points",
+      "one fresh QA, exact SVG/PNG, private immutable export snapshot",
+      "transactional duplicate legacy palette import",
+      "AI source/frame/job and reversed upload ownership",
+      "bounded derived Undo cache and validated restore after eviction",
+      "500 order cards build only the selected inspector"
+    ]
+  },
+  "optimizations": [
+    {
+      "id": "O01",
+      "change": "One fresh QA and lean immutable render session per automation export set",
+      "proof": "Exact SVG and decoded PNG pixels; diagnose/micro/semantic calls per six-file set: 6/6/9 -> 1/1/1. Snapshot owns path strings, labels, palette and attribution, not the full fitting graph."
+    },
+    {
+      "id": "O02",
+      "change": "Reuse just-built facets during synchronous manual boundary refresh",
+      "proof": "Native boundary editing, cancellation, history and geometry regressions pass; full validation remains."
+    },
+    {
+      "id": "O03",
+      "change": "Report-only source ledger omits proposal state and source array copies",
+      "proof": "Exact reports for RGB/LAB/no-source and semantic priorities 0/3/4/15. With Uint8 reference/priority and Float32 LAB, avoids 13 bytes/pixel for RGB, 22 for LAB, or 25 when both sources are present; no total heap claim."
+    },
+    {
+      "id": "O04",
+      "change": "Bound derived history views to an estimated 64 MiB; cache immutable decoded image encodings",
+      "proof": "Compressed 20-entry Undo/Redo history retained. Evicted views restore via full validation; mutable canvases are never reused as encoded image cache. Save size matches 250 MiB read limit."
+    },
+    {
+      "id": "O05",
+      "change": "Build order settings inspector lazily",
+      "proof": "500-card regression creates no setting controls until selection, then only the selected inspector. No large-photo runtime speedup claim."
+    },
+    {
+      "id": "O06",
+      "change": "Lease and reuse model runtimes across isolated order generators with a 90-second idle lifetime",
+      "proof": "Actual CPU models on four public photos have exact raw results and complete feature/mask equality. Per-image state remains separate; cancellation, retries and idle release tested."
+    },
+    {
+      "id": "O07",
+      "change": "Narrow contour candidate revision to fitting/adapter inputs; add deterministic application build identity",
+      "proof": "Saved curves still receive full current graph, crossing, tolerance, manual, label and brush validation; exact regenerated baseline key also required. Forged/stale cache falls back safely."
+    }
+  ],
+  "comparison": {
+    "scope": "One private dog, identical factory palette/settings. Generation is a single cold observation per version, not a general speedup estimate. Export has one warm-up and two alternating measurements per version; SVG excludes attribution metadata only, PNG compares decoded pixels. No photo data in public scalar results.",
+    "settings": {
+      "canvasCm": [
+        45,
+        45
+      ],
+      "orientation": "portrait",
+      "profile": "Standard",
+      "requestedColors": 21,
+      "detail": 2,
+      "scene": "auto",
+      "smoothing": "adaptive",
+      "contourToleranceMm": 1.2,
+      "seed": 42,
+      "palette": "factory 150",
+      "exportDpi": 72
+    },
+    "fieldsBefore": 1020,
+    "fieldsAfter": 1020,
+    "missingBefore": 0,
+    "missingAfter": 0,
+    "exactMapGeometryLabelsSVGPNG": true,
+    "SVGComparisonExcludes": "attribution metadata only",
+    "exportMeasurement": {
+      "files": "3 SVG + 3 PNG; elapsed includes pixel decoding and hashing for comparison",
+      "sequence": [
+        "before warmup",
+        "after warmup",
+        "before",
+        "after",
+        "after",
+        "before"
+      ],
+      "warmSamplesPerVersion": 2,
+      "beforeMeanMs": 1167.2999999970198,
+      "afterMeanMs": 871.4000000059605,
+      "reductionPercent": 25.34909620421612
+    },
+    "rows": [
+      {
+        "key": "before",
+        "generation": {
+          "buildMs": 54564.40000000596,
+          "preparationMs": 75173.5,
+          "finalizeMs": 41.3999999910593,
+          "previewMs": 418,
+          "totalMs": 130198.29999999702,
+          "contours": {
+            "adapterMs": 180,
+            "fitMs": 7914.79999999702,
+            "guardMs": 33722.5000000149,
+            "retryFitMs": 157.69999998807907,
+            "vectorBrushOpeningMs": 21764.70000000298,
+            "renderGeometryMs": 1247.5999999940395,
+            "vectorBrushCoreMs": 4.399999991059303,
+            "totalMs": 65002.5,
+            "applicationMs": 65866.79999999702
+          }
+        },
+        "coreStages": {
+          "quantizationMs": 678,
+          "stripCleanupMs": 11,
+          "reductionMs": 6646,
+          "refinementMs": 231,
+          "semanticNoiseMs": 347,
+          "microfieldMs": 477,
+          "textureCleanupMs": 207,
+          "visualDetailMs": 636,
+          "fieldBudgetMs": 157,
+          "sourceAccountMs": 78
+        },
+        "fields": 1020,
+        "missing": 0,
+        "map": "121f39464e73dbb8760a8880b2abf74cc8dcea170bd18c882a463618d6ea03e6",
+        "geometry": "f117de56f846cf6ce00984f0cda0bf23ce0e21a14ee0f18e25984a9c86e5748c",
+        "labels": "49c9bc2685e74c2d5493c9a8fa715b1045fc218ecf0d94e0f21cd9ea9562523b",
+        "exports": [
+          {
+            "qaAndSnapshotMs": 0,
+            "svgMs": 548,
+            "elapsedMs": 1244,
+            "diagnoses": 6,
+            "micro": 6,
+            "semantic": 9,
+            "pngs": [
+              "c04cb646b7abb132787c2abd23231aa24d13610c3ca40b01a1eb11fb4d596c97",
+              "5e994c204ea578c17db16d9aa77261d61391331585dba73418a55089b2831a2f",
+              "530bd2b17af0a43ed1e78aa3f2009b27ffdc605568ec2818f10aa182ab2f5c24"
+            ],
+            "svgHashes": [
+              "5f398e6cd5e97b12f05c8aae6904728b9a310663bcff0914a1c766a7c0e949d7",
+              "26aa8a7a62e9285b93aeb6c7b23a3c3d7490c72b96bfbceaad0a8063faae9fbd",
+              "2363cb6febd568cf1995e6372404d0a7e3a23e2f532fe19e671becf3f76ecbc0"
+            ]
+          },
+          {
+            "qaAndSnapshotMs": 0.09999999403953552,
+            "svgMs": 530.2000000029802,
+            "elapsedMs": 1235.199999988079,
+            "diagnoses": 6,
+            "micro": 6,
+            "semantic": 9,
+            "pngs": [
+              "c04cb646b7abb132787c2abd23231aa24d13610c3ca40b01a1eb11fb4d596c97",
+              "5e994c204ea578c17db16d9aa77261d61391331585dba73418a55089b2831a2f",
+              "530bd2b17af0a43ed1e78aa3f2009b27ffdc605568ec2818f10aa182ab2f5c24"
+            ],
+            "svgHashes": [
+              "5f398e6cd5e97b12f05c8aae6904728b9a310663bcff0914a1c766a7c0e949d7",
+              "26aa8a7a62e9285b93aeb6c7b23a3c3d7490c72b96bfbceaad0a8063faae9fbd",
+              "2363cb6febd568cf1995e6372404d0a7e3a23e2f532fe19e671becf3f76ecbc0"
+            ]
+          },
+          {
+            "qaAndSnapshotMs": 0,
+            "svgMs": 455.20000000298023,
+            "elapsedMs": 1099.4000000059605,
+            "diagnoses": 6,
+            "micro": 6,
+            "semantic": 9,
+            "pngs": [
+              "c04cb646b7abb132787c2abd23231aa24d13610c3ca40b01a1eb11fb4d596c97",
+              "5e994c204ea578c17db16d9aa77261d61391331585dba73418a55089b2831a2f",
+              "530bd2b17af0a43ed1e78aa3f2009b27ffdc605568ec2818f10aa182ab2f5c24"
+            ],
+            "svgHashes": [
+              "5f398e6cd5e97b12f05c8aae6904728b9a310663bcff0914a1c766a7c0e949d7",
+              "26aa8a7a62e9285b93aeb6c7b23a3c3d7490c72b96bfbceaad0a8063faae9fbd",
+              "2363cb6febd568cf1995e6372404d0a7e3a23e2f532fe19e671becf3f76ecbc0"
+            ]
+          }
+        ]
+      },
+      {
+        "key": "after",
+        "generation": {
+          "buildMs": 40824.5,
+          "preparationMs": 67204.29999999702,
+          "finalizeMs": 0.7000000029802322,
+          "previewMs": 144.90000000596046,
+          "totalMs": 108175.40000000596,
+          "contours": {
+            "adapterMs": 444.09999999403954,
+            "fitMs": 10085.89999999106,
+            "guardMs": 22685.400000050664,
+            "retryFitMs": 109.39999994635582,
+            "vectorBrushOpeningMs": 20506,
+            "renderGeometryMs": 1482.2000000029802,
+            "vectorBrushCoreMs": 5.800000011920929,
+            "totalMs": 55338.90000000596,
+            "applicationMs": 56257.59999999404
+          }
+        },
+        "coreStages": {
+          "quantizationMs": 378,
+          "stripCleanupMs": 9,
+          "reductionMs": 4105,
+          "refinementMs": 115,
+          "semanticNoiseMs": 218,
+          "microfieldMs": 309,
+          "textureCleanupMs": 171,
+          "visualDetailMs": 466,
+          "fieldBudgetMs": 134,
+          "sourceAccountMs": 75
+        },
+        "fields": 1020,
+        "missing": 0,
+        "map": "121f39464e73dbb8760a8880b2abf74cc8dcea170bd18c882a463618d6ea03e6",
+        "geometry": "f117de56f846cf6ce00984f0cda0bf23ce0e21a14ee0f18e25984a9c86e5748c",
+        "labels": "49c9bc2685e74c2d5493c9a8fa715b1045fc218ecf0d94e0f21cd9ea9562523b",
+        "exports": [
+          {
+            "qaAndSnapshotMs": 79.29999999701977,
+            "svgMs": 290.09999999403954,
+            "elapsedMs": 796.6999999880791,
+            "diagnoses": 1,
+            "micro": 1,
+            "semantic": 1,
+            "pngs": [
+              "c04cb646b7abb132787c2abd23231aa24d13610c3ca40b01a1eb11fb4d596c97",
+              "5e994c204ea578c17db16d9aa77261d61391331585dba73418a55089b2831a2f",
+              "530bd2b17af0a43ed1e78aa3f2009b27ffdc605568ec2818f10aa182ab2f5c24"
+            ],
+            "svgHashes": [
+              "5f398e6cd5e97b12f05c8aae6904728b9a310663bcff0914a1c766a7c0e949d7",
+              "26aa8a7a62e9285b93aeb6c7b23a3c3d7490c72b96bfbceaad0a8063faae9fbd",
+              "2363cb6febd568cf1995e6372404d0a7e3a23e2f532fe19e671becf3f76ecbc0"
+            ]
+          },
+          {
+            "qaAndSnapshotMs": 89,
+            "svgMs": 225.70000000298023,
+            "elapsedMs": 829,
+            "diagnoses": 1,
+            "micro": 1,
+            "semantic": 1,
+            "pngs": [
+              "c04cb646b7abb132787c2abd23231aa24d13610c3ca40b01a1eb11fb4d596c97",
+              "5e994c204ea578c17db16d9aa77261d61391331585dba73418a55089b2831a2f",
+              "530bd2b17af0a43ed1e78aa3f2009b27ffdc605568ec2818f10aa182ab2f5c24"
+            ],
+            "svgHashes": [
+              "5f398e6cd5e97b12f05c8aae6904728b9a310663bcff0914a1c766a7c0e949d7",
+              "26aa8a7a62e9285b93aeb6c7b23a3c3d7490c72b96bfbceaad0a8063faae9fbd",
+              "2363cb6febd568cf1995e6372404d0a7e3a23e2f532fe19e671becf3f76ecbc0"
+            ]
+          },
+          {
+            "qaAndSnapshotMs": 111.1000000089407,
+            "svgMs": 301,
+            "elapsedMs": 913.8000000119209,
+            "diagnoses": 1,
+            "micro": 1,
+            "semantic": 1,
+            "pngs": [
+              "c04cb646b7abb132787c2abd23231aa24d13610c3ca40b01a1eb11fb4d596c97",
+              "5e994c204ea578c17db16d9aa77261d61391331585dba73418a55089b2831a2f",
+              "530bd2b17af0a43ed1e78aa3f2009b27ffdc605568ec2818f10aa182ab2f5c24"
+            ],
+            "svgHashes": [
+              "5f398e6cd5e97b12f05c8aae6904728b9a310663bcff0914a1c766a7c0e949d7",
+              "26aa8a7a62e9285b93aeb6c7b23a3c3d7490c72b96bfbceaad0a8063faae9fbd",
+              "2363cb6febd568cf1995e6372404d0a7e3a23e2f532fe19e671becf3f76ecbc0"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "limits": [
+    "Six reproduced audit bugs fixed; this is not a claim that all possible application bugs have been eliminated.",
+    "One private photo establishes exact equivalence for that case, not a photo-quality regression rate across the whole corpus.",
+    "Generation has one cold observation per version; no general whole-generation speedup is inferred.",
+    "Export measurements are a small local paired sample at 72 DPI, including verification overhead; no throughput guarantee for other sizes or machines.",
+    "Live model reuse equality does not certify detection accuracy for all subjects.",
+    "Physical print, operator boundary-edit acceptance, actual minimized Chrome behavior and broader heuristic calibration remain open."
+  ]
+}

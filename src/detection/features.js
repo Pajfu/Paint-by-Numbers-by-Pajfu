@@ -295,6 +295,20 @@ function mpLoad(forCrops = false) {
   const cached = forCrops ? mpCropP : mpP;
   if (cached) return cached;
   const promise = (async () => {
+    if (globalThis.PBN_ORDER_DETECTORS) {
+      const model = await globalThis.PBN_ORDER_DETECTORS.get(
+        forCrops ? "face-crop" : "face",
+      );
+      mpInfo = {
+        stage: "ready",
+        source: MPC.lib,
+        delegate: "CPU (default)",
+        detail: "",
+        stack: "",
+      };
+      mpFail = "";
+      return model;
+    }
     const m = await mpImport();
     mpInfo.stage = "wasm";
     const fs = await m.FilesetResolver.forVisionTasks(MPC.wasm);
@@ -303,14 +317,10 @@ function mpLoad(forCrops = false) {
     // Unikamy nazwy DOM "dbg": MediaPipe/Emscripten używa własnej funkcji dbg(), więc globalny element window.dbg powoduje kolizję.
     mpInfo.stage = "model-cpu";
     mpInfo.delegate = "CPU (default)";
-    const lm = await m.FaceLandmarker.createFromOptions(fs, {
-      baseOptions: { modelAssetPath: MPC.model },
-      runningMode: "IMAGE",
-      numFaces: 12,
-      minFaceDetectionConfidence: forCrops ? 0.5 : 0.3,
-      minFacePresenceConfidence: forCrops ? 0.5 : 0.3,
-      minTrackingConfidence: 0.3,
-    });
+    const lm = await m.FaceLandmarker.createFromOptions(
+      fs,
+      detectorOptions(forCrops ? "face-crop" : "face", MPC),
+    );
     mpInfo.stage = "ready";
     mpFail = "";
     mpInfo.detail = "";
@@ -1514,15 +1524,15 @@ function anLoad() {
   return (
     anP ||
     (anP = (async () => {
+      if (globalThis.PBN_ORDER_DETECTORS)
+        return globalThis.PBN_ORDER_DETECTORS.get("animal");
       const m = await mpImport(),
         fs = await m.FilesetResolver.forVisionTasks(MPC.wasm);
       if (!m.ObjectDetector) throw new Error("brak ObjectDetector w module");
-      return m.ObjectDetector.createFromOptions(fs, {
-        baseOptions: { modelAssetPath: MPC.animal },
-        scoreThreshold: 0.35,
-        maxResults: 12,
-        runningMode: "IMAGE",
-      });
+      return m.ObjectDetector.createFromOptions(
+        fs,
+        detectorOptions("animal", MPC),
+      );
     })().catch((e) => {
       anP = null;
       throw e;

@@ -18,7 +18,9 @@ const { chromium } = require("playwright"),
       await p.goto(
         pathToFileURL(path.resolve("malowanie-po-numerach.html")).href,
       );
+      await p.evaluate(require("./helpers/synthetic-canvas.cjs"));
       const row = await p.evaluate(async (batched) => {
+        window.confirm = () => true; // Intentional draft replacement below.
         const W = 120,
           H = 120,
           cm = Uint8Array.from({ length: W * H }, (_, i) =>
@@ -40,7 +42,7 @@ const { chromium } = require("playwright"),
           H,
           cm,
           px: 20,
-          size: "45x45",
+          size: fixtureCanvas(W, H, 20),
           land: false,
           originalCM: cm.slice(),
           repairReferenceCM: cm.slice(),

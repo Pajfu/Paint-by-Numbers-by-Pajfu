@@ -5,6 +5,31 @@ let paletteLibrary,
   paletteDraftId,
   paletteDialogRevision = 0,
   paletteImportRevision = 0;
+let orderPaletteFingerprints = new Map();
+function orderPaletteState(paletteId) {
+  try {
+    const selected = paletteLibrary.palettes.find(
+      (p) => p.id === (paletteId ?? paletteLibrary.defaultId),
+    );
+    if (!selected || !selected.p.some((p) => p.on))
+      return {
+        issue:
+          "Wybrana paleta nie jest dostępna lub nie ma włączonych kolorów.",
+        fingerprint: null,
+      };
+    if (!orderPaletteFingerprints.has(selected.id))
+      orderPaletteFingerprints.set(
+        selected.id,
+        PaletteLibrary.fingerprint(selected.p),
+      );
+    return {
+      issue: "",
+      fingerprint: orderPaletteFingerprints.get(selected.id),
+    };
+  } catch (e) {
+    return { issue: e.message, fingerprint: null };
+  }
+}
 const paletteDialog = $("palette-settings"),
   pq = (selector) => paletteDialog.querySelector(selector);
 function paletteLabs(library) {
@@ -12,6 +37,7 @@ function paletteLabs(library) {
   return library;
 }
 function ld0() {
+  orderPaletteFingerprints.clear();
   paletteLibrary = PaletteLibrary.factory(DEFAULT_PALETTE.colors);
   try {
     const raw = localStorage.getItem(PALETTE_LIBRARY_KEY);
@@ -61,6 +87,7 @@ function ld0() {
 function save() {
   // Opening a .pbn must never overwrite the operator's library or default.
   if (lists !== paletteLibrary.palettes || paletteStorageIssue) return;
+  orderPaletteFingerprints.clear();
   try {
     for (const l of lists) l.id ||= crypto.randomUUID();
     localStorage.setItem(
@@ -118,6 +145,7 @@ function commitPaletteLibrary(next, selectId) {
     );
   }
   paletteLibrary = paletteLabs(normalized);
+  orderPaletteFingerprints.clear();
   paletteStorageIssue = "";
   if (usingLibrary || selectId) {
     lists = paletteLibrary.palettes;

@@ -448,7 +448,7 @@ const { chromium } = require("playwright"),
       mutate(candidate);
       await rejected(
         JSON.stringify(candidate),
-        /inne zdjęcie, dane źródła lub fizyczny kadr/,
+        /inne zdjęcie, dane źródła lub fizyczny kadr|Mapa pól, skala|Płótno projektu/,
       );
     }
     // A copied valid origin cannot make an unrelated same-size picture match.

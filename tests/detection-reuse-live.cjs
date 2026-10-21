@@ -66,7 +66,42 @@ const { chromium } = require("playwright"),
             JSON.stringify(v, (_key, value) =>
               ArrayBuffer.isView(value) ? Array.from(value) : value,
             );
+          const native = type === "face" ? await mpLoad(false) : await anLoad();
+          const raw = native.detect(cv),
+            lease = orderDetectorPool.acquire(),
+            started = performance.now();
+          const shared = await lease.get(type === "face" ? "face" : "animal"),
+            coldModelMs = performance.now() - started;
+          const firstShared = shared.detect(cv);
+          lease.release();
+          const warmLease = orderDetectorPool.acquire(),
+            warmAt = performance.now();
+          const warm = await warmLease.get(type === "face" ? "face" : "animal"),
+            warmModelMs = performance.now() - warmAt;
+          const secondShared = warm.detect(cv);
+          warmLease.release();
+          if (
+            window.previousOrderDetection &&
+            hashable(window.previousOrderDetection.result) !==
+              window.previousOrderDetection.hash
+          )
+            throw Error(
+              "A subsequent photo mutated another order's raw detection",
+            );
+          window.previousOrderDetection = {
+            result: secondShared,
+            hash: hashable(secondShared),
+          };
+          if (
+            hashable(raw) !== hashable(firstShared) ||
+            hashable(firstShared) !== hashable(secondShared) ||
+            shared !== warm
+          )
+            throw Error("Shared order model changed raw inference");
           return {
+            sharedModelsIdentical: true,
+            coldModelMs,
+            warmModelMs,
             identical:
               hashable(first) === hashable(reused) &&
               hashable(first) === hashable(fresh),

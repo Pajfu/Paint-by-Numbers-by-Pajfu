@@ -4,6 +4,8 @@ async function executeOrderPhoto(order, row, token, progress, resources = {}) {
     ...resources,
     palette: defaultOrderPalette(row.settings.paletteId),
   };
+  const detectors = orderDetectorPool.acquire();
+  resources.detectors = detectors;
   let runner;
   const check = () => checkOperation(token),
     cancel = () => runner?.api.cancel();
@@ -28,6 +30,7 @@ async function executeOrderPhoto(order, row, token, progress, resources = {}) {
   } finally {
     cancellationListeners.delete(cancel);
     runner?.dispose();
+    detectors.release();
   }
 }
 async function generateOrderPhoto(order, row) {

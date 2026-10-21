@@ -16,14 +16,14 @@ const { chromium } = require("playwright"),
       pathToFileURL(path.resolve("malowanie-po-numerach.html")).href,
     );
     const result = await p.evaluate(async () => {
-      const W = 120,
-        H = 100,
+      const W = 450,
+        H = 450,
         cm = Uint8Array.from({ length: W * H }, (_, i) => (i % W < 60 ? 0 : 1));
       R = {
         W,
         H,
         cm,
-        px: 20,
+        px: 10,
         size: "45x45",
         land: false,
         originalCM: cm.slice(),
@@ -54,6 +54,7 @@ const { chromium } = require("playwright"),
       R.frameKey = workflowFrameKey();
       rf(R);
       rememberEdit();
+      paintingSaved(); // This fixture explicitly discards its saved test work.
       tabTo("pv");
       const original = {
         R,

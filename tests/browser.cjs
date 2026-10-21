@@ -181,6 +181,7 @@ const root = path.join(__dirname, "..");
     assert.ok(!svg.includes("undefined"));
     await page.evaluate(() => {
       $("free").checked = false;
+      paintingSaved(); // The following action intentionally regenerates the fixture.
       tabTo("settings");
     });
     await page.locator("#go").click();
