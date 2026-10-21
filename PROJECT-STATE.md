@@ -3,17 +3,18 @@
 ## Working rules
 - Zachowuj nieznane lokalne zmiany; przed pracą sprawdź Git. Edytuj źródła `src/`, nie wygenerowany HTML.
 - Nie commituj prywatnych zdjęć, projektów, geometrii, palet użytkownika ani lokalnych ścieżek. Dowody wizualne pozostają w ignorowanym `benchmark/outputs/`.
-- Nie merge'uj do main ani nie zmieniaj opublikowanych tagów/wydań bez polecenia. Wydanie `3.1.1 Final` na main zostało zatwierdzone przez użytkownika; starsze wydania pozostają niezmienione.
+- Nie merge'uj do main ani nie zmieniaj opublikowanych tagów/wydań bez polecenia. Wydanie `3.2.0 Final` na main zostało zatwierdzone przez użytkownika; starsze wydania pozostają niezmienione.
 - Po zmianach uruchamiaj właściwy build/testy. Porównania zdjęć wykonuj po istotnych etapach; zapisuj wygląd oraz czas całości i faz. Bez rutynowych dużych galerii.
 - Nie twórz HANDOFF/AGENTS ani kolejnych plików statusowych. Ten dokument opisuje bieżący stan; README używanie programu. Historia pozostaje w Git i wynikach benchmarków.
 - Zachowuj zgodność `.pbn` v3 z 3.0.0 Final i opublikowanych wyników automatyzacji. Nieaktualny cache ma pełny bezpieczny fallback; nie nadpisuj starych plików. Zgodność formatów sprzed Final nie jest wymagana.
 - Własny kod: zasady własnościowe Mikołaja Pawełka w LICENSE. Nie zmieniaj licencji/widoczności repo bez polecenia; zachowuj prawa składników zewnętrznych i atrybucje. Dokumenty nie są certyfikatem wyłączności do AI ani cudzego kodu.
 
 ## Verified revision
-- Branch: `automation-ai-source-variants`; aktualizacja: 2026-10-21. Bieżący kod UI: `3f52b8d6e164ce0b3599cb10cb7303bae1069678`; baza: `3247028`. Integracja AI wyłącznie OpenAI; Main/v3.1.1 bez zmian.
-- Deterministyczny build, 507 unit i pięć ukierunkowanych zestawów browser PASS: workflow (rzeczywiste generowanie i wykluczanie), guided workflow, palety, integralność projektu, AI variants. Dowód: `benchmark/color-indicator-results.json`. Podgląd lokalny: `benchmark/outputs/ui-workflow/colors-selected-excluded.png`; czasy generowania syntetycznego: `benchmark/outputs/color-indicator/workflow-results.json`. To nie porównanie szybkości ani ocena zdjęć.
-- Baza OpenAI: `benchmark/ai-source-variants-results.json`; pełne 57 browser i zgodność clean/draft Final potwierdzone w checkpointcie `7e7cef5`, nie uruchamiano ponownie całego kompletu przy zmianie wskaźnika kolorów. Scenariusz AI używa atrap płatnego API i modeli; generator/QA/eksporty rzeczywiste. Zero płatnych wywołań; jakość rzeczywistych edycji OpenAI niezweryfikowana.
-- Historyczne dowody wydania i optymalizacji pozostają w `benchmark/release-3.1.1-results.json` oraz `benchmark/audit-fixes-results.json`; każdy raport zachowuje własny zakres i revision.
+- Branch wydania: `main`; commit wskazywany tagiem `v3.2.0`; aktualizacja: 2026-10-21. Zweryfikowany kod bazowy: `379f058d65f73862da2428c33b4450c49e82a30b`. Przygotowanie wydania zmienia wersję/build ID i dokumentację; zachowanie HTML po normalizacji wersji/build ID dokładnie takie samo. Integracja AI wyłącznie OpenAI.
+- Wydanie 3.2.0: deterministyczny build, 507 unit i pełne 57 browser (38 core + 19 extended) PASS na HTML wydania. Dowód: `benchmark/release-3.2.0-results.json`; komplet logów lokalnie: `benchmark/outputs/release-3.2.0/`. Sprawdzono gotowe i draft projekty z rzeczywistych HTML 3.0.0/3.1.0/3.1.1: ta sama mapa, manual mask, pochodzenie oraz dokładna geometria gotowego projektu.
+- ZIP ma zweryfikowaną listę plików i hashe; zawiera HTML, licencje i opcjonalny łącznik. Test świeżej instalacji zależności produkcyjnych z rozpakowanej paczki, HTTP guard, start w przeglądarce bez błędów i składnia launchera Windows PASS.
+- Scenariusz OpenAI używa atrap płatnego API i modeli; generator/QA/eksporty rzeczywiste. Zero płatnych wywołań; jakość rzeczywistych edycji OpenAI i dostęp konta niezweryfikowane. Live models nie uruchamiano ponownie przy wydaniu; ostatni dowód inferencji pozostaje w audycie.
+- Historyczne raporty `benchmark/ai-source-variants-results.json`, `benchmark/color-indicator-results.json`, `benchmark/release-3.1.1-results.json` i `benchmark/audit-fixes-results.json` zachowują swój zakres i revision. Bieżący rerun nie nadpisuje historii benchmarków.
 
 ## Product goal
 Rozpoznawalny obraz z sensownymi, wygodnymi polami i czytelnym numerem w każdym polu na docelowym płótnie. Zachowywać ważną strukturę bez utrwalania każdej tonalnej wyspy; bez krzyżyków i atlasu zastępującego numery.
@@ -54,7 +55,7 @@ Brak potwierdzonego otwartego P0 w sprawdzonym zakresie. Nie oznacza to przebada
 - **NOT VERIFIED — prawa przed zewnętrzną dystrybucją:** dokumenty własnościowe nie certyfikują zakresu ochrony wkładu człowieka/AI ani historycznego łańcucha praw. Brak pełnego audytu wszystkich przechodnich zależności/binariów/modeli; respektować ich licencje i notices.
 
 ## P2 / later
-Po pilotażu: dalsze optymalizacje wyłącznie według pomiarów (lokalna przebudowa geometrii, delta historii, alokacje fitting/repair). GPU dopuszczone po wykazaniu zysku i równoważności; brak zweryfikowanego backendu. Integracja poczty pozostaje przyszłym etapem. Przygotowanie OpenAI jest zaimplementowane opcjonalnie na obecnym branchu; wydanie i kalibracja wymagają pilotażu z rzeczywistym API.
+Po pilotażu: dalsze optymalizacje wyłącznie według pomiarów (lokalna przebudowa geometrii, delta historii, alokacje fitting/repair). GPU dopuszczone po wykazaniu zysku i równoważności; brak zweryfikowanego backendu. Integracja poczty pozostaje przyszłym etapem. Przygotowanie OpenAI jest opcjonalną funkcją wydania 3.2.0; kalibracja jakości/kosztu wymaga pilotażu z rzeczywistym API.
 
 ## Important invariants
 - Manual = hard lock całego komponentu/granicy; automatic semantics = soft preservation struktury.

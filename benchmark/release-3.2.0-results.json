@@ -1,0 +1,106 @@
+{
+  "version": "3.2.0",
+  "releaseName": "3.2.0 Final",
+  "date": "2026-10-21",
+  "projectFormat": 3,
+  "codeCheckpoint": "379f058d65f73862da2428c33b4450c49e82a30b",
+  "htmlSha256": "f3d5f638ee14382b37bc57de6db33c5cbca04ea75c499a98828708e648e0b304",
+  "zipSha256": "7d3d714c74c56deda6ed57899dc0fa68f3c72178402fa07c33ff88741b0e920a",
+  "unitTests": {
+    "total": 507,
+    "passed": 507
+  },
+  "browserSuites": {
+    "core": 38,
+    "extended": 19,
+    "passed": 57,
+    "liveModelsRerun": false
+  },
+  "compatibility": [
+    {
+      "sourceEngine": "3.0.0",
+      "engine": "3.2.0",
+      "draft": false,
+      "exactMap": true,
+      "exactManualMask": true,
+      "retainedOrigin": true,
+      "exactCleanGeometry": true,
+      "cacheRestored": false,
+      "ready": true
+    },
+    {
+      "sourceEngine": "3.0.0",
+      "engine": "3.2.0",
+      "draft": true,
+      "exactMap": true,
+      "exactManualMask": true,
+      "retainedOrigin": true,
+      "exactCleanGeometry": null,
+      "cacheRestored": false,
+      "ready": true
+    },
+    {
+      "sourceEngine": "3.1.0",
+      "engine": "3.2.0",
+      "draft": false,
+      "exactMap": true,
+      "exactManualMask": true,
+      "retainedOrigin": true,
+      "exactCleanGeometry": true,
+      "cacheRestored": false,
+      "ready": true
+    },
+    {
+      "sourceEngine": "3.1.0",
+      "engine": "3.2.0",
+      "draft": true,
+      "exactMap": true,
+      "exactManualMask": true,
+      "retainedOrigin": true,
+      "exactCleanGeometry": null,
+      "cacheRestored": false,
+      "ready": true
+    },
+    {
+      "sourceEngine": "3.1.1",
+      "engine": "3.2.0",
+      "draft": false,
+      "exactMap": true,
+      "exactManualMask": true,
+      "retainedOrigin": true,
+      "exactCleanGeometry": true,
+      "cacheRestored": true,
+      "ready": true
+    },
+    {
+      "sourceEngine": "3.1.1",
+      "engine": "3.2.0",
+      "draft": true,
+      "exactMap": true,
+      "exactManualMask": true,
+      "retainedOrigin": true,
+      "exactCleanGeometry": null,
+      "cacheRestored": false,
+      "ready": true
+    }
+  ],
+  "packageSmoke": {
+    "version": "3.2.0",
+    "freshProductionDependencyInstall": true,
+    "zipLocalSharp": true,
+    "bridgeServedReleaseHtml": true,
+    "unauthorizedStatusRejected": true,
+    "noKeyStatusWorks": true,
+    "browserBootNoErrors": true,
+    "paidCalls": 0
+  },
+  "checks": {
+    "frozenDependencyInstall": true,
+    "onlyVersionAndBuildIdentityChangedDuringReleasePreparation": true,
+    "packageAllowlistAndEntryHashes": true,
+    "windowsLauncherSyntax": true,
+    "privateReferencesAndPalettesExcludedFromDistribution": true
+  },
+  "ci": "Full Engine checks workflow for the exact release revision must succeed before publication.",
+  "scope": "Optional OpenAI-only source preparation in automation, independent source/AI versions, guarded local connector and retry/cache ownership; visible used/available/excluded colors for single-image work. Generator algorithms unchanged during release preparation. No live paid provider calls or claims of actual AI quality/account access. Print and minimized Chrome acceptance remain open."
+}

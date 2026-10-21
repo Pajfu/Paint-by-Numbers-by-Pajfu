@@ -4,7 +4,7 @@ Lokalny generator Paint by Numbers: dobiera farby, tworzy pola i wspólne kontur
 
 ## Uruchomienie
 
-Wydanie **3.1.1 Final**: pobierz `malowanie-po-numerach.html` lub paczkę ZIP z [wydań projektu](https://github.com/Pajfu/MalowaniePoNumerachCodex/releases/tag/v3.1.1). ZIP zawiera aplikację i dokumenty licencji; wystarczy go rozpakować i otworzyć HTML. Plik `SHA256SUMS.txt` pozwala sprawdzić pobrane pliki. Branch `main` zawiera wersję wydaną; dalsze zmiany rozwijamy na osobnych branchach. Zachowujemy obsługę projektów `.pbn` zapisanych od **3.0.0 Final** (format v3). Zapisz własną paletę także jako osobny JSON do przenoszenia między komputerami.
+Wydanie **3.2.0 Final**: pobierz `malowanie-po-numerach.html` lub paczkę ZIP z [wydań projektu](https://github.com/Pajfu/MalowaniePoNumerachCodex/releases/tag/v3.2.0). Do zwykłego generowania wystarczy rozpakować ZIP i otworzyć HTML. Paczka zawiera również opcjonalny łącznik OpenAI, opisany poniżej, oraz dokumenty licencji. Plik `SHA256SUMS.txt` pozwala sprawdzić pobrane pliki. Branch `main` zawiera wersję wydaną; dalsze zmiany rozwijamy na osobnych branchach. Zachowujemy obsługę projektów `.pbn` zapisanych od **3.0.0 Final** (format v3). Zapisz własną paletę także jako osobny JSON do przenoszenia między komputerami.
 
 Otwórz `malowanie-po-numerach.html` w Edge lub Chrome. Serwer nie jest potrzebny. Podstawowy silnik pracuje lokalnie. Detekcja twarzy i zwierząt pobiera bibliotekę, WASM i modele MediaPipe z sieci; sama analiza odbywa się lokalnie. Ręczny przepływ AI jest osobną funkcją wymagającą świadomego użycia.
 
@@ -180,7 +180,7 @@ Modele detekcji są współdzielone między aktywnymi generatorami zamówień i 
 
 ## Opcjonalne przygotowanie zdjęcia przez OpenAI
 
-Funkcja rozwijana na branchu `automation-ai-source-variants` po wydaniu 3.1.1. Nie wymaga klucza do zwykłego generowania. W ustawieniach zdjęcia zamówienia wybierz **Źródłowy**, **Przygotowany przez AI** albo **Oba**. Wybór sam niczego nie wysyła; przygotowanie zaczyna się dopiero po uruchomieniu generowania lub kolejki. API jest osobno płatne; nie korzysta z limitu abonamentu ChatGPT.
+Opcjonalna funkcja dostępna od wydania 3.2.0. Nie wymaga klucza do zwykłego generowania. W ustawieniach zdjęcia zamówienia wybierz **Źródłowy**, **Przygotowany przez AI** albo **Oba**. Wybór sam niczego nie wysyła; przygotowanie zaczyna się dopiero po uruchomieniu generowania lub kolejki. API jest osobno płatne; nie korzysta z limitu abonamentu ChatGPT.
 
 AI otrzymuje wyłącznie zatwierdzony kadr PNG bez metadanych EXIF i nazw zamówień. Preset `pbn-natural-v1` ma poprawiać naturalne barwy, światło i czytelność kształtów, ograniczając przypadkową teksturę. Zachowuje w instrukcji oryginalny styl zdjęcia lub ilustracji. Poleca zachować tożsamość, oczy, brwi i charakterystyczne detale oraz nie dodawać numerów, konturów ani docelowej palety. Model generatywny nie gwarantuje zachowania każdego szczegółu — porównaj gotowe PBN. Każdy wariant przechodzi zwykłą analizę, generowanie i pełne QA.
 
@@ -188,7 +188,7 @@ Kadr AI ma dłuższy bok około 1536 px, oba wymiary są dopasowane do wielokrot
 
 Po uzyskaniu klucza API:
 
-1. Zainstaluj Node.js 24 i pnpm, następnie wykonaj `pnpm install --frozen-lockfile` w repozytorium.
+1. Zainstaluj Node.js 24 i pnpm 11. W rozpakowanym ZIP (albo repozytorium) wykonaj `pnpm install --prod --frozen-lockfile`. Łącznik wymaga zależności `sharp`; nie jest ona potrzebna do otwarcia samego HTML. Do prac programistycznych instaluj także zależności deweloperskie, zgodnie z sekcją Build i testy.
 2. Uruchom **Uruchom-AI.cmd**. Wpisz klucz w lokalnym, ukrytym polu konsoli. Możesz zostawić pole puste albo wcześniej ustawić `OPENAI_API_KEY` w środowisku procesu. Klucza nie wpisuj do plików projektu ani repozytorium.
 3. Otworzy się aplikacja pod `http://127.0.0.1:43127`. Łącznik działa tylko na komputerze lokalnym; pozostaw jego okno otwarte. Zatrzymanie: Ctrl+C. Alternatywa z już ustawionym kluczem: `pnpm ai:bridge` i otwarcie wyświetlonego adresu.
 4. Przy pierwszym przejściu z pliku HTML na lokalny adres zaimportuj własną paletę i wybierz folder zamówień. Przeglądarka przechowuje preferencje i uprawnienia osobno dla obu adresów.
@@ -206,7 +206,7 @@ Oficjalne źródła: [edycja obrazów](https://developers.openai.com/api/referen
 
 ## Build i testy
 
-Źródła są w `src/`; nie edytuj wygenerowanego HTML. Node.js 24 i pnpm 11:
+Pełne źródła i testy pobierz z repozytorium GitHub; paczka wydania zawiera aplikację i pliki uruchomieniowe łącznika, bez narzędzi build/test. Źródła są w `src/`; nie edytuj wygenerowanego HTML. Node.js 24 i pnpm 11:
 
 ```sh
 pnpm install --frozen-lockfile
