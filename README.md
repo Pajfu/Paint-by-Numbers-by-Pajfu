@@ -178,6 +178,32 @@ Oryginały, wyniki i ręczne poprawki nie są nadpisywane. Uszkodzony lub nieobs
 
 Modele detekcji są współdzielone między aktywnymi generatorami zamówień i przez 90 sekund bezczynności. Każde zdjęcie zachowuje osobne wykrycia, maski i ustawienia; palety oraz stan zwykłego edytora są odizolowane. Zestaw eksportów korzysta ze wspólnej sprawdzonej kopii obrazu.
 
+## Opcjonalne przygotowanie zdjęcia przez OpenAI
+
+Funkcja rozwijana na branchu `automation-ai-source-variants` po wydaniu 3.1.1. Nie wymaga klucza do zwykłego generowania. W ustawieniach zdjęcia zamówienia wybierz **Źródłowy**, **Przygotowany przez AI** albo **Oba**. Wybór sam niczego nie wysyła; przygotowanie zaczyna się dopiero po uruchomieniu generowania lub kolejki. API jest osobno płatne; nie korzysta z limitu abonamentu ChatGPT.
+
+AI otrzymuje wyłącznie zatwierdzony kadr PNG bez metadanych EXIF i nazw zamówień. Preset `pbn-natural-v1` ma poprawiać naturalne barwy, światło i czytelność kształtów, ograniczając przypadkową teksturę. Zachowuje w instrukcji oryginalny styl zdjęcia lub ilustracji. Poleca zachować tożsamość, oczy, brwi i charakterystyczne detale oraz nie dodawać numerów, konturów ani docelowej palety. Model generatywny nie gwarantuje zachowania każdego szczegółu — porównaj gotowe PBN. Każdy wariant przechodzi zwykłą analizę, generowanie i pełne QA.
+
+Kadr AI ma dłuższy bok około 1536 px, oba wymiary są dopasowane do wielokrotności 16 wymaganej przez API. Profil Szczegółowy jest limitem 2000 px, nie poleceniem sztucznego powiększania mniejszego zdjęcia. Docelowy kompromis rozdzielczość/jakość/koszt przygotowania AI wymaga przyszłej oceny na rzeczywistym API.
+
+Po uzyskaniu klucza API:
+
+1. Zainstaluj Node.js 24 i pnpm, następnie wykonaj `pnpm install --frozen-lockfile` w repozytorium.
+2. Uruchom **Uruchom-AI.cmd**. Wpisz klucz w lokalnym, ukrytym polu konsoli. Możesz zostawić pole puste albo wcześniej ustawić `OPENAI_API_KEY` w środowisku procesu. Klucza nie wpisuj do plików projektu ani repozytorium.
+3. Otworzy się aplikacja pod `http://127.0.0.1:43127`. Łącznik działa tylko na komputerze lokalnym; pozostaw jego okno otwarte. Zatrzymanie: Ctrl+C. Alternatywa z już ustawionym kluczem: `pnpm ai:bridge` i otwarcie wyświetlonego adresu.
+4. Przy pierwszym przejściu z pliku HTML na lokalny adres zaimportuj własną paletę i wybierz folder zamówień. Przeglądarka przechowuje preferencje i uprawnienia osobno dla obu adresów.
+5. W **Ustawienia automatyzacji → OpenAI** sprawdź połączenie (bez płatnego generowania), limit prób i ewentualnie wpisz orientacyjną cenę obrazu do szacowania kolejki. Domyślnie 5 prób na sesję łącznika; restart rozpoczyna nową sesję. Limit jest limitem liczby prób, nie gwarantowaną kwotą USD.
+
+Klucz pozostaje w pamięci łącznika, nie w HTML, przeglądarce, `.pbn` ani danych zamówienia. Aplikacja korzysta z jednego lokalnego adresu i stałego endpointu OpenAI; nie udostępnia arbitralnego proxy. Model i jakość są wybierane przy zdjęciu. Ich dostępność na konkretnym koncie wymaga przyszłej próby rzeczywistego API.
+
+Przygotowany obraz i kadr wejściowy trafiają do `.pbn-ai/` w folderze zamówienia. Pamięć łącznika znajduje się w ignorowanym `.pbn-local/ai-cache/` repozytorium. Ponowne generowanie z inną paletą lub trudnością wykorzystuje ten sam obraz AI; zmiana zdjęcia, kadru, modelu, jakości lub numeru próby wymaga osobnego przygotowania. **Nowa próba AI przy następnym generowaniu** świadomie dopuszcza nowe płatne żądanie. Po niepewnym wyniku lub błędzie nie ma automatycznych ponowień, także po restarcie. Anulowanie oczekiwania w aplikacji nie gwarantuje anulowania opłaty po stronie OpenAI; ukończona odpowiedź może pozostać w pamięci łącznika do ponownego wykorzystania.
+
+Wynik AI ma osobny folder z członem `-ai-`, własne v001/v002, historię i zatwierdzenie. Nazwy oraz numeracja wariantu źródłowego zachowują zgodność z dotychczasowymi wynikami. Każdy komplet AI zawiera również `zrodlo-ai.png`, `wejscie-ai.png` i dane przygotowania w raporcie. Oryginał pozostaje nienaruszony. W **Oceń wynik** przełączysz warianty, zachowując powiększenie i przesunięcie. Błąd jednego wariantu nie usuwa ukończonego drugiego.
+
+Integracja została sprawdzona z imitacją odpowiedzi API i syntetycznym obrazem; te testy nie wykonują płatnych wywołań i nie dowodzą jakości rzeczywistych edycji AI. Brak klucza nie przeszkadza w testach ani w dotychczasowej pracy źródłowej. Test łącznika: `node --test tests/ai-bridge.test.cjs tests/order-variants.test.cjs`; pełny test integracji: `node tests/ai-variants-browser.cjs`.
+
+Oficjalne źródła: [edycja obrazów](https://developers.openai.com/api/reference/resources/images/methods/edit), [klucze API](https://developers.openai.com/api/reference/overview#authentication), [dane API](https://developers.openai.com/api/docs/guides/your-data), [cennik](https://developers.openai.com/api/docs/pricing).
+
 ## Build i testy
 
 Źródła są w `src/`; nie edytuj wygenerowanego HTML. Node.js 24 i pnpm 11:
@@ -192,7 +218,7 @@ pnpm test:browser:all             # core + extended, przed wydaniem
 node scripts/test-browser.cjs all --list
 ```
 
-Jedyną listą skryptów przeglądarkowych jest `tests/suites.json`: `core` (37), `extended` (19), `live` (1). Runner sprawdza, czy każdy skrypt jest przypisany dokładnie raz, i zatrzymuje się na pierwszym błędzie. Testy jednostkowe są odkrywane przez `*.test.cjs`; fixtures nie są osobnymi testami. Testy przeglądarkowe domyślnie korzystają z Edge; dla Chromium ustaw `PBN_BROWSER=chromium` po `pnpm exec playwright install chromium`.
+Jedyną listą skryptów przeglądarkowych jest `tests/suites.json`: `core` (38), `extended` (19), `live` (1). Runner sprawdza, czy każdy skrypt jest przypisany dokładnie raz, i zatrzymuje się na pierwszym błędzie. Testy jednostkowe są odkrywane przez `*.test.cjs`; fixtures nie są osobnymi testami. Testy przeglądarkowe domyślnie korzystają z Edge; dla Chromium ustaw `PBN_BROWSER=chromium` po `pnpm exec playwright install chromium`.
 
 `pnpm test:browser:live` wymaga sieci/modeli i sprawdza rzeczywistą inferencję, dlatego nie jest częścią `all` ani zwykłego CI. `pnpm benchmark:semantics` to opcjonalny benchmark zdjęć (może generować podglądy), nie bramka testowa. Historyczne wyniki benchmarków pozostają zachowane. Bieżące ograniczenia, invariants i jeden następny task: [PROJECT-STATE.md](PROJECT-STATE.md).
 

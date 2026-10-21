@@ -10,17 +10,18 @@
 - Własny kod: zasady własnościowe Mikołaja Pawełka w LICENSE. Nie zmieniaj licencji/widoczności repo bez polecenia; zachowuj prawa składników zewnętrznych i atrybucje. Dokumenty nie są certyfikatem wyłączności do AI ani cudzego kodu.
 
 ## Verified revision
-- Branch wydania: `main`; tag `v3.1.1`, wersja `3.1.1 Final`; aktualizacja: 2026-10-21.
-- Baza napraw/testów/pomiarów: `4a7d2cdfad512e6177cb9f1cef08a5954f288268`; dokumentacja checkpointu: `c247a2e`. Przygotowanie wydania zmienia numer wersji/build ID, dokumentację i paczkę, nie algorytmy. Znormalizowany HTML jest dokładnie identyczny.
-- Portable HTML: 1 193 645 B; SHA-256 `c239bcb5995120f6206a47c6d03017cee31dfa22db879e8a88c6a2706de17f9c`. ZIP i jego zawartość sprawdzone według listy dozwolonych plików i hashy.
-- Baza: 496 unit oraz 37 core + 19 extended browser PASS (56 razem), rzeczywista inferencja na czterech publicznych zdjęciach PASS. Po zmianie numeru: build/frozen install, ponownie 496 unit, osiem ukierunkowanych native suites i clean/draft zapisane przez rzeczywisty HTML 3.0.0 Final PASS.
-- Dowód wydania: `benchmark/release-3.1.1-results.json`; pełne Engine checks na dokładnym commicie main jest bramką publikacji. Wyniki napraw/pomiarów: `benchmark/audit-fixes-results.json`. Każdy JSON zachowuje własny revision/scope; nie przypisuj historycznych pomiarów nowemu HTML.
+- Branch: `automation-ai-source-variants`; baza: `351ef76952a2c25eda42aecbad94fbc45ec68e8c` (v3.1.1 Final); aktualizacja: 2026-10-21. Main i wydanie pozostają bez zmian. Commit funkcji: `4828898c3d9fe8db946a1220adbcead443d5616b`.
+- Deterministyczny build oraz 507 unit i 38 core + 19 extended browser PASS (57 razem). Po końcowym doprecyzowaniu proporcji/promptu i formatowaniu szablonu ponowiono ukierunkowaną integrację AI; 507 unit obejmuje końcową recepturę. Clean/draft zapisane rzeczywistym HTML 3.0.0 Final odtworzone z tą samą mapą/manual mask/UUID i poprawnym QA.
+- Dowód: `benchmark/ai-source-variants-results.json`; lokalny podgląd i pełne logi: `benchmark/outputs/ai-source-variants/`. API płatne i ładowanie modeli zastąpione atrapą w nowym scenariuszu; generator, QA, HTTP, filesystem, eksporty, edycja i historia rzeczywiste. Zero płatnych wywołań; brak potwierdzenia jakości rzeczywistych edycji OpenAI.
+- Historyczne dowody wydania i optymalizacji pozostają w `benchmark/release-3.1.1-results.json` oraz `benchmark/audit-fixes-results.json`; ich zakres nie jest nowym pomiarem funkcji AI.
 
 ## Product goal
 Rozpoznawalny obraz z sensownymi, wygodnymi polami i czytelnym numerem w każdym polu na docelowym płótnie. Zachowywać ważną strukturę bez utrwalania każdej tonalnej wyspy; bez krzyżyków i atlasu zastępującego numery.
 
 ## Current pipeline
 Kadr/profil/trudność → detekcja human/pet i sparse contrast evidence → ważona paleta i assignment LAB → bazowa redukcja z oceną źródła/geometrii/numeru → korekta kolorów → semantic noise i smallest-first microfield cleanup → ograniczone scalanie tekstury i poziomowe uproszczenie → budżet pól/per-number ze wspólnym evaluatorem → konsolidacja i local repair → opcjonalny neck repair oraz ograniczony tail pass → transakcyjna końcowa redukcja do limitu → geometria/numery/QA → adaptive shared contours w Workerach → pełna walidacja grafu/numerów → vector disk-opening z lokalnym fallback → vector brush core → końcowa semantyka/source account → publikacja.
+
+Automatyzacja może przygotować zatwierdzony kadr przez opcjonalny lokalny łącznik OpenAI, a następnie uruchamia ten sam pipeline niezależnie dla źródła i AI. Domyślnie wariant źródłowy, bez API.
 
 Edycja kolorów/kształtu publikuje jawny draft. Zakończenie edycji lub eksport przygotowują rzeczywistą geometrię/numery i pełne QA bez automatycznego przemalowania ręcznej mapy. Zestaw eksportów zamówienia korzysta następnie z jednej świeżo sprawdzonej, prywatnej kopii rysunku.
 
@@ -32,6 +33,7 @@ Edycja kolorów/kształtu publikuje jawny draft. Zakończenie edycji lub eksport
 - **Ochrona pracy/import:** niezapisane poprawki chronione przy zamykaniu i zastępowaniu obrazu/projektu/generacji/AI, także po Undo/Redo. Save point tylko dla faktycznie zapisanego wyniku. To ostrzeżenie, nie autosave. `.pbn` wymaga zgodności mapy/px/cm/płótna/orientacji, poprawnych parametrów i odrębnych numerów różnych farb; niepoprawny import odrzucany atomowo. Clean/draft Final zachowują mapę, manual mask i UUID.
 - **AI i palety:** spóźnione wyniki wiązane ze źródłem/kadrem/zadaniem/kolejnością; oba importery palet walidują przed publikacją. Zmiany aktywnych farb/RGB/kolejności identyfikowane SHA-256; zmiana samej nazwy nie unieważnia używanych farb. Brak palety blokuje kolejkę przed startem. Stare wyniki pozostają czytelne z jawnym brakiem potwierdzenia zawartości palety.
 - **Automatyzacja:** foldery zamówień, zatwierdzanie kadru, paleta zdjęcia, kolejka/anulowanie, opcjonalne dwa obrazy jednocześnie, niezależne wersje źródłowego zdjęcia, komplet PNG/SVG/.pbn/raport, ocena i poprawione wersje. Oryginały/wyniki nie są nadpisywane. Transakcje zapisów i konflikty drugiej sesji mają regresje. Poczta nie jest podłączona.
+- **Opcjonalne OpenAI w automatyzacji:** źródłowy/AI/oba, odrębne wersje i akceptacja, porównanie z zachowaniem zoomu, edycja AI i zgodna linia pochodzenia projektu. Zatwierdzony kadr PNG bez EXIF/nazw, receptura pbn-natural-v1. Łącznik tylko loopback, klucz wyłącznie w środowisku procesu, capability+same-origin, limit prób. Trwały cache/deduplikacja i brak automatycznego ponowienia niepewnego żądania; wynik zapisany w zamówieniu działa bez łącznika. Zmiana palety/trudności ponownie używa przygotowania. Spóźniona odpowiedź/anulowanie/błąd zachowują źródło. Testy z atrapą płatnego API, bez oceny rzeczywistej jakości.
 - **Eksport:** świeże QA raz na zestaw automatyzacji, prywatne ścieżki/etykiety/paleta zamiast pełnej kopii fitting graph. SVG i PNG używają tych samych rendererów co zwykły eksport. Metadane pochodzenia obejmują deterministyczny build ID.
 - **Pamięć/start:** Undo zachowuje 20 skompresowanych wpisów; przyspieszające widoki mają szacowany budżet 64 MiB, po usunięciu przechodzą pełne odtworzenie/QA. Kodowanie nieruchomych obrazów współdzielone, canvas nie jest cache'owany. Zapis i odczyt mają zgodny limit 250 MiB. Inspektor zamówienia tworzony dopiero po wyborze zdjęcia (regresja 500 kart).
 - **Modele:** izolowane generatory współdzielą runtime modeli podczas aktywnych zadań i 90 s bezczynności, nie maski/wyniki zdjęć. Testy lease/cancel/retry/zwolnienia oraz rzeczywista inferencja na portrecie, okularach, kocie i psie: dokładnie te same wyniki i maski.
@@ -42,6 +44,7 @@ Edycja kolorów/kształtu publikuje jawny draft. Zakończenie edycji lub eksport
 Brak potwierdzonego otwartego P0 w sprawdzonym zakresie. Nie oznacza to przebadania wszystkich wejść; dawne zgłoszenie stress input bez pełnego snapshotu pozostaje niezweryfikowane.
 
 ## Open P1
+- **NOT VERIFIED — rzeczywiste OpenAI:** użytkownik nie ma jeszcze klucza. Brak potwierdzenia dostępu do modeli na jego koncie, kosztów, czasu i zachowania tożsamości/detali. Przyszły mały pilotaż porównujący źródło i AI, także obraz ilustracyjny oraz profil Szczegółowy. Testy mock nie dowodzą poprawy wyglądu. API osobno płatne; nie obiecuj kosztu ani anulowania opłaty.
 - **NOT VERIFIED — odbiór operatora:** ręczna edycja krawędzi ma regresje transakcji/topologii/QA, ale precyzję chwytu, promień i detale po adaptive trzeba ocenić na rzeczywistym wzorze. Zwężenie może prawidłowo utworzyć blocker wymagający korekty; nie omijać QA.
 - **NOT VERIFIED — fizyczne farby/wydruk:** fabryczne 150 kolorów ma walidację i regresje, nie zgodność z zapasem operatora ani pełny odbiór fotograficzny. Pilotaż na rzeczywistej lokalnej palecie. Font 4,5 pt bez fizycznej próby; użytkownik obecnie nie może drukować. SVG korzysta z ogólnego sans-serif bez osadzonego fontu.
 - **PARTIALLY FIXED / NOT VERIFIED — Chrome w tle:** międzyfazowe timery zastąpione kolejką zadań, ale brak wiarygodnej próby hidden/freeze w docelowym zminimalizowanym Chrome. Energy Saver/throttling i sen systemu pozostają niezależne. Użytkownik odłożył ręczny test.
@@ -51,7 +54,7 @@ Brak potwierdzonego otwartego P0 w sprawdzonym zakresie. Nie oznacza to przebada
 - **NOT VERIFIED — prawa przed zewnętrzną dystrybucją:** dokumenty własnościowe nie certyfikują zakresu ochrony wkładu człowieka/AI ani historycznego łańcucha praw. Brak pełnego audytu wszystkich przechodnich zależności/binariów/modeli; respektować ich licencje i notices.
 
 ## P2 / later
-Po pilotażu: dalsze optymalizacje wyłącznie według pomiarów (lokalna przebudowa geometrii, delta historii, alokacje fitting/repair). GPU dopuszczone po wykazaniu zysku i równoważności; brak zweryfikowanego backendu. Integracja poczty oraz przygotowanie zdjęcia przez ChatGPT pozostają osobnymi przyszłymi etapami. Nie wdrażać ich w ramach napraw bieżącego audytu.
+Po pilotażu: dalsze optymalizacje wyłącznie według pomiarów (lokalna przebudowa geometrii, delta historii, alokacje fitting/repair). GPU dopuszczone po wykazaniu zysku i równoważności; brak zweryfikowanego backendu. Integracja poczty pozostaje przyszłym etapem. Przygotowanie OpenAI jest zaimplementowane opcjonalnie na obecnym branchu; wydanie i kalibracja wymagają pilotażu z rzeczywistym API.
 
 ## Important invariants
 - Manual = hard lock całego komponentu/granicy; automatic semantics = soft preservation struktury.
@@ -61,21 +64,24 @@ Po pilotażu: dalsze optymalizacje wyłącznie według pomiarów (lokalna przebu
 - Brak numeru, hard microfield, potwierdzona niemalowalność całego pola, niewiarygodny pomiar i jawny konflikt wymagają reakcji. Lokalny brush/tail/neck warning nie wymusza naprawy i sam nie blokuje eksportu. Extra labels nie zawyżają coverage.
 - Draft nie jest certyfikatem QA. Finalizacja edycji nie przemalowuje ręcznej mapy ani nie uruchamia region repair. Smoothing nie naprawia topologii regionu.
 - Source ledger liczy dodatni wzrost źródłowego ΔE względem original quantization w bieżącej palecie; poprawa innych pikseli nie kasuje szkody. Opcjonalne mean loss 2,4 / semantic mean loss 1,2; tag 3 waga 1, ≥4 waga 4. Obowiązkowe hard cleanup może przekroczyć limit, ale nadal jest rozliczane; późniejsze etapy nie dostają nowego konta. Changed fraction to diagnostyka, nie samodzielne veto.
+- OpenAI opt-in: wybór wariantu nie wysyła zdjęcia; dopiero generowanie. Nigdy nie zapisuj klucza API w HTML/przeglądarce/PBN/zamówieniu. Oryginał i istniejące wyniki pozostają nienaruszone; warianty mają odrębne liczniki. Timeout/anulowanie nie uprawniają do automatycznego powtórzenia płatnego żądania. Limit prób nie jest limitem USD.
 - Zapisane krzywe są kandydatem do pełnej bieżącej walidacji; hash/build ID/podgląd/metadane UUID nie uprawniają do eksportu ani nie uwierzytelniają licencji. Nie umieszczaj kluczy prywatnych w repo/HTML.
 
 ## Useful test commands
 ```sh
 pnpm build
 pnpm test
-pnpm test:browser                 # 37 core, CI
+pnpm test:browser                 # 38 core, CI
 pnpm test:browser:extended        # 19 dodatkowych
-pnpm test:browser:all             # komplet 56 bez live
+pnpm test:browser:all             # komplet 57 bez live
 pnpm test:browser:live            # modele/sieć, 4 publiczne zdjęcia
 node scripts/test-browser.cjs all --list
 node tests/audit-fixes-browser.cjs
+node --test tests/ai-bridge.test.cjs tests/order-variants.test.cjs
+node tests/ai-variants-browser.cjs
 pnpm benchmark:semantics         # opcjonalny corpus zdjęć, nie CI
 ```
 Benchmarki wymagające prywatnych snapshotów nie są domyślnymi testami. Porównania: te same wejścia/paleta/ustawienia, rozgrzanie i naprzemienne A/B, czas całości oraz faz; osobno cold/warm modeli. Nie wyciągać procentu całej generacji z pomiaru jednej fazy.
 
 ## Next single task
-**Odbiór ręcznego przesuwania krawędzi na jednym rzeczywistym wzorze przez operatora.** Przy powiększeniu rozszerzyć i zwęzić pole, wykonać serię/Cofnij/Ponów/Zakończ edycję i ocenić chwyt, promień oraz detale po adaptive. Ukończenie: akceptacja wyglądu i wygody, zachowana edycja po zapisaniu/ponownym otwarciu `.pbn`, zgodny końcowy SVG; ewentualny blocker po zwężeniu jest zrozumiały i możliwy do skorygowania. Regresje syntetyczne już przechodzą, brak jeszcze tego odbioru; nie rozszerzać narzędzia do edycji węzłów przed oceną.
+**Pilotaż OpenAI, gdy użytkownik uzyska klucz.** Jedno zatwierdzone zdjęcie, źródłowy i AI przy identycznej palecie/płótnie/trudności. Sprawdzić rzeczywisty dostęp do modelu, koszt/usage/czas, oczy/tożsamość/kolory, cały komplet eksportów i ponowne użycie cache bez nowego żądania. Ukończenie: wizualna akceptacja operatora oraz potwierdzone zachowanie odrębnych wersji i oryginału. Do tego czasu nie wykonywać płatnych prób ani nie deklarować poprawy jakości. Odbiór ręcznych granic, fizycznego druku i zminimalizowanego Chrome pozostaje otwarty w P1.
