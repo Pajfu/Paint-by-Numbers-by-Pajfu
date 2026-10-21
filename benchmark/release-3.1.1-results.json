@@ -1,0 +1,89 @@
+{
+  "version": "3.1.1",
+  "releaseName": "3.1.1 Final",
+  "date": "2026-10-21",
+  "projectFormat": 3,
+  "codeCheckpoint": "c247a2e3f57b5f54740f4b44ae0385a254a20ceb",
+  "htmlSha256": "c239bcb5995120f6206a47c6d03017cee31dfa22db879e8a88c6a2706de17f9c",
+  "zipSha256": "87ee338869248413c966e488906615e679b0aa80f2526198e465e6427efa9ce3",
+  "unitTests": {
+    "total": 496,
+    "passed": 496
+  },
+  "browserSuites": {
+    "core": 37,
+    "extended": 19,
+    "allPassedAtCheckpoint": true,
+    "checkpointVersion": "3.1.0",
+    "checkpointResults": "benchmark/audit-fixes-results.json",
+    "liveModelsAtCheckpoint": 4
+  },
+  "nativeSuitesAfterVersion": [
+    {
+      "name": "audit-fixes-browser",
+      "passed": true
+    },
+    {
+      "name": "export-provenance-browser",
+      "passed": true
+    },
+    {
+      "name": "project-integrity-browser",
+      "passed": true
+    },
+    {
+      "name": "project-fast-open-browser",
+      "passed": true
+    },
+    {
+      "name": "boundary-edit-browser",
+      "passed": true
+    },
+    {
+      "name": "legal-browser",
+      "passed": true
+    },
+    {
+      "name": "guided-workflow-browser",
+      "passed": true
+    },
+    {
+      "name": "order-generation-browser",
+      "passed": true
+    }
+  ],
+  "compatibility": [
+    {
+      "sourceEngine": "3.0.0",
+      "engine": "3.1.1",
+      "draft": false,
+      "exactMap": true,
+      "exactManualMask": true,
+      "retainedOrigin": true,
+      "exactCleanGeometry": true,
+      "cacheRestored": false,
+      "ready": true
+    },
+    {
+      "sourceEngine": "3.0.0",
+      "engine": "3.1.1",
+      "draft": true,
+      "exactMap": true,
+      "exactManualMask": true,
+      "retainedOrigin": true,
+      "exactCleanGeometry": null,
+      "cacheRestored": false,
+      "ready": true
+    }
+  ],
+  "checks": {
+    "frozenDependencyInstall": true,
+    "onlyVersionAndBuildIdentityChanged": true,
+    "metadataVersionMatchesPackage": true,
+    "packageAllowlistAndEntryHashes": true,
+    "factoryPaletteColors": 150,
+    "privateReferencesAndPalettesExcludedFromDistribution": true
+  },
+  "ci": "Full Engine checks workflow for the exact release revision must succeed before publication.",
+  "scope": "Per-photo palettes, six reproduced audit bug fixes and seven measured/tested optimizations since 3.1.0. Release preparation changes metadata and documentation, not algorithms. No claim of a general whole-generation speedup. Physical print and actual minimized Chrome acceptance remain open."
+}

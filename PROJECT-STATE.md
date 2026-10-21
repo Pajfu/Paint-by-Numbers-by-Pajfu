@@ -3,19 +3,18 @@
 ## Working rules
 - Zachowuj nieznane lokalne zmiany; przed pracą sprawdź Git. Edytuj źródła `src/`, nie wygenerowany HTML.
 - Nie commituj prywatnych zdjęć, projektów, geometrii, palet użytkownika ani lokalnych ścieżek. Dowody wizualne pozostają w ignorowanym `benchmark/outputs/`.
-- Nie merge'uj do main ani nie zmieniaj opublikowanych tagów/wydań bez polecenia. `main` i `v3.1.0` pozostają zatwierdzonym wydaniem.
+- Nie merge'uj do main ani nie zmieniaj opublikowanych tagów/wydań bez polecenia. Wydanie `3.1.1 Final` na main zostało zatwierdzone przez użytkownika; starsze wydania pozostają niezmienione.
 - Po zmianach uruchamiaj właściwy build/testy. Porównania zdjęć wykonuj po istotnych etapach; zapisuj wygląd oraz czas całości i faz. Bez rutynowych dużych galerii.
 - Nie twórz HANDOFF/AGENTS ani kolejnych plików statusowych. Ten dokument opisuje bieżący stan; README używanie programu. Historia pozostaje w Git i wynikach benchmarków.
 - Zachowuj zgodność `.pbn` v3 z 3.0.0 Final i opublikowanych wyników automatyzacji. Nieaktualny cache ma pełny bezpieczny fallback; nie nadpisuj starych plików. Zgodność formatów sprzed Final nie jest wymagana.
 - Własny kod: zasady własnościowe Mikołaja Pawełka w LICENSE. Nie zmieniaj licencji/widoczności repo bez polecenia; zachowuj prawa składników zewnętrznych i atrybucje. Dokumenty nie są certyfikatem wyłączności do AI ani cudzego kodu.
 
 ## Verified revision
-- Branch: `automation-image-palette`.
-- Commit kodu/testów/pomiarów: `4a7d2cdfad512e6177cb9f1cef08a5954f288268`; aktualizacja dokumentu: 2026-10-21.
-- Wersja aplikacji nadal `3.1.0`; to rozwój na branchu, bez nowego wydania. Opublikowane main/tag: `9d11695eb38ac43f8883555a40e652dc04314b40`.
-- Portable HTML: 1 193 645 B; SHA-256 `16fec8ef517aa4a91da82234490c4fec160bdb15e15bf1e79f36c287f2a40467`. Ponowny build daje identyczny plik.
-- Build/format PASS; 496 unit oraz 37 core + 19 extended browser PASS (56 razem). Dodatkowo rzeczywista inferencja na czterech publicznych zdjęciach i import clean/draft zapisanych przez rzeczywisty HTML 3.0.0 Final PASS.
-- Bieżący dowód: `benchmark/audit-fixes-results.json`. Inne JSON-y zachowują własny revision/scope; nie przypisuj historycznych pomiarów bieżącemu HTML.
+- Branch wydania: `main`; tag `v3.1.1`, wersja `3.1.1 Final`; aktualizacja: 2026-10-21.
+- Baza napraw/testów/pomiarów: `4a7d2cdfad512e6177cb9f1cef08a5954f288268`; dokumentacja checkpointu: `c247a2e`. Przygotowanie wydania zmienia numer wersji/build ID, dokumentację i paczkę, nie algorytmy. Znormalizowany HTML jest dokładnie identyczny.
+- Portable HTML: 1 193 645 B; SHA-256 `c239bcb5995120f6206a47c6d03017cee31dfa22db879e8a88c6a2706de17f9c`. ZIP i jego zawartość sprawdzone według listy dozwolonych plików i hashy.
+- Baza: 496 unit oraz 37 core + 19 extended browser PASS (56 razem), rzeczywista inferencja na czterech publicznych zdjęciach PASS. Po zmianie numeru: build/frozen install, ponownie 496 unit, osiem ukierunkowanych native suites i clean/draft zapisane przez rzeczywisty HTML 3.0.0 Final PASS.
+- Dowód wydania: `benchmark/release-3.1.1-results.json`; pełne Engine checks na dokładnym commicie main jest bramką publikacji. Wyniki napraw/pomiarów: `benchmark/audit-fixes-results.json`. Każdy JSON zachowuje własny revision/scope; nie przypisuj historycznych pomiarów nowemu HTML.
 
 ## Product goal
 Rozpoznawalny obraz z sensownymi, wygodnymi polami i czytelnym numerem w każdym polu na docelowym płótnie. Zachowywać ważną strukturę bez utrwalania każdej tonalnej wyspy; bez krzyżyków i atlasu zastępującego numery.
