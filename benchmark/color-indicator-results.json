@@ -1,0 +1,41 @@
+{
+  "schema": 1,
+  "date": "2026-10-21",
+  "branch": "automation-ai-source-variants",
+  "baseRevision": "3247028efb092e9c9e64efdf2510bb4b6b2e0d4b",
+  "scope": "Single-image palette status UI. Existing exclusion policy and generation algorithms unchanged; changes and restores are blocked while a job runs.",
+  "html": {
+    "bytes": 1236569,
+    "sha256": "e5e826a287112a0594fbda364741da0345969315233cbcaf31c303595b620355",
+    "deterministicBuild": true
+  },
+  "tests": {
+    "unitPass": 507,
+    "unitFail": 0,
+    "browserScripts": [
+      "workflow-browser.cjs",
+      "guided-workflow-browser.cjs",
+      "palette-settings-browser.cjs",
+      "project-integrity-browser.cjs",
+      "ai-variants-browser.cjs"
+    ],
+    "pass": true
+  },
+  "checks": [
+    "zoom-pan-hit-undo",
+    "neighbor-first-picker",
+    "persistent-draggable-resizable-panel",
+    "exclusion-profile-seed-project-session-free",
+    "visible-used-available-excluded-colors-and-restore-without-map-change",
+    "analysis-progress-cancel",
+    "single-png",
+    "responsive"
+  ],
+  "realPaidCalls": 0,
+  "localVisual": "benchmark/outputs/ui-workflow/colors-selected-excluded.png",
+  "localGenerationTimings": "benchmark/outputs/color-indicator/workflow-results.json",
+  "limitations": [
+    "Synthetic visual fixture; no new real-photo quality or performance comparison",
+    "OpenAI response mocked in AI integration; no live provider call"
+  ]
+}

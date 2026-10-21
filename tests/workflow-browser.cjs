@@ -35,6 +35,7 @@ const { chromium } = require("playwright"),
     );
     assert(await page.locator("#crop-empty").isVisible());
     assert(!(await page.locator("#crop-content").isVisible()));
+    assert(!(await page.locator("#image-colors").isVisible()));
     assert.equal(await page.locator("[data-workflow]").count(), 4);
     const before = await page.evaluate(() => {
       const W = 200,
@@ -277,6 +278,73 @@ const { chromium } = require("playwright"),
     };
     await generate();
     assert(await page.locator("#quality.ready").isVisible());
+    assert(await page.locator("#image-colors").isVisible());
+    assert(!(await page.locator("#image-colors-used").isVisible()));
+    await page.locator("#image-colors > summary").click();
+    assert(await page.locator("#image-colors-used").isVisible());
+    assert.equal(
+      await page.locator("#ucp button").count(),
+      await page.evaluate(() => R.used.length),
+    );
+    await page.evaluate(() => {
+      window.colorsBeforeExclude = R.cm.slice();
+    });
+    await page.evaluate(() => exclude("#DCAA50"));
+    const restoreColor = page.getByRole("button", {
+      name: "Przywróć kolor #DCAA50",
+      exact: true,
+    });
+    assert(await restoreColor.isVisible());
+    assert.equal(await page.locator("#ucp .excluded").count(), 1);
+    assert.match(
+      await page.locator("#image-colors-summary").textContent(),
+      /1 wykluczonych/,
+    );
+    assert(
+      await page.evaluate(() =>
+        colorsBeforeExclude.every((v, i) => v === R.cm[i]),
+      ),
+    );
+    await page.locator("#image-colors-available-title").click();
+    assert.equal(
+      await page.locator("#image-colors-available .excluded").count(),
+      1,
+    );
+    assert.match(
+      await page.locator("#image-colors-available .excluded").textContent(),
+      /Wykluczony/,
+    );
+    await page.evaluate(() => {
+      window.inactivePaint = pal.find((p) => p.on && !excl.has(hex(p.c)));
+      inactivePaint.on = false;
+      rp();
+    });
+    assert.equal(
+      await page.locator("#image-colors-available .inactive").count(),
+      1,
+    );
+    assert.match(
+      await page.locator("#image-colors-available .inactive").textContent(),
+      /Wyłączony/,
+    );
+    await page.evaluate(() => {
+      inactivePaint.on = true;
+      rp();
+    });
+    await page.screenshot({
+      path: path.join(out, "colors-selected-excluded.png"),
+      fullPage: true,
+    });
+    await restoreColor.click();
+    assert.equal(
+      await page.locator("#image-colors-excluded button").count(),
+      0,
+    );
+    assert.equal(await page.locator("#exl i").count(), 0);
+    await page.evaluate(() => exclude("#DCAA50"));
+    await page.locator("#image-colors-restore").click();
+    assert(await page.evaluate(() => !excl.size));
+    assert(await page.locator("#image-colors-restore").isDisabled());
     await page.evaluate(() => exclude("#DCAA50"));
     await generate();
     assert(
@@ -291,11 +359,16 @@ const { chromium } = require("playwright"),
       await page.evaluate(() => excl.has("#dcaa50") && !excl.has("#DCAA50")),
     );
     assert.equal(await page.evaluate(() => selCol), "");
+    assert(await restoreColor.isVisible());
     await page.reload();
     await page.waitForFunction(() => typeof excl !== "undefined");
     assert(await page.evaluate(() => excl.has("#dcaa50")));
     await page.locator("#fi").setInputFiles(fixture);
     await page.waitForFunction(() => !!img);
+    await page.evaluate(() => tabTo("settings"));
+    await page.locator("#image-colors > summary").click();
+    assert(await restoreColor.isVisible());
+    assert(!(await page.locator("#image-colors-used").isVisible()));
     await page.evaluate(() => {
       $("sc").value = "none";
     });
@@ -311,7 +384,14 @@ const { chromium } = require("playwright"),
     );
     await page.evaluate(() => {
       $("free").checked = true;
+      $("free").dispatchEvent(new Event("change"));
     });
+    assert.match(
+      await page.locator("#image-colors-summary").textContent(),
+      /paleta automatyczna/,
+    );
+    assert(!(await page.locator("#image-colors-available").isVisible()));
+    assert(await restoreColor.isVisible());
     await generate();
     assert(
       await page.evaluate(() =>
@@ -332,6 +412,8 @@ const { chromium } = require("playwright"),
         checkOperation(token);
       });
     });
+    assert(await restoreColor.isDisabled());
+    assert(await page.locator("#image-colors-restore").isDisabled());
     assert.deepEqual(
       await page.evaluate(() => ({
         value: $("task-meter").value,
@@ -405,6 +487,7 @@ const { chromium } = require("playwright"),
             "neighbor-first-picker",
             "persistent-draggable-resizable-panel",
             "exclusion-profile-seed-project-session-free",
+            "visible-used-available-excluded-colors-and-restore-without-map-change",
             "analysis-progress-cancel",
             "single-png",
             "responsive",

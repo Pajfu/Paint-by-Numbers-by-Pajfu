@@ -78,6 +78,7 @@ function syncWorkflowLayout(t = tab) {
             ? "edit"
             : "export";
   document.body.dataset.stage = stage;
+  syncImageColors();
   $("settings-panel").hidden = stage !== "settings";
   document.querySelector(".workflow").hidden = ["start", "automation"].includes(
     stage,

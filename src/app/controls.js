@@ -531,13 +531,7 @@ $("vb").onclick = () =>
     msg("Gotowe");
   });
 $("exb").onclick = () => exclude(selCol);
-$("exa").onclick = () => {
-  excl.clear();
-  exSave();
-  rex();
-  rp();
-  ruc();
-};
+$("exa").onclick = () => restoreExcludedColor();
 $("sc").onchange = scHint;
 try {
   const savedDebug = localStorage.getItem("pbn-detection-debug");
@@ -551,6 +545,7 @@ $("detdbg").addEventListener("change", () => {
 $("ls").onchange = (e) => sel(+e.target.value);
 $("free").onchange = (e) => {
   $("pl").style.opacity = e.target.checked ? 0.35 : 1;
+  syncImageColors();
 };
 $("rn").onclick = () => ($("seed").value = (Math.random() * 1e6) | 0);
 $("go").onclick = $("go2").onclick = () => exclusive(gen);

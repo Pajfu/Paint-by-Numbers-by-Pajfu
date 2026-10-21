@@ -111,6 +111,94 @@ const exSave = () => {
     sessionStorage.setItem("pbn-excl", JSON.stringify([...excl]));
   } catch (_) {}
 };
+function restoreExcludedColor(h) {
+  if (operationBusy) return;
+  if (h) excl.delete(h);
+  else excl.clear();
+  exSave();
+  rex();
+  rp();
+  ruc();
+}
+function syncImageColors() {
+  const panel = $("image-colors");
+  if (!panel) return;
+  panel.hidden =
+    !img ||
+    !["settings", "edit", "export"].includes(document.body.dataset.stage);
+  if (panel.hidden) return;
+  const current = !!R?.used && resultMatchesFrame(),
+    free = $("free").checked,
+    available = pal.filter((p) => p.on && !excl.has(hex(p.c))).length;
+  const signature = JSON.stringify([
+    current ? R.used.length : -1,
+    free,
+    operationBusy,
+    [...excl],
+    lists[li]?.n,
+    pal.map((p) => [p.c, p.on, p.code, p.name]),
+  ]);
+  if (panel.dataset.signature === signature) return;
+  panel.dataset.signature = signature;
+  $("image-colors-summary").textContent = [
+    ...(current ? [`${R.used.length} użytych w obrazie`] : []),
+    free ? "paleta automatyczna" : `${available} dostępnych farb`,
+    `${excl.size} wykluczonych`,
+  ].join(" · ");
+  $("image-colors-used").hidden = !current;
+  $("image-colors-note").textContent =
+    "Wykluczenia dotyczą następnej generacji — nie zmieniają kolorów ani pól obecnego obrazu.";
+  $("image-colors-available-title").textContent = free
+    ? "Dobór kolorów automatyczny"
+    : `Paleta do następnej generacji: ${lists[li]?.n || "wybrana"} · ${available}/${pal.length} dostępnych`;
+  const grid = $("image-colors-available");
+  grid.replaceChildren();
+  grid.hidden = free;
+  $("image-colors-available-note").textContent = free
+    ? "Program dobierze kolory spoza listy, respektując wykluczenia."
+    : "Dostępne farby to zbiór do wyboru — generator nie musi użyć ich wszystkich. Wyłączone farby pomija; listę zmienisz w Dostosuj ustawienia → Lista kolorów.";
+  if (!free)
+    for (const p of pal) {
+      const h = hex(p.c),
+        excluded = excl.has(h),
+        tile = document.createElement("span"),
+        swatch = document.createElement("span"),
+        name = document.createElement("span");
+      tile.className =
+        "image-color-chip" +
+        (excluded ? " excluded" : !p.on ? " inactive" : "");
+      swatch.className = "image-color-swatch";
+      swatch.style.background = h;
+      name.textContent = `${p.code || h.toUpperCase()} · ${excluded ? "Wykluczony" : p.on ? "Dostępny" : "Wyłączony"}`;
+      tile.title = [p.name, p.code, h.toUpperCase()]
+        .filter(Boolean)
+        .join(" · ");
+      tile.append(swatch, name);
+      grid.append(tile);
+    }
+  const exclusions = $("image-colors-excluded");
+  exclusions.replaceChildren();
+  $("image-colors-excluded-title").textContent =
+    `Wykluczone z następnej generacji (${excl.size})`;
+  if (!excl.size) exclusions.textContent = "Brak wykluczonych kolorów.";
+  for (const h of excl) {
+    const button = document.createElement("button"),
+      swatch = document.createElement("span"),
+      name = document.createElement("span");
+    button.type = "button";
+    button.className = "image-color-chip excluded";
+    button.setAttribute("aria-label", `Przywróć kolor ${h.toUpperCase()}`);
+    button.disabled = operationBusy;
+    swatch.className = "image-color-swatch";
+    swatch.style.background = h;
+    name.textContent = `${h.toUpperCase()} · Przywróć`;
+    button.append(swatch, name);
+    button.onclick = () => restoreExcludedColor(h);
+    exclusions.append(button);
+  }
+  $("image-colors-restore").disabled = operationBusy || !excl.size;
+  $("image-colors-restore").onclick = () => restoreExcludedColor();
+}
 function rex() {
   const o = $("exl");
   o.innerHTML = "";
@@ -118,19 +206,15 @@ function rex() {
     const i = document.createElement("i");
     i.style.background = h;
     i.title = h + " – kliknij, aby przywrócić";
-    i.onclick = () => {
-      excl.delete(h);
-      exSave();
-      rex();
-      rp();
-      ruc();
-    };
+    i.onclick = () => restoreExcludedColor(h);
     o.append(i);
   });
   $("exn").textContent = excl.size ? `(${excl.size})` : "";
   $("exa").disabled = !excl.size;
+  syncImageColors();
 }
 function exclude(h) {
+  if (operationBusy) return;
   if (!/^#[0-9a-f]{6}$/i.test(h || "")) return;
   h = h.toLowerCase();
   excl.add(h);
@@ -141,6 +225,7 @@ function exclude(h) {
   msg(`Wykluczono ${h.toUpperCase()} – zadziała przy następnym generowaniu.`);
 }
 function ruc() {
+  syncImageColors();
   const o = $("ucp");
   if (!o) return;
   o.innerHTML = "";
@@ -151,8 +236,15 @@ function ruc() {
   R.used.forEach((pi) => {
     const p = R.pal[pi],
       h = hex(p.c),
-      d = document.createElement("div");
-    d.className = "used-color-item";
+      d = document.createElement("button");
+    d.type = "button";
+    d.disabled = operationBusy;
+    d.className = "used-color-item" + (excl.has(h) ? " excluded" : "");
+    d.setAttribute("aria-pressed", String(selCol === h));
+    d.setAttribute(
+      "aria-label",
+      `Kolor ${R.num[pi]} ${h.toUpperCase()}${excl.has(h) ? " — wykluczony z następnej generacji" : ""}`,
+    );
     d.style.cssText =
       "cursor:pointer;" +
       (selCol === h ? "border-color:var(--a);background:#3a3520" : "");
@@ -163,7 +255,7 @@ function ruc() {
     };
     o.append(d);
   });
-  $("exb").disabled = !selCol || excl.has(selCol);
+  $("exb").disabled = operationBusy || !selCol || excl.has(selCol);
   $("exb").textContent = selCol
     ? `Wyklucz ${selCol.toUpperCase()} z kolejnej generacji`
     : "Wyklucz zaznaczony kolor z kolejnej generacji";
@@ -194,6 +286,7 @@ function rp() {
   $("pc").textContent =
     `(${pal.filter((p) => p.on && !excl.has(hex(p.c))).length}/${pal.length})`;
   save();
+  syncImageColors();
 }
 // ---------- kadr ----------
 function cr() {

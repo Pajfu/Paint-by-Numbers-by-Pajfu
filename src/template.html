@@ -644,6 +644,77 @@
       .used-color-num {
         color: var(--t);
       }
+      #image-colors {
+        margin: 16px 0;
+      }
+      #image-colors > summary {
+        color: var(--t);
+        font-size: 14px;
+      }
+      #image-colors-summary {
+        display: inline-block;
+        margin-left: 12px;
+        color: var(--a);
+        font-size: 12px;
+        font-weight: 400;
+      }
+      #image-colors h4 {
+        margin: 14px 0 8px;
+      }
+      #image-colors small {
+        display: block;
+        margin: 8px 0;
+      }
+      #image-colors-available,
+      #image-colors-excluded {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        max-height: 170px;
+        overflow: auto;
+        margin: 10px 0;
+      }
+      .image-color-chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        padding: 6px 9px;
+        border: 1px solid var(--b);
+        border-radius: 6px;
+        font-size: 11px;
+        background: var(--s2);
+      }
+      .image-color-swatch {
+        display: inline-block;
+        flex: 0 0 20px;
+        width: 20px;
+        height: 20px;
+        border: 1px solid #fff4;
+        border-radius: 4px;
+        position: relative;
+      }
+      #image-colors .excluded {
+        border-color: #d4796e;
+        border-style: dashed;
+      }
+      .excluded .image-color-swatch::after,
+      .used-color-item.excluded .used-color-swatch::after {
+        content: "";
+        position: absolute;
+        left: -2px;
+        top: 9px;
+        width: 24px;
+        height: 2px;
+        background: #fff;
+        box-shadow: 0 0 1px 1px #4b1919;
+        transform: rotate(-45deg);
+      }
+      .used-color-swatch {
+        position: relative;
+      }
+      .image-color-chip.inactive {
+        opacity: 0.6;
+      }
       #pop {
         width: min(350px, calc(100vw - 24px));
         height: min(520px, calc(100vh - 24px));
@@ -2016,6 +2087,38 @@
         <p id="task-stage" role="status" aria-live="polite"></p>
         <p id="task-count"></p>
       </section>
+      <details id="image-colors" class="step-card" hidden>
+        <summary>
+          Kolory obrazu
+          <span
+            id="image-colors-summary"
+            role="status"
+            aria-live="polite"
+          ></span>
+        </summary>
+        <small id="image-colors-note"></small>
+        <div id="image-colors-used" hidden>
+          <h4>Użyte w obecnym obrazie</h4>
+          <div id="ucp" class="used-colors" style="margin: 8px 0"></div>
+          <button id="exb" disabled>
+            Wyklucz zaznaczony kolor z kolejnej generacji
+          </button>
+        </div>
+        <h4 id="image-colors-excluded-title">
+          Wykluczone z następnej generacji (0)
+        </h4>
+        <div id="image-colors-excluded"></div>
+        <button id="image-colors-restore" disabled>
+          Przywróć wszystkie wykluczone kolory
+        </button>
+        <details>
+          <summary id="image-colors-available-title">
+            Paleta do następnej generacji
+          </summary>
+          <small id="image-colors-available-note"></small>
+          <div id="image-colors-available"></div>
+        </details>
+      </details>
       <div class="tabs" id="tb"></div>
       <section class="pn" id="p-orders" aria-label="Przygotowanie zamówień">
         <div class="orders-topbar">
@@ -2830,13 +2933,6 @@
           >Najedź na pole i kliknij, aby zmienić jego kolor na inny z
           palety.</small
         >
-        <div style="margin-top: 12px">
-          <h4>Kolory w podglądzie</h4>
-          <div id="ucp" class="used-colors" style="margin: 8px 0"></div>
-          <button id="exb" disabled>
-            Wyklucz zaznaczony kolor z kolejnej generacji
-          </button>
-        </div>
         <div id="dbgw" hidden style="margin-top: 14px">
           <h4>Debug detekcji</h4>
           <div class="out" id="dbgp" style="margin: 8px 0"></div>
