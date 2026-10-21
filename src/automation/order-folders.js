@@ -5,8 +5,6 @@ function createOrderFolders(
     paletteState: resolvePalette = () => ({ issue: "", fingerprint: null }),
   } = {},
 ) {
-  const aiRecipe =
-    typeof AIRecipe !== "undefined" ? AIRecipe : require("./ai-recipe.js");
   const variantParents = new WeakMap(),
     variantRows = new WeakMap();
   const sourceRow = (row) => variantParents.get(row) || row;
@@ -57,14 +55,15 @@ function createOrderFolders(
         : ["source"]
     ).map((kind) => variantRow(row, kind));
   const aiOptions = (s) => ({
-    provider: s.aiProvider,
     model: s.aiModel,
     quality: s.aiQuality,
     attempt: s.aiAttempt,
   });
   function aiIdentity(row) {
     const s = sourceRow(row);
-    return aiRecipe.identity(
+    const recipe =
+      typeof AIRecipe !== "undefined" ? AIRecipe : require("./ai-recipe.js");
+    return recipe.identity(
       s.source?.sha256,
       cropKey(s.crop),
       aiOptions(s.settings),
@@ -133,13 +132,24 @@ function createOrderFolders(
       s.difficulty > 5 ||
       (s.sourceMode != null &&
         !["source", "ai", "both"].includes(s.sourceMode)) ||
+      (s.aiModel != null &&
+        ![
+          "gpt-image-2.5-sunburst",
+          "gpt-image-2.5-flare",
+          "gpt-image-2",
+        ].includes(s.aiModel)) ||
+      (s.aiQuality != null &&
+        !["low", "medium", "high"].includes(s.aiQuality)) ||
+      (s.aiAttempt != null &&
+        (!Number.isInteger(s.aiAttempt) ||
+          s.aiAttempt < 0 ||
+          s.aiAttempt > 1000)) ||
       (s.paletteId != null &&
         (typeof s.paletteId !== "string" ||
           !s.paletteId.length ||
           s.paletteId.length > 200))
     )
       fail("Nieprawidłowe ustawienia zdjęcia.");
-    aiRecipe.options(aiOptions(s));
     return s;
   }
   const settingsKey = (s) =>
@@ -154,10 +164,9 @@ function createOrderFolders(
         ? [
             {
               ai: [
-                aiRecipe.options(aiOptions(s)).model,
-                aiRecipe.options(aiOptions(s)).quality,
+                s.aiModel || "gpt-image-2.5-sunburst",
+                s.aiQuality || "high",
                 s.aiAttempt || 0,
-                ...(s.aiProvider === "cloudflare" ? ["cloudflare"] : []),
               ],
             },
           ]
@@ -229,21 +238,6 @@ function createOrderFolders(
       : null;
   }
   function updateSettings(row, key, value) {
-    if (
-      key === "aiProvider" &&
-      value !== (row.settings.aiProvider || "openai")
-    ) {
-      const opts = aiRecipe.options({ provider: value });
-      const next = {
-        ...row.settings,
-        aiProvider: value,
-        aiModel: opts.model,
-        aiQuality: opts.quality,
-      };
-      validateSettings(next);
-      row.settings = next;
-      return;
-    }
     validateSettings({ ...row.settings, [key]: value });
     if (row.settings[key] === value) return;
     if (key === "size" || key === "orientation") row.crop = null;
@@ -542,14 +536,12 @@ function createOrderFolders(
       settingsKey(saved.settings) !== settingsKey(row.settings) ||
       JSON.stringify([
         saved.settings.sourceMode || "source",
-        saved.settings.aiProvider || "openai",
         saved.settings.aiModel,
         saved.settings.aiQuality,
         saved.settings.aiAttempt,
       ]) !==
         JSON.stringify([
           row.settings.sourceMode || "source",
-          row.settings.aiProvider || "openai",
           row.settings.aiModel,
           row.settings.aiQuality,
           row.settings.aiAttempt,

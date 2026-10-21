@@ -35,8 +35,6 @@ async function createAIBridge({
   root = path.resolve(__dirname, ".."),
   cacheDir = path.join(root, ".pbn-local/ai-cache"),
   apiKey = process.env.OPENAI_API_KEY,
-  cloudflareToken = process.env.CLOUDFLARE_API_TOKEN,
-  cloudflareAccountId = process.env.CLOUDFLARE_ACCOUNT_ID,
   fetchImpl = fetch,
   maxCalls = 5,
   port = 43127,
@@ -47,92 +45,13 @@ async function createAIBridge({
     active = new Map();
   let calls = 0,
     origin;
-  const cloudflareReady =
-    !!cloudflareToken && /^[a-f0-9]{32}$/i.test(cloudflareAccountId || "");
   const status = () => ({
-    configured: !!apiKey || cloudflareReady,
-    providers: {
-      openai: { configured: !!apiKey },
-      cloudflare: { configured: cloudflareReady },
-    },
+    configured: !!apiKey,
     calls,
     maxCalls,
     models: recipe.models,
     revision: recipe.revision,
   });
-  async function requestImage(opts, clean, width, height) {
-    const isCF = opts.provider === "cloudflare";
-    let body, headers, url;
-    if (isCF) {
-      url = `https://api.cloudflare.com/client/v4/accounts/${cloudflareAccountId}/ai/run/${opts.model}`;
-      body = new FormData();
-      body.set("prompt", recipe.prompt);
-      body.set("width", String(width));
-      body.set("height", String(height));
-      body.set(
-        "input_image_0",
-        new Blob([clean], { type: "image/png" }),
-        "crop.png",
-      );
-      headers = { Authorization: "Bearer " + cloudflareToken };
-    } else {
-      url = "https://api.openai.com/v1/images/edits";
-      headers = {
-        Authorization: "Bearer " + apiKey,
-        "Content-Type": "application/json",
-      };
-      body = JSON.stringify({
-        model: opts.model,
-        quality: opts.quality,
-        size: width + "x" + height,
-        n: 1,
-        output_format: "png",
-        background: "opaque",
-        prompt: recipe.prompt,
-        images: [
-          { image_url: "data:image/png;base64," + clean.toString("base64") },
-        ],
-      });
-    }
-    const response = await fetchImpl(url, {
-      method: "POST",
-      headers,
-      body,
-      signal: AbortSignal.timeout(240000),
-    });
-    if (!response.ok)
-      throw Error(
-        response.status === 401 || response.status === 403
-          ? "Dostawca odrzucił klucz API lub uprawnienia konta."
-          : response.status === 429
-            ? "API zgłosiło limit wywołań lub środków. Nie ponowiono żądania."
-            : "API nie ukończyło edycji (HTTP " +
-              response.status +
-              "). Nie ponowiono żądania.",
-      );
-    const data = JSON.parse(
-      (await bounded(response.body, 60 * 1024 * 1024)).toString("utf8"),
-    );
-    if (isCF && data.success !== true)
-      throw Error(
-        "Cloudflare nie potwierdził wygenerowania obrazu. Nie ponowiono żądania.",
-      );
-    const b64 = isCF ? data.result?.image : data.data?.[0]?.b64_json;
-    if (
-      typeof b64 !== "string" ||
-      !b64.length ||
-      b64.length > 45e6 ||
-      !/^[A-Za-z0-9+/=]+$/.test(b64)
-    )
-      throw Error("API nie zwróciło poprawnego obrazu.");
-    return {
-      raw: Buffer.from(b64, "base64"),
-      usage: numericUsage(data.usage),
-      requestId: (response.headers.get(isCF ? "cf-ray" : "x-request-id") || "")
-        .replace(/[^a-zA-Z0-9_-]/g, "")
-        .slice(0, 200),
-    };
-  }
   const put = async (key, value) => {
     await fs.mkdir(cacheDir, { recursive: true });
     const file = path.join(cacheDir, key + ".json"),
@@ -142,9 +61,7 @@ async function createAIBridge({
   };
   async function prepare(body) {
     const opts = recipe.options(body),
-      { width, height } = body,
-      isCF = opts.provider === "cloudflare",
-      [inputWidth, inputHeight] = recipe.inputDimensions(width, height, opts);
+      { width, height } = body;
     if (
       ![width, height].every(
         (n) => Number.isInteger(n) && n >= 16 && n <= 1536 && n % 16 === 0,
@@ -152,10 +69,6 @@ async function createAIBridge({
       Math.max(width / height, height / width) > 3
     )
       throw Error("Nieprawidłowe wymiary przygotowanego kadru.");
-    if (isCF && Math.min(width, height) < 256)
-      throw Error(
-        "Cloudflare wymaga co najmniej 256 px na każdym boku wyniku.",
-      );
     if (
       typeof body.image !== "string" ||
       body.image.length > 20e6 ||
@@ -164,11 +77,7 @@ async function createAIBridge({
       throw Error("Wymagany jest kadr PNG.");
     const input = Buffer.from(body.image.split(",")[1], "base64"),
       info = await sharp(input, { limitInputPixels: 1536 * 1536 }).metadata();
-    if (
-      info.format !== "png" ||
-      info.width !== inputWidth ||
-      info.height !== inputHeight
-    )
+    if (info.format !== "png" || info.width !== width || info.height !== height)
       throw Error("Wymiary kadru nie odpowiadają plikowi PNG.");
     const clean = await sharp(input).png().toBuffer(),
       key = digest(
@@ -212,11 +121,9 @@ async function createAIBridge({
     // No await between the second in-flight check and ownership publication.
     if (active.has(key)) return active.get(key);
     const work = (async () => {
-      if (isCF ? !cloudflareReady : !apiKey)
+      if (!apiKey)
         throw Error(
-          isCF
-            ? "Brak tokena Cloudflare lub poprawnego Account ID w lokalnym łączniku. Źródłowy wariant działa bez klucza."
-            : "Brak klucza API OpenAI w lokalnym łączniku. Źródłowy wariant działa bez klucza.",
+          "Brak klucza API w lokalnym łączniku. Źródłowy wariant działa bez klucza.",
         );
       if (calls >= maxCalls)
         throw Error("Osiągnięto limit wywołań tej sesji łącznika.");
@@ -228,12 +135,49 @@ async function createAIBridge({
         startedAt: new Date(started).toISOString(),
       });
       try {
-        const { raw, usage, requestId } = await requestImage(
-            opts,
-            clean,
-            width,
-            height,
-          ),
+        const response = await fetchImpl(
+          "https://api.openai.com/v1/images/edits",
+          {
+            method: "POST",
+            headers: {
+              Authorization: "Bearer " + apiKey,
+              "Content-Type": "application/json",
+            },
+            signal: AbortSignal.timeout(240000),
+            body: JSON.stringify({
+              model: opts.model,
+              quality: opts.quality,
+              size: width + "x" + height,
+              n: 1,
+              output_format: "png",
+              background: "opaque",
+              prompt: recipe.prompt,
+              images: [
+                {
+                  image_url:
+                    "data:image/png;base64," + clean.toString("base64"),
+                },
+              ],
+            }),
+          },
+        );
+        if (!response.ok)
+          throw Error(
+            response.status === 401
+              ? "Nieprawidłowy klucz API."
+              : response.status === 429
+                ? "API zgłosiło limit wywołań lub środków. Nie ponowiono żądania."
+                : "API nie ukończyło edycji (HTTP " +
+                  response.status +
+                  "). Nie ponowiono żądania.",
+          );
+        const data = JSON.parse(
+          (await bounded(response.body, 60 * 1024 * 1024)).toString("utf8"),
+        );
+        const b64 = data.data?.[0]?.b64_json;
+        if (typeof b64 !== "string" || b64.length > 45e6 || !b64.length)
+          throw Error("API nie zwróciło poprawnego obrazu.");
+        const raw = Buffer.from(b64, "base64"),
           meta = await sharp(raw, { limitInputPixels: 16e6 }).metadata();
         if (
           !meta.width ||
@@ -257,10 +201,10 @@ async function createAIBridge({
           height,
           elapsedMs: Date.now() - started,
           createdAt: new Date().toISOString(),
-          inputWidth,
-          inputHeight,
-          usage,
-          requestId,
+          usage: numericUsage(data.usage),
+          requestId: (response.headers.get("x-request-id") || "")
+            .replace(/[^a-zA-Z0-9_-]/g, "")
+            .slice(0, 200),
         };
         await fs.writeFile(path.join(cacheDir, key + ".png"), image);
         await put(key, result);
@@ -353,12 +297,8 @@ async function createAIBridge({
         error:
           e.name === "TimeoutError"
             ? "API przekroczyło czas oczekiwania. Stan płatnego żądania jest niepewny; brak automatycznego ponowienia."
-            : [apiKey, cloudflareToken, cloudflareAccountId]
-                .filter(Boolean)
-                .reduce(
-                  (message, secret) => message.split(secret).join("[redacted]"),
-                  String(e.message),
-                )
+            : String(e.message)
+                .replace(apiKey || "__no_key__", "[redacted]")
                 .slice(0, 400),
         ...(e.jobKey ? { key: e.jobKey } : {}),
       });
@@ -400,7 +340,7 @@ if (require.main === module)
           "\n" +
           (bridge.status().configured
             ? "Klucz API skonfigurowany. Limit: 5 prób; zmienisz go w ustawieniach aplikacji."
-            : "Brak danych API OpenAI/Cloudflare. Zwykłe generowanie i istniejące zapisane obrazy pozostają dostępne.") +
+            : "Brak OPENAI_API_KEY. Zwykłe generowanie i istniejące zapisane obrazy pozostają dostępne.") +
           "\nZatrzymanie: Ctrl+C. Klucz nie jest zapisywany na dysku.",
       );
     })

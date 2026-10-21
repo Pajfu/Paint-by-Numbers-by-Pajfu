@@ -267,11 +267,6 @@ function createOrderPhoto(order, row) {
           ["both", "Oba: źródłowy i AI"],
         ],
       ],
-      [
-        "aiProvider",
-        "Dostawca AI",
-        Object.entries(AIRecipe.providers).map(([id, p]) => [id, p.label]),
-      ],
       ["aiModel", "Model AI", AIRecipe.models.map((x) => [x, x])],
       [
         "aiQuality",
@@ -297,7 +292,6 @@ function createOrderPhoto(order, row) {
         row.settings[key] ??
         ({
           sourceMode: "source",
-          aiProvider: "openai",
           aiModel: AIRecipe.models[0],
           aiQuality: "high",
         }[key] ||
@@ -450,7 +444,7 @@ function createOrderPhoto(order, row) {
       if (operationBusy || orderPreparation.busy) return;
       if (
         !confirm(
-          "Przy następnym generowaniu AI zostanie wysłane nowe żądanie do wybranego dostawcy. Zużyje limit i może być płatne. Dotychczasowy wynik pozostanie zachowany. Przygotować nową próbę?",
+          "Przy następnym generowaniu AI zostanie wysłane nowe, płatne żądanie. Dotychczasowy wynik pozostanie zachowany. Przygotować nową próbę?",
         )
       )
         return;
@@ -471,49 +465,17 @@ function createOrderPhoto(order, row) {
       const active = ["ai", "both"].includes(row.settings.sourceMode),
         variant = OrderFolders.variantRow(row, "ai"),
         state = OrderFolders.state(variant);
-      const provider = row.settings.aiProvider || "openai",
-        spec = AIRecipe.providers[provider],
-        opts = AIRecipe.options(OrderFolders.aiOptions(row.settings));
-      for (const key of ["aiProvider", "aiModel", "aiQuality"]) {
+      for (const key of ["aiModel", "aiQuality"]) {
         const control = config.querySelector(`[data-setting="${key}"]`);
-        control.parentNode.hidden =
-          !active || (key === "aiQuality" && provider === "cloudflare");
-        if (key === "aiModel" || key === "aiQuality") {
-          const values = key === "aiModel" ? spec.models : spec.qualities;
-          if ([...control.options].map((o) => o.value).join() !== values.join())
-            control.replaceChildren(
-              ...values.map(
-                (v) =>
-                  new Option(
-                    key === "aiModel"
-                      ? provider === "cloudflare"
-                        ? "FLUX.2 Klein 4B"
-                        : v
-                      : {
-                          low: "Szybka",
-                          medium: "Średnia",
-                          high: "Wysoka",
-                          fixed: "Stała — 4 kroki",
-                        }[v],
-                    v,
-                  ),
-              ),
-            );
-        }
-        control.value = {
-          aiProvider: provider,
-          aiModel: opts.model,
-          aiQuality: opts.quality,
-        }[key];
+        control.parentNode.hidden = !active;
+        control.value =
+          row.settings[key] ||
+          { aiModel: AIRecipe.models[0], aiQuality: "high" }[key];
       }
       config.querySelector('[data-setting="sourceMode"]').value =
         row.settings.sourceMode || "source";
       aiNote.hidden = aiActions.hidden = !active && !row.aiResult;
-      aiNote.textContent =
-        `${spec.label}: ${state.label}. Każdy wariant ma własne pliki, wersje i ocenę. Przygotowanie AI może zmienić detale — porównaj wynik.` +
-        (provider === "cloudflare"
-          ? " Cloudflare otrzymuje pomniejszony kadr do 496 px; model ma stałe 4 kroki. Darmowy limit jest wspólny dla konta, nie gwarantuje darmowego żądania na płatnym planie."
-          : "");
+      aiNote.textContent = `AI: ${state.label}. Każdy wariant ma własne pliki, wersje i ocenę. Przygotowanie AI może zmienić detale — porównaj wynik.`;
       aiReview.disabled =
         !row.aiResult || operationBusy || orderPreparation.busy;
       aiRetry.disabled =

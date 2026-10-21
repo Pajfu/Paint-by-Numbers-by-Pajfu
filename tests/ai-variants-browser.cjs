@@ -5,8 +5,8 @@ const { chromium } = require("playwright"),
   assert = require("node:assert/strict"),
   sharp = require("sharp");
 const { createAIBridge } = require("../scripts/ai-bridge.cjs");
-async function run(provider) {
-  const out = path.resolve("benchmark/outputs/ai-source-variants", provider);
+(async () => {
+  const out = path.resolve("benchmark/outputs/ai-source-variants");
   await fsp.mkdir(out, { recursive: true });
   const cache = await fsp.mkdtemp(path.join(out, "cache-"));
   let calls = 0;
@@ -14,49 +14,22 @@ async function run(provider) {
     port: 0,
     cacheDir: cache,
     apiKey: "mock-key-not-a-real-key",
-    cloudflareToken: "mock-cloudflare-not-a-real-token",
-    cloudflareAccountId: "ab".repeat(16),
     fetchImpl: async (url, options) => {
       calls++;
-      const cf = provider === "cloudflare";
-      assert.equal(
-        url,
-        cf
-          ? "https://api.cloudflare.com/client/v4/accounts/" +
-              "ab".repeat(16) +
-              "/ai/run/@cf/black-forest-labs/flux-2-klein-4b"
-          : "https://api.openai.com/v1/images/edits",
-      );
-      let input, width, height;
-      if (cf) {
-        assert(options.body instanceof FormData);
-        input = Buffer.from(
-          await options.body.get("input_image_0").arrayBuffer(),
-        );
-        width = +options.body.get("width");
-        height = +options.body.get("height");
-        const meta = await sharp(input).metadata();
-        assert(meta.width < 512 && meta.height < 512);
-      } else {
-        const b = JSON.parse(options.body);
-        input = Buffer.from(b.images[0].image_url.split(",")[1], "base64");
-        [width, height] = b.size.split("x").map(Number);
-      }
-      const bytes = await sharp(input)
-        .resize(width, height)
+      assert.equal(url, "https://api.openai.com/v1/images/edits");
+      const b = JSON.parse(options.body);
+      const bytes = await sharp(
+        Buffer.from(b.images[0].image_url.split(",")[1], "base64"),
+      )
         .modulate({ saturation: 1.02 })
         .png()
         .toBuffer();
       return new Response(
-        JSON.stringify(
-          cf
-            ? { success: true, result: { image: bytes.toString("base64") } }
-            : {
-                data: [{ b64_json: bytes.toString("base64") }],
-                usage: { input_tokens: 10, output_tokens: 20 },
-              },
-        ),
-        { headers: { "x-request-id": "mock-request", "cf-ray": "mock-ray" } },
+        JSON.stringify({
+          data: [{ b64_json: bytes.toString("base64") }],
+          usage: { input_tokens: 10, output_tokens: 20 },
+        }),
+        { headers: { "x-request-id": "mock-request" } },
       );
     },
   });
@@ -71,7 +44,7 @@ async function run(provider) {
       errors = [];
     p.on("pageerror", (e) => errors.push(e.message));
     await p.goto(bridge.origin);
-    const result = await p.evaluate(async (provider) => {
+    const result = await p.evaluate(async () => {
       const ensure = (c, m) => {
         if (!c) throw Error(m);
       };
@@ -135,20 +108,6 @@ async function run(provider) {
         document.querySelector('[data-setting="sourceMode"]').value === "both",
         "Variant choice not rendered",
       );
-      const providerControl = document.querySelector(
-        '[data-setting="aiProvider"]',
-      );
-      providerControl.value = provider;
-      providerControl.dispatchEvent(new Event("change"));
-      ensure(
-        (row.settings.aiProvider || "openai") === provider,
-        "Provider selection did not persist",
-      );
-      ensure(
-        document.querySelector('[data-setting="aiModel"]').value ===
-          AIRecipe.providers[provider].models[0],
-        "Provider models not refreshed",
-      );
       await generateOrderPhoto(order, row);
       ensure(
         row.result?.status === "generated",
@@ -179,18 +138,6 @@ async function run(provider) {
         view.files.has("zrodlo-ai.png") && view.files.has("wejscie-ai.png"),
         "Missing prepared source evidence",
       );
-      ensure(
-        (view.manifest.aiPreparation.provider || "openai") === provider,
-        "Export lost provider identity",
-      );
-      const sentImage = await createImageBitmap(
-        view.files.get("wejscie-ai.png"),
-      );
-      ensure(
-        sentImage.width === (provider === "cloudflare" ? 496 : 1536),
-        "Export does not contain the actual API input",
-      );
-      sentImage.close();
       await OrderReview.approve(order, ai, view);
       ensure(
         JSON.stringify(row.result) === sourceMarker,
@@ -239,14 +186,6 @@ async function run(provider) {
         saved.aiPreparation && saved.aiResult && saved.result,
         "Variant state lost after folder reopening",
       );
-      ensure(
-        (saved.settings.aiProvider || "openai") === provider,
-        "Provider setting lost after reopening",
-      );
-      ensure(
-        (saved.aiPreparation.provider || "openai") === provider,
-        "Preparation provider lost after reopening",
-      );
       await openOrderReview(order, ai);
       setOrderReviewZoom(2);
       $("order-review-variant").value = "source";
@@ -269,7 +208,7 @@ async function run(provider) {
         sourceVersion: row.result.files[0].split("/")[1],
         aiVersion: ai.result.files[0].split("/")[1],
       };
-    }, provider);
+    });
     assert.equal(calls, 1, "Cache reuse/edits triggered another paid request");
     assert.deepEqual(errors, []);
     await p.evaluate(() => {
@@ -362,7 +301,6 @@ async function run(provider) {
         {
           scope:
             "Synthetic image; mocked paid API and model loading; real loopback HTTP, browser filesystem, analysis, generator, QA, exports, project/editor and review.",
-          provider,
           realPaidCalls: 0,
           mockCalls: calls,
           ...result,
@@ -375,16 +313,12 @@ async function run(provider) {
       ),
     );
     console.log(
-      `PASS ${provider} AI variants: real browser/OPFS/HTTP/PBN/export/AI-edit/approval/cache/reopen/compare; mocked API, no remote calls.`,
+      "PASS AI variants: real browser/OPFS/HTTP/PBN/export/AI-edit/approval/cache/reopen/compare; mocked API, no paid calls.",
     );
   } finally {
     await browser.close();
     await bridge.close();
   }
-}
-(async () => {
-  await run("openai");
-  await run("cloudflare");
 })().catch((e) => {
   console.error(e);
   process.exitCode = 1;

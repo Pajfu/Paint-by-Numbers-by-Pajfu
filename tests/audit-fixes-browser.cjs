@@ -331,7 +331,7 @@ const { chromium } = require("playwright"),
       entries[0].ensureConfig();
       entries[0].ensureConfig();
       ensure(
-        entries[0].config.querySelectorAll("select").length === 9 &&
+        entries[0].config.querySelectorAll("select").length === 8 &&
           entries.slice(1).every((e) => !e.configReady),
         "Selecting a photo built other inspectors",
       );

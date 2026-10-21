@@ -25,7 +25,6 @@ async function aiBridgeRequest(route, body, signal) {
     throw Error(result.error || "Nie udało się połączyć z łącznikiem AI.");
   orderAI.status = {
     configured: result.configured,
-    providers: result.providers,
     calls: result.calls,
     maxCalls: result.maxCalls,
   };
@@ -38,13 +37,9 @@ async function checkOrderAI() {
   try {
     const s = await aiBridgeRequest("/api/status");
     showAIStatus(
-      Object.entries(AIRecipe.providers)
-        .map(
-          ([id, p]) =>
-            `${p.label}: ${s.providers?.[id]?.configured ? "dane podane" : "brak danych"}`,
-        )
-        .join(" · ") +
-        " — dostęp do modelu wymaga próby API" +
+      (s.configured
+        ? "Łącznik działa, klucz podany — dostęp do modelu wymaga próby API"
+        : "Brak klucza API w łączniku") +
         ` · Próby tej sesji: ${s.calls}/${s.maxCalls}.`,
     );
     $("orders-ai-budget").value = s.maxCalls;
@@ -75,15 +70,13 @@ $("orders-ai-estimate").onchange = () => {
     } catch (_) {}
 };
 function orderAIQueueEstimate(entries) {
-  const ai = entries.filter((e) => e.row.variant === "ai"),
-    count = ai.length,
-    cf = ai.filter((e) => e.row.settings.aiProvider === "cloudflare").length,
+  const count = entries.filter((e) => e.row.variant === "ai").length,
     estimate = +$("orders-ai-estimate").value;
   return count
-    ? `Warianty AI: ${count} (Cloudflare: ${cf}, OpenAI: ${count - cf}). Istniejące przygotowane obrazy będą użyte ponownie. Maksymalnie ${count} nowych prób; ` +
+    ? `Warianty AI: ${count}. Istniejące przygotowane obrazy będą użyte ponownie. Maksymalnie ${count} nowych prób; ` +
         (estimate > 0
           ? `orientacyjnie do ${(count * estimate).toFixed(2)} USD według wpisanej stawki (nie jest to gwarancja ceny).`
-          : "koszt zależy od modelu i aktualnego cennika API. Cloudflare Free ma dzienny limit; aplikacja nie odczytuje pozostałego limitu konta.")
+          : "koszt zależy od modelu i aktualnego cennika API.")
     : "Bez nowych wywołań API.";
 }
 async function prepareOrderAI(order, variant, token, progress = () => {}) {
@@ -91,9 +84,6 @@ async function prepareOrderAI(order, variant, token, progress = () => {}) {
     controller = new AbortController(),
     check = () => checkOperation(token),
     cancel = () => controller.abort(),
-    options = AIRecipe.options(OrderFolders.aiOptions(row.settings)),
-    provider = options.provider || "openai",
-    providerLabel = AIRecipe.providers[provider].label,
     recipeText = OrderFolders.aiIdentity(row),
     recipeHash = await projectDigest(recipeText);
   check();
@@ -144,10 +134,6 @@ async function prepareOrderAI(order, variant, token, progress = () => {}) {
       throw Error(
         "Łącznik ma inną wersję przygotowania AI. Uruchom aktualny łącznik.",
       );
-    if (!bridgeStatus.providers?.[provider]?.configured)
-      throw Error(
-        `Brak danych ${providerLabel} w łączniku. Uruchom ponownie Uruchom-AI.cmd i skonfiguruj wybranego dostawcę.`,
-      );
     progress("AI: przygotowanie zatwierdzonego kadru…");
     const url = URL.createObjectURL(await row.fileHandle.getFile());
     try {
@@ -160,26 +146,21 @@ async function prepareOrderAI(order, variant, token, progress = () => {}) {
     await current();
     const c = row.crop,
       [w, h] = dm(row.settings.size, c.landscape),
-      [width, height] = AIRecipe.dimensions(w, h),
-      [inputWidth, inputHeight] = AIRecipe.inputDimensions(
-        width,
-        height,
-        options,
-      );
+      [width, height] = AIRecipe.dimensions(w, h);
     transformed = transformCropImage(source, c.transform);
     canvas = document.createElement("canvas");
-    canvas.width = inputWidth;
-    canvas.height = inputHeight;
+    canvas.width = width;
+    canvas.height = height;
     const ctx = canvas.getContext("2d");
     ctx.fillStyle = c.background;
-    ctx.fillRect(0, 0, inputWidth, inputHeight);
+    ctx.fillRect(0, 0, width, height);
     ctx.drawImage(
       transformed,
       ...cropRectangle(transformed.width, transformed.height, w, h, c.view),
       0,
       0,
-      inputWidth,
-      inputHeight,
+      width,
+      height,
     );
     const input = await new Promise((resolve) =>
       canvas.toBlob(resolve, "image/png"),
@@ -193,7 +174,7 @@ async function prepareOrderAI(order, variant, token, progress = () => {}) {
     });
     await current();
     progress(
-      `AI: przygotowanie zdjęcia przez ${providerLabel} — oczekiwanie na odpowiedź…`,
+      "AI: przygotowanie zdjęcia przez OpenAI — oczekiwanie na odpowiedź…",
     );
     const response = await aiBridgeRequest(
       "/api/prepare",
@@ -201,7 +182,7 @@ async function prepareOrderAI(order, variant, token, progress = () => {}) {
         image: data,
         width,
         height,
-        ...options,
+        ...AIRecipe.options(OrderFolders.aiOptions(row.settings)),
       },
       controller.signal,
     );
@@ -212,7 +193,6 @@ async function prepareOrderAI(order, variant, token, progress = () => {}) {
       response.width !== width ||
       response.height !== height ||
       response.revision !== AIRecipe.revision ||
-      (response.provider || "openai") !== provider ||
       response.model !==
         AIRecipe.options(OrderFolders.aiOptions(row.settings)).model ||
       response.quality !==
@@ -245,14 +225,11 @@ async function prepareOrderAI(order, variant, token, progress = () => {}) {
       inputPath: `.pbn-ai/${recipeHash}/input.png`,
       createdAt: response.createdAt,
       model: response.model,
-      ...(provider === "cloudflare" ? { provider } : {}),
       quality: response.quality,
       attempt: response.attempt,
       revision: AIRecipe.revision,
       width,
       height,
-      inputWidth,
-      inputHeight,
       elapsedMs: response.elapsedMs,
       usage: response.usage,
       requestId: response.requestId,
