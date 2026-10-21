@@ -29,6 +29,8 @@ Górny pasek prowadzi przez cztery etapy: kadr, ustawienia, edycję i eksport. S
 
 Lokalna naprawa kształtu pokazuje liczbę sprawdzonych pól i prób. W trudnym przypadku kończy poszukiwanie po ograniczonej liczbie kosztownych prób i pokazuje podgląd do edycji wraz z powodem zatrzymania. Nierozwiązane problemy nadal blokują eksport szablonu.
 
+Niezapisane poprawki są chronione przy zamykaniu karty, wczytywaniu innego obrazu/projektu i zastępowaniu wzoru nową generacją lub obrazem AI. Zapis `.pbn` albo potwierdzony zapis poprawionej wersji zamówienia kończy ten stan. Przeglądarka może wymagać wcześniejszego kliknięcia w kartę, aby pokazać ostrzeżenie przy zamykaniu. Nie jest to automatyczna kopia zapasowa.
+
 W edytorze użyj kółka myszy lub przycisków +/− (50–800%). **Dopasuj** przywraca widok całego obrazu w obszarze edycji. Przesuwanie działa po włączeniu **Przesuwaj**, z wciśniętym Shift lub środkowym przyciskiem myszy. Powiększenie nie zmienia pól ani plików eksportu. Kliknięcie pola otwiera wybór farby: próbnik jest u góry, najpierw pokazane są kolory bezpośrednio sąsiadujących pól, następnie pozostałe użyte i reszta dostępnej palety. Próbnik może dodać dotąd nieużytą farbę z palety projektu. Edycję można cofnąć.
 
 **Wyklucz kolor z kolejnej generacji** nie przemalowuje obecnego wyniku. Wykluczenia działają przy ponownym generowaniu, zachowują się podczas bieżącej sesji i są zapisywane w projekcie. Wielkość liter RGB nie ma znaczenia. W palecie farb wykluczany jest dokładny RGB; przy kolorach swobodnych odrzucane są również bliskie odcienie. Jeśli nie zostaje żaden dozwolony kolor, generowanie zgłasza błąd. Przywracanie kolorów jest w zwijanej **Liście kolorów**. Przyciski PNG/SVG, druk, paleta i raport są w sekcji **Pobierz wzór**.
@@ -92,6 +94,8 @@ W zaawansowanych ustawieniach **Własny limit** przyjmuje 1–10000 i zastępuje
 Przy ograniczaniu liczby pól program uwzględnia również miejsce na numer: mierzy cyfry dla wybranego minimum fontu i rozmiaru płótna, a następnie preferuje usuwanie pól bez potwierdzonego miejsca na taką obwiednię. Uwzględnia też różnicę względem obrazu źródłowego, geometrię i ważne cechy. Ta wczesna ocena pomaga wybrać scalenie; ostateczną czytelność nadal sprawdza kontrola rzeczywistych numerów w końcowych konturach.
 
 Przy przekroczeniu budżetu może też sprawdzić wariant wykorzystujący obwiednie konkretnych numerów farb. Wybiera go tylko po potwierdzeniu mniejszej liczby brakujących numerów, bez zwiększenia średniego błędu koloru względem źródła, nowych ostrzeżeń semantycznych ani utraty czytelności ważnych/ręcznie chronionych pól. W przeciwnym razie zachowuje dotychczasowy wynik. Ten dodatkowy wybór kosztuje czas; nie jest gwarancją usunięcia potrzeby późniejszych napraw.
+
+Zmiana aktywnych farb lub ich RGB oznacza wcześniejszy wynik zamówienia jako nieaktualny. Sama zmiana nazwy palety/koloru nie zmienia używanych farb. Nowe wyniki zapisują odcisk zawartości palety; starsze pliki pozostają dostępne, ale bez potwierdzenia zgodności z bieżącą biblioteką. Brak wybranej palety blokuje pozycję już podczas przygotowania kolejki.
 
 ## Kontury, numery i eksport
 
@@ -172,6 +176,8 @@ Historia podąża wyłącznie za zapisanymi powiązaniami wersji, bez skanowania
 
 Oryginały, wyniki i ręczne poprawki nie są nadpisywane. Uszkodzony lub nieobsługiwany plik danych zamówienia blokuje zapis tego zamówienia. Nieczytelne zdjęcie można pominąć w kolejce; poprawne pozycje są zapisywane niezależnie, z zachowaniem danych pozostałych zdjęć. Zmiana danych przez drugą sesję lub zmiana zdjęcia na dysku od czasu odczytu wymaga ponownego odczytania folderu. Błąd zapisu jest jawny i nie jest przedstawiany jako powodzenie. Sam odczyt/zapis przygotowania nie uruchamia analizy ani generatora.
 
+Modele detekcji są współdzielone między aktywnymi generatorami zamówień i przez 90 sekund bezczynności. Każde zdjęcie zachowuje osobne wykrycia, maski i ustawienia; palety oraz stan zwykłego edytora są odizolowane. Zestaw eksportów korzysta ze wspólnej sprawdzonej kopii obrazu.
+
 ## Build i testy
 
 Źródła są w `src/`; nie edytuj wygenerowanego HTML. Node.js 24 i pnpm 11:
@@ -186,7 +192,7 @@ pnpm test:browser:all             # core + extended, przed wydaniem
 node scripts/test-browser.cjs all --list
 ```
 
-Jedyną listą skryptów przeglądarkowych jest `tests/suites.json`: `core` (36), `extended` (19), `live` (1). Runner sprawdza, czy każdy skrypt jest przypisany dokładnie raz, i zatrzymuje się na pierwszym błędzie. Testy jednostkowe są odkrywane przez `*.test.cjs`; fixtures nie są osobnymi testami. Testy przeglądarkowe domyślnie korzystają z Edge; dla Chromium ustaw `PBN_BROWSER=chromium` po `pnpm exec playwright install chromium`.
+Jedyną listą skryptów przeglądarkowych jest `tests/suites.json`: `core` (37), `extended` (19), `live` (1). Runner sprawdza, czy każdy skrypt jest przypisany dokładnie raz, i zatrzymuje się na pierwszym błędzie. Testy jednostkowe są odkrywane przez `*.test.cjs`; fixtures nie są osobnymi testami. Testy przeglądarkowe domyślnie korzystają z Edge; dla Chromium ustaw `PBN_BROWSER=chromium` po `pnpm exec playwright install chromium`.
 
 `pnpm test:browser:live` wymaga sieci/modeli i sprawdza rzeczywistą inferencję, dlatego nie jest częścią `all` ani zwykłego CI. `pnpm benchmark:semantics` to opcjonalny benchmark zdjęć (może generować podglądy), nie bramka testowa. Historyczne wyniki benchmarków pozostają zachowane. Bieżące ograniczenia, invariants i jeden następny task: [PROJECT-STATE.md](PROJECT-STATE.md).
 
