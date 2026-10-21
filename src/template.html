@@ -2076,18 +2076,30 @@
             równoległą pracę przy małej ilości pamięci lub słabszym procesorze.
           </p>
           <details class="orders-help">
-            <summary>OpenAI — przygotowanie zdjęć pod PBN</summary>
+            <summary>OpenAI / Cloudflare — przygotowanie zdjęć pod PBN</summary>
             <p>
-              Opcjonalne, płatne przygotowanie zatwierdzonego kadru. Zdjęcie
-              jest wysyłane do OpenAI dopiero po uruchomieniu generowania
-              wariantu AI. Oryginał pozostaje bez zmian.
+              Opcjonalne przygotowanie zatwierdzonego kadru. Dostawcę wybierzesz
+              przy zdjęciu zamówienia. Zdjęcie jest wysyłane do wybranego
+              dostawcy dopiero po uruchomieniu generowania wariantu AI. Oryginał
+              pozostaje bez zmian.
             </p>
             <p>
               Uruchom <b>Uruchom-AI.cmd</b> (Node.js 24 i zależności programu),
-              podaj klucz w lokalnym oknie i otwórz
+              wybierz OpenAI lub Cloudflare, podaj dane w lokalnym oknie i
+              otwórz
               <a href="http://127.0.0.1:43127" target="_blank" rel="noopener"
                 >aplikację przez lokalny łącznik</a
-              >. Klucz nie jest zapisywany w przeglądarce ani projektach.
+              >. Klucze i tokeny nie są zapisywane w przeglądarce ani
+              projektach.
+            </p>
+            <p>
+              Cloudflare: potrzebujesz Account ID i tokena Workers AI z
+              uprawnieniami Read oraz Edit. Darmowy plan Workers AI ma wspólny
+              dla konta limit 10 000 Neurons dziennie; na płatnym planie
+              przekroczenie darmowej puli może naliczać opłaty. Program nie
+              sprawdza salda tej puli. FLUX.2 Klein 4B używa referencji
+              pomniejszonej do 496 px i stałych 4 kroków — szczegóły mogą się
+              zmienić, oceń wynik.
             </p>
             <button id="orders-ai-check">
               Sprawdź połączenie — bez generowania

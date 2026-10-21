@@ -1,0 +1,143 @@
+{
+  "schema": 1,
+  "date": "2026-10-21",
+  "branch": "automation-ai-source-variants",
+  "baseRevision": "7e7cef5c203b33f9d454e0d6bd2fae64456234e9",
+  "scope": "Optional Cloudflare provider for AI photo preparation. Generator, contour fitting, quality thresholds and default source behavior unchanged.",
+  "html": {
+    "bytes": 1232413,
+    "sha256": "5dcfc7e88588f0f22e9445f8fcdfccb57115f6c375cd34ebf9967ff5e71a199c",
+    "deterministicBuild": true
+  },
+  "tests": {
+    "unit": {
+      "pass": 511,
+      "fail": 0
+    },
+    "existingBrowserRegressions": [
+      {
+        "name": "audit-fixes-browser.cjs",
+        "pass": true,
+        "elapsedMs": 2466
+      },
+      {
+        "name": "order-dashboard-browser.cjs",
+        "pass": true,
+        "elapsedMs": 2983
+      },
+      {
+        "name": "orders-browser.cjs",
+        "pass": true,
+        "elapsedMs": 3422
+      },
+      {
+        "name": "order-crop-browser.cjs",
+        "pass": true,
+        "elapsedMs": 11749
+      },
+      {
+        "name": "order-generation-browser.cjs",
+        "pass": true,
+        "elapsedMs": 26565
+      },
+      {
+        "name": "order-queue-browser.cjs",
+        "pass": true,
+        "elapsedMs": 33224
+      },
+      {
+        "name": "order-parallel-browser.cjs",
+        "pass": true,
+        "elapsedMs": 18487
+      },
+      {
+        "name": "order-review-browser.cjs",
+        "pass": true,
+        "elapsedMs": 15714
+      },
+      {
+        "name": "order-edit-browser.cjs",
+        "pass": true,
+        "elapsedMs": 49411
+      },
+      {
+        "name": "order-resume-browser.cjs",
+        "pass": true,
+        "elapsedMs": 62080
+      },
+      {
+        "name": "order-folder-memory-browser.cjs",
+        "pass": true,
+        "elapsedMs": 5831
+      },
+      {
+        "name": "project-integrity-browser.cjs",
+        "pass": true,
+        "elapsedMs": 1848
+      },
+      {
+        "name": "workflow-browser.cjs",
+        "pass": true,
+        "elapsedMs": 14758
+      },
+      {
+        "name": "export-provenance-browser.cjs",
+        "pass": true,
+        "elapsedMs": 6527
+      }
+    ],
+    "providerBrowserFlows": [
+      {
+        "provider": "openai",
+        "realRemoteCalls": 0,
+        "mockCalls": 1,
+        "sourcePublished": true,
+        "aiPublished": true,
+        "independentVersionsAndApprovals": true,
+        "aiEditAndHistory": true,
+        "finalProjectRoundtrip": true,
+        "persistentFolderRoundtrip": true,
+        "cachedReuseWithoutBridge": true,
+        "comparisonZoom": true,
+        "failurePreservesSource": true,
+        "lateResponseDiscarded": true,
+        "cancelledResponseDiscarded": true
+      },
+      {
+        "provider": "cloudflare",
+        "realRemoteCalls": 0,
+        "mockCalls": 1,
+        "sourcePublished": true,
+        "aiPublished": true,
+        "independentVersionsAndApprovals": true,
+        "aiEditAndHistory": true,
+        "finalProjectRoundtrip": true,
+        "persistentFolderRoundtrip": true,
+        "cachedReuseWithoutBridge": true,
+        "comparisonZoom": true,
+        "failurePreservesSource": true,
+        "lateResponseDiscarded": true,
+        "cancelledResponseDiscarded": true
+      }
+    ],
+    "powerShellLauncherSyntax": true
+  },
+  "cloudflare": {
+    "model": "@cf/black-forest-labs/flux-2-klein-4b",
+    "referenceMaxEdge": 496,
+    "steps": 4,
+    "format": "multipart/form-data; input_image_0 PNG",
+    "accountAndTokenInProcessOnly": true,
+    "tokenNotInHtmlProjectsOrMetadata": true,
+    "noAutomaticOpenAIFallback": true,
+    "noAutomaticRetries": true,
+    "providerScopedCache": true,
+    "legacyOpenAIRecipeKeysUnchanged": true,
+    "dayQuotaNotReadFromAccount": true
+  },
+  "notVerified": [
+    "Live Cloudflare account/token authorization and real quota/billing",
+    "Visual quality and identity/detail preservation on actual Cloudflare edits"
+  ],
+  "evidenceDirectory": "benchmark/outputs/ai-source-variants/"
+}
