@@ -50,42 +50,45 @@ function createOrderQueue(model) {
       model.cropKey(row.crop),
       row.result ?? null,
       model.paletteState(row),
+      row.settings.sourceMode || "source",
     ]);
   function plan(folder) {
     return (folder?.orders || []).flatMap((order) =>
-      order.items.map((row) => {
-        const state = model.state(row),
-          eligible =
-            !order.error &&
-            !row.error &&
-            !model.paletteState(row).issue &&
-            model.cropCurrent(row);
-        const category = !eligible
-          ? "blocked"
-          : ["generated", "approved"].includes(state.key)
-            ? "existing"
-            : state.key === "review"
-              ? "review"
+      order.items
+        .flatMap((row) => (model.variants ? model.variants(row) : [row]))
+        .map((row) => {
+          const state = model.state(row),
+            eligible =
+              !order.error &&
+              !row.error &&
+              !model.paletteState(row).issue &&
+              model.cropCurrent(row);
+          const category = !eligible
+            ? "blocked"
+            : ["generated", "approved"].includes(state.key)
+              ? "existing"
+              : state.key === "review"
+                ? "review"
+                : row.result
+                  ? "stale"
+                  : "new";
+          return {
+            order,
+            row,
+            key: key(row),
+            eligible,
+            category,
+            selected: eligible && !row.result,
+            reason: !eligible
+              ? row.error ||
+                order.error ||
+                model.paletteState(row).issue ||
+                "Brak zatwierdzonego aktualnego kadru."
               : row.result
-                ? "stale"
-                : "new";
-        return {
-          order,
-          row,
-          key: key(row),
-          eligible,
-          category,
-          selected: eligible && !row.result,
-          reason: !eligible
-            ? row.error ||
-              order.error ||
-              model.paletteState(row).issue ||
-              "Brak zatwierdzonego aktualnego kadru."
-            : row.result
-              ? "Nowa wersja; dotychczasowe pliki pozostaną zachowane."
-              : "Gotowe do pierwszego generowania.",
-        };
-      }),
+                ? "Nowa wersja; dotychczasowe pliki pozostaną zachowane."
+                : "Gotowe do pierwszego generowania.",
+          };
+        }),
     );
   }
   function assertCurrent(entry) {

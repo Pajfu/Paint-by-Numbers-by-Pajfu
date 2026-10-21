@@ -5,6 +5,87 @@ function createOrderFolders(
     paletteState: resolvePalette = () => ({ issue: "", fingerprint: null }),
   } = {},
 ) {
+  const variantParents = new WeakMap(),
+    variantRows = new WeakMap();
+  const sourceRow = (row) => variantParents.get(row) || row;
+  const contains = (order, row) => order.items.includes(sourceRow(row));
+  function variantRow(row, kind = "source") {
+    row = sourceRow(row);
+    if (kind === "source") return row;
+    if (kind !== "ai") throw Error("Nieznany wariant zdjęcia.");
+    if (!variantRows.has(row)) {
+      const view = { variant: "ai", name: row.name };
+      for (const key of [
+        "fileHandle",
+        "file",
+        "source",
+        "crop",
+        "error",
+        "aiPreparation",
+      ])
+        Object.defineProperty(view, key, {
+          enumerable: true,
+          get: () => row[key],
+          set: (v) => (row[key] = v),
+        });
+      Object.defineProperty(view, "settings", {
+        enumerable: true,
+        get: () => ({ ...row.settings, _aiVariant: true }),
+      });
+      for (const [key, parentKey] of [
+        ["result", "aiResult"],
+        ["outputsExist", "aiOutputsExist"],
+        ["resultIssue", "aiResultIssue"],
+      ])
+        Object.defineProperty(view, key, {
+          enumerable: true,
+          get: () => row[parentKey],
+          set: (v) => (row[parentKey] = v),
+        });
+      variantParents.set(view, row);
+      variantRows.set(row, view);
+    }
+    return variantRows.get(row);
+  }
+  const variants = (row) =>
+    (row.settings.sourceMode === "ai"
+      ? ["ai"]
+      : row.settings.sourceMode === "both"
+        ? ["source", "ai"]
+        : ["source"]
+    ).map((kind) => variantRow(row, kind));
+  const aiOptions = (s) => ({
+    model: s.aiModel,
+    quality: s.aiQuality,
+    attempt: s.aiAttempt,
+  });
+  function aiIdentity(row) {
+    const s = sourceRow(row);
+    const recipe =
+      typeof AIRecipe !== "undefined" ? AIRecipe : require("./ai-recipe.js");
+    return recipe.identity(
+      s.source?.sha256,
+      cropKey(s.crop),
+      aiOptions(s.settings),
+    );
+  }
+  function validateAIPreparation(p) {
+    if (
+      !plain(p) ||
+      p.version !== 1 ||
+      !hashPattern.test(p.recipeHash) ||
+      !hashPattern.test(p.sha256) ||
+      !hashPattern.test(p.inputSha256) ||
+      !date(p.createdAt) ||
+      !/^\.pbn-ai\/[a-f0-9]{64}\/prepared\.png$/.test(p.path) ||
+      !/^\.pbn-ai\/[a-f0-9]{64}\/input\.png$/.test(p.inputPath) ||
+      p.path !== `.pbn-ai/${p.recipeHash}/prepared.png` ||
+      p.inputPath !== `.pbn-ai/${p.recipeHash}/input.png`
+    )
+      fail("Nieprawidłowy zapis przygotowanego obrazu AI.");
+    if (JSON.stringify(p).length > 20000) fail("Zbyt duży zapis AI.");
+    return p;
+  }
   const legacyPaletteObservations = new WeakMap();
   const paletteState = (row) => resolvePalette(row.settings);
   function paletteChanged(row) {
@@ -49,6 +130,20 @@ function createOrderFolders(
       !Number.isInteger(s.difficulty) ||
       s.difficulty < 1 ||
       s.difficulty > 5 ||
+      (s.sourceMode != null &&
+        !["source", "ai", "both"].includes(s.sourceMode)) ||
+      (s.aiModel != null &&
+        ![
+          "gpt-image-2.5-sunburst",
+          "gpt-image-2.5-flare",
+          "gpt-image-2",
+        ].includes(s.aiModel)) ||
+      (s.aiQuality != null &&
+        !["low", "medium", "high"].includes(s.aiQuality)) ||
+      (s.aiAttempt != null &&
+        (!Number.isInteger(s.aiAttempt) ||
+          s.aiAttempt < 0 ||
+          s.aiAttempt > 1000)) ||
       (s.paletteId != null &&
         (typeof s.paletteId !== "string" ||
           !s.paletteId.length ||
@@ -65,6 +160,17 @@ function createOrderFolders(
       s.difficulty,
       // Preserve keys of existing Final orders with the default palette.
       ...(s.paletteId == null ? [] : [s.paletteId]),
+      ...(s._aiVariant
+        ? [
+            {
+              ai: [
+                s.aiModel || "gpt-image-2.5-sunburst",
+                s.aiQuality || "high",
+                s.aiAttempt || 0,
+              ],
+            },
+          ]
+        : []),
     ]);
   const date = (v) => typeof v === "string" && Number.isFinite(Date.parse(v));
   const bounded = (v, lo, hi) => Number.isFinite(v) && v >= lo && v <= hi;
@@ -162,8 +268,8 @@ function createOrderFolders(
       seen.add(item.file);
       validateSettings(item.settings);
       if (item.crop != null) validateCrop(item.crop);
-      if (item.result != null) {
-        const r = item.result;
+      if (item.aiPreparation != null) validateAIPreparation(item.aiPreparation);
+      for (const r of [item.result, item.aiResult].filter((r) => r != null)) {
         if (
           !plain(r) ||
           (r.status != null && !["generated", "review"].includes(r.status)) ||
@@ -172,6 +278,7 @@ function createOrderFolders(
           (r.cropKey != null && typeof r.cropKey !== "string") ||
           !date(r.generatedAt) ||
           (r.manifestSha256 != null && !hashPattern.test(r.manifestSha256)) ||
+          (r.aiImageSha256 != null && !hashPattern.test(r.aiImageSha256)) ||
           (r.paletteFingerprint != null &&
             !hashPattern.test(r.paletteFingerprint)) ||
           (r.approvedAt != null && !date(r.approvedAt)) ||
@@ -234,6 +341,8 @@ function createOrderFolders(
       };
     if (row.result) {
       if (
+        (row.variant === "ai" &&
+          row.result.aiImageSha256 !== row.aiPreparation?.sha256) ||
         row.result.sourceSha256 !== row.source.sha256 ||
         row.result.settingsKey !== settingsKey(row.settings) ||
         paletteChanged(row) ||
@@ -290,6 +399,32 @@ function createOrderFolders(
           label: "Wybierz płótno",
           reason: "Przypisz rozmiar dla tego zdjęcia.",
         };
+  }
+  function displayState(row) {
+    if (
+      row.variant === "ai" ||
+      !["ai", "both"].includes(row.settings.sourceMode)
+    )
+      return state(row);
+    const states = variants(row).map(state);
+    if (states.every((s) => s.key === "approved"))
+      return {
+        key: "approved",
+        label: "✓ Warianty zatwierdzone",
+        reason: "Każdy wariant ma własną akceptację.",
+      };
+    if (states.every((s) => ["generated", "approved"].includes(s.key)))
+      return {
+        key: "generated",
+        label: "✓ Warianty wygenerowane",
+        reason: "Oceń warianty osobno.",
+      };
+    return (
+      states.find((s) => ["error", "review", "stale"].includes(s.key)) || {
+        ...states.at(-1),
+        label: `Gotowe warianty: ${states.filter((s) => ["generated", "approved"].includes(s.key)).length}/${states.length}`,
+      }
+    );
   }
   async function scan(root, { progress = () => {}, check = () => {} } = {}) {
     const directories = [],
@@ -353,6 +488,8 @@ function createOrderFolders(
             name: fileHandle.name,
             settings: structuredClone(saved?.settings || defaults()),
             result: saved?.result || null,
+            aiResult: saved?.aiResult || null,
+            aiPreparation: structuredClone(saved?.aiPreparation || null),
             crop: structuredClone(saved?.crop || null),
             source: null,
             file: null,
@@ -365,6 +502,7 @@ function createOrderFolders(
           row.file = await fileHandle.getFile();
           row.source = { sha256: await digest(row.file), size: row.file.size };
           row.outputsExist = await resultsExist(order, row.result);
+          row.aiOutputsExist = await resultsExist(order, row.aiResult);
           order.dirty ||=
             !order.error &&
             (!saved || saved.source.sha256 !== row.source.sha256);
@@ -396,6 +534,22 @@ function createOrderFolders(
       !saved ||
       saved.source.sha256 !== row.source.sha256 ||
       settingsKey(saved.settings) !== settingsKey(row.settings) ||
+      JSON.stringify([
+        saved.settings.sourceMode || "source",
+        saved.settings.aiModel,
+        saved.settings.aiQuality,
+        saved.settings.aiAttempt,
+      ]) !==
+        JSON.stringify([
+          row.settings.sourceMode || "source",
+          row.settings.aiModel,
+          row.settings.aiQuality,
+          row.settings.aiAttempt,
+        ]) ||
+      JSON.stringify(saved.aiResult ?? null) !==
+        JSON.stringify(row.aiResult ?? null) ||
+      JSON.stringify(saved.aiPreparation ?? null) !==
+        JSON.stringify(row.aiPreparation ?? null) ||
       JSON.stringify(saved.crop ?? null) !== JSON.stringify(row.crop ?? null) ||
       JSON.stringify(saved.result ?? null) !==
         JSON.stringify(row.result ?? null)
@@ -406,6 +560,7 @@ function createOrderFolders(
     { check = () => {}, onlyRow = null, beforeCommit = async () => {} } = {},
   ) {
     check();
+    onlyRow = onlyRow ? sourceRow(onlyRow) : null;
     if (order.error) fail("Najpierw wyjaśnij problem danych tego zamówienia.");
     if (onlyRow && !order.items.includes(onlyRow))
       fail("Pozycja nie należy do zamówienia.");
@@ -433,6 +588,10 @@ function createOrderFolders(
         settings: structuredClone(row.settings),
         crop: structuredClone(row.crop || null),
         result: structuredClone(row.result ?? null),
+        ...(row.aiResult ? { aiResult: structuredClone(row.aiResult) } : {}),
+        ...(row.aiPreparation
+          ? { aiPreparation: structuredClone(row.aiPreparation) }
+          : {}),
       });
     }
     const doc = {
@@ -474,6 +633,14 @@ function createOrderFolders(
     return doc;
   }
   return {
+    variantRow,
+    sourceRow,
+    contains,
+    variants,
+    aiOptions,
+    aiIdentity,
+    validateAIPreparation,
+    displayState,
     metadataName,
     format,
     scan,

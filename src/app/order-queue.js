@@ -43,7 +43,8 @@ syncOrderQueueMode();
 function syncOrderQueueSelection() {
   const selected = orderQueuePlan.filter((e) => e.selected && e.eligible);
   $("order-queue-selection").textContent =
-    `Wybrane zdjęcia: ${selected.length}. Nowe wersje wcześniejszych wyników: ${selected.filter((e) => e.row.result).length}.`;
+    `Wybrane warianty: ${selected.length}. Nowe wersje wcześniejszych wyników: ${selected.filter((e) => e.row.result).length}. ` +
+    orderAIQueueEstimate(selected);
   $("order-queue-start").disabled = !selected.length;
 }
 function openOrderQueue() {
@@ -62,7 +63,7 @@ function openOrderQueue() {
     counts[entry.category]++;
     const label = orderElement("label", "order-queue-item"),
       input = document.createElement("input"),
-      title = `${entry.order.name} / ${entry.row.name}`;
+      title = `${entry.order.name} / ${entry.row.name}${entry.row.variant === "ai" ? " · AI" : ""}`;
     input.type = "checkbox";
     input.checked = entry.selected;
     input.disabled = !entry.eligible;
@@ -99,7 +100,7 @@ function renderOrderQueueSummary(summary) {
       orderElement(
         "p",
         null,
-        `${entry.order.name} / ${entry.row.name}: ${outcome.status === "generated" ? "✓ Wygenerowane" : "Do poprawy — zapisano projekt i podgląd"}`,
+        `${entry.order.name} / ${entry.row.name}${entry.row.variant === "ai" ? " · AI" : ""}: ${outcome.status === "generated" ? "✓ Wygenerowane" : "Do poprawy — zapisano projekt i podgląd"}`,
       ),
     );
   for (const { entry, message } of summary.errors)
@@ -107,7 +108,7 @@ function renderOrderQueueSummary(summary) {
       orderElement(
         "p",
         "order-error",
-        `${entry.order.name} / ${entry.row.name}: ${message}`,
+        `${entry.order.name} / ${entry.row.name}${entry.row.variant === "ai" ? " · AI" : ""}: ${message}`,
       ),
     );
   list.append(
@@ -140,7 +141,7 @@ async function startOrderQueue(entries) {
           OrderQueue.assertCurrent(entry);
           if (entry.order.dirty) {
             orderMessage(
-              `Zapisywanie przygotowania: ${entry.order.name} / ${entry.row.name}…`,
+              `Zapisywanie przygotowania: ${entry.order.name} / ${entry.row.name}${entry.row.variant === "ai" ? " · AI" : ""}…`,
             );
             await OrderFolders.save(entry.order, { check, onlyRow: entry.row });
           }
@@ -165,7 +166,7 @@ async function startOrderQueue(entries) {
                 job.message = text;
                 renderOrderJobs();
               }
-              const line = `Zdjęcie ${index + 1} / ${total} · ${entry.order.name} / ${entry.row.name}: ${text}`;
+              const line = `Zdjęcie ${index + 1} / ${total} · ${entry.order.name} / ${entry.row.name}${entry.row.variant === "ai" ? " · AI" : ""}: ${text}`;
               orderMessage(line);
               msg(line);
             },
@@ -175,11 +176,11 @@ async function startOrderQueue(entries) {
         event: (e) => {
           if (e.type === "started") {
             orderPreparation.jobs.set(e.entry.row, {
-              title: `${e.entry.order.name} / ${e.entry.row.name}`,
+              title: `${e.entry.order.name} / ${e.entry.row.name}${e.entry.row.variant === "ai" ? " · AI" : ""}`,
               message: "Rozpoczynanie…",
             });
             renderOrderJobs();
-            const line = `Zdjęcie ${e.index + 1} / ${e.total}: ${e.entry.order.name} / ${e.entry.row.name}…`;
+            const line = `Zdjęcie ${e.index + 1} / ${e.total}: ${e.entry.order.name} / ${e.entry.row.name}${e.entry.row.variant === "ai" ? " · AI" : ""}…`;
             orderMessage(line);
             msg(line);
           }

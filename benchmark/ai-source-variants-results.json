@@ -1,0 +1,82 @@
+{
+  "schema": 1,
+  "date": "2026-10-21",
+  "branch": "automation-ai-source-variants",
+  "baseRevision": "351ef76952a2c25eda42aecbad94fbc45ec68e8c",
+  "scope": "Optional automation source/AI/both integration; generation engine and contour algorithms unchanged.",
+  "html": {
+    "bytes": 1227358,
+    "sha256": "05816fdec3934289004654ac4b9ff4198588bbc4de58611ad6e26a653f156aa3",
+    "deterministicBuild": true
+  },
+  "tests": {
+    "unit": {
+      "pass": 507,
+      "fail": 0
+    },
+    "browser": {
+      "pass": 57,
+      "fail": 0,
+      "suites": "38 core + 19 extended",
+      "seconds": 714.8,
+      "note": "Full suite completed; final shared recipe aspect/prompt changes and template-only formatting additionally covered by rerun of AI browser integration. All 507 unit tests cover the final recipe."
+    },
+    "compatibility": [
+      {
+        "sourceEngine": "3.0.0",
+        "engine": "3.1.1",
+        "draft": false,
+        "exactMap": true,
+        "exactManualMask": true,
+        "retainedOrigin": true,
+        "exactCleanGeometry": true,
+        "cacheRestored": false,
+        "ready": true
+      },
+      {
+        "sourceEngine": "3.0.0",
+        "engine": "3.1.1",
+        "draft": true,
+        "exactMap": true,
+        "exactManualMask": true,
+        "retainedOrigin": true,
+        "exactCleanGeometry": null,
+        "cacheRestored": false,
+        "ready": true
+      }
+    ]
+  },
+  "ai": {
+    "realPaidCalls": 0,
+    "mockCalls": 1,
+    "sourcePublished": true,
+    "aiPublished": true,
+    "independentVersionsAndApprovals": true,
+    "aiEditAndHistory": true,
+    "finalProjectRoundtrip": true,
+    "persistentFolderRoundtrip": true,
+    "cachedReuseWithoutBridge": true,
+    "comparisonZoom": true,
+    "failurePreservesSource": true,
+    "lateResponseDiscarded": true,
+    "cancelledResponseDiscarded": true
+  },
+  "connector": {
+    "loopbackOnly": true,
+    "keyInProcessEnvironmentOnly": true,
+    "capabilityAndOriginRequired": true,
+    "defaultSessionAttemptLimit": 5,
+    "noAutomaticPaidRetries": true,
+    "persistentUncertainState": true,
+    "parallelDeduplication": true,
+    "metadataStrippedInput": true,
+    "strictCacheIntegrity": true,
+    "aspectPreserved": true
+  },
+  "notVerified": [
+    "Actual API credentials, account/model access and current real billing",
+    "Visual quality, identity/detail preservation and optimal resolution on actual OpenAI edits",
+    "Physical print acceptance"
+  ],
+  "localEvidence": "benchmark/outputs/ai-source-variants/"
+}

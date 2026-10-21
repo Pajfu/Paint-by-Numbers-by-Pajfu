@@ -813,6 +813,7 @@ async function openProjectData(file, token) {
       kind: "draft",
       orderId: orderOrigin.orderId,
       photo: orderOrigin.photo,
+      ...(orderOrigin.variant === "ai" ? { variant: "ai" } : {}),
       baseProjectSha256: await OrderFolders.digest(file),
     };
     checkOperation(token);

@@ -62,6 +62,7 @@ function createOrderEditPublisher(model, review, write, order, row, viewed) {
       kind: "draft",
       orderId: order.name,
       photo: row.name,
+      ...(row.variant === "ai" ? { variant: "ai" } : {}),
       baseProjectSha256: expected.projectHash,
     }),
   };

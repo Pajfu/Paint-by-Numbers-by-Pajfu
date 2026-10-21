@@ -39,6 +39,10 @@ async function exportOrderResult(
       input.file,
     );
     check();
+    if (input.variant === "ai") {
+      await emit("zrodlo-ai.png", input.preparedFile);
+      await emit("wejscie-ai.png", input.aiInputFile);
+    }
     await emit(
       "podglad.png",
       await png(paint(R, Math.min(1, 1400 / Math.max(R.W, R.H)), "done")),
@@ -49,6 +53,7 @@ async function exportOrderResult(
       kind: "published",
       orderId: input.orderId,
       photo: input.name,
+      ...(input.variant === "ai" ? { variant: "ai" } : {}),
       publicationId: input.outputVersion,
     });
     await emit("projekt.pbn", projectBlob(project));
@@ -116,6 +121,9 @@ async function exportOrderResult(
         status,
         attribution,
         requested: input.settings,
+        ...(input.variant === "ai"
+          ? { variant: "ai", aiPreparation: input.aiPreparation }
+          : {}),
         provenance: input.provenance,
         effective: {
           difficulty: R.dt,

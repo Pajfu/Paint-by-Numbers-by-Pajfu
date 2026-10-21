@@ -8,7 +8,7 @@ function orderDashboardCategory(row) {
       cropped: "queued",
       generated: "ready",
       approved: "approved",
-    }[OrderFolders.state(row).key] || "review"
+    }[OrderFolders.displayState(row).key] || "review"
   );
 }
 function selectOrderDashboardEntry(entry) {
@@ -186,7 +186,7 @@ function createOrderPhoto(order, row) {
   body.append(properties, dirty, primary);
   card.append(select, body, store);
   function refreshSummary() {
-    const state = OrderFolders.state(row);
+    const state = OrderFolders.displayState(row);
     status.className = "order-status " + state.key;
     status.textContent = state.label;
     dirty.hidden = !OrderFolders.rowNeedsSave(order, row);
@@ -206,13 +206,13 @@ function createOrderPhoto(order, row) {
   entry.refresh = () => {
     refreshSummary();
     const busy = orderPreparation.busy || operationBusy,
-      state = OrderFolders.state(row);
+      state = OrderFolders.displayState(row);
     primary.disabled = busy || !!row.error;
     primary.textContent = !row.settings.size
       ? "Wybierz płótno →"
       : !OrderFolders.cropCurrent(row)
         ? "Ustaw kadr →"
-        : row.result
+        : row.result || (row.settings.sourceMode === "ai" && row.aiResult)
           ? state.key === "generated"
             ? "Oceń wynik →"
             : "Sprawdź wynik →"
@@ -258,6 +258,25 @@ function createOrderPhoto(order, row) {
         [1, 2, 3, 4, 5].map((v) => [v, PBN.difficultyPreset(v).label]),
       ],
       ["paletteId", "Paleta", []],
+      [
+        "sourceMode",
+        "Wariant zdjęcia",
+        [
+          ["source", "Źródłowy — bez API"],
+          ["ai", "Przygotowany przez AI"],
+          ["both", "Oba: źródłowy i AI"],
+        ],
+      ],
+      ["aiModel", "Model AI", AIRecipe.models.map((x) => [x, x])],
+      [
+        "aiQuality",
+        "Jakość przygotowania AI",
+        [
+          ["low", "Szybka"],
+          ["medium", "Średnia"],
+          ["high", "Wysoka"],
+        ],
+      ],
     ];
     for (const [key, label, options] of choices) {
       const wrap = document.createElement("label"),
@@ -269,7 +288,14 @@ function createOrderPhoto(order, row) {
       );
       control.dataset.setting = key;
       for (const [value, name] of options) control.add(new Option(name, value));
-      control.value = row.settings[key] ?? "";
+      control.value =
+        row.settings[key] ??
+        ({
+          sourceMode: "source",
+          aiModel: AIRecipe.models[0],
+          aiQuality: "high",
+        }[key] ||
+          "");
       control.onchange = () => {
         OrderFolders.updateSettings(
           row,
@@ -316,7 +342,7 @@ function createOrderPhoto(order, row) {
       config.append(button);
     }
     entry.refresh = () => {
-      const state = OrderFolders.state(row),
+      const state = OrderFolders.displayState(row),
         busy = orderPreparation.busy || operationBusy;
       const defaultPalette = paletteLibrary.palettes.find(
           (p) => p.id === paletteLibrary.defaultId,
@@ -368,9 +394,10 @@ function createOrderPhoto(order, row) {
       cropButton.disabled = !!row.error || !row.settings.size || busy;
       generateButton.disabled =
         !!row.error || !!paletteIssue || !OrderFolders.cropCurrent(row) || busy;
-      generateButton.textContent = row.result
-        ? "Generuj nową wersję"
-        : "Generuj";
+      generateButton.textContent =
+        row.result || (row.settings.sourceMode === "ai" && row.aiResult)
+          ? "Generuj nową wersję"
+          : "Generuj";
       reviewButton.disabled = !!row.error || !row.result || busy;
       const next = row.error
         ? null
@@ -378,7 +405,7 @@ function createOrderPhoto(order, row) {
           ? "settings"
           : !OrderFolders.cropCurrent(row)
             ? cropButton
-            : row.result
+            : row.result || (row.settings.sourceMode === "ai" && row.aiResult)
               ? reviewButton
               : generateButton;
       for (const button of [cropButton, generateButton, reviewButton])
@@ -401,6 +428,71 @@ function createOrderPhoto(order, row) {
         if (next === "settings") config.querySelector("select").focus();
         else next?.click();
       };
+    };
+    entry.refresh();
+    const aiNote = orderElement("p", "order-note"),
+      aiActions = orderElement("div", "step-actions");
+    const aiReview = orderElement("button", null, "Oceń wariant AI"),
+      aiRetry = orderElement(
+        "button",
+        null,
+        "Nowa próba AI przy następnym generowaniu",
+      );
+    aiReview.onclick = () =>
+      openOrderReview(order, OrderFolders.variantRow(row, "ai"));
+    aiRetry.onclick = () => {
+      if (operationBusy || orderPreparation.busy) return;
+      if (
+        !confirm(
+          "Przy następnym generowaniu AI zostanie wysłane nowe, płatne żądanie. Dotychczasowy wynik pozostanie zachowany. Przygotować nową próbę?",
+        )
+      )
+        return;
+      OrderFolders.updateSettings(
+        row,
+        "aiAttempt",
+        (row.settings.aiAttempt || 0) + 1,
+      );
+      order.dirty = true;
+      entry.refresh();
+      syncOrderPreparationView();
+    };
+    aiActions.append(aiReview, aiRetry);
+    config.append(aiNote, aiActions);
+    const refreshBase = entry.refresh;
+    entry.refresh = () => {
+      refreshBase();
+      const active = ["ai", "both"].includes(row.settings.sourceMode),
+        variant = OrderFolders.variantRow(row, "ai"),
+        state = OrderFolders.state(variant);
+      for (const key of ["aiModel", "aiQuality"]) {
+        const control = config.querySelector(`[data-setting="${key}"]`);
+        control.parentNode.hidden = !active;
+        control.value =
+          row.settings[key] ||
+          { aiModel: AIRecipe.models[0], aiQuality: "high" }[key];
+      }
+      config.querySelector('[data-setting="sourceMode"]').value =
+        row.settings.sourceMode || "source";
+      aiNote.hidden = aiActions.hidden = !active && !row.aiResult;
+      aiNote.textContent = `AI: ${state.label}. Każdy wariant ma własne pliki, wersje i ocenę. Przygotowanie AI może zmienić detale — porównaj wynik.`;
+      aiReview.disabled =
+        !row.aiResult || operationBusy || orderPreparation.busy;
+      aiRetry.disabled =
+        operationBusy ||
+        orderPreparation.busy ||
+        (row.settings.aiAttempt || 0) >= 1000;
+      if (row.settings.sourceMode === "ai") {
+        reviewButton.onclick = () => openOrderReview(order, variant);
+        reviewButton.disabled =
+          !row.aiResult || operationBusy || orderPreparation.busy;
+      } else reviewButton.onclick = () => openOrderReview(order, row);
+      if (active && !row.result) {
+        generateButton.textContent =
+          row.settings.sourceMode === "both"
+            ? "Generuj oba warianty"
+            : "Generuj wariant AI";
+      }
     };
     entry.refresh();
   };

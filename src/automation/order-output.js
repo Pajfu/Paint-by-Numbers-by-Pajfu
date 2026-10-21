@@ -72,7 +72,13 @@ function addPhotoVersionEntry(index, photo) {
   if (existing) return existing;
   if (index.photos.length >= 5000)
     throw Error("Przekroczono limit zdjęć w indeksie wersji zamówienia.");
-  const base = outputNamePart(photo.replace(/\.[^.]+$/, ""), "obraz", 44);
+  const isAI = photo.endsWith("#ai");
+  const base = outputNamePart(
+    (isAI ? photo.slice(0, -3) : photo).replace(/\.[^.]+$/, "") +
+      (isAI ? "-ai" : ""),
+    "obraz",
+    44,
+  );
   let stem = base,
     suffix = 1;
   while (index.photos.some((p) => p.stem.toLowerCase() === stem.toLowerCase()))
@@ -166,7 +172,7 @@ async function reserveOrderOutputVersion(
           version: 1,
           photos: [{ photo: manifest.photo, stem: "obraz", highest: 0 }],
         });
-        const photo = manifest.photo;
+        const photo = manifest.photo + (manifest.variant === "ai" ? "#ai" : "");
         counts.set(photo, (counts.get(photo) || 0) + 1);
         if (manifest.photoVersion !== undefined) {
           const v = manifest.photoVersion;
@@ -191,7 +197,10 @@ async function reserveOrderOutputVersion(
           maxima.get(photo) || 0,
         );
     }
-    const entry = addPhotoVersionEntry(index, row.name),
+    const entry = addPhotoVersionEntry(
+        index,
+        row.name + (row.variant === "ai" ? "#ai" : ""),
+      ),
       orderId = outputNamePart(order.name, "zamowienie", 60),
       pad = (n) => String(n).padStart(2, "0"),
       date = [
@@ -274,8 +283,31 @@ async function writeOrderResult(
     ...(palette.fingerprint ? { paletteFingerprint: palette.fingerprint } : {}),
     crop: structuredClone(row.crop),
     file: await row.fileHandle.getFile(),
+    ...(row.variant === "ai"
+      ? { variant: "ai", aiPreparation: structuredClone(row.aiPreparation) }
+      : {}),
     ...(provenance ? { provenance: structuredClone(provenance) } : {}),
   };
+  if (input.variant === "ai") {
+    model.validateAIPreparation(input.aiPreparation);
+    const read = async (p) => {
+      let dir = order.handle;
+      const parts = p.split("/");
+      for (const part of parts.slice(0, -1))
+        dir = await dir.getDirectoryHandle(part);
+      return (await dir.getFileHandle(parts.at(-1))).getFile();
+    };
+    input.preparedFile = await read(input.aiPreparation.path);
+    input.aiInputFile = await read(input.aiPreparation.inputPath);
+    if (
+      (await model.digest(input.preparedFile)) !== input.aiPreparation.sha256 ||
+      (await model.digest(input.aiInputFile)) !==
+        input.aiPreparation.inputSha256
+    )
+      throw Error(
+        "Przygotowane zdjęcie AI zmieniło się. Wynik zachowano bez publikacji.",
+      );
+  }
   const assertCurrent = async () => {
     check();
     if (
@@ -284,6 +316,9 @@ async function writeOrderResult(
         (input.paletteFingerprint ?? null) ||
       model.cropKey(row.crop) !== model.cropKey(input.crop) ||
       JSON.stringify(row.result) !== expectedResult ||
+      (input.variant === "ai" &&
+        JSON.stringify(row.aiPreparation) !==
+          JSON.stringify(input.aiPreparation)) ||
       (await model.digest(await row.fileHandle.getFile())) !==
         input.source.sha256
     )
@@ -358,12 +393,22 @@ async function writeOrderResult(
     throw Error("Brak rozstrzygnięcia kontroli jakości.");
   if (required.some((name) => !artifacts.some((a) => a.name === name)))
     throw Error("Nie zapisano pełnego zestawu wyników.");
+  if (
+    input.variant === "ai" &&
+    ["zrodlo-ai.png", "wejscie-ai.png"].some(
+      (n) => !artifacts.some((a) => a.name === n),
+    )
+  )
+    throw Error("Brak źródła przygotowanego przez AI.");
   await assertCurrent();
   const manifest = {
     format: "pbn-order-result",
     version: 1,
     orderId: order.name,
     photo: row.name,
+    ...(input.variant === "ai"
+      ? { variant: "ai", aiPreparation: input.aiPreparation }
+      : {}),
     photoVersion,
     source: input.source,
     settings: input.settings,
@@ -412,6 +457,9 @@ async function writeOrderResult(
       cropKey: model.cropKey(input.crop),
       generatedAt: manifest.generatedAt,
       manifestSha256: artifacts.find((a) => a.name === "wynik.json").sha256,
+      ...(input.variant === "ai"
+        ? { aiImageSha256: input.aiPreparation.sha256 }
+        : {}),
       ...(manifest.paletteFingerprint
         ? { paletteFingerprint: manifest.paletteFingerprint }
         : {}),

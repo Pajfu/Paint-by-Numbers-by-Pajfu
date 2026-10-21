@@ -1,5 +1,6 @@
 {
   "core": [
+    "ai-variants-browser.cjs",
     "audit-fixes-browser.cjs",
     "browser.cjs",
     "production-browser.cjs",

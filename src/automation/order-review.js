@@ -13,6 +13,10 @@ function createOrderReview(model) {
       model.settingsKey(row.settings),
       model.cropKey(row.crop),
       model.paletteState(row),
+      row.variant || "source",
+      row.variant === "ai"
+        ? [row.aiPreparation?.recipeHash, row.aiPreparation?.sha256]
+        : null,
       r && [
         r.status,
         r.sourceSha256,
@@ -49,7 +53,9 @@ function createOrderReview(model) {
     if (
       order.error ||
       (!archived && row.error) ||
-      !order.items.includes(row) ||
+      !(model.contains
+        ? model.contains(order, row)
+        : order.items.includes(row)) ||
       !row.result
     )
       fail("Brak czytelnego wyniku dla tej pozycji.");
@@ -142,6 +148,10 @@ function createOrderReview(model) {
       m.version !== 1 ||
       m.orderId !== order.name ||
       m.photo !== row.name ||
+      (m.variant || "source") !== (row.variant || "source") ||
+      (row.variant === "ai" &&
+        (m.aiPreparation?.sha256 !== r.aiImageSha256 ||
+          (!archived && row.aiPreparation?.sha256 !== r.aiImageSha256))) ||
       !hash.test(source?.sha256) ||
       !Number.isSafeInteger(source?.size) ||
       source.size < 1 ||
@@ -215,6 +225,16 @@ function createOrderReview(model) {
       );
     if (required.some((n) => !files.has(n)))
       fail("Brak wymaganego pliku wyniku.");
+    if (row.variant === "ai") {
+      model.validateAIPreparation(m.aiPreparation);
+      const a = m.artifacts.find((a) => a.name === "zrodlo-ai.png"),
+        b = m.artifacts.find((a) => a.name === "wejscie-ai.png");
+      if (
+        a?.sha256 !== m.aiPreparation.sha256 ||
+        b?.sha256 !== m.aiPreparation.inputSha256
+      )
+        fail("Źródło AI nie odpowiada manifestowi.");
+    }
     const sourceArtifact = m.artifacts.find((a) => a.name === original);
     if (
       sourceArtifact.sha256 !== source.sha256 ||
@@ -313,7 +333,13 @@ function createOrderReview(model) {
   // a fully written directory can still belong to a canceled metadata commit.
   async function history(order, row, { check = () => {} } = {}) {
     check();
-    if (order.error || !order.items.includes(row) || !row.result)
+    if (
+      order.error ||
+      !(model.contains
+        ? model.contains(order, row)
+        : order.items.includes(row)) ||
+      !row.result
+    )
       fail("Brak czytelnego wyniku dla tej pozycji.");
     const key = identity(row),
       root = JSON.stringify(row.result),
@@ -371,6 +397,7 @@ function createOrderReview(model) {
           m.version !== 1 ||
           m.orderId !== order.name ||
           m.photo !== row.name ||
+          (m.variant || "source") !== (row.variant || "source") ||
           !["generated", "review"].includes(m.status) ||
           m.status !== (marker.status || "generated") ||
           m.generatedAt !== marker.generatedAt ||

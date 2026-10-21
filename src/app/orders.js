@@ -67,7 +67,7 @@ function syncOrderPreparationView(stage = document.body.dataset.stage) {
   $("p-orders").setAttribute("aria-busy", String(busy));
   const items = orderPreparation.folder?.orders.flatMap((o) => o.items) || [],
     generated = items.filter((r) =>
-      ["generated", "approved"].includes(OrderFolders.state(r).key),
+      ["generated", "approved"].includes(OrderFolders.displayState(r).key),
     ).length;
   $("orders-count").textContent = orderPreparation.folder
     ? `Zamówienia: ${orderPreparation.folder.orders.length} · Zdjęcia: ${items.length} · Zapisane wyniki: ${generated} · Do zapisania: ${dirtyOrders().length}`

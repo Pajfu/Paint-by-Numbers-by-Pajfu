@@ -2075,6 +2075,53 @@
             Wybór jest zapamiętywany na tym komputerze. Program ogranicza
             równoległą pracę przy małej ilości pamięci lub słabszym procesorze.
           </p>
+          <details class="orders-help">
+            <summary>OpenAI — przygotowanie zdjęć pod PBN</summary>
+            <p>
+              Opcjonalne, płatne przygotowanie zatwierdzonego kadru. Zdjęcie
+              jest wysyłane do OpenAI dopiero po uruchomieniu generowania
+              wariantu AI. Oryginał pozostaje bez zmian.
+            </p>
+            <p>
+              Uruchom <b>Uruchom-AI.cmd</b> (Node.js 24 i zależności programu),
+              podaj klucz w lokalnym oknie i otwórz
+              <a href="http://127.0.0.1:43127" target="_blank" rel="noopener"
+                >aplikację przez lokalny łącznik</a
+              >. Klucz nie jest zapisywany w przeglądarce ani projektach.
+            </p>
+            <button id="orders-ai-check">
+              Sprawdź połączenie — bez generowania
+            </button>
+            <p id="orders-ai-status" role="status">
+              Funkcja opcjonalna. Bez klucza używaj wariantu źródłowego.
+            </p>
+            <label
+              >Limit prób API w sesji łącznika
+              <input
+                id="orders-ai-budget"
+                type="number"
+                min="1"
+                max="100"
+                value="5"
+            /></label>
+            <button id="orders-ai-budget-save">Ustaw limit prób</button>
+            <label
+              >Orientacyjna cena jednego obrazu (USD, opcjonalnie)
+              <input
+                id="orders-ai-estimate"
+                type="number"
+                min="0"
+                max="100"
+                step="0.01"
+                placeholder="Według aktualnego cennika"
+            /></label>
+            <small
+              >To szacunek użytkownika, nie gwarantowana cena. Limit obejmuje
+              próby, również nieudane; restart łącznika rozpoczyna nową sesję.
+              Przerwanie oczekiwania nie gwarantuje anulowania opłaty po stronie
+              API. Wyniki AI zawsze oceń wizualnie.</small
+            >
+          </details>
         </details>
         <progress
           id="orders-progress"
@@ -2163,6 +2210,13 @@
       </section>
       <dialog id="order-review" aria-labelledby="order-review-title">
         <h2 id="order-review-title">Wynik zamówienia</h2>
+        <label
+          >Wariant zdjęcia
+          <select id="order-review-variant">
+            <option value="source">Źródłowy</option>
+            <option value="ai">Przygotowany przez AI</option>
+          </select></label
+        >
         <div id="order-review-body">
           <p id="order-review-message" role="status" aria-live="polite"></p>
           <p id="order-review-verdict"></p>
@@ -2204,6 +2258,10 @@
                 </option>
                 <option value="ponumerowany.png">Obraz z numerami</option>
                 <option value="szablon.png">Szablon</option>
+                <option value="zrodlo-ai.png">
+                  Zdjęcie przygotowane przez AI
+                </option>
+                <option value="wejscie-ai.png">Kadr wysłany do AI</option>
               </select>
               <button id="order-review-minus" aria-label="Oddal wynik">
                 −

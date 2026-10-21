@@ -129,10 +129,12 @@ function cancellable(promise) {
 function captureInput() {
   return {
     controls: Object.fromEntries(
-      [...document.querySelectorAll("input[id],select[id]")].map((e) => [
-        e.id,
-        { value: e.value, checked: e.checked },
-      ]),
+      [...document.querySelectorAll("input[id],select[id]")]
+        .filter(
+          (e) =>
+            !e.id.startsWith("orders-ai-") && e.id !== "order-review-variant",
+        )
+        .map((e) => [e.id, { value: e.value, checked: e.checked }]),
     ),
     pal: structuredClone(pal),
     excluded: [...excl],

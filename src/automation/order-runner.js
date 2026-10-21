@@ -144,6 +144,22 @@ if (window.PBN_ORDER_RUNNER) {
       fy = +c.transform.flipY;
       crop = structuredClone(c.view);
       tf(true);
+      if (input.variant === "ai") {
+        const preparedURL = URL.createObjectURL(input.preparedFile);
+        try {
+          const prepared = new Image();
+          prepared.src = preparedURL;
+          await prepared.decode();
+          orig = prepared;
+          img = prepared;
+          rot = fx = fy = 0;
+          $("ang").value = "0";
+          crop = { x: 0.5, y: 0.5, z: 1 };
+        } finally {
+          URL.revokeObjectURL(preparedURL);
+        }
+        check();
+      }
       recommendationOrientationManual = true;
       workflowView.cropKey = workflowFrameKey();
       const acceptedFrame = crKey();

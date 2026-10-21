@@ -135,11 +135,11 @@ const { chromium } = require("playwright"),
     await setting(p, "1048", "cats-01.jpg", "Profil").selectOption("2000");
     assert.equal(
       await p.locator("#orders-inspector-content select").count(),
-      5,
+      8,
     );
     assert.equal(
       await p.locator("#orders-inspector-content select:visible").count(),
-      5,
+      6,
     );
     assert.equal(
       await p.evaluate(

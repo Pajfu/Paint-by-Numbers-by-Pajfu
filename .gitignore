@@ -1,4 +1,5 @@
 node_modules/
+.pbn-local/
 benchmark/outputs/
 benchmark/reference/
 *.tmp

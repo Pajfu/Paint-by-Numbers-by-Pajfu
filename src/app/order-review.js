@@ -19,6 +19,7 @@ function reviewCheck(session) {
 function syncOrderReview() {
   const s = orderReviewSession,
     available = !!s?.view && !s.pending;
+  $("order-review-variant").disabled = !s || s.pending;
   $("order-review-approve").disabled =
     !available ||
     !s.imageReady ||
@@ -45,6 +46,31 @@ function refreshReviewedRow(s) {
   orderPreparation.orderViews.get(s.order)?.();
   syncOrderPreparationView();
 }
+$("order-review-variant").onchange = async () => {
+  const s = orderReviewSession;
+  if (!s || s.pending) return;
+  const row = OrderFolders.variantRow(s.row, $("order-review-variant").value),
+    zoom = s.zoom,
+    left = orderReviewViewport.scrollLeft,
+    top = orderReviewViewport.scrollTop,
+    mode = orderPreviewSelect.value;
+  if (!row.result) return;
+  closeOrderReview();
+  await openOrderReview(s.order, row);
+  const current = orderReviewSession;
+  if (current?.row === row && current.view) {
+    if (current.view.files.has(mode)) {
+      orderPreviewSelect.value = mode;
+      await showOrderPreview(current);
+    }
+    if (orderReviewSession === current) {
+      current.zoom = zoom;
+      fitReviewImage(current);
+      orderReviewViewport.scrollLeft = left;
+      orderReviewViewport.scrollTop = top;
+    }
+  }
+};
 function closeOrderReview() {
   const s = orderReviewSession;
   if (!s) return;
@@ -257,6 +283,10 @@ function renderOrderReport(s) {
     line(
       "Zawartość wybranej palety zmieniła się. Ten wynik wymaga ponownego wygenerowania.",
     );
+  if (m.variant === "ai")
+    line(
+      `Źródło przygotowane przez AI: ${m.aiPreparation.model}, ${m.aiPreparation.quality}. Sprawdź tożsamość, oczy i charakterystyczne detale. Przygotowanie: ${number(m.aiPreparation.elapsedMs / 1000)} s. Wynik ma osobną akceptację.`,
+    );
   line(
     `Płótno: ${r.effective.size.replace("x", " × ")} cm · ${r.effective.landscape ? "poziomo" : "pionowo"} · ${m.settings.profile === "2000" ? "Szczegółowy" : "Standard"}`,
   );
@@ -325,6 +355,10 @@ async function openOrderReview(order, row) {
   orderPreparation.busy = true;
   syncOrderPreparationView();
   $("order-review-title").textContent = `Wynik: ${order.name} / ${row.name}`;
+  const parent = OrderFolders.sourceRow(row);
+  $("order-review-variant").value = row.variant === "ai" ? "ai" : "source";
+  for (const option of $("order-review-variant").options)
+    option.disabled = !OrderFolders.variantRow(parent, option.value).result;
   $("order-review-summary").replaceChildren();
   $("order-review-verdict").textContent = "";
   $("order-review-details").open = false;
