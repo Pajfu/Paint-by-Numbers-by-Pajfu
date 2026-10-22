@@ -719,7 +719,7 @@
         width: min(350px, calc(100vw - 24px));
         height: min(520px, calc(100vh - 24px));
         min-width: min(280px, calc(100vw - 24px));
-        min-height: min(180px, calc(100vh - 24px));
+        min-height: min(320px, calc(100vh - 24px));
         max-width: calc(100vw - 24px);
         max-height: calc(100vh - 24px);
         overflow: hidden;
@@ -734,6 +734,35 @@
         min-height: 0;
         flex: 1;
         padding-bottom: 12px;
+      }
+      #color-panel-status {
+        flex-shrink: 0;
+        margin: 0 0 8px;
+        padding: 8px;
+        border: 1px solid var(--b);
+        border-radius: 5px;
+        font-size: 12px;
+        overflow-wrap: anywhere;
+      }
+      #color-panel-status[data-excluded="true"] {
+        border-color: var(--a);
+        color: var(--a);
+      }
+      #color-panel-actions {
+        flex-shrink: 0;
+        display: grid;
+        gap: 6px;
+        border-top: 1px solid var(--b);
+        padding-top: 8px;
+      }
+      #color-panel-actions button {
+        width: 100%;
+        white-space: normal;
+        min-height: 32px;
+      }
+      #color-panel-actions small {
+        color: var(--d);
+        font-size: 10px;
       }
       #pop .panel-hint {
         color: var(--d);
@@ -769,6 +798,7 @@
         margin: 8px 0 14px;
       }
       #pop .paint-choice {
+        position: relative;
         width: 36px;
         height: 36px;
         min-height: 36px;
@@ -781,6 +811,30 @@
       }
       #pop .paint-choice.neighbor {
         border-color: var(--a);
+      }
+      #pop .paint-choice.excluded::after {
+        content: "×";
+        position: absolute;
+        top: -5px;
+        right: -5px;
+        background: #251b12;
+        color: #ffe099;
+        border: 1px solid #ffe099;
+        border-radius: 50%;
+        width: 15px;
+        height: 15px;
+        line-height: 13px;
+        font-size: 13px;
+      }
+      #pop .paint-choice.excluded {
+        background-image: linear-gradient(
+          135deg,
+          transparent 44%,
+          #111 45% 48%,
+          #fff 49% 53%,
+          #111 54% 57%,
+          transparent 58%
+        );
       }
       #pop h5 {
         font-size: 11px;
@@ -3033,7 +3087,17 @@
         <p class="panel-hint">
           Przesuń za nagłówek · zmień rozmiar dolnym rogiem
         </p>
+        <p id="color-panel-status" role="status" aria-live="polite"></p>
         <div id="color-panel-body"></div>
+        <div id="color-panel-actions">
+          <button id="pxb" type="button">
+            Wyklucz ten kolor z kolejnej generacji
+          </button>
+          <button id="color-panel-regenerate" type="button" class="p">
+            Generuj ponownie
+          </button>
+          <small id="color-panel-regenerate-note"></small>
+        </div>
       </div>
     </main>
     <dialog id="palette-settings" aria-labelledby="palette-settings-title">

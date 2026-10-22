@@ -120,6 +120,7 @@ async function gen() {
       finalStart = performance.now();
     ExportProvenance.ensure(built);
     R = built;
+    $("pop").hidden = true;
     if (R.fieldBudget?.adjustment) {
       $("dt").value = String(R.dt);
       upd();
@@ -308,6 +309,36 @@ function refreshColorPanel() {
   if (r == null || r < 0) $("pop").hidden = true;
   else pop(null, r, colorPanel.pixel);
 }
+function syncColorPanelActions() {
+  if (!R || colorPanel.source !== R) return;
+  const field = R.a.fields[R.a.id[colorPanel.pixel]];
+  if (!field) return;
+  const h = hex(R.pal[field.color].c),
+    excluded = excl.has(h),
+    status = $("color-panel-status");
+  status.dataset.excluded = String(excluded);
+  status.textContent = `Farba ${R.num[field.color]} · ${h.toUpperCase()} · ${excluded ? "Wykluczona z kolejnej generacji" : "Nie jest wykluczona"}`;
+  $("pxb").textContent = excluded
+    ? "Przywróć ten kolor do generowania"
+    : "Wyklucz ten kolor z kolejnej generacji";
+  $("pxb").disabled = operationBusy;
+  const orderEditor = !$("order-editor").hidden;
+  $("color-panel-regenerate").hidden = orderEditor;
+  $("color-panel-regenerate").disabled = operationBusy || !resultMatchesFrame();
+  $("color-panel-regenerate").textContent =
+    `Generuj ponownie · wykluczenia: ${excl.size}`;
+  $("color-panel-regenerate-note").textContent = orderEditor
+    ? "To edytor korekty zamówienia. Nową generację uruchom z listy zamówień po zmianie palety."
+    : "Nowy wzór zastąpi bieżący. Ręczne poprawki nie są przenoszone.";
+  for (const button of $("paint-groups").querySelectorAll(".paint-choice")) {
+    const blocked = excl.has(button.dataset.color);
+    button.classList.toggle("excluded", blocked);
+    button.title =
+      button.dataset.label +
+      (blocked ? " · wykluczony z kolejnej generacji" : " · niewykluczony");
+    button.setAttribute("aria-label", button.title);
+  }
+}
 function pop(e, r, pixel = R.a.od[R.a.off[r]]) {
   const p = $("pop"),
     opening = p.hidden,
@@ -316,14 +347,23 @@ function pop(e, r, pixel = R.a.od[R.a.off[r]]) {
   colorPanel.pixel = pixel;
   selCol = sourceColor;
   $("color-panel-body").innerHTML =
-    '<label class="picker-row">Próbnik <input type="color" id="pk"><span id="picker-color"></span></label><small>Próbnik wybiera najbliższą dostępną farbę.</small><div id="paint-groups"></div><button id="pxb">Wyklucz ten kolor z kolejnej generacji</button>';
+    '<label class="picker-row">Próbnik <input type="color" id="pk"><span id="picker-color"></span></label><small>Próbnik wybiera najbliższą dostępną farbę. Przekreślone próbki z × są wykluczone tylko z kolejnej generacji; nadal możesz użyć ich ręcznie.</small><div id="paint-groups"></div>';
   p.querySelector("b").textContent =
     "Pole " + r + " · farba " + R.num[R.a.fields[r].color];
   $("pk").value = sourceColor;
   $("picker-color").textContent = sourceColor.toUpperCase();
   $("pxb").onclick = () => {
-    exclude(sourceColor);
-    refreshColorPanel();
+    if (excl.has(sourceColor)) restoreExcludedColor(sourceColor);
+    else exclude(sourceColor);
+  };
+  $("color-panel-regenerate").onclick = () => {
+    if (
+      colorPanel.source !== R ||
+      !resultMatchesFrame() ||
+      !$("order-editor").hidden
+    )
+      return;
+    return exclusive(gen);
   };
   const contact = new Map();
   for (const [id, length] of R.a.fields[r].neighbors) {
@@ -367,13 +407,11 @@ function pop(e, r, pixel = R.a.od[R.a.off[r]]) {
       button.textContent = index != null && R.num[index] ? R.num[index] : "+";
       button.style.color = lum(q.c) > 160 ? "#151515" : "#ffffff";
       button.style.textShadow = "none";
-      button.title =
+      button.dataset.label =
         (index != null ? "Farba " + R.num[index] : "Dodaj farbę") +
         " · " +
         (q.code || q.name || value.toUpperCase()) +
-        (neighbor ? " · sąsiadujące pole" : "") +
-        (excl.has(value) ? " · wykluczony z kolejnej generacji" : "");
-      button.setAttribute("aria-label", button.title);
+        (neighbor ? " · sąsiadujące pole" : "");
       button.onclick = () => choose(q, index);
       sw.append(button);
     }
@@ -408,6 +446,7 @@ function pop(e, r, pixel = R.a.od[R.a.off[r]]) {
     }
     if (best) return choose(best.q, best.index);
   };
+  syncColorPanelActions();
   p.hidden = false;
   if (!colorPanel.positioned) {
     p.style.left = (e?.clientX ?? 12) + "px";

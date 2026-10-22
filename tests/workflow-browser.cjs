@@ -103,6 +103,66 @@ const { chromium } = require("playwright"),
     }));
     assert.deepEqual(choices.groups[0].sort(), ["#326478", "#d2965a"].sort());
     assert(choices.pickerAbove && choices.bounds.every(Boolean));
+    assert.match(
+      await page.locator("#color-panel-status").innerText(),
+      /Nie jest wykluczona/,
+    );
+    await page.evaluate(() => {
+      window.popupAvailableBefore = R.availablePalette;
+      R.availablePalette = [
+        ...R.availablePalette,
+        ...Array.from({ length: 100 }, (_, i) => mk([i + 1, 88, 166])),
+      ];
+      pop(null, R.a.id[colorPanel.pixel]);
+    });
+    await page.locator("#pxb").click();
+    assert.equal(
+      await page.locator("#color-panel-status").getAttribute("data-excluded"),
+      "true",
+    );
+    assert.match(await page.locator("#pxb").innerText(), /Przywróć/);
+    assert(
+      await page
+        .locator('.paint-choice.excluded[data-color="#783232"]')
+        .count(),
+    );
+    await page.evaluate(() => {
+      exclude("#6458a6");
+      $("color-panel-body").scrollTop = $("color-panel-body").scrollHeight;
+    });
+    assert(
+      await page.evaluate(() => {
+        const body = $("color-panel-body"),
+          pop = $("pop").getBoundingClientRect(),
+          status = $("color-panel-status").getBoundingClientRect(),
+          actions = $("color-panel-actions").getBoundingClientRect();
+        return (
+          body.scrollTop > 0 &&
+          status.top >= pop.top &&
+          actions.bottom <= pop.bottom &&
+          status.bottom <= body.getBoundingClientRect().top
+        );
+      }),
+    );
+    assert(await page.locator("#color-panel-regenerate").isVisible());
+    await page
+      .locator("#pop")
+      .screenshot({ path: path.join(out, "popup-exclusions-scrolled.png") });
+    await page.locator("#pxb").click();
+    assert.match(
+      await page.locator("#color-panel-status").innerText(),
+      /Nie jest wykluczona/,
+    );
+    await page.evaluate(() => exclude("#783232"));
+    assert.equal(
+      await page.locator("#color-panel-status").getAttribute("data-excluded"),
+      "true",
+    );
+    await page.evaluate(() => {
+      restoreExcludedColor();
+      R.availablePalette = popupAvailableBefore;
+      pop(null, R.a.id[colorPanel.pixel]);
+    });
     // A single floating panel survives selection, paint changes, undo and pan.
     const handle = page.locator("#color-panel-handle");
     const heading = await handle.boundingBox();
@@ -257,7 +317,9 @@ const { chromium } = require("playwright"),
           }
           tabTo("settings");
         });
-      await page.locator(fromEditor ? "#regenerate-colors" : "#go").click();
+      await page
+        .locator(fromEditor ? "#color-panel-regenerate" : "#go")
+        .click();
       await page.waitForFunction(
         () => !!R && !operationBusy,
         {},
@@ -364,9 +426,16 @@ const { chromium } = require("playwright"),
         $("nc").value,
         $("size").value,
       ]);
+      pop(null, R.a.fields.find((f) => hex(R.pal[f.color].c) === "#dcaa50").id);
+      $("pop").style.left = "12px";
+      $("pop").style.top = "12px";
     });
+    assert.match(
+      await page.locator("#color-panel-status").innerText(),
+      /Wykluczona/,
+    );
     acceptReplacement = false;
-    await page.locator("#regenerate-colors").click();
+    await page.locator("#color-panel-regenerate").click();
     assert(
       await page.evaluate(() => R === regenerationBefore && hist.length > 0),
     );
@@ -375,9 +444,11 @@ const { chromium } = require("playwright"),
       window.regenerationBuild = build;
       build = async () => cancellable(new Promise(() => {}));
     });
-    await page.locator("#regenerate-image").click();
+    await page.locator("#color-panel-regenerate").click();
     await page.waitForFunction(() => operationBusy);
     assert(await page.locator("#regenerate-colors").isDisabled());
+    assert(await page.locator("#color-panel-regenerate").isDisabled());
+    assert(await page.locator("#pxb").isDisabled());
     await page.locator("#cancel-job").click();
     await page.waitForFunction(() => !operationBusy);
     assert(
@@ -387,6 +458,7 @@ const { chromium } = require("playwright"),
       build = regenerationBuild;
     });
     await generate(true);
+    assert(!(await page.locator("#pop").isVisible()));
     assert(
       await page.evaluate(
         () => R !== regenerationBefore && !hist.length && !redoStack.length,

@@ -1,0 +1,39 @@
+{
+  "date": "2026-10-22",
+  "branch": "color-popup-exclusions",
+  "baseCommit": "ed9547b88a3e9edd3f165f88aad549eb975bbc90",
+  "htmlSha256": "8068f6a6d289198bc06d4003ed55e6d37a0662431a882bda0bdf1300813ed44c",
+  "unitTests": {
+    "passed": 507,
+    "failed": 0
+  },
+  "browserSuites": {
+    "passed": 4,
+    "names": [
+      "workflow",
+      "guided-workflow-browser",
+      "order-edit-browser",
+      "palette-export-browser"
+    ]
+  },
+  "checks": {
+    "visibleSelectedPaintExclusionState": true,
+    "excludedChoiceMarkers": true,
+    "footerActionsRemainVisibleAfterScrollingLargePalette": true,
+    "toggleExclusionAndExternalRestoreSynchronized": true,
+    "regenerateDirectlyFromPopup": true,
+    "unsavedConfirmationAndCancellationPreserveResult": true,
+    "successfulRegenerationClosesStalePopup": true,
+    "mobileBoundsAndResize": true,
+    "orderCorrectionAndCompositeExportsPass": true
+  },
+  "publication": {
+    "stoppedByUser": true,
+    "releaseTagNotCreated": true,
+    "releaseNotPublished": true,
+    "mainAlreadyContainsCandidate": "ed9547b88a3e9edd3f165f88aad549eb975bbc90",
+    "publisherStoppedAndGuarded": true
+  },
+  "localScreenshot": "benchmark/outputs/ui-workflow/popup-exclusions-scrolled.png",
+  "scope": "Popup exclusion visibility and regeneration actions only; no changes to segmentation, curve fitting or provider calls."
+}

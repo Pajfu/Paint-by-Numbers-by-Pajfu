@@ -238,6 +238,7 @@ function exclude(h) {
   msg(`Wykluczono ${h.toUpperCase()} – zadziała przy następnym generowaniu.`);
 }
 function ruc() {
+  syncColorPanelActions();
   syncImageColors();
   const o = $("ucp");
   if (!o) return;
