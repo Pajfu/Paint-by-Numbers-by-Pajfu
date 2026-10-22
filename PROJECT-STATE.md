@@ -3,14 +3,15 @@
 ## Working rules
 - Zachowuj nieznane lokalne zmiany; przed pracą sprawdź Git. Edytuj źródła `src/`, nie wygenerowany HTML.
 - Nie commituj prywatnych zdjęć, projektów, geometrii, palet użytkownika ani lokalnych ścieżek. Dowody wizualne pozostają w ignorowanym `benchmark/outputs/`.
-- Nie merge'uj do main ani nie zmieniaj opublikowanych tagów/wydań bez polecenia. Wydanie `3.2.0 Final` na main zostało zatwierdzone przez użytkownika; starsze wydania pozostają niezmienione.
+- Nie merge'uj do main ani nie zmieniaj opublikowanych tagów/wydań bez polecenia. Wydanie `3.2.1 Final` na main zostało zatwierdzone przez użytkownika; starsze wydania pozostają niezmienione.
 - Po zmianach uruchamiaj właściwy build/testy. Porównania zdjęć wykonuj po istotnych etapach; zapisuj wygląd oraz czas całości i faz. Bez rutynowych dużych galerii.
 - Nie twórz HANDOFF/AGENTS ani kolejnych plików statusowych. Ten dokument opisuje bieżący stan; README używanie programu. Historia pozostaje w Git i wynikach benchmarków.
 - Zachowuj zgodność `.pbn` v3 z 3.0.0 Final i opublikowanych wyników automatyzacji. Nieaktualny cache ma pełny bezpieczny fallback; nie nadpisuj starych plików. Zgodność formatów sprzed Final nie jest wymagana.
 - Własny kod: zasady własnościowe Mikołaja Pawełka w LICENSE. Nie zmieniaj licencji/widoczności repo bez polecenia; zachowuj prawa składników zewnętrznych i atrybucje. Dokumenty nie są certyfikatem wyłączności do AI ani cudzego kodu.
 
 ## Verified revision
-- Branch: `editor-regenerate-palette-exports`; baza `65550d99d56c7d135d23f161c917bd6aab386aff`; aktualizacja: 2026-10-22. Main/tag `v3.2.0` pozostają opublikowanym wydaniem, bez tych zmian UI/eksportu.
+- Wydanie 3.2.1: 507 unit i pięć ukierunkowanych browser PASS po wersji; gotowe/draft PBN 3.0.0 oraz 3.2.0 zachowują mapę, ochronę i pochodzenie, gotowe projekty także dokładną geometrię. ZIP allowlist/hashes, świeża instalacja produkcyjna i start HTML/łącznika PASS. Dowód: `benchmark/release-3.2.1-results.json`; publikacja wymaga pełnego poprawnego CI dla dokładnego commita main.
+- Branch wydania: `main`, commit wskazany tagiem `v3.2.1`; aktualizacja: 2026-10-22. Kod bazowy `daf3ce4243c858d804941cf784bfbd05c7e7eb0e`; przygotowanie wydania zmienia tylko wersję/build ID i dokumentację. Wydanie/scalenie zatwierdzone przez użytkownika.
 - Deterministyczny build, 507 unit PASS i 10 ukierunkowanych zestawów browser PASS: paleta/arkusz, workflow, generowanie/edycja/ocena zamówień, AI variants, guided workflow, audit fixes, pochodzenie i pełne PNG/druk. Dowód: `benchmark/palette-export-results.json`. Aktualny inventory: 39 core + 19 extended; nie uruchamiano ponownie pełnych 58 przy tym etapie.
 - Ponowna generacja z edycji respektuje wykluczenia i bieżący kadr/ustawienia. Odmowa zastąpienia niezapisanych poprawek i anulowanie zachowują wynik; Undo/Redo jest odrębną funkcją. Nowy arkusz PNG i osobny wzornik zachowują numery/RGB; test dokładnych pikseli obrazu, niezależności export session, DPI/metadanych i limitu pamięci wszystkich płócien/orientacji.
 - Lokalny podgląd: `benchmark/outputs/palette-export-review/index.html`. Wcześniejszy zaakceptowany pies odczytany z projektu: 1020 pól, 21 kolorów, mapa/geometria bez zmian; dodatkowy eksport 72 DPI 243,8 ms w jednej obserwacji. To nie generacja ani porównanie szybkości. Prywatne obrazy/projekt pozostają lokalnie.
@@ -86,4 +87,4 @@ pnpm benchmark:semantics         # opcjonalny corpus zdjęć, nie CI
 Benchmarki wymagające prywatnych snapshotów nie są domyślnymi testami. Porównania: te same wejścia/paleta/ustawienia, rozgrzanie i naprzemienne A/B, czas całości oraz faz; osobno cold/warm modeli. Nie wyciągać procentu całej generacji z pomiaru jednej fazy.
 
 ## Next single task
-**Odbiór nowego wzornika i arkusza z paletą.** Ocenić lokalny przykład oraz pobieranie na rzeczywistym obrazie operatora: czytelność numerów/RGB, układ do 10 próbek w rzędzie oraz wygoda Generuj ponownie po wykluczeniu. Ukończenie: akceptacja wyglądu/obsługi; wydanie zmian osobno na wyraźne polecenie. Pilotaż rzeczywistego OpenAI po uzyskaniu klucza, fizyczny druk i zminimalizowany Chrome pozostają otwarte w P1.
+**Odbiór nowego wzornika i arkusza z paletą.** Ocenić lokalny przykład oraz pobieranie na rzeczywistym obrazie operatora: czytelność numerów/RGB, układ do 10 próbek w rzędzie oraz wygoda Generuj ponownie po wykluczeniu. Ukończenie: akceptacja wyglądu/obsługi; ewentualne korekty na nowym branchu. Wydanie 3.2.1 zatwierdzone przez użytkownika. Pilotaż rzeczywistego OpenAI po uzyskaniu klucza, fizyczny druk i zminimalizowany Chrome pozostają otwarte w P1.

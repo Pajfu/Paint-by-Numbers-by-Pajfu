@@ -1,0 +1,105 @@
+{
+  "version": "3.2.1",
+  "releaseName": "3.2.1 Final",
+  "date": "2026-10-22",
+  "codeCheckpoint": "daf3ce4243c858d804941cf784bfbd05c7e7eb0e",
+  "projectFormat": 3,
+  "htmlSha256": "9f23e9ccecf69f29868e6dd532386df391dfbc84eae2f795fc45c79b9d70f7e2",
+  "zipSha256": "e1d4e96abfddaf033173fb615af67849712bf471fc574cfa25425ba2bf4b211c",
+  "unitTests": {
+    "passed": 507,
+    "failed": 0
+  },
+  "nativeAfterVersion": [
+    {
+      "suite": "palette-export-browser.cjs",
+      "passed": true
+    },
+    {
+      "suite": "workflow-browser.cjs",
+      "passed": true
+    },
+    {
+      "suite": "order-generation-browser.cjs",
+      "passed": true
+    },
+    {
+      "suite": "order-edit-browser.cjs",
+      "passed": true
+    },
+    {
+      "suite": "export-provenance-browser.cjs",
+      "passed": true
+    }
+  ],
+  "priorFeatureEvidence": "benchmark/palette-export-results.json",
+  "priorFeatureCI": {
+    "id": 39740624414,
+    "conclusion": "success",
+    "coreSuites": 39
+  },
+  "compatibility": [
+    {
+      "sourceEngine": "3.0.0",
+      "engine": "3.2.1",
+      "draft": false,
+      "exactMap": true,
+      "exactManualMask": true,
+      "retainedOrigin": true,
+      "exactCleanGeometry": true,
+      "cacheRestored": false,
+      "ready": true
+    },
+    {
+      "sourceEngine": "3.0.0",
+      "engine": "3.2.1",
+      "draft": true,
+      "exactMap": true,
+      "exactManualMask": true,
+      "retainedOrigin": true,
+      "exactCleanGeometry": null,
+      "cacheRestored": false,
+      "ready": true
+    },
+    {
+      "sourceEngine": "3.2.0",
+      "engine": "3.2.1",
+      "draft": false,
+      "exactMap": true,
+      "exactManualMask": true,
+      "retainedOrigin": true,
+      "exactCleanGeometry": true,
+      "cacheRestored": true,
+      "ready": true
+    },
+    {
+      "sourceEngine": "3.2.0",
+      "engine": "3.2.1",
+      "draft": true,
+      "exactMap": true,
+      "exactManualMask": true,
+      "retainedOrigin": true,
+      "exactCleanGeometry": null,
+      "cacheRestored": false,
+      "ready": true
+    }
+  ],
+  "packageSmoke": {
+    "version": "3.2.1",
+    "freshProductionDependencyInstall": true,
+    "zipLocalSharp": true,
+    "bridgeServedReleaseHtml": true,
+    "unauthorizedStatusRejected": true,
+    "noKeyStatusWorks": true,
+    "browserBootNoErrors": true,
+    "paidCalls": 0
+  },
+  "checks": {
+    "onlyVersionAndBuildIdentityChanged": true,
+    "packageAllowlistAndEntryHashes": true,
+    "frozenProductionInstall": true,
+    "privateReferencesPalettesAndCredentialsExcluded": true
+  },
+  "ci": "Full Engine checks for the exact main release revision must pass before publication.",
+  "scope": "Editor regeneration respecting exclusions, standalone RGB/number swatch grid and separate numbered image with palette. Reference composite capped explicitly at 150 DPI; all ordinary exports retain selected DPI. No segmentation or smoothing algorithm changes. No paid API calls or whole-generation speedup claim."
+}
