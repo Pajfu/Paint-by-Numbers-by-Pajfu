@@ -158,12 +158,18 @@ const { chromium } = require("playwright"),
         session: JSON.stringify({ ...sessionStorage }),
       };
     });
+    let acceptReplacement = true;
     const openEditor = async () => {
       if (!(await p.locator("#order-review").isVisible())) await review(p);
       const opened = p.waitForEvent("popup");
       await p.locator("#order-review-edit").click();
       const editor = await opened;
       editor.on("pageerror", (e) => errors.push(e.message));
+      editor.on("dialog", (dialog) =>
+        dialog.type() === "confirm" && acceptReplacement
+          ? dialog.accept()
+          : dialog.dismiss(),
+      );
       await p.waitForFunction(() => !orderReviewSession.pending, null, {
         timeout: 120000,
       });
@@ -220,9 +226,15 @@ const { chromium } = require("playwright"),
     fs.writeFileSync(path.join(out, "before.png"), Buffer.from(originalPng));
     const editor = await openEditor(),
       staleEditor = await openEditor();
-    assert(!(await editor.locator("#regenerate-image").isVisible()));
+    assert(await editor.locator("#regenerate-image").isVisible());
     assert(!(await editor.locator("#regenerate-colors").isVisible()));
     await editor.evaluate(() => {
+      window.realEditorGeneration = {
+        gen,
+        build,
+        suggestSettings,
+        prepareProduction,
+      };
       // Publishing may refresh final curves/QA, but must never run generation,
       // recommendations or automatic paintability repair on the edited map.
       gen =
@@ -441,6 +453,121 @@ const { chromium } = require("playwright"),
       edited.result.manifestSha256,
     );
     assert.equal(second.svg, edited.svg);
+    // Explicit regeneration in the bound child changes only its draft until save.
+    await editor.evaluate(() => {
+      ({ gen, build, suggestSettings, prepareProduction } =
+        realEditorGeneration);
+      window.beforeOrderRegeneration = {
+        result: R,
+        origin: projectData().orderOrigin,
+        map: Array.from(R.cm),
+        geometry: JSON.stringify(R.geometry),
+      };
+      window.orderExcludedPaint = hex(R.pal[R.used[0]].c);
+      pop(
+        null,
+        R.a.fields.find((f) => hex(R.pal[f.color].c) === orderExcludedPaint).id,
+      );
+      $("pop").style.left = "12px";
+      $("pop").style.top = "12px";
+      editedPaintings.add(R);
+      paintingRevision++;
+    });
+    await editor.locator("#pxb").click();
+    assert(await editor.locator("#color-panel-regenerate").isVisible());
+    await editor
+      .locator("#pop")
+      .screenshot({ path: path.join(out, "order-regenerate-popup.png") });
+    acceptReplacement = false;
+    await editor.locator("#color-panel-regenerate").click();
+    assert(await editor.evaluate(() => R === beforeOrderRegeneration.result));
+    acceptReplacement = true;
+    await editor.evaluate(() => {
+      build = async () => {
+        throw Error("Injected order generation failure");
+      };
+    });
+    await editor.locator("#color-panel-regenerate").click();
+    await editor.waitForFunction(
+      () => !operationBusy && !orderEditorBinding.busy,
+    );
+    assert(
+      await editor.evaluate(
+        () =>
+          R === beforeOrderRegeneration.result &&
+          orderEditorBinding.result === R,
+      ),
+    );
+    await editor.evaluate(() => {
+      build = async () => cancellable(new Promise(() => {}));
+    });
+    await editor.locator("#color-panel-regenerate").click();
+    await editor.waitForFunction(() => operationBusy);
+    await editor.locator("#cancel-job").click();
+    await editor.waitForFunction(
+      () => !operationBusy && !orderEditorBinding.busy,
+    );
+    assert(
+      await editor.evaluate(
+        () =>
+          R === beforeOrderRegeneration.result &&
+          orderEditorBinding.result === R,
+      ),
+    );
+    await editor.evaluate(() => {
+      build = realEditorGeneration.build;
+    });
+    await editor.locator("#color-panel-regenerate").click();
+    await editor.waitForFunction(
+      () => !operationBusy && !orderEditorBinding.busy,
+      null,
+      { timeout: 180000 },
+    );
+    assert(
+      await editor.evaluate(
+        () =>
+          R !== beforeOrderRegeneration.result &&
+          orderEditorBinding.result === R &&
+          !R.pal.some((p) => hex(p.c) === orderExcludedPaint) &&
+          paintingUnsaved(),
+      ),
+    );
+    assert.deepEqual(
+      await editor.evaluate(() => projectData().orderOrigin),
+      await editor.evaluate(() => beforeOrderRegeneration.origin),
+    );
+    await editor.evaluate(() => {
+      window.regeneratedMap = Array.from(R.cm);
+    });
+    assert.deepEqual(
+      (await current()).result,
+      second.result,
+      "Generation must not overwrite or publish an order version",
+    );
+    await editor.screenshot({
+      path: path.join(out, "regenerated-editor.png"),
+      fullPage: true,
+    });
+    await editor.evaluate(() => {
+      gen =
+        build =
+        suggestSettings =
+        prepareProduction =
+          () => {
+            throw Error("Unexpected automatic generation during save");
+          };
+    });
+    await published(editor);
+    const regenerated = await current();
+    assert.equal(regenerated.report.timings.mode, "editor-regeneration");
+    assert(regenerated.report.timings.generation.totalMs > 0);
+    assert.equal(
+      regenerated.manifest.provenance.parentManifestSha256,
+      second.result.manifestSha256,
+    );
+    assert.equal(regenerated.result.approvedAt, null);
+    assert(await editor.evaluate(() => !paintingUnsaved()));
+    await parentUnchanged(p);
     // Deliberate blocker injection tests status handling, not photo QA quality.
     await editor.evaluate(() => {
       window.savedLabel = structuredClone(R.labels[0]);
@@ -512,10 +639,10 @@ const { chromium } = require("playwright"),
     );
     const final = await current();
     assert.equal(final.result.status, "generated");
-    assert.equal(final.svg, edited.svg);
+    assert.equal(final.svg, regenerated.svg);
     assert.equal(
       await editor.evaluate(() => JSON.stringify(Array.from(R.cm))),
-      await editor.evaluate(() => JSON.stringify(editedMap)),
+      await editor.evaluate(() => JSON.stringify(regeneratedMap)),
     );
     // The old version's actual bytes, including its PBN, remain unchanged.
     assert(
@@ -560,6 +687,7 @@ const { chromium } = require("playwright"),
           publishMs,
           original: original.report.timings,
           edited: edited.report.timings,
+          regenerated: regenerated.report.timings,
         },
         null,
         2,

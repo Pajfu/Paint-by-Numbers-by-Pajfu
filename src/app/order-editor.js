@@ -39,6 +39,71 @@ function checkOrderEditorFrame(binding) {
       "Zmieniono zdjęcie, projekt, płótno lub kadr. Otwórz edycję właściwego wyniku ponownie z listy zamówień.",
     );
 }
+async function regenerateOrderEditor() {
+  const binding = orderEditorBinding;
+  if (!binding || binding.busy || operationBusy) return;
+  binding.busy = true;
+  $("order-editor-publish").disabled = true;
+  let ownerWatch;
+  try {
+    checkOrderEditorFrame(binding);
+    const previous = R,
+      origin = copyOrderProjectOrigin(orderProjectOrigins.get(previous)),
+      policy = { minFontPt: previous.minFontPt, brushMm: previous.brushMm };
+    await exclusive(async (token) => {
+      let disconnected = false;
+      ownerWatch = setInterval(() => {
+        if (disconnected) return;
+        try {
+          if (binding.bridge.alive()) return;
+        } catch (_) {}
+        disconnected = true;
+        cancelOperation();
+      }, 200);
+      await gen((built) => {
+        checkOperation(token);
+        checkOrderEditorFrame(binding);
+        if (
+          built.size !== previous.size ||
+          built.land !== previous.land ||
+          !orderResumePolicyMatches(built, policy)
+        )
+          throw Error(
+            "Zachowaj płótno i orientację zamówienia oraz minimum numeru i pędzel wersji bazowej.",
+          );
+        orderProjectOrigins.set(built, origin);
+        binding.result = built;
+        binding.dimensions = JSON.stringify([
+          built.W,
+          built.H,
+          built.px,
+          built.size,
+          built.land,
+        ]);
+        binding.regenerated = true;
+        editedPaintings.add(built);
+        paintingRevision++;
+      });
+      if (R !== previous) {
+        $("order-editor-message").textContent =
+          "Wygenerowano ponownie z bieżącymi wykluczeniami. Sprawdź obraz i kliknij Zapisz nową wersję zamówienia. Poprzedni wynik nie został zmieniony.";
+        msg($("order-editor-message").textContent);
+      } else if (disconnected) {
+        msg(
+          "Zamknięto kartę zamówień. Przerwano generowanie; dotychczasowy obraz zachowano.",
+        );
+      }
+    }, "Ponowne generowanie zamówienia");
+  } catch (error) {
+    msg("Nie wygenerowano nowego podglądu: " + error.message);
+  } finally {
+    clearInterval(ownerWatch);
+    binding.busy = false;
+    $("order-editor-publish").disabled = false;
+    syncImageColors();
+    syncColorPanelActions();
+  }
+}
 $("order-editor-publish").onclick = async () => {
   const binding = orderEditorBinding;
   if (!binding || binding.busy || operationBusy) return;
@@ -91,6 +156,7 @@ $("order-editor-publish").onclick = async () => {
                 check: both,
                 startedAt,
                 edited: true,
+                regenerated: !!binding.regenerated,
                 finalizationMs,
               });
             },
@@ -101,6 +167,7 @@ $("order-editor-publish").onclick = async () => {
         ]);
         orderProjectOrigins.set(R, copyOrderProjectOrigin(result.orderOrigin));
         paintingSaved();
+        binding.regenerated = false;
         message(
           result.status === "generated"
             ? "✓ Zapisano nową wersję zamówienia. Oczekuje ponownej oceny wyglądu. Folder: wyniki/" +

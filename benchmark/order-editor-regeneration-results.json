@@ -1,0 +1,63 @@
+{
+  "date": "2026-10-22",
+  "branch": "color-popup-exclusions",
+  "baseCommit": "89cba82d9c409821443b0f8e1489fa800efc5479",
+  "htmlSha256": "30e292333301631bc4f103511cb873b6d0a0f973bbd1f28cfc7f541b9d0c7738",
+  "unitTests": {
+    "passed": 507,
+    "failed": 0
+  },
+  "browserSuites": {
+    "passed": 4,
+    "names": [
+      "order-edit",
+      "workflow-browser",
+      "order-resume-browser",
+      "ai-variants-browser"
+    ]
+  },
+  "checks": {
+    "orderEditorShowsPopupAndToolbarRegenerateButtons": true,
+    "currentExclusionsAndSettingsApplied": true,
+    "regenerationCreatesOnlyLocalDraft": true,
+    "explicitSaveAppendsSamePhotoVersion": true,
+    "parentSourceAndSiblingDraftUnchanged": true,
+    "oldApprovedFilesAndHistoryUnchanged": true,
+    "resultKeepsPinnedOrderOrigin": true,
+    "fullPipelineAndQa": true,
+    "minimumFontAndBrushGuard": true,
+    "dismissedConfirmationFailureAndCancellationPreserveResult": true,
+    "staleEditorAndWrongFrameRemainRejected": true,
+    "regeneratedSavedProjectFreshImportAndRestart": true,
+    "ordinaryManualSaveDoesNotRegenerate": true,
+    "noAutomaticPaidAiPreparation": true
+  },
+  "timings": {
+    "scope": "Synthetic real browser/OPFS order edit, regeneration and publication; no speedup or photo quality claim",
+    "regeneration": {
+      "buildMs": 2420.2000000029802,
+      "preparationMs": 2745.2999999970198,
+      "finalizeMs": 0.30000000447034836,
+      "previewMs": 48,
+      "totalMs": 5226.29999999702,
+      "contours": {
+        "adapterMs": 2,
+        "fitMs": 369.80000000447035,
+        "guardMs": 49.900000005960464,
+        "retryFitMs": 0,
+        "vectorBrushOpeningMs": 534.4000000059605,
+        "renderGeometryMs": 7.0999999940395355,
+        "vectorBrushCoreMs": 0.30000000447034836,
+        "totalMs": 964.1000000014901,
+        "applicationMs": 978.8000000044703
+      }
+    },
+    "regenerationPublishMs": 1105.7000000029802
+  },
+  "publication": {
+    "stoppedByUser": true,
+    "releaseNotResumed": true
+  },
+  "localEvidence": "benchmark/outputs/optimization-review/order-edit/",
+  "scope": "Explicit regeneration of an order correction draft with final QA, exclusions and retained parent-version lineage; same append-only publication pipeline, no schema or segmentation algorithm changes."
+}

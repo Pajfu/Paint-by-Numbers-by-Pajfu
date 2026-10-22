@@ -87,7 +87,7 @@ function tabTo(t) {
   }
   if (changed) window.scrollTo(0, 0);
 }
-async function gen() {
+async function gen(beforePublish) {
   if (!img) return msg("Najpierw wgraj obraz.");
   if (!confirmPaintingReplacement()) return;
   if (!$("dt").value) {
@@ -119,6 +119,9 @@ async function gen() {
     const preparationMs = performance.now() - preparationStart,
       finalStart = performance.now();
     ExportProvenance.ensure(built);
+    // A bound order editor validates ownership before accepting a new result.
+    // Ordinary generation receives no callback (exclusive passes its token).
+    if (typeof beforePublish === "function") beforePublish(built);
     R = built;
     $("pop").hidden = true;
     if (R.fieldBudget?.adjustment) {
@@ -323,12 +326,12 @@ function syncColorPanelActions() {
     : "Wyklucz ten kolor z kolejnej generacji";
   $("pxb").disabled = operationBusy;
   const orderEditor = !$("order-editor").hidden;
-  $("color-panel-regenerate").hidden = orderEditor;
+  $("color-panel-regenerate").hidden = false;
   $("color-panel-regenerate").disabled = operationBusy || !resultMatchesFrame();
   $("color-panel-regenerate").textContent =
     `Generuj ponownie · wykluczenia: ${excl.size}`;
   $("color-panel-regenerate-note").textContent = orderEditor
-    ? "To edytor korekty zamówienia. Nową generację uruchom z listy zamówień po zmianie palety."
+    ? "Nowy podgląd zastąpi bieżący. Potem kliknij Zapisz nową wersję zamówienia. Poprzednie pliki pozostaną zachowane."
     : "Nowy wzór zastąpi bieżący. Ręczne poprawki nie są przenoszone.";
   for (const button of $("paint-groups").querySelectorAll(".paint-choice")) {
     const blocked = excl.has(button.dataset.color);
@@ -357,13 +360,8 @@ function pop(e, r, pixel = R.a.od[R.a.off[r]]) {
     else exclude(sourceColor);
   };
   $("color-panel-regenerate").onclick = () => {
-    if (
-      colorPanel.source !== R ||
-      !resultMatchesFrame() ||
-      !$("order-editor").hidden
-    )
-      return;
-    return exclusive(gen);
+    if (colorPanel.source !== R) return;
+    return regenerateCurrentImage();
   };
   const contact = new Map();
   for (const [id, length] of R.a.fields[r].neighbors) {
@@ -587,12 +585,14 @@ $("free").onchange = (e) => {
   syncImageColors();
 };
 $("rn").onclick = () => ($("seed").value = (Math.random() * 1e6) | 0);
-$("go").onclick = $("go2").onclick = () => exclusive(gen);
+$("go").onclick = $("go2").onclick = () =>
+  $("order-editor").hidden ? exclusive(gen) : regenerateOrderEditor();
+function regenerateCurrentImage() {
+  if (operationBusy || !resultMatchesFrame()) return;
+  return $("order-editor").hidden ? exclusive(gen) : regenerateOrderEditor();
+}
 for (const id of ["regenerate-colors", "regenerate-image"])
-  $(id).onclick = () => {
-    if (!resultMatchesFrame() || !$("order-editor").hidden) return;
-    return exclusive(gen);
-  };
+  $(id).onclick = regenerateCurrentImage;
 function upd() {
   $("ncv").textContent = $("nc").value;
   syncSettingsSummary();

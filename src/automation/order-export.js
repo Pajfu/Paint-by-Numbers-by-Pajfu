@@ -8,6 +8,7 @@ async function exportOrderResult(
     startedAt = performance.now(),
     analysis = null,
     edited = false,
+    regenerated = false,
     finalizationMs = null,
     exportQueueWaitMs = 0,
   } = {},
@@ -102,15 +103,22 @@ async function exportOrderResult(
     check();
     const timings = {
       scope: edited
-        ? "Od rozpoczęcia zapisu poprawek do raportu, z finalizacją i eksportami; bez końcowego commit metadanych."
+        ? regenerated
+          ? "Od rozpoczęcia zapisu ponownie wygenerowanego podglądu do raportu, z finalizacją i eksportami; czas wcześniejszej generacji osobno w generation, bez końcowego commit metadanych."
+          : "Od rozpoczęcia zapisu poprawek do raportu, z finalizacją i eksportami; bez końcowego commit metadanych."
         : "Od wczytania zdjęcia do przygotowania raportu, z zapisami eksportów; bez końcowej publikacji metadanych.",
       analysis,
-      mode: edited ? "manual-edit" : "generation",
+      mode: edited
+        ? regenerated
+          ? "editor-regeneration"
+          : "manual-edit"
+        : "generation",
       finalizationMs,
       exportQueueWaitMs,
-      previousGeneration: edited ? R.generationTiming : undefined,
-      generation: edited ? null : R.generationTiming,
-      coreStages: edited ? undefined : R.stats?.stageTimings,
+      previousGeneration:
+        edited && !regenerated ? R.generationTiming : undefined,
+      generation: edited && !regenerated ? null : R.generationTiming,
+      coreStages: edited && !regenerated ? undefined : R.stats?.stageTimings,
       exportsAndWritesMs: performance.now() - exportStart,
       totalMs: performance.now() - startedAt,
     };
@@ -136,6 +144,7 @@ async function exportOrderResult(
           toleranceMm: R.toleranceMm,
           dpi: +$("dpi").value,
           numberedPaletteDpi: pngExportDpi("pntpal", +$("dpi").value),
+          excludedColors: [...excl].sort(),
           minFontPt: R.minFontPt,
           brushMm: R.brushMm,
         },

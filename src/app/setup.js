@@ -132,8 +132,7 @@ function syncImageColors() {
     available = pal.filter((p) => p.on && !excl.has(hex(p.c))).length;
   const orderEditor = !$("order-editor").hidden;
   for (const id of ["regenerate-colors", "regenerate-image"]) {
-    $(id).hidden =
-      !current || orderEditor || (id === "regenerate-colors" && !excl.size);
+    $(id).hidden = !current || (id === "regenerate-colors" && !excl.size);
     $(id).disabled = operationBusy || !current;
   }
   $("regenerate-image").textContent = excl.size
@@ -159,7 +158,7 @@ function syncImageColors() {
   $("image-colors-note").textContent =
     "Wykluczenia dotyczą następnej generacji — nie zmieniają obecnego obrazu. " +
     (orderEditor
-      ? "Nowy wariant zamówienia wygeneruj z listy zamówień."
+      ? "Generuj ponownie przygotuje nowy podgląd. Następnie zapisz nową wersję zamówienia; stare wyniki pozostaną zachowane. Ręczne poprawki nie są przenoszone do nowej generacji."
       : "Kliknij Generuj ponownie, aby zastosować je bez wychodzenia z edycji. Nowy wzór zastąpi bieżący; ręczne poprawki nie są przenoszone.");
   $("image-colors-available-title").textContent = free
     ? "Dobór kolorów automatyczny"
