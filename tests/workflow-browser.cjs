@@ -26,8 +26,9 @@ const { chromium } = require("playwright"),
       }),
       errors = [];
     page.on("pageerror", (e) => errors.push(e.message));
+    let acceptReplacement = true;
     page.on("dialog", (d) =>
-      d.type() === "confirm" ? d.accept() : d.dismiss(),
+      d.type() === "confirm" && acceptReplacement ? d.accept() : d.dismiss(),
     );
     await page.goto(
       "file:///" +
@@ -247,15 +248,16 @@ const { chromium } = require("playwright"),
       $("production-profile").value = "1024";
       $("production-profile").onchange();
     });
-    const generate = async () => {
-      await page.evaluate(() => {
-        if (!$("dt").value) {
-          $("dt").value = "3";
-          upd();
-        }
-        tabTo("settings");
-      });
-      await page.locator("#go").click();
+    const generate = async (fromEditor = false) => {
+      if (!fromEditor)
+        await page.evaluate(() => {
+          if (!$("dt").value) {
+            $("dt").value = "3";
+            upd();
+          }
+          tabTo("settings");
+        });
+      await page.locator(fromEditor ? "#regenerate-colors" : "#go").click();
       await page.waitForFunction(
         () => !!R && !operationBusy,
         {},
@@ -346,7 +348,66 @@ const { chromium } = require("playwright"),
     assert(await page.evaluate(() => !excl.size));
     assert(await page.locator("#image-colors-restore").isDisabled());
     await page.evaluate(() => exclude("#DCAA50"));
-    await generate();
+    assert.equal(
+      await page.evaluate(() => document.body.dataset.stage),
+      "edit",
+    );
+    assert(await page.locator("#regenerate-image").isVisible());
+    assert(await page.locator("#regenerate-colors").isVisible());
+    await page.evaluate(() => {
+      window.regenerationBefore = R;
+      hist.push(editSnapshot());
+      window.regenerationSettings = JSON.stringify([
+        crop,
+        $("seed").value,
+        $("dt").value,
+        $("nc").value,
+        $("size").value,
+      ]);
+    });
+    acceptReplacement = false;
+    await page.locator("#regenerate-colors").click();
+    assert(
+      await page.evaluate(() => R === regenerationBefore && hist.length > 0),
+    );
+    acceptReplacement = true;
+    await page.evaluate(() => {
+      window.regenerationBuild = build;
+      build = async () => cancellable(new Promise(() => {}));
+    });
+    await page.locator("#regenerate-image").click();
+    await page.waitForFunction(() => operationBusy);
+    assert(await page.locator("#regenerate-colors").isDisabled());
+    await page.locator("#cancel-job").click();
+    await page.waitForFunction(() => !operationBusy);
+    assert(
+      await page.evaluate(() => R === regenerationBefore && hist.length > 0),
+    );
+    await page.evaluate(() => {
+      build = regenerationBuild;
+    });
+    await generate(true);
+    assert(
+      await page.evaluate(
+        () => R !== regenerationBefore && !hist.length && !redoStack.length,
+      ),
+    );
+    assert(
+      await page.evaluate(
+        () =>
+          JSON.stringify([
+            crop,
+            $("seed").value,
+            $("dt").value,
+            $("nc").value,
+            $("size").value,
+          ]) === regenerationSettings,
+      ),
+    );
+    assert.equal(
+      await page.evaluate(() => document.body.dataset.stage),
+      "edit",
+    );
     assert(
       !(await page.evaluate(() => R.pal.some((p) => hex(p.c) === "#dcaa50"))),
     );
@@ -439,6 +500,25 @@ const { chromium } = require("playwright"),
     assert(download.suggestedFilename().endsWith(".png"));
     await download.saveAs(path.join(out, "export.png"));
     assert((await sharp(path.join(out, "export.png")).metadata()).width > 1000);
+    const combinedPromise = page.waitForEvent("download");
+    await page
+      .getByRole("button", {
+        name: "PNG: obraz z numerami i paletą (do 150 DPI)",
+        exact: true,
+      })
+      .click();
+    const combinedDownload = await combinedPromise;
+    assert(
+      combinedDownload
+        .suggestedFilename()
+        .endsWith("-pomalowany-numery-paleta.png"),
+    );
+    await combinedDownload.saveAs(path.join(out, "numbered-with-palette.png"));
+    assert.equal(
+      (await sharp(path.join(out, "numbered-with-palette.png")).metadata())
+        .density,
+      72,
+    );
     await page.evaluate(() => {
       $("export-panel").open = false;
       tabTo("pv");

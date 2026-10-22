@@ -1,0 +1,58 @@
+{
+  "date": "2026-10-22",
+  "branch": "editor-regenerate-palette-exports",
+  "baseCommit": "65550d99d56c7d135d23f161c917bd6aab386aff",
+  "htmlSha256": "0271570e6fc7ca2a29f215735143a9e51d6489faa924e4cbc2afb5adfae3131f",
+  "unitTests": {
+    "passed": 507,
+    "failed": 0
+  },
+  "browserSuites": {
+    "passed": 10,
+    "files": [
+      "palette-export-browser.cjs",
+      "workflow-browser.cjs",
+      "order-generation-browser.cjs",
+      "order-edit-browser.cjs",
+      "order-review-browser.cjs",
+      "ai-variants-browser.cjs",
+      "guided-workflow-browser.cjs",
+      "audit-fixes-browser.cjs",
+      "export-provenance-browser.cjs",
+      "exports.cjs"
+    ],
+    "fullInventory": {
+      "core": 39,
+      "extended": 19
+    },
+    "fullInventoryRerun": false
+  },
+  "checks": {
+    "editorRegenerationUsesCurrentSettingsAndExclusions": true,
+    "unsavedConfirmationAndCancellationKeepResult": true,
+    "undoRedoPreserved": true,
+    "orderCorrectionDoesNotRegenerate": true,
+    "numberedPaletteArtifactGeneratedAndEdited": true,
+    "legacyOrderResultsWithoutExtraArtifactSupported": true,
+    "paintNumbersAndRgbRetained": true,
+    "exactImagePixelsWithinComposite": true,
+    "immutableExportSession": true,
+    "noMapGeometryOrLabelChanges": true,
+    "pngOriginAndDpi": true,
+    "referenceSheetDpiCeiling": 150,
+    "ordinaryExportsRetainSelectedDpi": true,
+    "allCanvasesAndOrientations38ColorsBelowPixelLimit": true
+  },
+  "example": {
+    "fields": 1020,
+    "colors": 21,
+    "mapAndGeometryUnchanged": true,
+    "timings": {
+      "source": "Reused accepted saved result; no generation or quality/speed comparison",
+      "loadAndQaMs": 11753.70000000298,
+      "combinedExportMs": 243.79999999701977
+    }
+  },
+  "localEvidence": "benchmark/outputs/palette-export-review/",
+  "scope": "Single-image editor regeneration and palette/reference exports only. No segmentation/curve-fitting changes, paid API calls, general generation speedup claim or full photo gallery."
+}

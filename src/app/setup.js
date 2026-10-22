@@ -130,10 +130,20 @@ function syncImageColors() {
   const current = !!R?.used && resultMatchesFrame(),
     free = $("free").checked,
     available = pal.filter((p) => p.on && !excl.has(hex(p.c))).length;
+  const orderEditor = !$("order-editor").hidden;
+  for (const id of ["regenerate-colors", "regenerate-image"]) {
+    $(id).hidden =
+      !current || orderEditor || (id === "regenerate-colors" && !excl.size);
+    $(id).disabled = operationBusy || !current;
+  }
+  $("regenerate-image").textContent = excl.size
+    ? `Generuj ponownie · wykluczenia: ${excl.size}`
+    : "Generuj ponownie";
   const signature = JSON.stringify([
     current ? R.used.length : -1,
     free,
     operationBusy,
+    orderEditor,
     [...excl],
     lists[li]?.n,
     pal.map((p) => [p.c, p.on, p.code, p.name]),
@@ -147,7 +157,10 @@ function syncImageColors() {
   ].join(" · ");
   $("image-colors-used").hidden = !current;
   $("image-colors-note").textContent =
-    "Wykluczenia dotyczą następnej generacji — nie zmieniają kolorów ani pól obecnego obrazu.";
+    "Wykluczenia dotyczą następnej generacji — nie zmieniają obecnego obrazu. " +
+    (orderEditor
+      ? "Nowy wariant zamówienia wygeneruj z listy zamówień."
+      : "Kliknij Generuj ponownie, aby zastosować je bez wychodzenia z edycji. Nowy wzór zastąpi bieżący; ręczne poprawki nie są przenoszone.");
   $("image-colors-available-title").textContent = free
     ? "Dobór kolorów automatyczny"
     : `Paleta do następnej generacji: ${lists[li]?.n || "wybrana"} · ${available}/${pal.length} dostępnych`;

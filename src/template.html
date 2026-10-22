@@ -2097,6 +2097,9 @@
           ></span>
         </summary>
         <small id="image-colors-note"></small>
+        <button id="regenerate-colors" class="p" hidden>
+          Generuj ponownie z wykluczeniami
+        </button>
         <div id="image-colors-used" hidden>
           <h4>Użyte w obecnym obrazie</h4>
           <div id="ucp" class="used-colors" style="margin: 8px 0"></div>
@@ -2360,6 +2363,9 @@
                   Ukończony — pełna rozdzielczość
                 </option>
                 <option value="ponumerowany.png">Obraz z numerami</option>
+                <option value="ponumerowany-paleta.png">
+                  Obraz z numerami i paletą
+                </option>
                 <option value="szablon.png">Szablon</option>
                 <option value="zrodlo-ai.png">
                   Zdjęcie przygotowane przez AI
@@ -2541,6 +2547,12 @@
       <details id="export-panel" hidden>
         <summary>Pobierz wzór</summary>
         <p id="export-state"></p>
+        <p>
+          Obraz z numerami i paletą zawiera wzornik RGB pod obrazem. Paleta i
+          biały margines powiększają arkusz; sam obraz zachowuje rozmiar płótna.
+          Ten arkusz poglądowy zapisujemy z rozdzielczością do 150 DPI.
+          Pozostałe obrazy korzystają z wybranego DPI.
+        </p>
         <div id="export-options"></div>
       </details>
       <div id="editor-tools" class="r" hidden>
@@ -2574,7 +2586,8 @@
             step="1"
             value="8" /></label
         ><button id="finish-edit">Zakończ edycję</button
-        ><button id="redo">Ponów</button
+        ><button id="redo">Przywróć zmianę</button
+        ><button id="regenerate-image">Generuj ponownie</button
         ><button id="global-color">Zmień kolor we wszystkich polach</button
         ><button id="print-a4">Druk A4</button
         ><button id="print-a3">Druk A3</button

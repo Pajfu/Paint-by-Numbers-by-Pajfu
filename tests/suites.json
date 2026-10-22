@@ -7,6 +7,7 @@
     "task-yield-browser.cjs",
     "brush-certificate-browser.cjs",
     "export-provenance-browser.cjs",
+    "palette-export-browser.cjs",
     "legal-browser.cjs",
     "palette-settings-browser.cjs",
     "project-integrity-browser.cjs",

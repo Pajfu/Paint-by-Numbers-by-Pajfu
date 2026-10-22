@@ -174,7 +174,7 @@ const { chromium } = require("playwright"),
       project = JSON.parse(first.files["projekt.pbn"].text),
       manifest = JSON.parse(first.files["wynik.json"].text),
       report = JSON.parse(first.files["raport.json"].text);
-    assert.equal(Object.keys(first.files).length, 13);
+    assert.equal(Object.keys(first.files).length, 14);
     assert.deepEqual(project.crop, { x: 0.6, y: 0.45, z: 1.1 });
     assert.equal(project.controls.land.checked, true);
     assert.equal(project.controls["production-profile"].value, "1024");
@@ -199,6 +199,7 @@ const { chromium } = require("playwright"),
       "paleta.png",
       "ukonczony.png",
       "ponumerowany.png",
+      "ponumerowany-paleta.png",
       "szablon.png",
     ])
       assert.deepEqual(first.files[name].attribution, report.attribution, name);

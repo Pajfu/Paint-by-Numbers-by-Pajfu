@@ -220,6 +220,8 @@ const { chromium } = require("playwright"),
     fs.writeFileSync(path.join(out, "before.png"), Buffer.from(originalPng));
     const editor = await openEditor(),
       staleEditor = await openEditor();
+    assert(!(await editor.locator("#regenerate-image").isVisible()));
+    assert(!(await editor.locator("#regenerate-colors").isVisible()));
     await editor.evaluate(() => {
       // Publishing may refresh final curves/QA, but must never run generation,
       // recommendations or automatic paintability repair on the edited map.
@@ -267,7 +269,7 @@ const { chromium } = require("playwright"),
       original.result.files,
     );
     assert.equal(edited.result.status, "generated");
-    assert.equal(edited.result.files.length, 13);
+    assert.equal(edited.result.files.length, 14);
     assert.equal(
       edited.manifest.provenance.parentManifestSha256,
       original.result.manifestSha256,

@@ -16,6 +16,7 @@ function configureOrderEditor(bridge) {
     dimensions: JSON.stringify([R.W, R.H, R.px, R.size, R.land]),
   };
   $("order-editor").hidden = false;
+  syncImageColors();
   $("order-editor-title").textContent = bridge.title;
   $("order-editor-message").textContent =
     "Wprowadź poprawki i zapisz nową wersję zamówienia. Poprzednie pliki pozostaną zachowane. Karta z listą zamówień musi pozostać otwarta.";

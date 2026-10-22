@@ -746,21 +746,28 @@ async function writePNG(mode, name) {
   if (!(await finishEditorEdits())) return false;
   if (!productionReady(R)) return false;
   const r = { ...R },
-    dpi = +$("dpi").value,
+    dpi = pngExportDpi(mode, +$("dpi").value),
     attribution = exportAttribution(R);
   const blob = await renderPNGBlob(r, mode, dpi, attribution);
   dl(blob, `${r.size}-${name}.png`);
+  const layout = pngDrawingLayout(r, mode);
   msg(
-    `Gotowe: jeden pełny PNG, ${Math.round((r.W * dpi) / 2.54 / r.px)} × ${Math.round((r.H * dpi) / 2.54 / r.px)} px, ${dpi} DPI.`,
+    `Gotowe: jeden pełny PNG, ${Math.round((layout.width * dpi) / 2.54 / r.px)} × ${Math.round((layout.height * dpi) / 2.54 / r.px)} px, ${dpi} DPI.`,
   );
   return true;
 }
+function pngExportDpi(mode, dpi) {
+  return mode === "pntpal" ? Math.min(dpi, 150) : dpi;
+}
 async function renderPNGBlob(r, mode, dpi, attribution) {
-  const scale = dpi / 2.54 / r.px,
-    width = Math.round(r.W * scale),
-    height = Math.round(r.H * scale);
+  dpi = pngExportDpi(mode, dpi);
+  const layout = pngDrawingLayout(r, mode),
+    scale = dpi / 2.54 / r.px,
+    width = Math.round(layout.width * scale),
+    height = Math.round(layout.height * scale);
   // Bound the RGBA allocation before asking the browser for a large canvas.
-  // 45×65 and 65×65 cm at 300 DPI fit; never silently lower resolution or tile.
+  // Ordinary images keep the requested DPI. The separate reference sheet has
+  // an explicitly advertised 150 DPI ceiling; neither output is tiled.
   if (
     !Number.isFinite(width * height) ||
     width < 1 ||
@@ -781,8 +788,8 @@ async function renderPNGBlob(r, mode, dpi, attribution) {
     const ctx = cv.getContext("2d");
     if (!ctx)
       throw Error("Brak pamięci na pełny PNG. Zmniejsz DPI albo zapisz SVG.");
-    ctx.scale(width / r.W, height / r.H);
-    drawResult(ctx, r, mode);
+    ctx.scale(width / layout.width, height / layout.height);
+    drawPNGResult(ctx, r, mode, layout);
     const blob = await new Promise((resolve) =>
       cv.toBlob(resolve, "image/png"),
     );
@@ -810,6 +817,7 @@ function createExportSession(r) {
         "land",
         "pal",
         "num",
+        "used",
         "labels",
         "extraLabels",
         "quality",

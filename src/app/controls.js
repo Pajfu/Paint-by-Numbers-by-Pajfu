@@ -549,6 +549,11 @@ $("free").onchange = (e) => {
 };
 $("rn").onclick = () => ($("seed").value = (Math.random() * 1e6) | 0);
 $("go").onclick = $("go2").onclick = () => exclusive(gen);
+for (const id of ["regenerate-colors", "regenerate-image"])
+  $(id).onclick = () => {
+    if (!resultMatchesFrame() || !$("order-editor").hidden) return;
+    return exclusive(gen);
+  };
 function upd() {
   $("ncv").textContent = $("nc").value;
   syncSettingsSummary();
@@ -579,6 +584,10 @@ Object.keys(SZ).forEach((k) =>
   ["Cofnij zmianę", () => undo()],
   ["PNG: ukończony", () => pn("done", "ukonczony")],
   ["PNG: pomalowany z numerami", () => pn("pnt", "pomalowany-numery")],
+  [
+    "PNG: obraz z numerami i paletą (do 150 DPI)",
+    () => pn("pntpal", "pomalowany-numery-paleta"),
+  ],
   ["PNG: wzornik", () => pn("tpl", "wzornik")],
   [
     "PNG: wzornik kolorów",

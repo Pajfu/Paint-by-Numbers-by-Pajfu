@@ -89,6 +89,7 @@ async function exportOrderResult(
       for (const [mode, name] of [
         ["done", "ukonczony"],
         ["pnt", "ponumerowany"],
+        ["pntpal", "ponumerowany-paleta"],
         ["tpl", "szablon"],
       ]) {
         check();
@@ -134,6 +135,7 @@ async function exportOrderResult(
           smoothing: R.smoothing,
           toleranceMm: R.toleranceMm,
           dpi: +$("dpi").value,
+          numberedPaletteDpi: pngExportDpi("pntpal", +$("dpi").value),
           minFontPt: R.minFontPt,
           brushMm: R.brushMm,
         },
