@@ -1,0 +1,133 @@
+{
+  "date": "2026-10-08",
+  "case": "Picarta22",
+  "userVisualApproval": true,
+  "frozenMaps": [
+    {
+      "before": {
+        "fields": 2553,
+        "blocking": 4
+      },
+      "after": {
+        "fields": 2553,
+        "blocking": 0,
+        "counts": {
+          "hardMicrofield": 0,
+          "wholeFieldUnpaintable": 0,
+          "unresolvedLabel": 0,
+          "belowMinArea": 46,
+          "brushTooNarrow": 0,
+          "brushInaccessible": 1412,
+          "thinTail": 457,
+          "semanticConflict": 0,
+          "mixedSemanticField": 454,
+          "manualProtectionConflict": 0,
+          "changeBudgetExceeded": 0,
+          "noSafeMerge": 0,
+          "fidelityExceeded": 0
+        }
+      },
+      "changedPixels": 20,
+      "changedFraction": 0.000027547602256699578
+    },
+    {
+      "before": {
+        "fields": 2601,
+        "blocking": 5
+      },
+      "after": {
+        "fields": 2601,
+        "blocking": 0,
+        "counts": {
+          "hardMicrofield": 0,
+          "wholeFieldUnpaintable": 0,
+          "unresolvedLabel": 0,
+          "belowMinArea": 40,
+          "brushTooNarrow": 0,
+          "brushInaccessible": 1468,
+          "thinTail": 456,
+          "semanticConflict": 0,
+          "mixedSemanticField": 442,
+          "manualProtectionConflict": 0,
+          "changeBudgetExceeded": 0,
+          "noSafeMerge": 0,
+          "fidelityExceeded": 0
+        }
+      },
+      "changedPixels": 23,
+      "changedFraction": 0.00003167974259520451
+    }
+  ],
+  "fullPipeline": {
+    "final": {
+      "fields": 2553,
+      "singletons": 0,
+      "hardMicrofields": 0,
+      "unresolvedLabel": 0,
+      "labelCoverage": 1,
+      "areaCounts": {
+        "1": 0,
+        "2": 0,
+        "3": 0,
+        "6.45": 46
+      },
+      "averageCompactness": 0.2844713080481256,
+      "deltaE": 12.061462058928985,
+      "semanticWeightedDeltaE": 12.129316057134144,
+      "sourceEdgeRecall": 0.3623677029036776,
+      "weakBoundaryFraction": 0.227509149114949,
+      "sourceEdgeDefinition": "adjacent prepared LAB deltaE>=10; weak<3; diagnostic proxy, not perceptual validation",
+      "blockingTotal": 0,
+      "counts": {
+        "hardMicrofield": 0,
+        "wholeFieldUnpaintable": 0,
+        "unresolvedLabel": 0,
+        "belowMinArea": 46,
+        "brushTooNarrow": 0,
+        "brushInaccessible": 1412,
+        "thinTail": 457,
+        "semanticConflict": 0,
+        "mixedSemanticField": 454,
+        "manualProtectionConflict": 0,
+        "changeBudgetExceeded": 0,
+        "noSafeMerge": 0,
+        "fidelityExceeded": 0
+      },
+      "microfields": {
+        "totalFields": 2553,
+        "singletons": 0,
+        "semanticSingletons": 0,
+        "ordinarySingletons": 0,
+        "nonManualSingletons": 0,
+        "hardMicrofields": 0,
+        "semanticHardMicrofields": 0,
+        "remainingHardMicrofields": 0,
+        "manualConflicts": 0
+      },
+      "fitMargin": {
+        "min": 0,
+        "p10": 0.007812499999999972,
+        "mean": 0.4999908196239718
+      },
+      "stopReason": "complete",
+      "passes": 5,
+      "consolidation": {
+        "initialBlockers": 1018,
+        "finalBlockers": 47,
+        "accepted": 912,
+        "passes": 21,
+        "stopReason": "noAdmissibleConsolidation"
+      }
+    },
+    "provenance": {
+      "buildHash": "5c626cef0690e26baaea017970d0c225a351f1f22a12726894592fe103ec2983",
+      "inputHash": "fb62d90bad18f0d997ceecaca75240f48585d59ae8e73dbe70a7fdfbe2bfa35d",
+      "settingsHash": "871d3bc270a24d6eb61adc4604df8c3a2dba90397a1f4523a1a8040538f8986e",
+      "workspaceHead": "1cde20e124b6eab7c0131c730d10fb8074046279",
+      "dirty": true,
+      "candidateCoreHash": "9e713797e3ee0789b56cf0580630adc01858cf649f81c9766ddcfb9d9fe4ca66",
+      "probeHash": "0d0dd223ab5d1274101909856e05b17eb408a90a886e25a90cab78f19c8cab8b"
+    }
+  },
+  "note": "Two tested crops, not an exact reconstruction of the screenshot. Changed-pixel counts refer to frozen-map repairs only."
+}

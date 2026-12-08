@@ -531,7 +531,7 @@
         </div>
       </details>
       <details>
-        <summary>Malowalność i kontury</summary>
+        <summary>Zaawansowane: malowalność i kontury</summary>
         <label
           >Najmniejszy numer na wydruku (pt)
           <input
@@ -548,8 +548,32 @@
           wyjścia do próby wydruku w skali 100%. Nieczytelne pola blokują
           eksport; oczy i brwi nie są poświęcane dla numeru.</small
         >
+        <input id="paintability-mode" type="hidden" value="physical" />
+        <small
+          >Kontrola numerów i malowalności jest zawsze włączona. Problemy
+          wymagające poprawy blokują eksport szablonu. Uwagi o trudniejszych
+          fragmentach nie blokują eksportu. Brak wiarygodnego pomiaru pędzla
+          jest zgłaszany osobno. Sprawdź podgląd i wykonaj próbę
+          malowania.</small
+        >
         <label
-          >Usuń pola mniejsze niż (piksele; profile Picarta)
+          >Próg ostrzegania o małych polach (mm²)
+          <input
+            id="min-area-mm2"
+            type="number"
+            min="0.1"
+            max="1000"
+            step="0.1"
+            value="6.45"
+          />
+        </label>
+        <small
+          >Małe pole nie jest automatycznie usuwane tylko dlatego, że nie osiąga
+          tego progu.</small
+        >
+        <input id="fields-per-dm2" type="hidden" value="41" />
+        <label
+          >Usuń pola mniejsze niż (piksele)
           <input
             id="min-facet-pixels"
             type="number"
@@ -560,7 +584,7 @@
           />
         </label>
         <label
-          >Szerokość pędzla (mm)<input
+          >Pędzel referencyjny (mm)<input
             id="brush-mm"
             type="number"
             min="0.2"
@@ -568,10 +592,11 @@
             step="0.1"
             value="1" /></label
         ><label
-          >Docelowy limit pól (chronione detale mogą go przekroczyć)<input
+          >Limit pól (0 = brak dodatkowego limitu; detale mogą go
+          przekroczyć)<input
             id="max-facets"
             type="number"
-            min="50"
+            min="0"
             max="100000"
             value="100000" /></label
         ><label

@@ -8,6 +8,10 @@ function editSnapshot() {
     minFontPt: R.minFontPt,
     brushMm: R.brushMm,
     productionRepair: structuredClone(R.productionRepair || null),
+    repairState: structuredClone(R.repairState || null),
+    repairReferenceCM: R.repairReferenceCM?.slice(),
+    repairBlocked: structuredClone(R.repairBlocked || {}),
+    settings: structuredClone(R.settings || {}),
   };
 }
 function rememberEdit() {
@@ -57,6 +61,7 @@ function resultData(r) {
     "toleranceMm",
     "minFontPt",
     "productionRepair",
+    "repairState",
     "stats",
     "settings",
     "pal",
@@ -67,7 +72,14 @@ function resultData(r) {
     "frameKey",
   ];
   const o = Object.fromEntries(keys.map((k) => [k, r[k]]));
-  for (const k of ["cm", "pri", "protect"]) if (r[k]) o[k] = Array.from(r[k]);
+  if (r.sourceRGB) {
+    let binary = "";
+    for (let i = 0; i < r.sourceRGB.length; i += 32768)
+      binary += String.fromCharCode(...r.sourceRGB.subarray(i, i + 32768));
+    o.sourceRGB64 = btoa(binary);
+  }
+  for (const k of ["cm", "pri", "protect", "originalCM", "repairReferenceCM"])
+    if (r[k]) o[k] = Array.from(r[k]);
   return o;
 }
 function projectData() {
@@ -91,11 +103,17 @@ function projectData() {
       ...s,
       cm: Array.from(s.cm),
       protect: s.protect ? Array.from(s.protect) : null,
+      repairReferenceCM: s.repairReferenceCM
+        ? Array.from(s.repairReferenceCM)
+        : null,
     })),
     redo: redoStack.map((s) => ({
       ...s,
       cm: Array.from(s.cm),
       protect: s.protect ? Array.from(s.protect) : null,
+      repairReferenceCM: s.repairReferenceCM
+        ? Array.from(s.repairReferenceCM)
+        : null,
     })),
   };
 }
@@ -134,21 +152,52 @@ function decodeResult(r) {
   if (r.availablePalette)
     r.availablePalette = validatePalette(r.availablePalette);
   const n = r.W * r.H;
+  if (r.sourceRGB64 !== undefined) {
+    if (
+      typeof r.sourceRGB64 !== "string" ||
+      r.sourceRGB64.length !== 4 * Math.ceil((n * 3) / 3) ||
+      !/^[A-Za-z0-9+/]*={0,2}$/.test(r.sourceRGB64)
+    )
+      throw Error("Nieprawidłowy obraz źródłowy projektu.");
+    const binary = atob(r.sourceRGB64);
+    if (binary.length !== n * 3)
+      throw Error("Nieprawidłowe wymiary obrazu źródłowego.");
+    r.sourceRGB = Uint8Array.from(binary, (c) => c.charCodeAt(0));
+    delete r.sourceRGB64;
+  }
+  if (
+    r.sourceRGB !== undefined &&
+    (!(r.sourceRGB instanceof Uint8Array) || r.sourceRGB.length !== n * 3)
+  )
+    throw Error("Nieprawidłowy obraz źródłowy projektu.");
   if (
     !Array.isArray(r.cm) ||
     r.cm.length !== n ||
     r.cm.some((v) => !Number.isInteger(v) || v < 0 || v >= r.pal.length)
   )
     throw Error("Nieprawidłowa mapa pól.");
-  for (const k of ["cm", "pri", "protect"])
+  for (const k of ["cm", "pri", "protect", "originalCM", "repairReferenceCM"])
     if (r[k]) {
       if (
         r[k].length !== n ||
-        r[k].some((v) => !Number.isInteger(v) || v < 0 || v > 255)
+        r[k].some(
+          (v) =>
+            !Number.isInteger(v) ||
+            v < 0 ||
+            v > 255 ||
+            ((k === "originalCM" || k === "repairReferenceCM") &&
+              v >= r.pal.length),
+        )
       )
         throw Error("Nieprawidłowa mapa " + k);
       r[k] = Uint8Array.from(r[k]);
     }
+  r.originalCM ||= r.cm.slice();
+  if (r.repairState) {
+    for (const k of ["pixels", "cost", "semanticCost"])
+      if (!Number.isFinite(r.repairState[k]) || r.repairState[k] < 0)
+        throw Error("Nieprawidłowy budżet lokalnej naprawy.");
+  }
   return r;
 }
 async function openProject(file) {
@@ -181,6 +230,10 @@ async function openProject(file) {
         minFontPt: h.minFontPt,
         brushMm: h.brushMm,
         productionRepair: h.productionRepair,
+        repairReferenceCM: h.repairReferenceCM,
+        repairState: h.repairState,
+        repairBlocked: {},
+        settings: h.settings,
       };
     });
   const newHistory = result ? restoreHistory(p.history) : [];
@@ -188,7 +241,9 @@ async function openProject(file) {
   // Projects saved before production profiles retain their original processing.
   if (!p.controls?.["production-profile"])
     $("production-profile").value = "physical";
+  $("paintability-mode").value = "physical";
   for (const [id, v] of Object.entries(p.controls || {})) {
+    if (id === "paintability-mode") continue;
     const e = $(id);
     if (!e || e.type === "file") continue;
     if (e.type === "checkbox") e.checked = !!v.checked;
@@ -473,8 +528,53 @@ function showProblemField() {
   ctx.lineWidth = span / 160;
   ctx.stroke(new Path2D(PBN.pathData(R.geometry.paths[id])));
   ctx.restore();
+  const d = R.paintabilityDiagnostic?.fields[id];
+  const names = {
+    unresolvedLabel: "BRAK NUMERU",
+    hardMicrofield: "mikropole",
+    wholeFieldUnpaintable: "całe pole niemalowalne",
+    belowMinArea: "mała powierzchnia",
+    brushTooNarrow: "mała szerokość",
+    brushInaccessible: "częściowa niedostępność",
+    thinTail: "cienki ogon",
+    semanticConflict: "utrata całej cechy",
+    mixedSemanticField: "różne klasy automatyczne",
+    manualProtectionConflict: "ręczna ochrona",
+    changeBudgetExceeded: "limit zmiany wyglądu",
+    noSafeMerge: "brak bezpiecznego scalenia",
+    fidelityExceeded: "zbyt duża zmiana koloru",
+  };
   $("problem-description").textContent =
-    `Pole ${id}, farba ${l.text}. ${f.priority >= 7 ? "Chroniony detal — nie wolno go usuwać dla numeru. " : ""}${l.unresolved ? "Numer nie mieści się z wymaganym marginesem." : "Pole jest za wąskie dla ustawionego pędzla."} Zmień kadr, popraw pole lub ustawienia czytelności, a następnie ponownie sprawdź wynik.`;
+    "Pole " +
+    id +
+    ", farba " +
+    l.text +
+    ". BLOCKERY: " +
+    (d?.blocking || []).map((k) => names[k] || k).join(", ") +
+    ". Ostrzeżenia / przyczyny odrzucenia: " +
+    (d?.warnings || []).map((k) => names[k] || k).join(", ") +
+    ". Auto: " +
+    semanticName(f.priority) +
+    ".";
+}
+function semanticName(priority) {
+  return (
+    {
+      3: "wzór",
+      4: "nos",
+      5: "usta",
+      6: "ucho",
+      7: "oko / białko",
+      8: "brwi",
+      9: "nozdrze",
+      10: "wargi",
+      11: "okulary",
+      12: "tęczówka",
+      13: "nos zwierzęcia",
+      14: "oko zwierzęcia",
+      15: "źrenica",
+    }[priority] || "brak"
+  );
 }
 function updateProblemInspector() {
   const ids = R ? productionProblems(R) : [];
@@ -483,7 +583,7 @@ function updateProblemInspector() {
     ...ids.map((id) => {
       const o = document.createElement("option");
       o.value = id;
-      o.textContent = `Pole ${id} · farba ${R.labels[id].text}${R.a.fields[id].priority >= 7 ? " · ważny detal" : ""}`;
+      o.textContent = `Pole ${id} · farba ${R.labels[id].text} · ${R.labels[id].unresolved ? "BRAK NUMERU" : "GEOMETRIA"} · auto: ${semanticName(R.a.fields[id].priority)}`;
       return o;
     }),
   );
@@ -502,6 +602,8 @@ repairButton.onclick = () =>
       labelOverrides: structuredClone(R.labelOverrides || {}),
       minFontPt: +$("min-font-pt").value,
       brushMm: +$("brush-mm").value,
+      settings: structuredClone(captureInput().controls),
+      repairState: structuredClone(R.repairState || {}),
     };
     await prepareProduction(candidate);
     rememberEdit();
@@ -510,7 +612,9 @@ repairButton.onclick = () =>
     msg(
       productionReady(R, true)
         ? "Wszystkie pola mieszczą numer i pędzel."
-        : `Pozostało ${productionProblems(R).length} pól. Chronione detale i silne kontrasty nie zostały usunięte.`,
+        : R.quality.paintabilityBudget && !R.quality.widthMetricReliable
+          ? "Eksport zablokowany: zwiększ rozdzielczość do oceny wybranego pędzla."
+          : `Pozostało ${productionProblems(R).length} pól. Chronione detale i silne kontrasty nie zostały usunięte.`,
     );
   });
 $("bar").append(repairButton);
@@ -526,6 +630,10 @@ reportButton.onclick = () => {
           JSON.stringify(
             {
               quality: R.quality,
+              paintability: R.paintabilityDiagnostic,
+              repair: R.productionRepair,
+              microfieldResolution: R.microfieldResolution,
+              finalMicrofields: Paintability.microfieldMetrics(R),
               fields: R.a.fields.map((f) => ({
                 id: f.id,
                 number: R.num[f.color],

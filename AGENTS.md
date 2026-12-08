@@ -1,0 +1,11 @@
+Najnowsza polityka: benchmark/MERGE-FIRST.md. MICROFIELD → MERGE. Grow tylko wyjątkowo po ocenie utraty całej cechy; nieudany grow nigdy sam nie abortuje generowania. Pozostały konflikt QA może blokować eksport szablonu, ale nie podgląd. Instrukcja ta zastępuje wcześniejsze grow-first/fail-closed.
+
+# Kontynuacja projektu
+
+Przy prośbie „Kontynuuj pracę” najpierw przeczytaj najnowszą sekcję `HANDOFF.md`, `benchmark/LOCAL-REPAIR.md` i `benchmark/local-repair-summary.json`, a następnie sprawdź status, diff i HEAD. Zachowaj lokalne zmiany. Pracuj na `paintability-budget`; nie scalaj do main i nie zamykaj istniejącego draft PR #2.
+
+Cel użytkownika: zero rzeczywiście niemalowalnych pól i zero pól bez czytelnego numeru, bez krzyżyków, atlasu lub pogorszenia wyglądu. Pędzel 1 mm i minimalna czcionka 4,5 pt pozostają. Pola nie są scalane wyłącznie dla osiągnięcia orientacyjnej liczby pól.
+
+Najnowsze doprecyzowanie: automatycznie rozpoznane ważne detale MOGĄ zmieniać kształt/rozmiar, jeśli pozostają rozpoznawalne, wyglądają dobrze i stają się malowalne. Nie utożsamiaj tej ochrony z zakazem ruszenia każdego piksela. Ręczne blokady pozostają twarde. Najnowsze zadanie i checkpoint opisuje benchmark/SEMANTIC-MICROFIELDS.md oraz semantic-microfield-summary.json: obowiązuje zero niemanualnych singletonów i hard microfields w zaakceptowanym wyniku. Grow ważnych mikrostruktur jest już zaimplementowany i testowany; nie myl go z ogólnym reshape (tego nie ma). Pozostałe większe pola bez numeru nadal wymagają dalszej pracy. Nie obiecuj produkcyjności przed pomiarem i oceną wizualną.
+
+Źródła w `src/`, HTML generuj przez `node scripts/build.cjs`. Testy: `node --test tests/*.test.cjs`, `node tests/production-browser.cjs`, `node tests/paintability-worker.cjs`; odpowiednio także browser/exports. Nie dodawaj prywatnych zdjęć, lokalnych ścieżek danych ani prywatnych obrazów wynikowych do Git. Commituj i pushuj stabilne etapy na istniejącą gałąź. Nie wykonuj jeszcze smoothingu.

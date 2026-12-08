@@ -1,0 +1,2113 @@
+{
+  "protocol": {
+    "canvasCm": [
+      45,
+      55
+    ],
+    "resolution": 1024,
+    "requestedColors": 30,
+    "palette": "Picarta",
+    "seed": 42,
+    "brushMm": 1,
+    "minFontPt": 4.5,
+    "repair": false,
+    "defaultHardMinAreaMm2": 2.75,
+    "notes": [
+      "Baseline is before label repair; do not compare these counts with earlier post-repair reports.",
+      "The 2.75 mm2 threshold is experimental, not an approved production standard.",
+      "Ablation uses identical quantized map, palette and current semantic mask. It is not a reproduction of historical detectors or quantization.",
+      "Measured HTML hash is retained. Later changes only add a diagnostic callback, restrict repair to blocking cases and clarify warning text; measured cleanup maps are unchanged."
+    ]
+  },
+  "cases": [
+    {
+      "id": "portraits-01",
+      "W": 838,
+      "H": 1024,
+      "sourceHash": "c6a2022c6af4d70190dcace08f4899323109db8b47891c17b501528ae19368ee",
+      "samples": {
+        "before": {
+          "fields": 15623,
+          "areaCounts": {
+            "1": 9933,
+            "2": 11237,
+            "3": 11792,
+            "6.45": 13137
+          },
+          "unresolvedLabels": 14449,
+          "labelCoverage": 0.07514561863918581,
+          "brushWarnings": 14958,
+          "thinTailCount": 1236,
+          "blockingTotal": 14449,
+          "warningOnlyTotal": 746,
+          "deltaE": 9.680823725313253,
+          "semanticWeightedDeltaE": 9.127301230405617,
+          "changedFraction": 0,
+          "cleanup": null,
+          "noisePixels": 0
+        },
+        "hard25": {
+          "fields": 5081,
+          "areaCounts": {
+            "1": 817,
+            "2": 1025,
+            "3": 1193,
+            "6.45": 2440
+          },
+          "unresolvedLabels": 3768,
+          "labelCoverage": 0.25841369809092696,
+          "brushWarnings": 4269,
+          "thinTailCount": 793,
+          "blockingTotal": 3768,
+          "warningOnlyTotal": 768,
+          "deltaE": 9.74869753244446,
+          "semanticWeightedDeltaE": 9.296537012914207,
+          "changedFraction": 0.023263862992243436,
+          "cleanup": {
+            "merged": 8923,
+            "conflicts": 2606,
+            "pixelsChanged": 18389,
+            "hardMinAreaMm2": 2.5,
+            "remainingHardMicrofields": 1094
+          },
+          "noisePixels": 4502
+        },
+        "hard275": {
+          "fields": 5049,
+          "areaCounts": {
+            "1": 817,
+            "2": 1024,
+            "3": 1159,
+            "6.45": 2403
+          },
+          "unresolvedLabels": 3714,
+          "labelCoverage": 0.26440879382055854,
+          "brushWarnings": 4238,
+          "thinTailCount": 790,
+          "blockingTotal": 3714,
+          "warningOnlyTotal": 786,
+          "deltaE": 9.74965928401251,
+          "semanticWeightedDeltaE": 9.299258028445019,
+          "changedFraction": 0.02348411396181384,
+          "cleanup": {
+            "merged": 8955,
+            "conflicts": 2623,
+            "pixelsChanged": 18657,
+            "hardMinAreaMm2": 2.75,
+            "remainingHardMicrofields": 1115
+          },
+          "noisePixels": 4502
+        },
+        "hard30": {
+          "fields": 5026,
+          "areaCounts": {
+            "1": 816,
+            "2": 1023,
+            "3": 1136,
+            "6.45": 2377
+          },
+          "unresolvedLabels": 3688,
+          "labelCoverage": 0.2662156784719459,
+          "brushWarnings": 4214,
+          "thinTailCount": 787,
+          "blockingTotal": 3688,
+          "warningOnlyTotal": 786,
+          "deltaE": 9.750312146258867,
+          "semanticWeightedDeltaE": 9.301030381508228,
+          "changedFraction": 0.023667073761933173,
+          "cleanup": {
+            "merged": 8978,
+            "conflicts": 2626,
+            "pixelsChanged": 18866,
+            "hardMinAreaMm2": 3,
+            "remainingHardMicrofields": 1136
+          },
+          "noisePixels": 4502
+        },
+        "old1": {
+          "fields": 14733,
+          "areaCounts": {
+            "1": 9349,
+            "2": 10546,
+            "3": 11068,
+            "6.45": 12341
+          },
+          "unresolvedLabels": 13535,
+          "labelCoverage": 0.08131405687911492,
+          "brushWarnings": 13982,
+          "thinTailCount": 957,
+          "blockingTotal": 13535,
+          "warningOnlyTotal": 692,
+          "deltaE": 9.718036548042166,
+          "semanticWeightedDeltaE": 9.158464240005454,
+          "changedFraction": 0.08944986202267304,
+          "cleanup": null,
+          "noisePixels": 0
+        },
+        "old2": {
+          "fields": 13932,
+          "areaCounts": {
+            "1": 8640,
+            "2": 9852,
+            "3": 10378,
+            "6.45": 11614
+          },
+          "unresolvedLabels": 12735,
+          "labelCoverage": 0.08591731266149871,
+          "brushWarnings": 13091,
+          "thinTailCount": 899,
+          "blockingTotal": 12735,
+          "warningOnlyTotal": 625,
+          "deltaE": 9.712874680553975,
+          "semanticWeightedDeltaE": 9.155492224295008,
+          "changedFraction": 0.08503085844272076,
+          "cleanup": null,
+          "noisePixels": 0
+        },
+        "old3": {
+          "fields": 13606,
+          "areaCounts": {
+            "1": 8342,
+            "2": 9559,
+            "3": 10062,
+            "6.45": 11279
+          },
+          "unresolvedLabels": 12410,
+          "labelCoverage": 0.08790239600176393,
+          "brushWarnings": 12775,
+          "thinTailCount": 875,
+          "blockingTotal": 12410,
+          "warningOnlyTotal": 628,
+          "deltaE": 9.719407722760721,
+          "semanticWeightedDeltaE": 9.158537111638823,
+          "changedFraction": 0.08943354713603818,
+          "cleanup": null,
+          "noisePixels": 0
+        }
+      }
+    },
+    {
+      "id": "dogs-01",
+      "W": 838,
+      "H": 1024,
+      "sourceHash": "c6a2022c6af4d70190dcace08f4899323109db8b47891c17b501528ae19368ee",
+      "samples": {
+        "before": {
+          "fields": 5673,
+          "areaCounts": {
+            "1": 0,
+            "2": 0,
+            "3": 0,
+            "6.45": 1530
+          },
+          "unresolvedLabels": 3216,
+          "labelCoverage": 0.4331041776837652,
+          "brushWarnings": 3970,
+          "thinTailCount": 744,
+          "blockingTotal": 3216,
+          "warningOnlyTotal": 1198,
+          "deltaE": 11.22935879312049,
+          "semanticWeightedDeltaE": 11.22935879312049,
+          "changedFraction": 0,
+          "cleanup": null,
+          "noisePixels": 0
+        },
+        "hard25": {
+          "fields": 5566,
+          "areaCounts": {
+            "1": 0,
+            "2": 0,
+            "3": 1,
+            "6.45": 1487
+          },
+          "unresolvedLabels": 3086,
+          "labelCoverage": 0.44556234279554435,
+          "brushWarnings": 3778,
+          "thinTailCount": 607,
+          "blockingTotal": 3086,
+          "warningOnlyTotal": 1156,
+          "deltaE": 11.244191732055782,
+          "semanticWeightedDeltaE": 11.244191732055782,
+          "changedFraction": 0.004470278937947494,
+          "cleanup": {
+            "merged": 72,
+            "conflicts": 0,
+            "pixelsChanged": 1311,
+            "hardMinAreaMm2": 2.5,
+            "remainingHardMicrofields": 0
+          },
+          "noisePixels": 2525
+        },
+        "hard275": {
+          "fields": 5566,
+          "areaCounts": {
+            "1": 0,
+            "2": 0,
+            "3": 1,
+            "6.45": 1487
+          },
+          "unresolvedLabels": 3086,
+          "labelCoverage": 0.44556234279554435,
+          "brushWarnings": 3778,
+          "thinTailCount": 607,
+          "blockingTotal": 3086,
+          "warningOnlyTotal": 1156,
+          "deltaE": 11.244191732055782,
+          "semanticWeightedDeltaE": 11.244191732055782,
+          "changedFraction": 0.004470278937947494,
+          "cleanup": {
+            "merged": 72,
+            "conflicts": 0,
+            "pixelsChanged": 1311,
+            "hardMinAreaMm2": 2.75,
+            "remainingHardMicrofields": 0
+          },
+          "noisePixels": 2525
+        },
+        "hard30": {
+          "fields": 5565,
+          "areaCounts": {
+            "1": 0,
+            "2": 0,
+            "3": 0,
+            "6.45": 1486
+          },
+          "unresolvedLabels": 3085,
+          "labelCoverage": 0.44564240790655885,
+          "brushWarnings": 3777,
+          "thinTailCount": 607,
+          "blockingTotal": 3085,
+          "warningOnlyTotal": 1156,
+          "deltaE": 11.244185570730169,
+          "semanticWeightedDeltaE": 11.244185570730169,
+          "changedFraction": 0.004481932428400955,
+          "cleanup": {
+            "merged": 73,
+            "conflicts": 0,
+            "pixelsChanged": 1321,
+            "hardMinAreaMm2": 3,
+            "remainingHardMicrofields": 0
+          },
+          "noisePixels": 2525
+        },
+        "old1": {
+          "fields": 5462,
+          "areaCounts": {
+            "1": 0,
+            "2": 0,
+            "3": 0,
+            "6.45": 1403
+          },
+          "unresolvedLabels": 2982,
+          "labelCoverage": 0.4540461369461736,
+          "brushWarnings": 3670,
+          "thinTailCount": 629,
+          "blockingTotal": 2982,
+          "warningOnlyTotal": 1133,
+          "deltaE": 11.24406606378946,
+          "semanticWeightedDeltaE": 11.24406606378946,
+          "changedFraction": 0.12968237246420047,
+          "cleanup": null,
+          "noisePixels": 0
+        },
+        "old2": {
+          "fields": 5392,
+          "areaCounts": {
+            "1": 0,
+            "2": 0,
+            "3": 0,
+            "6.45": 1373
+          },
+          "unresolvedLabels": 2878,
+          "labelCoverage": 0.46624629080118696,
+          "brushWarnings": 3556,
+          "thinTailCount": 583,
+          "blockingTotal": 2878,
+          "warningOnlyTotal": 1134,
+          "deltaE": 11.227228298565697,
+          "semanticWeightedDeltaE": 11.227228298565697,
+          "changedFraction": 0.12381717071897375,
+          "cleanup": null,
+          "noisePixels": 0
+        },
+        "old3": {
+          "fields": 5388,
+          "areaCounts": {
+            "1": 0,
+            "2": 0,
+            "3": 0,
+            "6.45": 1386
+          },
+          "unresolvedLabels": 2937,
+          "labelCoverage": 0.4548997772828508,
+          "brushWarnings": 3544,
+          "thinTailCount": 582,
+          "blockingTotal": 2937,
+          "warningOnlyTotal": 1061,
+          "deltaE": 11.23757009980853,
+          "semanticWeightedDeltaE": 11.23757009980853,
+          "changedFraction": 0.12841330735381862,
+          "cleanup": null,
+          "noisePixels": 0
+        }
+      }
+    },
+    {
+      "id": "cats-01",
+      "W": 838,
+      "H": 1024,
+      "sourceHash": "c6a2022c6af4d70190dcace08f4899323109db8b47891c17b501528ae19368ee",
+      "samples": {
+        "before": {
+          "fields": 5408,
+          "areaCounts": {
+            "1": 465,
+            "2": 500,
+            "3": 518,
+            "6.45": 1855
+          },
+          "unresolvedLabels": 3444,
+          "labelCoverage": 0.3631656804733728,
+          "brushWarnings": 4143,
+          "thinTailCount": 683,
+          "blockingTotal": 3444,
+          "warningOnlyTotal": 1039,
+          "deltaE": 9.244157379603424,
+          "semanticWeightedDeltaE": 10.069876757847592,
+          "changedFraction": 0,
+          "cleanup": null,
+          "noisePixels": 0
+        },
+        "hard25": {
+          "fields": 4975,
+          "areaCounts": {
+            "1": 118,
+            "2": 134,
+            "3": 157,
+            "6.45": 1470
+          },
+          "unresolvedLabels": 2983,
+          "labelCoverage": 0.4004020100502513,
+          "brushWarnings": 3643,
+          "thinTailCount": 602,
+          "blockingTotal": 2983,
+          "warningOnlyTotal": 1006,
+          "deltaE": 9.253367092273486,
+          "semanticWeightedDeltaE": 10.084114784204072,
+          "changedFraction": 0.0032012138275656324,
+          "cleanup": {
+            "merged": 383,
+            "conflicts": 287,
+            "pixelsChanged": 1419,
+            "hardMinAreaMm2": 2.5,
+            "remainingHardMicrofields": 142
+          },
+          "noisePixels": 1485
+        },
+        "hard275": {
+          "fields": 4974,
+          "areaCounts": {
+            "1": 118,
+            "2": 133,
+            "3": 155,
+            "6.45": 1469
+          },
+          "unresolvedLabels": 2982,
+          "labelCoverage": 0.40048250904704463,
+          "brushWarnings": 3642,
+          "thinTailCount": 602,
+          "blockingTotal": 2982,
+          "warningOnlyTotal": 1006,
+          "deltaE": 9.253310889441423,
+          "semanticWeightedDeltaE": 10.083783348812696,
+          "changedFraction": 0.0032035445256563245,
+          "cleanup": {
+            "merged": 384,
+            "conflicts": 290,
+            "pixelsChanged": 1413,
+            "hardMinAreaMm2": 2.75,
+            "remainingHardMicrofields": 148
+          },
+          "noisePixels": 1485
+        },
+        "hard30": {
+          "fields": 4971,
+          "areaCounts": {
+            "1": 117,
+            "2": 132,
+            "3": 153,
+            "6.45": 1465
+          },
+          "unresolvedLabels": 2979,
+          "labelCoverage": 0.40072420036210016,
+          "brushWarnings": 3639,
+          "thinTailCount": 602,
+          "blockingTotal": 2979,
+          "warningOnlyTotal": 1006,
+          "deltaE": 9.25353295428777,
+          "semanticWeightedDeltaE": 10.08422267449007,
+          "changedFraction": 0.0032210247613365154,
+          "cleanup": {
+            "merged": 387,
+            "conflicts": 293,
+            "pixelsChanged": 1435,
+            "hardMinAreaMm2": 3,
+            "remainingHardMicrofields": 153
+          },
+          "noisePixels": 1485
+        },
+        "old1": {
+          "fields": 5248,
+          "areaCounts": {
+            "1": 458,
+            "2": 496,
+            "3": 516,
+            "6.45": 1769
+          },
+          "unresolvedLabels": 3332,
+          "labelCoverage": 0.36509146341463417,
+          "brushWarnings": 3933,
+          "thinTailCount": 571,
+          "blockingTotal": 3332,
+          "warningOnlyTotal": 946,
+          "deltaE": 9.253926266878626,
+          "semanticWeightedDeltaE": 10.067559753460595,
+          "changedFraction": 0.10421949582338902,
+          "cleanup": null,
+          "noisePixels": 0
+        },
+        "old2": {
+          "fields": 5256,
+          "areaCounts": {
+            "1": 462,
+            "2": 503,
+            "3": 520,
+            "6.45": 1779
+          },
+          "unresolvedLabels": 3336,
+          "labelCoverage": 0.365296803652968,
+          "brushWarnings": 3916,
+          "thinTailCount": 525,
+          "blockingTotal": 3336,
+          "warningOnlyTotal": 919,
+          "deltaE": 9.251299892935522,
+          "semanticWeightedDeltaE": 10.073903743175004,
+          "changedFraction": 0.10188413633651551,
+          "cleanup": null,
+          "noisePixels": 0
+        },
+        "old3": {
+          "fields": 5234,
+          "areaCounts": {
+            "1": 460,
+            "2": 502,
+            "3": 521,
+            "6.45": 1747
+          },
+          "unresolvedLabels": 3302,
+          "labelCoverage": 0.36912495223538405,
+          "brushWarnings": 3877,
+          "thinTailCount": 510,
+          "blockingTotal": 3302,
+          "warningOnlyTotal": 928,
+          "deltaE": 9.254056799735341,
+          "semanticWeightedDeltaE": 10.078608863920326,
+          "changedFraction": 0.10499095689140811,
+          "cleanup": null,
+          "noisePixels": 0
+        }
+      }
+    },
+    {
+      "id": "picarta-7",
+      "W": 838,
+      "H": 1024,
+      "sourceHash": "c6a2022c6af4d70190dcace08f4899323109db8b47891c17b501528ae19368ee",
+      "samples": {
+        "before": {
+          "fields": 3310,
+          "areaCounts": {
+            "1": 779,
+            "2": 849,
+            "3": 887,
+            "6.45": 1374
+          },
+          "unresolvedLabels": 2289,
+          "labelCoverage": 0.3084592145015106,
+          "brushWarnings": 2526,
+          "thinTailCount": 829,
+          "blockingTotal": 2289,
+          "warningOnlyTotal": 636,
+          "deltaE": 10.215604882187307,
+          "semanticWeightedDeltaE": 10.210306964713853,
+          "changedFraction": 0,
+          "cleanup": null,
+          "noisePixels": 0
+        },
+        "hard25": {
+          "fields": 2538,
+          "areaCounts": {
+            "1": 166,
+            "2": 193,
+            "3": 219,
+            "6.45": 645
+          },
+          "unresolvedLabels": 1531,
+          "labelCoverage": 0.396769109535067,
+          "brushWarnings": 1686,
+          "thinTailCount": 654,
+          "blockingTotal": 1531,
+          "warningOnlyTotal": 574,
+          "deltaE": 10.226152523603393,
+          "semanticWeightedDeltaE": 10.22852878319642,
+          "changedFraction": 0.006235782741646778,
+          "cleanup": {
+            "merged": 492,
+            "conflicts": 294,
+            "pixelsChanged": 2160,
+            "hardMinAreaMm2": 2.5,
+            "remainingHardMicrofields": 203
+          },
+          "noisePixels": 3318
+        },
+        "hard275": {
+          "fields": 2536,
+          "areaCounts": {
+            "1": 166,
+            "2": 193,
+            "3": 217,
+            "6.45": 643
+          },
+          "unresolvedLabels": 1529,
+          "labelCoverage": 0.39708201892744477,
+          "brushWarnings": 1684,
+          "thinTailCount": 654,
+          "blockingTotal": 1529,
+          "warningOnlyTotal": 574,
+          "deltaE": 10.226266690400081,
+          "semanticWeightedDeltaE": 10.228971781187557,
+          "changedFraction": 0.006253262977326969,
+          "cleanup": {
+            "merged": 494,
+            "conflicts": 298,
+            "pixelsChanged": 2178,
+            "hardMinAreaMm2": 2.75,
+            "remainingHardMicrofields": 209
+          },
+          "noisePixels": 3318
+        },
+        "hard30": {
+          "fields": 2531,
+          "areaCounts": {
+            "1": 166,
+            "2": 193,
+            "3": 212,
+            "6.45": 637
+          },
+          "unresolvedLabels": 1524,
+          "labelCoverage": 0.3978664559462663,
+          "brushWarnings": 1678,
+          "thinTailCount": 654,
+          "blockingTotal": 1524,
+          "warningOnlyTotal": 574,
+          "deltaE": 10.22646986986244,
+          "semanticWeightedDeltaE": 10.229543489685815,
+          "changedFraction": 0.006292884844868735,
+          "cleanup": {
+            "merged": 499,
+            "conflicts": 301,
+            "pixelsChanged": 2218,
+            "hardMinAreaMm2": 3,
+            "remainingHardMicrofields": 212
+          },
+          "noisePixels": 3318
+        },
+        "old1": {
+          "fields": 3035,
+          "areaCounts": {
+            "1": 626,
+            "2": 692,
+            "3": 723,
+            "6.45": 1184
+          },
+          "unresolvedLabels": 2029,
+          "labelCoverage": 0.3314662273476112,
+          "brushWarnings": 2095,
+          "thinTailCount": 517,
+          "blockingTotal": 2029,
+          "warningOnlyTotal": 490,
+          "deltaE": 10.236288710370124,
+          "semanticWeightedDeltaE": 10.230371673979958,
+          "changedFraction": 0.04518524388424821,
+          "cleanup": null,
+          "noisePixels": 0
+        },
+        "old2": {
+          "fields": 2945,
+          "areaCounts": {
+            "1": 570,
+            "2": 634,
+            "3": 666,
+            "6.45": 1111
+          },
+          "unresolvedLabels": 1963,
+          "labelCoverage": 0.333446519524618,
+          "brushWarnings": 2010,
+          "thinTailCount": 520,
+          "blockingTotal": 1963,
+          "warningOnlyTotal": 476,
+          "deltaE": 10.222718955774491,
+          "semanticWeightedDeltaE": 10.217208096214458,
+          "changedFraction": 0.04173114931384248,
+          "cleanup": null,
+          "noisePixels": 0
+        },
+        "old3": {
+          "fields": 2901,
+          "areaCounts": {
+            "1": 550,
+            "2": 613,
+            "3": 650,
+            "6.45": 1105
+          },
+          "unresolvedLabels": 1927,
+          "labelCoverage": 0.33574629438124787,
+          "brushWarnings": 1939,
+          "thinTailCount": 491,
+          "blockingTotal": 1927,
+          "warningOnlyTotal": 445,
+          "deltaE": 10.234404741270144,
+          "semanticWeightedDeltaE": 10.228544096805987,
+          "changedFraction": 0.04508735456443914,
+          "cleanup": null,
+          "noisePixels": 0
+        }
+      }
+    },
+    {
+      "id": "picarta-10",
+      "W": 838,
+      "H": 1024,
+      "sourceHash": "c6a2022c6af4d70190dcace08f4899323109db8b47891c17b501528ae19368ee",
+      "samples": {
+        "before": {
+          "fields": 4993,
+          "areaCounts": {
+            "1": 1735,
+            "2": 1915,
+            "3": 2007,
+            "6.45": 2748
+          },
+          "unresolvedLabels": 3698,
+          "labelCoverage": 0.25936310835169235,
+          "brushWarnings": 4211,
+          "thinTailCount": 863,
+          "blockingTotal": 3698,
+          "warningOnlyTotal": 757,
+          "deltaE": 9.413605853320426,
+          "semanticWeightedDeltaE": 9.459649716628755,
+          "changedFraction": 0,
+          "cleanup": null,
+          "noisePixels": 0
+        },
+        "hard25": {
+          "fields": 3418,
+          "areaCounts": {
+            "1": 404,
+            "2": 480,
+            "3": 532,
+            "6.45": 1208
+          },
+          "unresolvedLabels": 2150,
+          "labelCoverage": 0.37097717963721477,
+          "brushWarnings": 2587,
+          "thinTailCount": 732,
+          "blockingTotal": 2150,
+          "warningOnlyTotal": 704,
+          "deltaE": 9.42946692226014,
+          "semanticWeightedDeltaE": 9.487043342103126,
+          "changedFraction": 0.006722898642601432,
+          "cleanup": {
+            "merged": 1225,
+            "conflicts": 762,
+            "pixelsChanged": 3725,
+            "hardMinAreaMm2": 2.5,
+            "remainingHardMicrofields": 503
+          },
+          "noisePixels": 2235
+        },
+        "hard275": {
+          "fields": 3412,
+          "areaCounts": {
+            "1": 404,
+            "2": 480,
+            "3": 526,
+            "6.45": 1202
+          },
+          "unresolvedLabels": 2144,
+          "labelCoverage": 0.3716295427901524,
+          "brushWarnings": 2581,
+          "thinTailCount": 732,
+          "blockingTotal": 2144,
+          "warningOnlyTotal": 704,
+          "deltaE": 9.429550525438785,
+          "semanticWeightedDeltaE": 9.487066890485613,
+          "changedFraction": 0.00676485120823389,
+          "cleanup": {
+            "merged": 1231,
+            "conflicts": 766,
+            "pixelsChanged": 3760,
+            "hardMinAreaMm2": 2.75,
+            "remainingHardMicrofields": 514
+          },
+          "noisePixels": 2235
+        },
+        "hard30": {
+          "fields": 3410,
+          "areaCounts": {
+            "1": 404,
+            "2": 480,
+            "3": 524,
+            "6.45": 1200
+          },
+          "unresolvedLabels": 2142,
+          "labelCoverage": 0.3718475073313783,
+          "brushWarnings": 2579,
+          "thinTailCount": 732,
+          "blockingTotal": 2142,
+          "warningOnlyTotal": 704,
+          "deltaE": 9.429563313194253,
+          "semanticWeightedDeltaE": 9.487079147980772,
+          "changedFraction": 0.006785827491050119,
+          "cleanup": {
+            "merged": 1233,
+            "conflicts": 768,
+            "pixelsChanged": 3780,
+            "hardMinAreaMm2": 3,
+            "remainingHardMicrofields": 524
+          },
+          "noisePixels": 2235
+        },
+        "old1": {
+          "fields": 4423,
+          "areaCounts": {
+            "1": 1379,
+            "2": 1544,
+            "3": 1628,
+            "6.45": 2281
+          },
+          "unresolvedLabels": 3130,
+          "labelCoverage": 0.2923355188785892,
+          "brushWarnings": 3537,
+          "thinTailCount": 596,
+          "blockingTotal": 3130,
+          "warningOnlyTotal": 630,
+          "deltaE": 9.447085779081313,
+          "semanticWeightedDeltaE": 9.491710259113002,
+          "changedFraction": 0.05577943205548926,
+          "cleanup": null,
+          "noisePixels": 0
+        },
+        "old2": {
+          "fields": 4235,
+          "areaCounts": {
+            "1": 1226,
+            "2": 1381,
+            "3": 1461,
+            "6.45": 2121
+          },
+          "unresolvedLabels": 2940,
+          "labelCoverage": 0.30578512396694213,
+          "brushWarnings": 3310,
+          "thinTailCount": 587,
+          "blockingTotal": 2940,
+          "warningOnlyTotal": 624,
+          "deltaE": 9.427937185676619,
+          "semanticWeightedDeltaE": 9.473357197594295,
+          "changedFraction": 0.052389431682577564,
+          "cleanup": null,
+          "noisePixels": 0
+        },
+        "old3": {
+          "fields": 4146,
+          "areaCounts": {
+            "1": 1169,
+            "2": 1331,
+            "3": 1414,
+            "6.45": 2054
+          },
+          "unresolvedLabels": 2835,
+          "labelCoverage": 0.31620839363241676,
+          "brushWarnings": 3196,
+          "thinTailCount": 550,
+          "blockingTotal": 2835,
+          "warningOnlyTotal": 598,
+          "deltaE": 9.43781454169611,
+          "semanticWeightedDeltaE": 9.482823465206994,
+          "changedFraction": 0.05552188991646778,
+          "cleanup": null,
+          "noisePixels": 0
+        }
+      }
+    }
+  ],
+  "earlyPlacement": [
+    {
+      "id": "portraits-01",
+      "W": 838,
+      "H": 1024,
+      "sourceHash": "3d20bdc0a110e3fbc69ff8a7d10e5a3742ac41b89f04de12d1748dd62261a504",
+      "samples": {
+        "before": {
+          "fields": 15623,
+          "areaCounts": {
+            "1": 9933,
+            "2": 11237,
+            "3": 11792,
+            "6.45": 13137
+          },
+          "unresolvedLabels": 14449,
+          "labelCoverage": 0.07514561863918581,
+          "brushWarnings": 14958,
+          "thinTailCount": 1236,
+          "deltaE": 9.680823725313253,
+          "semanticWeightedDeltaE": 9.127301230405617,
+          "changedFraction": 0,
+          "cleanup": null,
+          "noisePixels": 0
+        },
+        "hard25": {
+          "fields": 5123,
+          "areaCounts": {
+            "1": 830,
+            "2": 1037,
+            "3": 1210,
+            "6.45": 2415
+          },
+          "unresolvedLabels": 3986,
+          "labelCoverage": 0.22194026937341402,
+          "brushWarnings": 4700,
+          "thinTailCount": 1147,
+          "deltaE": 9.669557438340135,
+          "semanticWeightedDeltaE": 9.219479212441332,
+          "changedFraction": 0.08754335098448687,
+          "cleanup": {
+            "merged": 79731,
+            "conflicts": 8603,
+            "pixelsChanged": 145591,
+            "hardMinAreaMm2": 2.5,
+            "remainingHardMicrofields": 1753
+          },
+          "noisePixels": 15026
+        },
+        "hard275": {
+          "fields": 5120,
+          "areaCounts": {
+            "1": 830,
+            "2": 1037,
+            "3": 1179,
+            "6.45": 2389
+          },
+          "unresolvedLabels": 3978,
+          "labelCoverage": 0.223046875,
+          "brushWarnings": 4703,
+          "thinTailCount": 1150,
+          "deltaE": 9.667099991677022,
+          "semanticWeightedDeltaE": 9.219140075376847,
+          "changedFraction": 0.08787897150954654,
+          "cleanup": {
+            "merged": 80064,
+            "conflicts": 8827,
+            "pixelsChanged": 148141,
+            "hardMinAreaMm2": 2.75,
+            "remainingHardMicrofields": 1791
+          },
+          "noisePixels": 15026
+        },
+        "hard30": {
+          "fields": 5099,
+          "areaCounts": {
+            "1": 830,
+            "2": 1037,
+            "3": 1156,
+            "6.45": 2351
+          },
+          "unresolvedLabels": 3950,
+          "labelCoverage": 0.22533830162777016,
+          "brushWarnings": 4682,
+          "thinTailCount": 1147,
+          "deltaE": 9.666352511175228,
+          "semanticWeightedDeltaE": 9.219859512969553,
+          "changedFraction": 0.08807941154534606,
+          "cleanup": {
+            "merged": 80235,
+            "conflicts": 8831,
+            "pixelsChanged": 149703,
+            "hardMinAreaMm2": 3,
+            "remainingHardMicrofields": 1817
+          },
+          "noisePixels": 15026
+        },
+        "old1": {
+          "fields": 14733,
+          "areaCounts": {
+            "1": 9349,
+            "2": 10546,
+            "3": 11068,
+            "6.45": 12341
+          },
+          "unresolvedLabels": 13535,
+          "labelCoverage": 0.08131405687911492,
+          "brushWarnings": 13982,
+          "thinTailCount": 957,
+          "deltaE": 9.718036548042166,
+          "semanticWeightedDeltaE": 9.158464240005454,
+          "changedFraction": 0.08944986202267304,
+          "cleanup": null,
+          "noisePixels": 0
+        },
+        "old2": {
+          "fields": 13932,
+          "areaCounts": {
+            "1": 8640,
+            "2": 9852,
+            "3": 10378,
+            "6.45": 11614
+          },
+          "unresolvedLabels": 12735,
+          "labelCoverage": 0.08591731266149871,
+          "brushWarnings": 13091,
+          "thinTailCount": 899,
+          "deltaE": 9.712874680553975,
+          "semanticWeightedDeltaE": 9.155492224295008,
+          "changedFraction": 0.08503085844272076,
+          "cleanup": null,
+          "noisePixels": 0
+        },
+        "old3": {
+          "fields": 13606,
+          "areaCounts": {
+            "1": 8342,
+            "2": 9559,
+            "3": 10062,
+            "6.45": 11279
+          },
+          "unresolvedLabels": 12410,
+          "labelCoverage": 0.08790239600176393,
+          "brushWarnings": 12775,
+          "thinTailCount": 875,
+          "deltaE": 9.719407722760721,
+          "semanticWeightedDeltaE": 9.158537111638823,
+          "changedFraction": 0.08943354713603818,
+          "cleanup": null,
+          "noisePixels": 0
+        }
+      }
+    },
+    {
+      "id": "dogs-01",
+      "W": 838,
+      "H": 1024,
+      "sourceHash": "3d20bdc0a110e3fbc69ff8a7d10e5a3742ac41b89f04de12d1748dd62261a504",
+      "samples": {
+        "before": {
+          "fields": 5673,
+          "areaCounts": {
+            "1": 0,
+            "2": 0,
+            "3": 0,
+            "6.45": 1530
+          },
+          "unresolvedLabels": 3216,
+          "labelCoverage": 0.4331041776837652,
+          "brushWarnings": 3970,
+          "thinTailCount": 744,
+          "deltaE": 11.22935879312049,
+          "semanticWeightedDeltaE": 11.22935879312049,
+          "changedFraction": 0,
+          "cleanup": null,
+          "noisePixels": 0
+        },
+        "hard25": {
+          "fields": 5600,
+          "areaCounts": {
+            "1": 0,
+            "2": 0,
+            "3": 0,
+            "6.45": 1371
+          },
+          "unresolvedLabels": 3484,
+          "labelCoverage": 0.37785714285714284,
+          "brushWarnings": 4616,
+          "thinTailCount": 1310,
+          "deltaE": 10.922467006253807,
+          "semanticWeightedDeltaE": 10.922467006253807,
+          "changedFraction": 0.1253286284307876,
+          "cleanup": {
+            "merged": 109556,
+            "conflicts": 4853,
+            "pixelsChanged": 195925,
+            "hardMinAreaMm2": 2.5,
+            "remainingHardMicrofields": 1316
+          },
+          "noisePixels": 12078
+        },
+        "hard275": {
+          "fields": 5656,
+          "areaCounts": {
+            "1": 0,
+            "2": 0,
+            "3": 0,
+            "6.45": 1387
+          },
+          "unresolvedLabels": 3556,
+          "labelCoverage": 0.3712871287128713,
+          "brushWarnings": 4687,
+          "thinTailCount": 1333,
+          "deltaE": 10.907972711707643,
+          "semanticWeightedDeltaE": 10.907972711707643,
+          "changedFraction": 0.1259008148120525,
+          "cleanup": {
+            "merged": 110084,
+            "conflicts": 4919,
+            "pixelsChanged": 200249,
+            "hardMinAreaMm2": 2.75,
+            "remainingHardMicrofields": 1332
+          },
+          "noisePixels": 12078
+        },
+        "hard30": {
+          "fields": 5673,
+          "areaCounts": {
+            "1": 0,
+            "2": 0,
+            "3": 0,
+            "6.45": 1391
+          },
+          "unresolvedLabels": 3584,
+          "labelCoverage": 0.3682355014983254,
+          "brushWarnings": 4715,
+          "thinTailCount": 1335,
+          "deltaE": 10.900193932421994,
+          "semanticWeightedDeltaE": 10.900193932421994,
+          "changedFraction": 0.12598355459427207,
+          "cleanup": {
+            "merged": 110412,
+            "conflicts": 4938,
+            "pixelsChanged": 203225,
+            "hardMinAreaMm2": 3,
+            "remainingHardMicrofields": 1349
+          },
+          "noisePixels": 12078
+        },
+        "old1": {
+          "fields": 5462,
+          "areaCounts": {
+            "1": 0,
+            "2": 0,
+            "3": 0,
+            "6.45": 1403
+          },
+          "unresolvedLabels": 2982,
+          "labelCoverage": 0.4540461369461736,
+          "brushWarnings": 3670,
+          "thinTailCount": 629,
+          "deltaE": 11.24406606378946,
+          "semanticWeightedDeltaE": 11.24406606378946,
+          "changedFraction": 0.12968237246420047,
+          "cleanup": null,
+          "noisePixels": 0
+        },
+        "old2": {
+          "fields": 5392,
+          "areaCounts": {
+            "1": 0,
+            "2": 0,
+            "3": 0,
+            "6.45": 1373
+          },
+          "unresolvedLabels": 2878,
+          "labelCoverage": 0.46624629080118696,
+          "brushWarnings": 3556,
+          "thinTailCount": 583,
+          "deltaE": 11.227228298565697,
+          "semanticWeightedDeltaE": 11.227228298565697,
+          "changedFraction": 0.12381717071897375,
+          "cleanup": null,
+          "noisePixels": 0
+        },
+        "old3": {
+          "fields": 5388,
+          "areaCounts": {
+            "1": 0,
+            "2": 0,
+            "3": 0,
+            "6.45": 1386
+          },
+          "unresolvedLabels": 2937,
+          "labelCoverage": 0.4548997772828508,
+          "brushWarnings": 3544,
+          "thinTailCount": 582,
+          "deltaE": 11.23757009980853,
+          "semanticWeightedDeltaE": 11.23757009980853,
+          "changedFraction": 0.12841330735381862,
+          "cleanup": null,
+          "noisePixels": 0
+        }
+      }
+    },
+    {
+      "id": "cats-01",
+      "W": 838,
+      "H": 1024,
+      "sourceHash": "3d20bdc0a110e3fbc69ff8a7d10e5a3742ac41b89f04de12d1748dd62261a504",
+      "samples": {
+        "before": {
+          "fields": 5408,
+          "areaCounts": {
+            "1": 465,
+            "2": 500,
+            "3": 518,
+            "6.45": 1855
+          },
+          "unresolvedLabels": 3444,
+          "labelCoverage": 0.3631656804733728,
+          "brushWarnings": 4143,
+          "thinTailCount": 683,
+          "deltaE": 9.244157379603424,
+          "semanticWeightedDeltaE": 10.069876757847592,
+          "changedFraction": 0,
+          "cleanup": null,
+          "noisePixels": 0
+        },
+        "hard25": {
+          "fields": 4961,
+          "areaCounts": {
+            "1": 112,
+            "2": 133,
+            "3": 154,
+            "6.45": 1367
+          },
+          "unresolvedLabels": 3334,
+          "labelCoverage": 0.32795807296915946,
+          "brushWarnings": 4301,
+          "thinTailCount": 1334,
+          "deltaE": 9.047321134633075,
+          "semanticWeightedDeltaE": 9.73027254847358,
+          "changedFraction": 0.11896582264319809,
+          "cleanup": {
+            "merged": 100233,
+            "conflicts": 26151,
+            "pixelsChanged": 167039,
+            "hardMinAreaMm2": 2.5,
+            "remainingHardMicrofields": 6758
+          },
+          "noisePixels": 7634
+        },
+        "hard275": {
+          "fields": 4952,
+          "areaCounts": {
+            "1": 112,
+            "2": 133,
+            "3": 154,
+            "6.45": 1352
+          },
+          "unresolvedLabels": 3342,
+          "labelCoverage": 0.32512116316639744,
+          "brushWarnings": 4302,
+          "thinTailCount": 1346,
+          "deltaE": 9.041408744550873,
+          "semanticWeightedDeltaE": 9.723599208077353,
+          "changedFraction": 0.11937369480906922,
+          "cleanup": {
+            "merged": 100533,
+            "conflicts": 26301,
+            "pixelsChanged": 169189,
+            "hardMinAreaMm2": 2.75,
+            "remainingHardMicrofields": 6880
+          },
+          "noisePixels": 7634
+        },
+        "hard30": {
+          "fields": 4940,
+          "areaCounts": {
+            "1": 112,
+            "2": 133,
+            "3": 154,
+            "6.45": 1346
+          },
+          "unresolvedLabels": 3333,
+          "labelCoverage": 0.32530364372469633,
+          "brushWarnings": 4292,
+          "thinTailCount": 1345,
+          "deltaE": 9.040691241796416,
+          "semanticWeightedDeltaE": 9.722415911018848,
+          "changedFraction": 0.11956597740155131,
+          "cleanup": {
+            "merged": 100686,
+            "conflicts": 26436,
+            "pixelsChanged": 170632,
+            "hardMinAreaMm2": 3,
+            "remainingHardMicrofields": 6987
+          },
+          "noisePixels": 7634
+        },
+        "old1": {
+          "fields": 5248,
+          "areaCounts": {
+            "1": 458,
+            "2": 496,
+            "3": 516,
+            "6.45": 1769
+          },
+          "unresolvedLabels": 3332,
+          "labelCoverage": 0.36509146341463417,
+          "brushWarnings": 3933,
+          "thinTailCount": 571,
+          "deltaE": 9.253926266878626,
+          "semanticWeightedDeltaE": 10.067559753460595,
+          "changedFraction": 0.10421949582338902,
+          "cleanup": null,
+          "noisePixels": 0
+        },
+        "old2": {
+          "fields": 5256,
+          "areaCounts": {
+            "1": 462,
+            "2": 503,
+            "3": 520,
+            "6.45": 1779
+          },
+          "unresolvedLabels": 3336,
+          "labelCoverage": 0.365296803652968,
+          "brushWarnings": 3916,
+          "thinTailCount": 525,
+          "deltaE": 9.251299892935522,
+          "semanticWeightedDeltaE": 10.073903743175004,
+          "changedFraction": 0.10188413633651551,
+          "cleanup": null,
+          "noisePixels": 0
+        },
+        "old3": {
+          "fields": 5234,
+          "areaCounts": {
+            "1": 460,
+            "2": 502,
+            "3": 521,
+            "6.45": 1747
+          },
+          "unresolvedLabels": 3302,
+          "labelCoverage": 0.36912495223538405,
+          "brushWarnings": 3877,
+          "thinTailCount": 510,
+          "deltaE": 9.254056799735341,
+          "semanticWeightedDeltaE": 10.078608863920326,
+          "changedFraction": 0.10499095689140811,
+          "cleanup": null,
+          "noisePixels": 0
+        }
+      }
+    },
+    {
+      "id": "picarta-7",
+      "W": 838,
+      "H": 1024,
+      "sourceHash": "3d20bdc0a110e3fbc69ff8a7d10e5a3742ac41b89f04de12d1748dd62261a504",
+      "samples": {
+        "before": {
+          "fields": 3310,
+          "areaCounts": {
+            "1": 779,
+            "2": 849,
+            "3": 887,
+            "6.45": 1374
+          },
+          "unresolvedLabels": 2289,
+          "labelCoverage": 0.3084592145015106,
+          "brushWarnings": 2526,
+          "thinTailCount": 829,
+          "deltaE": 10.215604882187307,
+          "semanticWeightedDeltaE": 10.210306964713853,
+          "changedFraction": 0,
+          "cleanup": null,
+          "noisePixels": 0
+        },
+        "hard25": {
+          "fields": 2519,
+          "areaCounts": {
+            "1": 165,
+            "2": 190,
+            "3": 217,
+            "6.45": 641
+          },
+          "unresolvedLabels": 1575,
+          "labelCoverage": 0.37475188566891626,
+          "brushWarnings": 1790,
+          "thinTailCount": 773,
+          "deltaE": 10.19322990291557,
+          "semanticWeightedDeltaE": 10.196775231081963,
+          "changedFraction": 0.032063413633651554,
+          "cleanup": {
+            "merged": 30151,
+            "conflicts": 973,
+            "pixelsChanged": 55114,
+            "hardMinAreaMm2": 2.5,
+            "remainingHardMicrofields": 451
+          },
+          "noisePixels": 7989
+        },
+        "hard275": {
+          "fields": 2520,
+          "areaCounts": {
+            "1": 165,
+            "2": 190,
+            "3": 215,
+            "6.45": 638
+          },
+          "unresolvedLabels": 1577,
+          "labelCoverage": 0.3742063492063492,
+          "brushWarnings": 1792,
+          "thinTailCount": 774,
+          "deltaE": 10.192273401573923,
+          "semanticWeightedDeltaE": 10.19610845903736,
+          "changedFraction": 0.032316294376491646,
+          "cleanup": {
+            "merged": 30253,
+            "conflicts": 990,
+            "pixelsChanged": 55965,
+            "hardMinAreaMm2": 2.75,
+            "remainingHardMicrofields": 465
+          },
+          "noisePixels": 7989
+        },
+        "hard30": {
+          "fields": 2514,
+          "areaCounts": {
+            "1": 165,
+            "2": 190,
+            "3": 210,
+            "6.45": 633
+          },
+          "unresolvedLabels": 1572,
+          "labelCoverage": 0.3747016706443914,
+          "brushWarnings": 1787,
+          "thinTailCount": 773,
+          "deltaE": 10.191874985690761,
+          "semanticWeightedDeltaE": 10.196096579449463,
+          "changedFraction": 0.03246662440334129,
+          "cleanup": {
+            "merged": 30319,
+            "conflicts": 995,
+            "pixelsChanged": 56517,
+            "hardMinAreaMm2": 3,
+            "remainingHardMicrofields": 469
+          },
+          "noisePixels": 7989
+        },
+        "old1": {
+          "fields": 3035,
+          "areaCounts": {
+            "1": 626,
+            "2": 692,
+            "3": 723,
+            "6.45": 1184
+          },
+          "unresolvedLabels": 2029,
+          "labelCoverage": 0.3314662273476112,
+          "brushWarnings": 2095,
+          "thinTailCount": 517,
+          "deltaE": 10.236288710370124,
+          "semanticWeightedDeltaE": 10.230371673979958,
+          "changedFraction": 0.04518524388424821,
+          "cleanup": null,
+          "noisePixels": 0
+        },
+        "old2": {
+          "fields": 2945,
+          "areaCounts": {
+            "1": 570,
+            "2": 634,
+            "3": 666,
+            "6.45": 1111
+          },
+          "unresolvedLabels": 1963,
+          "labelCoverage": 0.333446519524618,
+          "brushWarnings": 2010,
+          "thinTailCount": 520,
+          "deltaE": 10.222718955774491,
+          "semanticWeightedDeltaE": 10.217208096214458,
+          "changedFraction": 0.04173114931384248,
+          "cleanup": null,
+          "noisePixels": 0
+        },
+        "old3": {
+          "fields": 2901,
+          "areaCounts": {
+            "1": 550,
+            "2": 613,
+            "3": 650,
+            "6.45": 1105
+          },
+          "unresolvedLabels": 1927,
+          "labelCoverage": 0.33574629438124787,
+          "brushWarnings": 1939,
+          "thinTailCount": 491,
+          "deltaE": 10.234404741270144,
+          "semanticWeightedDeltaE": 10.228544096805987,
+          "changedFraction": 0.04508735456443914,
+          "cleanup": null,
+          "noisePixels": 0
+        }
+      }
+    },
+    {
+      "id": "picarta-10",
+      "W": 838,
+      "H": 1024,
+      "sourceHash": "3d20bdc0a110e3fbc69ff8a7d10e5a3742ac41b89f04de12d1748dd62261a504",
+      "samples": {
+        "before": {
+          "fields": 4993,
+          "areaCounts": {
+            "1": 1735,
+            "2": 1915,
+            "3": 2007,
+            "6.45": 2748
+          },
+          "unresolvedLabels": 3698,
+          "labelCoverage": 0.25936310835169235,
+          "brushWarnings": 4211,
+          "thinTailCount": 863,
+          "deltaE": 9.413605853320426,
+          "semanticWeightedDeltaE": 9.459649716628755,
+          "changedFraction": 0,
+          "cleanup": null,
+          "noisePixels": 0
+        },
+        "hard25": {
+          "fields": 3406,
+          "areaCounts": {
+            "1": 412,
+            "2": 486,
+            "3": 539,
+            "6.45": 1203
+          },
+          "unresolvedLabels": 2262,
+          "labelCoverage": 0.33587786259541985,
+          "brushWarnings": 2776,
+          "thinTailCount": 968,
+          "deltaE": 9.339238449123702,
+          "semanticWeightedDeltaE": 9.400755897343995,
+          "changedFraction": 0.04615947568615752,
+          "cleanup": {
+            "merged": 42895,
+            "conflicts": 1293,
+            "pixelsChanged": 75793,
+            "hardMinAreaMm2": 2.5,
+            "remainingHardMicrofields": 604
+          },
+          "noisePixels": 6429
+        },
+        "hard275": {
+          "fields": 3407,
+          "areaCounts": {
+            "1": 412,
+            "2": 486,
+            "3": 532,
+            "6.45": 1204
+          },
+          "unresolvedLabels": 2267,
+          "labelCoverage": 0.33460522453771646,
+          "brushWarnings": 2782,
+          "thinTailCount": 970,
+          "deltaE": 9.335253956403864,
+          "semanticWeightedDeltaE": 9.396949973364492,
+          "changedFraction": 0.04634826223150358,
+          "cleanup": {
+            "merged": 43063,
+            "conflicts": 1302,
+            "pixelsChanged": 77131,
+            "hardMinAreaMm2": 2.75,
+            "remainingHardMicrofields": 620
+          },
+          "noisePixels": 6429
+        },
+        "hard30": {
+          "fields": 3416,
+          "areaCounts": {
+            "1": 412,
+            "2": 486,
+            "3": 530,
+            "6.45": 1201
+          },
+          "unresolvedLabels": 2276,
+          "labelCoverage": 0.3337236533957845,
+          "brushWarnings": 2796,
+          "thinTailCount": 968,
+          "deltaE": 9.33164599838971,
+          "semanticWeightedDeltaE": 9.39349162385177,
+          "changedFraction": 0.04635175827863962,
+          "cleanup": {
+            "merged": 43156,
+            "conflicts": 1308,
+            "pixelsChanged": 77951,
+            "hardMinAreaMm2": 3,
+            "remainingHardMicrofields": 630
+          },
+          "noisePixels": 6429
+        },
+        "old1": {
+          "fields": 4423,
+          "areaCounts": {
+            "1": 1379,
+            "2": 1544,
+            "3": 1628,
+            "6.45": 2281
+          },
+          "unresolvedLabels": 3130,
+          "labelCoverage": 0.2923355188785892,
+          "brushWarnings": 3537,
+          "thinTailCount": 596,
+          "deltaE": 9.447085779081313,
+          "semanticWeightedDeltaE": 9.491710259113002,
+          "changedFraction": 0.05577943205548926,
+          "cleanup": null,
+          "noisePixels": 0
+        },
+        "old2": {
+          "fields": 4235,
+          "areaCounts": {
+            "1": 1226,
+            "2": 1381,
+            "3": 1461,
+            "6.45": 2121
+          },
+          "unresolvedLabels": 2940,
+          "labelCoverage": 0.30578512396694213,
+          "brushWarnings": 3310,
+          "thinTailCount": 587,
+          "deltaE": 9.427937185676619,
+          "semanticWeightedDeltaE": 9.473357197594295,
+          "changedFraction": 0.052389431682577564,
+          "cleanup": null,
+          "noisePixels": 0
+        },
+        "old3": {
+          "fields": 4146,
+          "areaCounts": {
+            "1": 1169,
+            "2": 1331,
+            "3": 1414,
+            "6.45": 2054
+          },
+          "unresolvedLabels": 2835,
+          "labelCoverage": 0.31620839363241676,
+          "brushWarnings": 3196,
+          "thinTailCount": 550,
+          "deltaE": 9.43781454169611,
+          "semanticWeightedDeltaE": 9.482823465206994,
+          "changedFraction": 0.05552188991646778,
+          "cleanup": null,
+          "noisePixels": 0
+        }
+      }
+    }
+  ],
+  "ablation": [
+    {
+      "id": "portraits-01",
+      "W": 838,
+      "H": 1024,
+      "samples": {
+        "strips0-radiusfalse-semanticsfalse": {
+          "fields": 4009,
+          "areaCounts": {
+            "1": 0,
+            "2": 0,
+            "3": 0,
+            "6.45": 1199
+          }
+        },
+        "strips0-radiusfalse-semanticstrue": {
+          "fields": 15946,
+          "areaCounts": {
+            "1": 9933,
+            "2": 11237,
+            "3": 11792,
+            "6.45": 13257
+          }
+        },
+        "strips0-radiustrue-semanticsfalse": {
+          "fields": 79,
+          "areaCounts": {
+            "1": 0,
+            "2": 0,
+            "3": 0,
+            "6.45": 0
+          }
+        },
+        "strips0-radiustrue-semanticstrue": {
+          "fields": 12616,
+          "areaCounts": {
+            "1": 9930,
+            "2": 11230,
+            "3": 11782,
+            "6.45": 12242
+          }
+        },
+        "strips2-radiusfalse-semanticsfalse": {
+          "fields": 3548,
+          "areaCounts": {
+            "1": 0,
+            "2": 0,
+            "3": 0,
+            "6.45": 971
+          }
+        },
+        "strips2-radiusfalse-semanticstrue": {
+          "fields": 14136,
+          "areaCounts": {
+            "1": 8640,
+            "2": 9852,
+            "3": 10379,
+            "6.45": 11692
+          }
+        },
+        "strips2-radiustrue-semanticsfalse": {
+          "fields": 122,
+          "areaCounts": {
+            "1": 0,
+            "2": 0,
+            "3": 0,
+            "6.45": 0
+          }
+        },
+        "strips2-radiustrue-semanticstrue": {
+          "fields": 11277,
+          "areaCounts": {
+            "1": 8637,
+            "2": 9847,
+            "3": 10372,
+            "6.45": 10841
+          }
+        },
+        "9edc95f": {
+          "fields": 1429,
+          "areaCounts": {
+            "1": 752,
+            "2": 992,
+            "3": 1097,
+            "6.45": 1221
+          }
+        },
+        "4eed865": {
+          "fields": 6853,
+          "areaCounts": {
+            "1": 2145,
+            "2": 2502,
+            "3": 2667,
+            "6.45": 3924
+          }
+        }
+      },
+      "sourceHash": "705d91358ef7a3ef092d4690f5e323571d8a2aad40195063c68b1d52cbd1bcbf",
+      "resolution": "1024"
+    },
+    {
+      "id": "dogs-01",
+      "W": 838,
+      "H": 1024,
+      "samples": {
+        "strips0-radiusfalse-semanticsfalse": {
+          "fields": 6464,
+          "areaCounts": {
+            "1": 0,
+            "2": 0,
+            "3": 0,
+            "6.45": 1870
+          }
+        },
+        "strips0-radiusfalse-semanticstrue": {
+          "fields": 6464,
+          "areaCounts": {
+            "1": 0,
+            "2": 0,
+            "3": 0,
+            "6.45": 1870
+          }
+        },
+        "strips0-radiustrue-semanticsfalse": {
+          "fields": 90,
+          "areaCounts": {
+            "1": 0,
+            "2": 0,
+            "3": 0,
+            "6.45": 0
+          }
+        },
+        "strips0-radiustrue-semanticstrue": {
+          "fields": 90,
+          "areaCounts": {
+            "1": 0,
+            "2": 0,
+            "3": 0,
+            "6.45": 0
+          }
+        },
+        "strips2-radiusfalse-semanticsfalse": {
+          "fields": 5986,
+          "areaCounts": {
+            "1": 0,
+            "2": 0,
+            "3": 0,
+            "6.45": 1634
+          }
+        },
+        "strips2-radiusfalse-semanticstrue": {
+          "fields": 5986,
+          "areaCounts": {
+            "1": 0,
+            "2": 0,
+            "3": 0,
+            "6.45": 1634
+          }
+        },
+        "strips2-radiustrue-semanticsfalse": {
+          "fields": 145,
+          "areaCounts": {
+            "1": 0,
+            "2": 0,
+            "3": 0,
+            "6.45": 0
+          }
+        },
+        "strips2-radiustrue-semanticstrue": {
+          "fields": 145,
+          "areaCounts": {
+            "1": 0,
+            "2": 0,
+            "3": 0,
+            "6.45": 0
+          }
+        },
+        "9edc95f": {
+          "fields": 115,
+          "areaCounts": {
+            "1": 0,
+            "2": 0,
+            "3": 0,
+            "6.45": 0
+          }
+        },
+        "4eed865": {
+          "fields": 6464,
+          "areaCounts": {
+            "1": 0,
+            "2": 0,
+            "3": 0,
+            "6.45": 1870
+          }
+        }
+      },
+      "sourceHash": "705d91358ef7a3ef092d4690f5e323571d8a2aad40195063c68b1d52cbd1bcbf",
+      "resolution": "1024"
+    },
+    {
+      "id": "cats-01",
+      "W": 838,
+      "H": 1024,
+      "samples": {
+        "strips0-radiusfalse-semanticsfalse": {
+          "fields": 5103,
+          "areaCounts": {
+            "1": 0,
+            "2": 0,
+            "3": 0,
+            "6.45": 1371
+          }
+        },
+        "strips0-radiusfalse-semanticstrue": {
+          "fields": 5587,
+          "areaCounts": {
+            "1": 465,
+            "2": 500,
+            "3": 518,
+            "6.45": 1934
+          }
+        },
+        "strips0-radiustrue-semanticsfalse": {
+          "fields": 170,
+          "areaCounts": {
+            "1": 0,
+            "2": 0,
+            "3": 0,
+            "6.45": 0
+          }
+        },
+        "strips0-radiustrue-semanticstrue": {
+          "fields": 720,
+          "areaCounts": {
+            "1": 462,
+            "2": 496,
+            "3": 512,
+            "6.45": 530
+          }
+        },
+        "strips2-radiusfalse-semanticsfalse": {
+          "fields": 4754,
+          "areaCounts": {
+            "1": 0,
+            "2": 0,
+            "3": 0,
+            "6.45": 1260
+          }
+        },
+        "strips2-radiusfalse-semanticstrue": {
+          "fields": 5378,
+          "areaCounts": {
+            "1": 462,
+            "2": 503,
+            "3": 520,
+            "6.45": 1844
+          }
+        },
+        "strips2-radiustrue-semanticsfalse": {
+          "fields": 207,
+          "areaCounts": {
+            "1": 0,
+            "2": 0,
+            "3": 0,
+            "6.45": 0
+          }
+        },
+        "strips2-radiustrue-semanticstrue": {
+          "fields": 768,
+          "areaCounts": {
+            "1": 461,
+            "2": 501,
+            "3": 516,
+            "6.45": 537
+          }
+        },
+        "9edc95f": {
+          "fields": 260,
+          "areaCounts": {
+            "1": 78,
+            "2": 90,
+            "3": 96,
+            "6.45": 101
+          }
+        },
+        "4eed865": {
+          "fields": 5189,
+          "areaCounts": {
+            "1": 70,
+            "2": 80,
+            "3": 84,
+            "6.45": 1502
+          }
+        }
+      },
+      "sourceHash": "705d91358ef7a3ef092d4690f5e323571d8a2aad40195063c68b1d52cbd1bcbf",
+      "resolution": "1024"
+    },
+    {
+      "id": "picarta-7",
+      "W": 838,
+      "H": 1024,
+      "samples": {
+        "strips0-radiusfalse-semanticsfalse": {
+          "fields": 2642,
+          "areaCounts": {
+            "1": 0,
+            "2": 0,
+            "3": 0,
+            "6.45": 571
+          }
+        },
+        "strips0-radiusfalse-semanticstrue": {
+          "fields": 3529,
+          "areaCounts": {
+            "1": 779,
+            "2": 849,
+            "3": 887,
+            "6.45": 1454
+          }
+        },
+        "strips0-radiustrue-semanticsfalse": {
+          "fields": 211,
+          "areaCounts": {
+            "1": 0,
+            "2": 0,
+            "3": 0,
+            "6.45": 0
+          }
+        },
+        "strips0-radiustrue-semanticstrue": {
+          "fields": 1175,
+          "areaCounts": {
+            "1": 778,
+            "2": 847,
+            "3": 885,
+            "6.45": 925
+          }
+        },
+        "strips2-radiusfalse-semanticsfalse": {
+          "fields": 2367,
+          "areaCounts": {
+            "1": 0,
+            "2": 0,
+            "3": 0,
+            "6.45": 460
+          }
+        },
+        "strips2-radiusfalse-semanticstrue": {
+          "fields": 3051,
+          "areaCounts": {
+            "1": 570,
+            "2": 634,
+            "3": 666,
+            "6.45": 1152
+          }
+        },
+        "strips2-radiustrue-semanticsfalse": {
+          "fields": 260,
+          "areaCounts": {
+            "1": 0,
+            "2": 0,
+            "3": 0,
+            "6.45": 0
+          }
+        },
+        "strips2-radiustrue-semanticstrue": {
+          "fields": 1012,
+          "areaCounts": {
+            "1": 570,
+            "2": 633,
+            "3": 665,
+            "6.45": 710
+          }
+        },
+        "9edc95f": {
+          "fields": 312,
+          "areaCounts": {
+            "1": 79,
+            "2": 96,
+            "3": 103,
+            "6.45": 115
+          }
+        },
+        "4eed865": {
+          "fields": 3006,
+          "areaCounts": {
+            "1": 311,
+            "2": 341,
+            "3": 360,
+            "6.45": 923
+          }
+        }
+      },
+      "sourceHash": "705d91358ef7a3ef092d4690f5e323571d8a2aad40195063c68b1d52cbd1bcbf",
+      "resolution": "1024"
+    },
+    {
+      "id": "picarta-10",
+      "W": 838,
+      "H": 1024,
+      "samples": {
+        "strips0-radiusfalse-semanticsfalse": {
+          "fields": 3208,
+          "areaCounts": {
+            "1": 0,
+            "2": 0,
+            "3": 0,
+            "6.45": 790
+          }
+        },
+        "strips0-radiusfalse-semanticstrue": {
+          "fields": 5289,
+          "areaCounts": {
+            "1": 1735,
+            "2": 1915,
+            "3": 2007,
+            "6.45": 2874
+          }
+        },
+        "strips0-radiustrue-semanticsfalse": {
+          "fields": 209,
+          "areaCounts": {
+            "1": 0,
+            "2": 0,
+            "3": 0,
+            "6.45": 0
+          }
+        },
+        "strips0-radiustrue-semanticstrue": {
+          "fields": 2446,
+          "areaCounts": {
+            "1": 1733,
+            "2": 1912,
+            "3": 2003,
+            "6.45": 2111
+          }
+        },
+        "strips2-radiusfalse-semanticsfalse": {
+          "fields": 2889,
+          "areaCounts": {
+            "1": 0,
+            "2": 0,
+            "3": 0,
+            "6.45": 649
+          }
+        },
+        "strips2-radiusfalse-semanticstrue": {
+          "fields": 4395,
+          "areaCounts": {
+            "1": 1226,
+            "2": 1381,
+            "3": 1461,
+            "6.45": 2194
+          }
+        },
+        "strips2-radiustrue-semanticsfalse": {
+          "fields": 247,
+          "areaCounts": {
+            "1": 0,
+            "2": 0,
+            "3": 0,
+            "6.45": 0
+          }
+        },
+        "strips2-radiustrue-semanticstrue": {
+          "fields": 1940,
+          "areaCounts": {
+            "1": 1226,
+            "2": 1381,
+            "3": 1461,
+            "6.45": 1566
+          }
+        },
+        "9edc95f": {
+          "fields": 645,
+          "areaCounts": {
+            "1": 306,
+            "2": 359,
+            "3": 385,
+            "6.45": 426
+          }
+        },
+        "4eed865": {
+          "fields": 4251,
+          "areaCounts": {
+            "1": 845,
+            "2": 934,
+            "3": 984,
+            "6.45": 1789
+          }
+        }
+      },
+      "sourceHash": "705d91358ef7a3ef092d4690f5e323571d8a2aad40195063c68b1d52cbd1bcbf",
+      "resolution": "1024"
+    }
+  ]
+}

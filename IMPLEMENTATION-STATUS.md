@@ -1,4 +1,52 @@
+## Picarta22: końcowa korekta kształtu
+
+Po wyczerpaniu bezpiecznych scaleń generator próbuje ograniczonej korekty miejsca na numer z pełnym QA. Dwa warianty Picarta22:4→0 i5→0blockerów,20/23zmienione piksele, bez zmiany liczby pól. Pełne generowanie również bez braków. Użytkownik zaakceptował wygląd.93unit i testy produkcyjne/Worker/eksportu PASS. Pełny audyt nadal otwarty, smoothing niewykonany. Szczegóły HANDOFF i benchmark/picarta22-summary.json.
+
+## Uproszczenie wyboru trybu
+
+Usunięto widoczny przełącznik historyczny/lokalny. Pełna QA jest wspólna także dla starych projektów. Próg6.45mm² opisany jako ostrzeżenie, cel pól/dm² ukryty, pędzel1mm bez zmian. Ukryte pola kompatybilności pozostają; legacy flag nie wpływa na QA. Smoothing nadal nie wykonany.
+
+## Aktualizacja po d961c5f: refleksy oczu bez brakujących numerów
+
+Użytkownik odrzucił utratę refleksów. Dodano wąską heurystykę ich zachowania i ograniczoną korektę kształtu z pełnym QA; szczegóły benchmark/EYE-HIGHLIGHTS.md. Usta nadal upraszczane. Frozen-map4→0braków, obydwa refleksy zachowane (92pxłącznie z ustami); pełne generowanie również0braków/2608pól.91unit i testy browser/worker/exports przeszły. Wizualna akceptacja większych refleksów pozostaje otwarta. Smoothing jeszcze nie wykonany.
+
+## Aktualizacja po9f353d4: source-relative fidelity gate
+
+benchmark/SOURCE-FIDELITY.md opisuje odrzucane przez odległość palety scalenia, mimo małej zmiany względem zdjęcia. Gate z sourceRGB ocenia dodatnie pogorszenie regionu (RMS24/64 oraz peak64); legacy bezRGB zachowany. Manual i geometry/feature validation nadal obowiązują. Frozen-map repair usuwa4/4 braki zmieniając106px; pełne generowanie user-65 również0braków,0hard/singleton/whole-field blockers. KosztΔE nieznacznie rośnie. Małe refleksy oczu znikają: akceptacja wizualna użytkownika nadal potrzebna.86unit orazproduction/worker/exports PASS. Smoothing nie wykonany. Nie jest to certyfikacja wszystkich zdjęć.
+
+## Aktualizacja po686df5f: source-aware objective i early consolidation
+
+Opis: benchmark/REGION-CONSOLIDATION.md. Normalny build konsoliduje regiony z realnym pomiarem numerów przed final repair, dopuszcza bezpieczne sekwencje scaleń i korzysta ze wspólnego evaluator/budżetu. Przygotowane źródłowe RGB jest zachowane w wynikach i projektach, aby mierzyć rzeczywistą utratę krawędzi i koloru.82 unit oraz production/exports/worker PASS. Mały final A/B:4 braki numerów przed i po; w nowej wersji458 scaleń wykonano wcześniej. Nie jest to produkcyjna akceptacja wyglądu ani rozwiązanie wszystkich wad architektury. Ręczna ocena i pozostałe4 blockery nadal otwarte.
+
+## Aktualizacja po 0995046: spójny stan reducera i initial numbering
+
+Naprawiono ownership, bbox i nieaktualny radius po union w bazowym reducerze. Dodano początkową propozycję numeracji sprawdzaną na realnych glyphach: wymagany spadek unresolved bez utraty wcześniej czytelnych pól, bez renumeracji zapisanych projektów.75 unit PASS. Szczegóły i pomiary: benchmark/REGION-STATE.md. To jeszcze nie jest docelowa early label-aware consolidation ani pełny wspólny region objective; generator nadal nie jest uznany za gotowy produkcyjnie.
+
+## Aktualny kierunek: audyt architektury i prawdziwe label QA (2026-10-08)
+
+Nadrzędny raport: [benchmark/DESIGN-AUDIT-PBN.md](benchmark/DESIGN-AUDIT-PBN.md). Audyt obejmuje pipeline wejście→SVG, potwierdzone mechanizmy, hipotezy, reprodukcje i kolejność zależności. Otwarte pomiary i naprawy są jawnie wymienione; nie jest to deklaracja ukończenia audytu/produktu.
+
+Pierwszy wdrożony krok: szersze wyszukiwanie miejsca na numer i kąty ukośne bez zmiany pól. Na zamrożonej historycznej mapie zdjęcia użytkownika306→210 braków,0 zmienionych pikseli. To1830 pól, a nie dokładne1904 ze zrzutu. Dotychczasowa numeracja została zachowana.70 unit PASS; exports/production-browser/paintability-worker PASS. Pędzel1mm, font4.5pt, margines0.15mm bez zmian.
+
+Nadal do zrobienia: spójny region graph (stale radius/id), source-edge cost, label-aware consolidation u źródła, confidence i feature-level semantics oraz finalne porównania. Wcześniejsze lokalne zmiany unified repair zachowano. Nie nazywać obrazu produkcyjnym, dopóki unresolved/real blockers nie wynoszą0.
+
+## Aktualny kierunek: lokalna naprawa (2026-10-07)
+
+Nowe instrukcje zastępują wcześniejszy globalny budżet Physical. UI/CLI zachowują dobry baseline, a potem lokalnie naprawiają problemy. Szczegóły, progi, ograniczenia i reprodukcja: [benchmark/LOCAL-REPAIR.md](benchmark/LOCAL-REPAIR.md). Stary globalny reducer pozostaje tylko do porównań. Nie wykonywać smoothingu przed rozwiązaniem jakości segmentacji. Nie deklarować produkcyjności przy konfliktach.
+
+Zachowano i rozszerzono pomocniczą siatkę pędzla. Nowy moduł: src/engine/paintability.js. Raporty i prywatna galeria: benchmark/outputs/local-repair (ignorowane). Pełna walidacja końcowego etapu i podsumowanie wyników są wykonywane w bieżącej sesji; wcześniejsze liczby poniżej dotyczą historycznych checkpointów.
 # Stan realizacji audytu
+
+**Pomocniczy pomiar pędzla (po0b7c7dc):** przy niskiej gęstości roboczej dodano ograniczoną pamięciowo siatkę pomiarową tych samych pól. Niewystarczająca ocena pozostaje unknown i blokuje fizyczny eksport.36 testów jednostkowych obejmuje równoważny ogon na1×/2× oraz zgodność lokalnych metryk po merge. Smoothing i pełny benchmark obecnego rdzenia nadal NIE są gotowe; stare liczby benchmarku pozostają historyczne.
+
+**Kontynuacja po aaf202f (2026-10-06):** tryb fizyczny ma reducer wybierający i oceniający scalenia na podstawie geometrii i dostępności pędzla, z aktualizacją lokalnych pomiarów po zmianach. Automatyczne jednorodne klasy semantyczne dopuszczają bezpieczne wewnętrzne scalenia; ręczna ochrona pozostaje twarda.35 testów jednostkowych oraz build/browser/exports/production-browser przeszły. OriginalCM jest zachowywane w projekcie i wariantach. Pozostają problemy niskiej rozdzielczości pędzla, mieszanych masek, czasu działania (kontrolne2000:112s), smoothing i pełna walidacja. Starsze opisy braku geometry-aware reducera poniżej są historyczne.
+
+**Paintability Budget — częściowo wdrożony:** fizyczna powierzchnia mm², budżet pól/dm² z jawnym limitem, metryki dostępności pędzla per pole i opcjonalny tryb UI. 29 testów jednostkowych, build oraz testy browser/production-browser/exports przeszły. Nowy koszt scalania wykorzystujący pełną geometrię, smoothing i pełna walidacja fotograficzna nadal wymagają pracy. Bieżące instrukcje: końcowe etapy w `HANDOFF.md`.
+
+**Wymaganie przed zakończeniem `paintability-budget`:**
+automatyczna ochrona semantyczna nie może działać jak bezwarunkowy hard lock prowadzący do niemalowalnych mikropól, cienkich fragmentów lub nierozwiązanych numerów. Manualna ochrona użytkownika pozostaje twarda, natomiast automatyczna semantyka ma chronić strukturę detalu i jego ważne granice, jednocześnie dopuszczając paintability-aware simplification wewnątrz chronionego obszaru. Ten punkt należy zrealizować razem z geometry-aware reducerem przed smoothingiem i końcowym benchmarkiem.
+
+**Aktualizacja 2026-10-06:** bieżąca gałąź `paintability-budget`, instrukcja przejęcia w `HANDOFF.md`. Atlas i krzyżyki zostały wycofane zgodnie z nowym wymaganiem. Eksport wymaga numeru w każdym polu i miejsca na ustawiony pędzel. Nowy etap dopasowania nie rozwiązuje jeszcze automatycznie wszystkich trudnych portretów; wyniki w `benchmark/READABILITY.md`. Poniższa tabela opisuje historyczny zakres implementacji; wzmianki o atlasie nie dotyczą bieżącego interfejsu.
 
 Stan na 2026-10-05, gałąź `engine-v2`. Główną paletą jest Picarta (117 unikalnych kolorów). Historyczne porównanie 240 publicznych + 48 lokalnych przebiegów i 80 prób ze zbliżonym limitem pól nie odtwarzało później podanych ustawień pracy użytkowniczki. Nową bazę 18 wejść / 17 wyników i profile produkcyjne opisuje `benchmark/PRODUCTION.md`. „Wdrożone” oznacza dostępny kod i wskazane testy, nie automatyczne zaliczenie wszystkich jakościowych kryteriów audytu. Wersja pozostaje rozwojowa.
 

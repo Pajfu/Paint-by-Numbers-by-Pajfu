@@ -3,7 +3,8 @@
 const fs = require("node:fs"),
   path = require("node:path"),
   sharp = require("sharp"),
-  P = require("../src/engine/core.js");
+  P = require("../src/engine/core.js"),
+  Paintability = require("../src/engine/paintability.js");
 async function convert(input, output, settings = {}) {
   const widthCm = settings.widthCm || 45,
     heightCm = settings.heightCm || 45,
@@ -24,46 +25,102 @@ async function convert(input, output, settings = {}) {
     seed: 42,
     px,
     detail: 3,
-    maxFacets: 1500,
+    maxFacets: settings.fieldsPerDm2 !== undefined ? undefined : 1500,
     brushMm: 1,
     palette: require("../palettes/picarta.json").colors,
     ...settings,
   };
-  const r = P.process(data, W, H, options);
+  const baselineOptions = { ...options };
+  if (baselineOptions.maxFacets === 0) baselineOptions.maxFacets = 100000;
+  if (options.fieldsPerDm2 !== undefined && options.minAreaMm2 === undefined)
+    options.minAreaMm2 = 6.45;
+  delete baselineOptions.minAreaMm2;
+  delete baselineOptions.fieldsPerDm2;
+  const r = P.process(data, W, H, baselineOptions);
   const numberById = P.stableNumbers(r.pal),
     num = {};
   r.pal.forEach((p, i) => (num[i] = numberById[p.id]));
-  // Without browser font metrics use a conservative 0.7 em width.
-  let a, g, labels, failed;
-  for (let pass = 0; pass <= 24; pass++) {
-    a = P.facets(r.cm, W, H, options.pri);
-    a.W = W;
-    g = P.geometry(a, W, H, ((settings.toleranceMm ?? 0.25) * px) / 10);
-    labels = P.labels(
-      a,
-      g,
-      r.cm,
+  Object.assign(r, {
+    num,
+    px,
+    brushMm: options.brushMm,
+    minFontPt: settings.minFontPt || 4.5,
+    toleranceMm: settings.toleranceMm ?? 0.25,
+  });
+  const microMeasure = (t, f) => ({ width: t.length * f * 0.7, height: f });
+  const microRefresh = (c) => {
+    c.a = P.facets(c.cm, W, H, c.pri);
+    c.geometry = P.geometry(c.a, W, H, (c.toleranceMm * px) / 10);
+    c.labels = P.labels(
+      c.a,
+      c.geometry,
+      c.cm,
       num,
       px,
-      (text, font) => ({ width: text.length * font * 0.7, height: font }),
+      microMeasure,
       {},
-      settings.minFontPt || 4.5,
+      c.minFontPt,
     );
-    failed = [
-      ...new Set([
-        ...labels.filter((l) => l.unresolved).map((l) => l.r),
-        ...a.fields
-          .filter((f) => a.best[f.id] < (options.brushMm * px) / 20)
-          .map((f) => f.id),
-      ]),
-    ];
-    if (!failed.length || pass === 24) break;
-    if (!P.mergeUnreadable(r.cm, a, r.pal, failed, options.protect).merged)
-      break;
+    c.quality = P.quality(c.a, c.labels, px, c.brushMm);
+  };
+  r.microfieldResolution = Paintability.resolveMicrofields(
+    r,
+    microMeasure,
+    microRefresh,
+  );
+  // Without browser font metrics use a conservative 0.7 em width.
+  r.repairReferenceCM ||= r.cm.slice();
+  const state = r.repairState || { pixels: 0, cost: 0, semanticCost: 0 };
+  let a, g, labels, failed;
+  const refresh = (c) => {
+    microRefresh(c);
+    c.quality = P.quality(c.a, c.labels, px, c.brushMm, options);
+    c.quality.paintabilityBudget = { minAreaMm2: options.minAreaMm2 || 0 };
+  };
+  refresh(r);
+  r.stats.consolidation = structuredClone(
+    Paintability.consolidateRegions(r, microMeasure, refresh, state),
+  );
+  for (let pass = 0; pass < 512; pass++) {
+    const diagnostic = Paintability.diagnose(r);
+    if (!diagnostic.blockingTotal || !diagnostic.brushKnown) break;
+    const saved = {
+      ...r,
+      cm: r.cm.slice(),
+      repairState: structuredClone(state),
+    };
+    const step = Paintability.repairBatch(r, microMeasure, state);
+    if (!step.accepted.length) {
+      r.repairState = state;
+      const shaped = Paintability.repairUnreadableFields(
+        r,
+        microMeasure,
+        refresh,
+      );
+      if (!shaped.accepted) break;
+      Object.assign(state, shaped.state);
+      continue;
+    }
+    const validated = Paintability.validateBatch(r, saved, step, refresh);
+    if (!validated.accepted.length) break;
   }
+  refresh(r);
+  a = r.a;
+  g = r.geometry;
+  labels = r.labels;
+  failed = Paintability.diagnose(r)
+    .fields.filter((f) => f.blocking.length)
+    .map((f) => f.id);
   if (failed.length)
     throw Error(
       `Eksport zablokowany: ${failed.length} pól nie mieści numeru lub pędzla. Użyj edytora do korekty; chronione detale nie zostały usunięte.`,
+    );
+  if (
+    options.minAreaMm2 !== undefined &&
+    !P.quality(a, labels, px, options.brushMm, options).widthMetricReliable
+  )
+    throw Error(
+      "Eksport zablokowany: brak wiarygodnej oceny pędzla przy tej rozdzielczości.",
     );
   let s = `<svg xmlns="http://www.w3.org/2000/svg" width="${widthCm}cm" height="${heightCm}cm" viewBox="0 0 ${W} ${H}"><rect width="100%" height="100%" fill="white"/>`;
   if (settings.fill !== false)
@@ -92,7 +149,7 @@ async function convert(input, output, settings = {}) {
     input,
     settings: options,
     stats: r.stats,
-    quality: P.quality(a, labels, px, options.brushMm),
+    quality: P.quality(a, labels, px, options.brushMm, options),
     palette: r.pal,
     numbers: num,
     unresolved: labels.filter((l) => l.unresolved),

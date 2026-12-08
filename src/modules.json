@@ -1,5 +1,6 @@
 [
   "engine/core.js",
+  "engine/paintability.js",
   "app/setup.js",
   "engine/legacy.js",
   "detection/features.js",

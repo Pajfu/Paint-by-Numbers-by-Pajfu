@@ -1,0 +1,185 @@
+{
+  "rows": [
+    {
+      "id": "portraits-01",
+      "sourceHash": "189d1a8a8479e93f2c0e67b5e395d447bddbeb3053e36d4e6d1c9fd46bc1463c",
+      "identicalImages": {
+        "before": true,
+        "after": true,
+        "final": true
+      },
+      "after": {
+        "totalFields": 3910,
+        "singletons": 0,
+        "semanticSingletons": 0,
+        "ordinarySingletons": 0,
+        "nonManualSingletons": 0,
+        "hardMicrofields": 0,
+        "semanticHardMicrofields": 0,
+        "remainingHardMicrofields": 0,
+        "manualConflicts": 0
+      },
+      "final": {
+        "totalFields": 1588,
+        "singletons": 0,
+        "semanticSingletons": 0,
+        "ordinarySingletons": 0,
+        "nonManualSingletons": 0,
+        "hardMicrofields": 0,
+        "semanticHardMicrofields": 0,
+        "remainingHardMicrofields": 0,
+        "manualConflicts": 0
+      },
+      "unresolvedLabels": 289,
+      "growAttempts": 0,
+      "resolvedByMerge": 1139,
+      "resolvedByGrow": 0,
+      "warnings": []
+    },
+    {
+      "id": "dogs-01",
+      "sourceHash": "189d1a8a8479e93f2c0e67b5e395d447bddbeb3053e36d4e6d1c9fd46bc1463c",
+      "identicalImages": {
+        "before": true,
+        "after": true,
+        "final": true
+      },
+      "after": {
+        "totalFields": 5566,
+        "singletons": 0,
+        "semanticSingletons": 0,
+        "ordinarySingletons": 0,
+        "nonManualSingletons": 0,
+        "hardMicrofields": 0,
+        "semanticHardMicrofields": 0,
+        "remainingHardMicrofields": 0,
+        "manualConflicts": 0
+      },
+      "final": {
+        "totalFields": 2569,
+        "singletons": 0,
+        "semanticSingletons": 0,
+        "ordinarySingletons": 0,
+        "nonManualSingletons": 0,
+        "hardMicrofields": 0,
+        "semanticHardMicrofields": 0,
+        "remainingHardMicrofields": 0,
+        "manualConflicts": 0
+      },
+      "unresolvedLabels": 198,
+      "growAttempts": 0,
+      "resolvedByMerge": 0,
+      "resolvedByGrow": 0,
+      "warnings": []
+    },
+    {
+      "id": "cats-01",
+      "sourceHash": "189d1a8a8479e93f2c0e67b5e395d447bddbeb3053e36d4e6d1c9fd46bc1463c",
+      "identicalImages": {
+        "before": true,
+        "after": true,
+        "final": true
+      },
+      "after": {
+        "totalFields": 4828,
+        "singletons": 0,
+        "semanticSingletons": 0,
+        "ordinarySingletons": 0,
+        "nonManualSingletons": 0,
+        "hardMicrofields": 0,
+        "semanticHardMicrofields": 0,
+        "remainingHardMicrofields": 0,
+        "manualConflicts": 0
+      },
+      "final": {
+        "totalFields": 2059,
+        "singletons": 0,
+        "semanticSingletons": 0,
+        "ordinarySingletons": 0,
+        "nonManualSingletons": 0,
+        "hardMicrofields": 0,
+        "semanticHardMicrofields": 0,
+        "remainingHardMicrofields": 0,
+        "manualConflicts": 0
+      },
+      "unresolvedLabels": 138,
+      "growAttempts": 0,
+      "resolvedByMerge": 146,
+      "resolvedByGrow": 0,
+      "warnings": []
+    },
+    {
+      "id": "picarta-7",
+      "sourceHash": "189d1a8a8479e93f2c0e67b5e395d447bddbeb3053e36d4e6d1c9fd46bc1463c",
+      "identicalImages": {
+        "before": true,
+        "after": true,
+        "final": true
+      },
+      "after": {
+        "totalFields": 2330,
+        "singletons": 0,
+        "semanticSingletons": 0,
+        "ordinarySingletons": 0,
+        "nonManualSingletons": 0,
+        "hardMicrofields": 0,
+        "semanticHardMicrofields": 0,
+        "remainingHardMicrofields": 0,
+        "manualConflicts": 0
+      },
+      "final": {
+        "totalFields": 1014,
+        "singletons": 0,
+        "semanticSingletons": 0,
+        "ordinarySingletons": 0,
+        "nonManualSingletons": 0,
+        "hardMicrofields": 0,
+        "semanticHardMicrofields": 0,
+        "remainingHardMicrofields": 0,
+        "manualConflicts": 0
+      },
+      "unresolvedLabels": 47,
+      "growAttempts": 0,
+      "resolvedByMerge": 206,
+      "resolvedByGrow": 0,
+      "warnings": []
+    },
+    {
+      "id": "picarta-10",
+      "sourceHash": "189d1a8a8479e93f2c0e67b5e395d447bddbeb3053e36d4e6d1c9fd46bc1463c",
+      "identicalImages": {
+        "before": true,
+        "after": true,
+        "final": true
+      },
+      "after": {
+        "totalFields": 2905,
+        "singletons": 0,
+        "semanticSingletons": 0,
+        "ordinarySingletons": 0,
+        "nonManualSingletons": 0,
+        "hardMicrofields": 0,
+        "semanticHardMicrofields": 0,
+        "remainingHardMicrofields": 0,
+        "manualConflicts": 0
+      },
+      "final": {
+        "totalFields": 1377,
+        "singletons": 0,
+        "semanticSingletons": 0,
+        "ordinarySingletons": 0,
+        "nonManualSingletons": 0,
+        "hardMicrofields": 0,
+        "semanticHardMicrofields": 0,
+        "remainingHardMicrofields": 0,
+        "manualConflicts": 0
+      },
+      "unresolvedLabels": 126,
+      "growAttempts": 0,
+      "resolvedByMerge": 507,
+      "resolvedByGrow": 0,
+      "warnings": []
+    }
+  ],
+  "protocol": "Same five 1024/45x55 Picarta cases; compare PNG hashes with preceding semantic-microfield checkpoint. Original user failure photo not yet identified."
+}

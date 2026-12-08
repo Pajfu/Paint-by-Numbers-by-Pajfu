@@ -61,6 +61,9 @@ const cases = pairs
       if (!pairs) {
         await page.selectOption("#production-profile", "physical");
         await page.locator("#nc").fill("20");
+        await page
+          .locator("#max-facets")
+          .evaluate((el) => (el.closest("details").open = true));
         await page.locator("#max-facets").fill("1500");
       }
       await page.selectOption(
@@ -99,6 +102,8 @@ const cases = pairs
         assert.ok(record.colors.every((c) => allowed.has(c.join(","))));
       }
       record.id = id;
+      // Keep the corpus report compact; full per-field metrics are available in the app report.
+      delete record.quality.fields;
       records.push(record);
       if (pairs) {
         const preview = await page.evaluate(() => {

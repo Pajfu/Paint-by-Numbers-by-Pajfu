@@ -194,7 +194,7 @@ async function build(seed, px, ov) {
     palette: free ? null : pal,
     excluded: [...excl],
     brushMm: +$("brush-mm").value,
-    maxFacets: +$("max-facets").value,
+    maxFacets: +$("max-facets").value || 100000,
     minFacetPixels:
       $("production-profile").value === "physical"
         ? undefined
@@ -203,7 +203,7 @@ async function build(seed, px, ov) {
   checkOperation(token);
   const cm = result.cm,
     P = result.pal;
-  return {
+  const output = {
     W,
     H,
     cm,
@@ -212,6 +212,8 @@ async function build(seed, px, ov) {
     seed,
     frameKey,
     protect: result.protect,
+    originalCM: result.originalCM,
+    sourceRGB: result.sourceRGB,
     stats: result.stats,
     semanticWarnings: [
       ...validateSemanticStructure(det, cm, W),
@@ -270,4 +272,28 @@ async function build(seed, px, ov) {
           })
         : null,
   };
+  // The normal baseline already consolidates regions using actual glyphs.
+  // Coarse recommendation/seed probes deliberately remain cheap and are not
+  // production certificates; final preparation still validates their output.
+  if (!ov) {
+    rf(output);
+    const worked = await runPaintabilityBatch(output, {}, "consolidate");
+    checkOperation(token);
+    output.cm.set(worked.cm);
+    output.repairReferenceCM = worked.repairReferenceCM;
+    output.repairState = structuredClone(worked.step.state);
+    output.stats.consolidation = worked.step;
+    rf(output);
+    output.semanticWarnings = [
+      ...validateSemanticStructure(det, output.cm, W),
+      ...(animal?.animals || [])
+        .filter((a) => !a.head.detected)
+        .map(
+          (a) =>
+            a.label +
+            ": brak pewnej detekcji oczu; w razie potrzeby użyj ochrony detalu.",
+        ),
+    ];
+  }
+  return output;
 }

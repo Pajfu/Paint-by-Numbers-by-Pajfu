@@ -243,6 +243,8 @@ async function suggestSettings() {
       captureInput().controls["max-facets"].value,
       captureInput().controls["min-facet-pixels"].value,
       captureInput().controls["tolerance-mm"].value,
+      captureInput().controls["min-area-mm2"].value,
+      captureInput().controls["fields-per-dm2"].value,
       scn().v,
       $("gl").checked,
       $("ff").checked,

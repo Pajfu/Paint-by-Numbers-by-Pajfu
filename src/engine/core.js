@@ -388,15 +388,227 @@ function createPBN() {
     cm.set(out);
     return changed;
   }
+  // px is the actual working raster density in pixels/cm (including small inputs).
+  // Explicit maxFacets overrides the area-based budget for reproducible comparisons.
+  function physicalBudget(W, H, opts) {
+    const px = opts.px;
+    if (!Number.isFinite(px) || px <= 0)
+      throw Error("Gęstość rastra musi być dodatnia (px/cm).");
+    for (const key of ["minAreaMm2", "fieldsPerDm2"])
+      if (
+        opts[key] !== undefined &&
+        (!Number.isFinite(opts[key]) || opts[key] <= 0)
+      )
+        throw Error(key + " musi być dodatnią liczbą.");
+    if (
+      opts.maxFacets !== undefined &&
+      (!Number.isInteger(opts.maxFacets) || opts.maxFacets < 1)
+    )
+      throw Error("Budżet pól musi być dodatnią liczbą całkowitą.");
+    const mmPerPixel = 10 / px;
+    return {
+      mmPerPixel,
+      minAreaMm2: opts.minAreaMm2 ?? null,
+      minAreaPixels:
+        opts.minAreaMm2 === undefined
+          ? null
+          : opts.minAreaMm2 / mmPerPixel ** 2,
+      canvasAreaDm2: (W * H) / (px * px * 100),
+      targetFacets:
+        opts.maxFacets ??
+        Math.max(
+          1,
+          Math.round(((W * H) / (px * px * 100)) * (opts.fieldsPerDm2 ?? 41)),
+        ),
+    };
+  }
+  // Shared decision contract. Early micro cleanup has no measured glyph yet;
+  // later production repair supplies actual glyph and brush QA in this report.
+  // Source evidence is independent of palette quantization. Inspect only
+  // changed pixels and boundaries actually removed by this recoloring.
+  function regionSourceEvidence(r, pixels, color) {
+    if (!r.sourceRGB) return { available: false };
+    if (r.sourceRGB.length !== r.cm.length * 3)
+      throw Error("Invalid source RGB dimensions");
+    const changed = new Set(pixels),
+      cache = new Map();
+    const source = (p) => {
+      if (!cache.has(p))
+        cache.set(p, lab(Array.from(r.sourceRGB.subarray(p * 3, p * 3 + 3))));
+      return cache.get(p);
+    };
+    const palette = r.pal.map((p) => p.l || lab(p.c));
+    let errorDelta = 0,
+      boundaryLoss = 0,
+      boundaryCount = 0,
+      changedPixels = 0;
+    for (const p of changed) {
+      if (r.cm[p] === color) continue;
+      changedPixels++;
+      errorDelta +=
+        Math.sqrt(delta2(source(p), palette[color])) -
+        Math.sqrt(delta2(source(p), palette[r.cm[p]]));
+      const x = p % r.W;
+      for (const q of [
+        x ? p - 1 : -1,
+        x < r.W - 1 ? p + 1 : -1,
+        p - r.W,
+        p + r.W,
+      ]) {
+        if (q < 0 || q >= r.cm.length || changed.has(q) || r.cm[q] !== color)
+          continue;
+        boundaryLoss += Math.sqrt(delta2(source(p), source(q)));
+        boundaryCount++;
+      }
+    }
+    return {
+      available: true,
+      changedPixels,
+      errorDelta,
+      meanErrorDelta: errorDelta / Math.max(1, changedPixels),
+      removedBoundaryMean: boundaryLoss / Math.max(1, boundaryCount),
+      removedBoundaryCount: boundaryCount,
+    };
+  }
+  function evaluateRegionChange(e) {
+    const improvement = e.blockingAfter.length < e.blockingBefore.length;
+    const source = e.sourceEvidence;
+    const visualLoss = source?.available
+      ? Math.max(0, source.meanErrorDelta) + source.removedBoundaryMean
+      : e.fidelityMean || 0;
+    const score =
+      visualLoss +
+      (e.semanticPenalty || 0) +
+      (e.warningPenalty || 0) -
+      (e.labelReward || 0) -
+      (e.shapeReward || 0);
+    return {
+      ...e,
+      visualLoss,
+      score,
+      admissible:
+        !e.manualConflict &&
+        e.featurePreserved &&
+        (improvement || (!!e.advisoryCleanup && e.geometryGain > 0)) &&
+        (!e.requireResolvedUnion || e.blockingAfter.length === 0),
+    };
+  }
+  const evaluateMerge = evaluateRegionChange;
+  function featureInstances(r) {
+    const { W, H, pri } = r,
+      seen = new Uint8Array(W * H),
+      features = [];
+    const family = (t) => ([7, 12, 15].includes(t) ? 100 : t >= 3 ? t : 0);
+    const adjacent = (p) =>
+      [p % W ? p - 1 : -1, p % W < W - 1 ? p + 1 : -1, p - W, p + W].filter(
+        (q) => q >= 0 && q < W * H,
+      );
+    for (let seed = 0; seed < seen.length; seed++) {
+      const kind = family(pri?.[seed]);
+      if (!kind || seen[seed]) continue;
+      const pixels = [seed],
+        components = new Map();
+      seen[seed] = 1;
+      for (let j = 0; j < pixels.length; j++) {
+        const p = pixels[j],
+          tag = pri[p];
+        if (!components.has(tag)) components.set(tag, new Map());
+        const fields = components.get(tag),
+          id = r.a.id[p];
+        fields.set(id, (fields.get(id) || 0) + 1);
+        for (const q of adjacent(p))
+          if (!seen[q] && family(pri[q]) === kind) {
+            seen[q] = 1;
+            pixels.push(q);
+          }
+      }
+      // A solitary detector fleck is not evidence of a complete anatomical part.
+      const supported =
+        pixels.length >= Math.max(4, Math.ceil(2.75 * (r.px / 10) ** 2));
+      const parts = [...components].map(([tag, fields]) => {
+        const [id] = [...fields].sort((a, b) => b[1] - a[1] || a[0] - b[0])[0];
+        const candidates = pixels.filter(
+          (p) => pri[p] === tag && r.a.id[p] === id,
+        );
+        const anchor = candidates.reduce(
+          (best, p) => (r.a.D[p] > r.a.D[best] ? p : best),
+          candidates[0],
+        );
+        return { tag, seed: anchor, color: r.a.fields[id].color };
+      });
+      features.push({
+        id: features.length + 1,
+        kind,
+        supported,
+        parts,
+        pixels,
+      });
+    }
+    return features;
+  }
+  function preservesFeature(r, source, color, features) {
+    const next = (p) => (r.a.id[p] === source ? color : r.cm[p]);
+    for (const feature of features) {
+      if (
+        !feature.supported ||
+        !feature.pixels.some((p) => r.a.id[p] === source)
+      )
+        continue;
+      for (const part of feature.parts) {
+        if (r.a.id[part.seed] !== source) continue;
+        const originalColor = r.cm[part.seed];
+        const remains = feature.pixels.filter(
+          (p) =>
+            r.pri[p] === part.tag &&
+            r.a.id[p] !== source &&
+            Math.sqrt(delta2(r.pal[r.cm[p]].l, r.pal[originalColor].l)) <= 12,
+        ).length;
+        if (remains >= Math.max(2, 0.25 * r.a.fields[source].area)) continue;
+        const others = feature.parts.filter((v) => v.tag !== part.tag);
+        if (others.length) {
+          if (
+            others.some(
+              (v) => r.cm[v.seed] !== originalColor && next(v.seed) === color,
+            )
+          )
+            return false;
+        } else {
+          const inside = new Set(feature.pixels.map((p) => r.a.id[p]));
+          const exterior = [...r.a.fields[source].neighbors.keys()].filter(
+            (id) => !inside.has(id),
+          );
+          if (
+            exterior.some((id) => r.a.fields[id].color === color) &&
+            remains === 0 &&
+            Math.sqrt(delta2(r.pal[originalColor].l, r.pal[color].l)) > 4
+          )
+            return false;
+        }
+      }
+    }
+    return true;
+  }
   function reduce(cm, W, H, palette, opts) {
+    if (opts.minAreaMm2 !== undefined || opts.fieldsPerDm2 !== undefined)
+      return reduceGeometry(cm, W, H, palette, opts);
+    const physical =
+      opts.minAreaMm2 !== undefined || opts.fieldsPerDm2 !== undefined
+        ? physicalBudget(W, H, opts)
+        : null;
     const pri = opts.pri,
       protect = opts.protect,
       px = opts.px || 16,
-      pixelMode = Number.isFinite(opts.minFacetPixels),
-      minArea = pixelMode
-        ? opts.minFacetPixels
-        : [4, 2.5, 1.5, 0.9, 0.5][clamp(opts.detail || 3, 1, 5) - 1] * px * px,
-      max = opts.maxFacets || 1500,
+      pixelMode =
+        (physical?.minAreaPixels !== null && !!physical) ||
+        Number.isFinite(opts.minFacetPixels),
+      minArea =
+        physical?.minAreaPixels ??
+        (pixelMode
+          ? opts.minFacetPixels
+          : [4, 2.5, 1.5, 0.9, 0.5][clamp(opts.detail || 3, 1, 5) - 1] *
+            px *
+            px),
+      max = physical?.targetFacets ?? (opts.maxFacets || 1500),
       width = ((opts.brushMm || 1) * px) / 10;
     let merged = 0,
       conflicts = 0;
@@ -407,6 +619,8 @@ function createPBN() {
         next = new Int32Array(cm.length).fill(-1),
         nodes = a.fields,
         heap = [];
+      const semanticState = { a, cm, W, H, pri, px, pal: palette },
+        features = featureInstances(semanticState);
       let count = a.n,
         changed = 0;
       const push = (f) => {
@@ -457,12 +671,25 @@ function createPBN() {
       }
       function absorb(source, target) {
         const contact = source.neighbors.get(target.id) || 0;
-        for (let p = source.head; p >= 0; p = next[p]) cm[p] = target.color;
+        for (let p = source.head; p >= 0; p = next[p]) {
+          cm[p] = target.color;
+          a.id[p] = target.id;
+        }
         next[target.tail] = source.head;
         target.tail = source.tail;
         target.area += source.area;
-        target.radius = Math.max(target.radius, source.radius);
+        // An old maximum is not the radius of the union. In area-only mode
+        // no radius is consumed; otherwise measure lazily before its next use.
+        target.radius = null;
+        target.bbox = [
+          Math.min(target.bbox[0], source.bbox[0]),
+          Math.min(target.bbox[1], source.bbox[1]),
+          Math.max(target.bbox[2], source.bbox[2]),
+          Math.max(target.bbox[3], source.bbox[3]),
+        ];
         target.perimeter += source.perimeter - 2 * contact;
+        target.compactness =
+          (4 * Math.PI * target.area) / target.perimeter ** 2;
         target.priority = Math.max(target.priority, source.priority);
         target.locked = target.locked || source.locked;
         target.neighbors.delete(source.id);
@@ -487,6 +714,21 @@ function createPBN() {
         merged++;
         changed++;
       }
+      function refreshRadius(f) {
+        if (f.radius !== null) return;
+        const [x0, y0, x1, y1] = f.bbox,
+          w = x1 - x0 + 1,
+          h = y1 - y0 + 1;
+        const local = new Int32Array(w * h).fill(-1);
+        for (let p = f.head; p >= 0; p = next[p])
+          local[(Math.floor(p / W) - y0) * w + (p % W) - x0] = f.id;
+        const distances = distanceGrid(local, w, h);
+        f.radius = 0;
+        for (let p = f.head; p >= 0; p = next[p]) {
+          const d = distances[(Math.floor(p / W) - y0) * w + (p % W) - x0];
+          if (d > f.radius) f.radius = d;
+        }
+      }
       const labelRadius =
         ((6 / 72) *
           2.54 *
@@ -498,6 +740,7 @@ function createPBN() {
         const entry = pop(),
           f = nodes[entry.id];
         if (!f.active || entry.version !== f.version) continue;
+        if (!pixelMode) refreshRadius(f);
         const threshold = pixelMode
             ? minArea
             : minArea *
@@ -514,7 +757,7 @@ function createPBN() {
             f.area < threshold ||
             (!pixelMode && f.radius < Math.max(width / 2, labelRadius));
         if (!small && count <= max) continue;
-        if (f.locked || f.priority >= 7) {
+        if (f.locked) {
           conflicts++;
           continue;
         }
@@ -526,13 +769,42 @@ function createPBN() {
           const color = Math.sqrt(
             delta2(palette[f.color].l, palette[n.color].l),
           );
-          if (n.priority >= 7) continue;
-          if (f.priority >= 8 && (n.priority !== f.priority || color > 16))
+          if (
+            n.locked ||
+            !preservesFeature(semanticState, f.id, n.color, features)
+          )
             continue;
+          // An ordinary neighbor may share the paint of a nearby eye detail.
+          // Do not bridge them and erase the semantic boundary indirectly.
+          if (pri || protect) {
+            let safe = true;
+            for (let p = f.head; p >= 0 && safe; p = next[p]) {
+              const x = p % W;
+              for (const q of [
+                x ? p - 1 : -1,
+                x < W - 1 ? p + 1 : -1,
+                p >= W ? p - W : -1,
+                p + W < cm.length ? p + W : -1,
+              ])
+                if (
+                  q >= 0 &&
+                  nodes[a.id[q]].locked &&
+                  cm[q] !== cm[p] &&
+                  cm[q] === n.color
+                ) {
+                  safe = false;
+                  break;
+                }
+            }
+            if (!safe) continue;
+          }
+
           const perimeter = f.perimeter + n.perimeter - 2 * contact,
             compact =
               (4 * Math.PI * (f.area + n.area)) / (perimeter * perimeter),
-            score = contact / (1 + color / 10) + compact * 2;
+            score =
+              contact / (1 + (color * (f.priority >= 3 ? 2 : 1)) / 10) +
+              compact * 2;
           if (score > best) {
             best = score;
             target = n;
@@ -555,6 +827,775 @@ function createPBN() {
       if (!changed) break;
     }
     return { merged, conflicts };
+  }
+  function semanticNoiseCleanup(cm, W, H, palette, opts) {
+    const a = facets(cm, W, H, opts.pri),
+      locked = new Set();
+    for (let p = 0; p < cm.length; p++)
+      if (opts.protect?.[p]) locked.add(a.id[p]);
+    let changed = 0;
+    // Sequential edits avoid simultaneous erosion of opposite sides of a strand.
+    // Three matching neighbors remove isolated noise/terminal spurs, not a
+    // two-sided contour or a bridge. Keep semantic transitions and manual fields.
+    for (let y = 1; y < H - 1; y++)
+      for (let x = 1; x < W - 1; x++) {
+        const p = y * W + x;
+        if (locked.has(a.id[p])) continue;
+        const ns = [p - 1, p + 1, p - W, p + W];
+        const counts = new Map();
+        for (const q of ns) counts.set(cm[q], (counts.get(cm[q]) || 0) + 1);
+        const target = [...counts].find(([c, n]) => c !== cm[p] && n >= 3)?.[0];
+        if (target === undefined) continue;
+        const tag = opts.pri?.[p] >= 3 ? opts.pri[p] : 0;
+        if (
+          ns.some(
+            (q) =>
+              cm[q] === target &&
+              (locked.has(a.id[q]) ||
+                (opts.pri?.[q] >= 3 ? opts.pri[q] : 0) !== tag),
+          )
+        )
+          continue;
+        if (
+          Math.sqrt(
+            delta2(palette[(opts.originalCM || cm)[p]].l, palette[target].l),
+          ) > 8
+        )
+          continue;
+        cm[p] = target;
+        changed++;
+      }
+    return changed;
+  }
+  function microfieldCleanup(cm, W, H, palette, opts) {
+    const pri = opts.pri,
+      protect = opts.protect,
+      px = opts.px;
+    if (!Number.isFinite(px) || px <= 0)
+      throw Error("Microfield cleanup requires px/cm");
+    const hardMinAreaMm2 = opts.hardMinAreaMm2 ?? 2.75;
+    if (!Number.isFinite(hardMinAreaMm2) || hardMinAreaMm2 <= 0)
+      throw Error("Invalid hard microfield area");
+    const minArea = hardMinAreaMm2 * (px / 10) ** 2;
+    const original = opts.originalCM || cm.slice();
+    let pixelsChanged = 0,
+      semanticMerged = 0;
+    let merged = 0,
+      conflicts = 0;
+    // Incremental region graph: every merge immediately repairs neighbor contacts.
+    // Pixel linked lists avoid per-region JS pixel arrays and full-image rebuilds per edit.
+    for (let pass = 0; pass < 1; pass++) {
+      const a = facets(cm, W, H, pri),
+        next = new Int32Array(cm.length).fill(-1),
+        nodes = a.fields,
+        heap = [];
+      const semanticState = { a, cm, W, H, pri, px, pal: palette },
+        features = featureInstances(semanticState);
+      let count = a.n,
+        changed = 0;
+      const push = (f) => {
+        const entry = { id: f.id, area: f.area, version: f.version };
+        heap.push(entry);
+        let i = heap.length - 1;
+        while (i) {
+          const p = (i - 1) >> 1;
+          if (heap[p].area <= entry.area) break;
+          heap[i] = heap[p];
+          i = p;
+        }
+        heap[i] = entry;
+      };
+      const pop = () => {
+        const first = heap[0],
+          last = heap.pop();
+        if (heap.length) {
+          let i = 0;
+          while (i * 2 + 1 < heap.length) {
+            let child = i * 2 + 1;
+            if (
+              child + 1 < heap.length &&
+              heap[child + 1].area < heap[child].area
+            )
+              child++;
+            if (heap[child].area >= last.area) break;
+            heap[i] = heap[child];
+            i = child;
+          }
+          heap[i] = last;
+        }
+        return first;
+      };
+      for (const f of nodes) {
+        f.active = true;
+        f.version = 0;
+        f.tags = new Set();
+        f.head = a.od[a.off[f.id]];
+        f.tail = a.od[a.off[f.id + 1] - 1];
+        f.locked = false;
+        f.deferred = false;
+        for (let q = a.off[f.id]; q < a.off[f.id + 1]; q++) {
+          const pixel = a.od[q];
+          f.tags.add(pri?.[pixel] >= 3 ? pri[pixel] : 0);
+          if (protect?.[pixel]) f.locked = true;
+          if (opts.deferMerge?.[pixel]) f.deferred = true;
+          if (q + 1 < a.off[f.id + 1]) next[pixel] = a.od[q + 1];
+        }
+        push(f);
+      }
+      function absorb(source, target) {
+        const contact = source.neighbors.get(target.id) || 0;
+        for (let p = source.head; p >= 0; p = next[p]) {
+          if (cm[p] !== target.color) pixelsChanged++;
+          cm[p] = target.color;
+          a.id[p] = target.id;
+        }
+        next[target.tail] = source.head;
+        target.tail = source.tail;
+        target.area += source.area;
+        for (const tag of source.tags) target.tags.add(tag);
+        target.perimeter += source.perimeter - 2 * contact;
+        target.priority = Math.max(target.priority, source.priority);
+        target.locked = target.locked || source.locked;
+        target.deferred ||= source.deferred;
+        target.neighbors.delete(source.id);
+        for (const [nid, length] of source.neighbors) {
+          if (nid === target.id) continue;
+          const neighbor = nodes[nid];
+          if (!neighbor.active) continue;
+          neighbor.neighbors.delete(source.id);
+          neighbor.neighbors.set(
+            target.id,
+            (neighbor.neighbors.get(target.id) || 0) + length,
+          );
+          target.neighbors.set(nid, (target.neighbors.get(nid) || 0) + length);
+          neighbor.version++;
+          push(neighbor);
+        }
+        source.active = false;
+        source.neighbors.clear();
+        target.version++;
+        push(target);
+        count--;
+        merged++;
+        changed++;
+      }
+      while (heap.length) {
+        const entry = pop(),
+          f = nodes[entry.id];
+        if (!f.active || entry.version !== f.version) continue;
+        // Exact area/perimeter are refreshed after every union. A one-cell strand
+        // has perimeter ~= 2*area+2; no stale radius or binary 1 mm rule is used.
+        const thin =
+          f.area >= minArea &&
+          f.area <= minArea * 8 &&
+          f.perimeter >= 1.8 * f.area &&
+          f.area >= 4;
+        const mandatory =
+          opts.resolveHardMicrofields && (f.area === 1 || f.area < minArea);
+        if (f.area !== 1 && f.area >= minArea && !thin) continue;
+        if (f.deferred) continue;
+        if (f.locked) {
+          conflicts++;
+          continue;
+        }
+        let target = null,
+          best = null;
+        for (const [nid, contact] of f.neighbors) {
+          const n = nodes[nid];
+          if (!n.active || n.locked) continue;
+          // Priority codes are not anatomical instance IDs. Preserve any
+          // observed class boundary, but permit shade islands within a class.
+          const same =
+            f.tags.size === 1 &&
+            n.tags.size === 1 &&
+            [...f.tags][0] === [...n.tags][0];
+          if (
+            !mandatory &&
+            !preservesFeature(semanticState, f.id, n.color, features)
+          )
+            continue;
+          let safe = true,
+            cost = 0;
+          for (let p = f.head; p >= 0 && safe; p = next[p]) {
+            const tag = pri?.[p] >= 3 ? pri[p] : 0;
+            cost += Math.sqrt(
+              delta2(palette[original[p]].l, palette[n.color].l),
+            );
+            const x = p % W;
+            for (const q of [
+              x ? p - 1 : -1,
+              x < W - 1 ? p + 1 : -1,
+              p >= W ? p - W : -1,
+              p + W < cm.length ? p + W : -1,
+            ]) {
+              if (q < 0 || cm[q] !== n.color) continue;
+              const qt = pri?.[q] >= 3 ? pri[q] : 0;
+              if (protect?.[q]) {
+                safe = false;
+                break;
+              }
+            }
+          }
+          if (!safe) continue;
+          cost /= f.area;
+          // A genuine high-contrast tiny feature is not assumed to be noise.
+          if (!mandatory && cost > (f.priority >= 3 ? 18 : 32)) continue;
+          const joins = [...f.neighbors.keys()]
+            .map((i) => nodes[i])
+            .filter((v) => v.active && v.color === n.color);
+          if (joins.some((v) => v.locked)) continue;
+          const unionArea = f.area + joins.reduce((s, v) => s + v.area, 0);
+          const unionPerimeter =
+            f.perimeter +
+            joins.reduce(
+              (s, v) => s + v.perimeter - 2 * (f.neighbors.get(v.id) || 0),
+              0,
+            );
+          const compact =
+            (4 * Math.PI * unionArea) / (unionPerimeter * unionPerimeter);
+          // Reject a merge that only extends an already thin strand.
+          if (thin && unionPerimeter / unionArea >= f.perimeter / f.area)
+            continue;
+          const decision = evaluateMerge({
+            blockingBefore: [f, ...joins]
+              .filter((v) => v.area === 1 || v.area < minArea)
+              .map(() => "hardMicrofield"),
+            blockingAfter: unionArea < minArea ? ["hardMicrofield"] : [],
+            warningsBefore: [],
+            warningsAfter: [],
+            labelFitMarginBefore: null,
+            labelFitMarginAfter: null,
+            fidelityCost: cost,
+            fidelityMean: cost,
+            sourceEvidence: regionSourceEvidence(
+              { cm, W, H, pal: palette, sourceRGB: opts.sourceRGB },
+              (function* () {
+                for (let p = f.head; p >= 0; p = next[p]) yield p;
+              })(),
+              n.color,
+            ),
+            semanticPenalty: same ? 0 : cost,
+            shapeReward: 0.2 * compact,
+            semanticCost: same ? 0 : cost,
+            geometryGain: f.perimeter / f.area - unionPerimeter / unionArea,
+            brushGain: null,
+            manualConflict: joins.some((v) => v.locked) || f.locked,
+            featurePreserved:
+              mandatory ||
+              preservesFeature(semanticState, f.id, n.color, features),
+            advisoryCleanup: thin,
+          });
+          if (!decision.admissible) continue;
+          const rank = opts.sourceRGB
+            ? [decision.score, -contact, nid]
+            : mandatory && f.priority < 3
+              ? [-contact, cost, -compact, nid]
+              : [same ? 0 : 1, cost, -contact, -compact, nid];
+          if (
+            !best ||
+            rank.some(
+              (v, i) =>
+                v < best[i] && rank.slice(0, i).every((w, j) => w === best[j]),
+            )
+          ) {
+            best = rank;
+            target = n;
+          }
+        }
+        if (!target) {
+          conflicts++;
+          continue;
+        }
+        if (f.priority >= 3) semanticMerged++;
+        absorb(f, target);
+        // Newly connected fields with the same color are a single component.
+        let same;
+        while (
+          (same = [...target.neighbors.keys()]
+            .map((i) => nodes[i])
+            .find((n) => n.active && n.color === target.color))
+        )
+          absorb(same, target);
+        opts.onMicroMerge?.({
+          seed: target.head,
+          area: target.area,
+          perimeter: target.perimeter,
+          sourceArea: entry.area,
+        });
+      }
+      if (!changed) break;
+    }
+    const after = facets(cm, W, H, pri);
+    return {
+      merged,
+      semanticMerged,
+      conflicts,
+      pixelsChanged,
+      hardMinAreaMm2,
+      remainingHardMicrofields: after.fields.filter((f) => f.area < minArea)
+        .length,
+    };
+  }
+  // Physical-mode reducer. Geometry is measured on the complete candidate union,
+  // not inferred from max(old radii). Cached measurements are invalidated on absorb.
+  function reduceGeometry(cm, W, H, palette, opts = {}) {
+    const budget = physicalBudget(W, H, opts),
+      px = opts.px,
+      brush = opts.brushMm ?? 1,
+      minArea = budget.minAreaMm2 ?? 0,
+      fractionLimit = opts.maxInaccessibleFraction ?? 0.15,
+      original = opts.originalCM || cm.slice(),
+      pri = opts.pri,
+      protect = opts.protect,
+      labs = palette.map((p) => p.l || lab(p.c)),
+      a = facets(cm, W, H, pri),
+      nodes = a.fields,
+      initialQuality = quality(a, [], px, brush, { minAreaMm2: minArea }),
+      next = new Int32Array(cm.length).fill(-1),
+      heap = [],
+      repair = opts.failedFields ? new Set(opts.failedFields) : null;
+    let count = a.n,
+      merged = 0,
+      pixels = 0,
+      trials = 0;
+    const reasons = {
+      manual: 0,
+      semantic: 0,
+      color: 0,
+      geometry: 0,
+      changeBudget: 0,
+    };
+    const cost = (m) =>
+      Math.max(0, 1 - m.areaMm2 / Math.max(minArea, 1e-12)) * 3 +
+      (m.brushInaccessibleFraction ?? 0) * 4;
+    const bad = (f) =>
+      f.metric.areaMm2 + 1e-9 < minArea ||
+      f.metric.brushInaccessibleFraction > fractionLimit;
+    function measure(group) {
+      const ids = new Set(group.map((f) => f.id));
+      const area = group.reduce((s, f) => s + f.area, 0);
+      let perimeter = group.reduce((s, f) => s + f.perimeter, 0);
+      for (const f of group)
+        for (const [id, length] of f.neighbors)
+          if (ids.has(id)) perimeter -= length;
+      // At an unresolved brush sampling density there is no brush/radius decision.
+      // Area and perimeter of the union are exact from the current contact graph;
+      // leave radius unknown rather than retaining an obsolete maximum.
+      if (!initialQuality.widthMetricReliable) {
+        return {
+          areaMm2: area * (10 / px) ** 2,
+          perimeterMm: (perimeter * 10) / px,
+          compactness: (4 * Math.PI * area) / perimeter ** 2,
+          maxInscribedDiameterMm: null,
+          brushInaccessibleFraction: null,
+          inaccessibleAreaMm2: null,
+        };
+      }
+      if (group.length > 1) {
+        // A brush opening depends only on points within twice its radius.
+        // Recompute both old and proposed geometry in a padded changed region;
+        // subtract unchanged crop-edge effects, retaining exact whole-field counts.
+        const halo = Math.ceil(((brush * px) / 10) * 2) + 3,
+          b = group[0].bbox,
+          x0 = Math.max(0, b[0] - halo),
+          y0 = Math.max(0, b[1] - halo),
+          x1 = Math.min(W - 1, b[2] + halo),
+          y1 = Math.min(H - 1, b[3] + halo),
+          w = x1 - x0 + 3,
+          h = y1 - y0 + 3,
+          union = new Uint8Array(w * h);
+        let oldLocal = 0;
+        for (const f of group) {
+          const mask = new Uint8Array(w * h);
+          for (let y = y0; y <= y1; y++)
+            for (let x = x0; x <= x1; x++)
+              if (a.id[y * W + x] === f.id) {
+                const i = (y - y0 + 1) * w + x - x0 + 1;
+                mask[i] = 1;
+                union[i] = 1;
+              }
+          oldLocal += measureMask(
+            mask,
+            w,
+            h,
+            px,
+            brush,
+            initialQuality.brushSamplingScale,
+          ).inaccessibleAreaMm2;
+        }
+        const measured = measureMask(
+            union,
+            w,
+            h,
+            px,
+            brush,
+            initialQuality.brushSamplingScale,
+          ),
+          inaccessible =
+            group.reduce((s, f) => s + refresh(f).inaccessibleAreaMm2, 0) +
+            measured.inaccessibleAreaMm2 -
+            oldLocal;
+        return {
+          areaMm2: area * (10 / px) ** 2,
+          perimeterMm: (perimeter * 10) / px,
+          compactness: (4 * Math.PI * area) / perimeter ** 2,
+          maxInscribedDiameterMm: null,
+          brushInaccessibleFraction: clamp(
+            inaccessible / (area * (10 / px) ** 2),
+            0,
+            1,
+          ),
+          inaccessibleAreaMm2: clamp(inaccessible, 0, area * (10 / px) ** 2),
+        };
+      }
+      const box = [W, H, 0, 0];
+      for (const f of group) {
+        box[0] = Math.min(box[0], f.bbox[0]);
+        box[1] = Math.min(box[1], f.bbox[1]);
+        box[2] = Math.max(box[2], f.bbox[2]);
+        box[3] = Math.max(box[3], f.bbox[3]);
+      }
+      const w = box[2] - box[0] + 3,
+        h = box[3] - box[1] + 3,
+        mask = new Uint8Array(w * h);
+      let seed = 0;
+      for (const f of group)
+        for (let p = f.head; p >= 0; p = next[p]) {
+          seed = (Math.floor(p / W) - box[1] + 1) * w + (p % W) - box[0] + 1;
+          mask[seed] = 1;
+        }
+      return measureMask(
+        mask,
+        w,
+        h,
+        px,
+        brush,
+        initialQuality.brushSamplingScale,
+      );
+    }
+    function refresh(f) {
+      if (!f.metric) f.metric = measure([f]);
+      return f.metric;
+    }
+    function push(f) {
+      if (!f.active) return;
+      refresh(f);
+      const item = {
+        id: f.id,
+        version: f.version,
+        key:
+          -(cost(f.metric) + (f.failed ? 3 : 0)) + (f.area / cm.length) * 0.001,
+      };
+      let i = heap.length;
+      heap.push(item);
+      while (i) {
+        const p = (i - 1) >> 1;
+        if (heap[p].key <= item.key) break;
+        heap[i] = heap[p];
+        i = p;
+      }
+      heap[i] = item;
+    }
+    function pop() {
+      const first = heap[0],
+        last = heap.pop();
+      if (heap.length) {
+        let i = 0;
+        while (i * 2 + 1 < heap.length) {
+          let c = i * 2 + 1;
+          if (c + 1 < heap.length && heap[c + 1].key < heap[c].key) c++;
+          if (heap[c].key >= last.key) break;
+          heap[i] = heap[c];
+          i = c;
+        }
+        heap[i] = last;
+      }
+      return first;
+    }
+    for (const f of nodes) {
+      f.active = true;
+      f.version = 0;
+      f.head = a.od[a.off[f.id]];
+      f.tail = a.od[a.off[f.id + 1] - 1];
+      f.metric = initialQuality.fields[f.id];
+      f.failed = !!repair?.has(f.id);
+      f.locked = false;
+      f.tag = null;
+      f.originalColors = new Set();
+      for (let q = a.off[f.id]; q < a.off[f.id + 1]; q++) {
+        const p = a.od[q],
+          tag = pri?.[p] >= 3 ? pri[p] : 0;
+        if (f.tag === null) f.tag = tag;
+        else if (f.tag !== tag) f.tag = -1;
+        f.locked ||= !!protect?.[p];
+        f.originalColors.add(original[p]);
+        if (q + 1 < a.off[f.id + 1]) next[p] = a.od[q + 1];
+      }
+      push(f);
+    }
+    function absorb(source, target) {
+      const contact = source.neighbors.get(target.id) || 0;
+      for (let p = source.head; p >= 0; p = next[p]) {
+        cm[p] = target.color;
+        a.id[p] = target.id;
+      }
+      next[target.tail] = source.head;
+      target.tail = source.tail;
+      target.area += source.area;
+      target.perimeter += source.perimeter - 2 * contact;
+      target.bbox = [
+        Math.min(target.bbox[0], source.bbox[0]),
+        Math.min(target.bbox[1], source.bbox[1]),
+        Math.max(target.bbox[2], source.bbox[2]),
+        Math.max(target.bbox[3], source.bbox[3]),
+      ];
+      for (const c of source.originalColors) target.originalColors.add(c);
+      target.neighbors.delete(source.id);
+      for (const [id, length] of source.neighbors) {
+        if (id === target.id) continue;
+        const n = nodes[id];
+        if (!n.active) continue;
+        n.neighbors.delete(source.id);
+        n.neighbors.set(target.id, (n.neighbors.get(target.id) || 0) + length);
+        target.neighbors.set(id, (target.neighbors.get(id) || 0) + length);
+        n.version++;
+      }
+      source.active = false;
+      source.neighbors.clear();
+      target.metric = null;
+      target.version++;
+      count--;
+      merged++;
+    }
+    while (heap.length) {
+      const entry = pop(),
+        f = nodes[entry.id];
+      if (!f.active || entry.version !== f.version) continue;
+      refresh(f);
+      if (repair ? !f.failed : !bad(f) && count <= budget.targetFacets)
+        continue;
+      if (f.locked) {
+        reasons.manual++;
+        continue;
+      }
+      if (f.tag < 0) {
+        reasons.semantic++;
+        continue;
+      }
+      if (pixels + f.area > (opts.maxChangedPixels ?? Infinity)) {
+        reasons.changeBudget++;
+        continue;
+      }
+      let winner = null,
+        best = Infinity;
+      const seenPaints = new Set();
+      for (const [id] of f.neighbors) {
+        const n = nodes[id];
+        if (!n.active || seenPaints.has(n.color)) continue;
+        seenPaints.add(n.color);
+        // Include every newly connected component of the recipient paint.
+        const group = [
+          f,
+          ...[...f.neighbors.keys()]
+            .map((i) => nodes[i])
+            .filter((v) => v.active && v.color === n.color),
+        ];
+        const contact = group
+          .slice(1)
+          .reduce((sum, v) => sum + f.neighbors.get(v.id), 0);
+        if (group.some((v) => v.locked)) {
+          reasons.manual++;
+          continue;
+        }
+        if (group.some((v) => v.tag !== f.tag)) {
+          reasons.semantic++;
+          continue;
+        }
+        const maxDelta =
+          f.tag > 0
+            ? (opts.semanticMaxDelta ?? 24)
+            : (opts.maxMergeDelta ?? 32);
+        if (
+          [...f.originalColors].some(
+            (c) => delta2(labs[c], labs[n.color]) > maxDelta ** 2,
+          )
+        ) {
+          reasons.color++;
+          continue;
+        }
+        let safe = true;
+        for (let p = f.head; p >= 0 && safe; p = next[p]) {
+          const x = p % W;
+          for (const q of [
+            x ? p - 1 : -1,
+            x < W - 1 ? p + 1 : -1,
+            p >= W ? p - W : -1,
+            p + W < cm.length ? p + W : -1,
+          ])
+            if (
+              q >= 0 &&
+              cm[q] !== cm[p] &&
+              cm[q] === n.color &&
+              (protect?.[q] ||
+                ((pri?.[p] >= 3 || pri?.[q] >= 3) && pri?.[p] !== pri?.[q]))
+            ) {
+              safe = false;
+              break;
+            }
+        }
+        if (!safe) {
+          reasons.semantic++;
+          continue;
+        }
+        const m = measure(group);
+        trials++;
+        const before = group.map((v) => refresh(v)),
+          inaccessibleBefore = before.reduce(
+            (s, v) => s + (v.inaccessibleAreaMm2 ?? 0),
+            0,
+          ),
+          lossBefore = before.reduce((s, v) => s + cost(v), 0),
+          gain = lossBefore - cost(m),
+          inaccessibleGain = inaccessibleBefore - (m.inaccessibleAreaMm2 ?? 0);
+        // Never accept a known brush regression, even to meet the field count.
+        if (inaccessibleGain < -1e-7 || (bad(f) && gain <= 1e-8)) {
+          reasons.geometry++;
+          continue;
+        }
+        const perimeterBefore = group.reduce((s, v) => s + v.perimeter, 0),
+          color = delta2(labs[f.color], labs[n.color]),
+          score =
+            color / (1 + contact / Math.sqrt(f.area)) / 100 -
+            gain * 4 -
+            inaccessibleGain / Math.max(minArea, 1) -
+            (perimeterBefore - (m.perimeterMm * px) / 10) /
+              Math.max(1, perimeterBefore);
+        if (score < best) {
+          best = score;
+          winner = { n, group, m, gain, inaccessibleGain };
+        }
+      }
+      if (!winner) continue;
+      pixels += f.area;
+      const { n, group, m, gain, inaccessibleGain } = winner;
+      for (const v of group) if (v !== n && v.active) absorb(v, n);
+      n.metric = m;
+      // Actual glyphs are remeasured by the caller before another repair batch.
+      n.failed = false;
+      for (const id of n.neighbors.keys()) push(nodes[id]);
+      push(n);
+      opts.onMerge?.({
+        source: f.id,
+        target: n.id,
+        remaining: count,
+        metric: { ...m },
+        gain,
+        inaccessibleGain,
+      });
+    }
+    return {
+      merged,
+      pixels,
+      conflicts: Object.values(reasons).reduce((s, v) => s + v, 0),
+      geometryTrials: trials,
+      mergeRejections: reasons,
+      remainingFacets: count,
+      overBudget: Math.max(0, count - budget.targetFacets),
+    };
+  }
+  // Same chamfer/opening convention as quality(), without building background
+  // components for every candidate. Mask must have a one-pixel zero padding.
+  function measureMask(mask, W, H, px, brushMm, scale = 1) {
+    if (scale > 1)
+      return measureMask(
+        expandGrid(mask, W, H, scale, Uint8Array),
+        W * scale,
+        H * scale,
+        px * scale,
+        brushMm,
+      );
+    const D = new Float32Array(mask.length).fill(0.5),
+      mm = 10 / px,
+      r = (brushMm * px) / 20;
+    let area = 0,
+      perimeter = 0,
+      best = 0;
+    for (let y = 1; y < H - 1; y++)
+      for (let x = 1; x < W - 1; x++) {
+        const i = y * W + x;
+        if (!mask[i]) continue;
+        area++;
+        const edges = 4 - mask[i - 1] - mask[i + 1] - mask[i - W] - mask[i + W];
+        perimeter += edges;
+        D[i] = edges ? 0.5 : 1e6;
+      }
+    for (let y = 1; y < H - 1; y++)
+      for (let x = 1; x < W - 1; x++) {
+        const i = y * W + x;
+        if (!mask[i]) continue;
+        D[i] = Math.min(
+          D[i],
+          D[i - 1] + 1,
+          D[i - W] + 1,
+          D[i - W - 1] + Math.SQRT2,
+          D[i - W + 1] + Math.SQRT2,
+        );
+      }
+    for (let y = H - 2; y > 0; y--)
+      for (let x = W - 2; x > 0; x--) {
+        const i = y * W + x;
+        if (!mask[i]) continue;
+        D[i] = Math.min(
+          D[i],
+          D[i + 1] + 1,
+          D[i + W] + 1,
+          D[i + W - 1] + Math.SQRT2,
+          D[i + W + 1] + Math.SQRT2,
+        );
+        best = Math.max(best, D[i]);
+      }
+    let inaccessible = null;
+    if ((brushMm * px) / 10 >= 2) {
+      const reach = new Float32Array(mask.length).fill(Infinity);
+      for (let i = 0; i < mask.length; i++)
+        if (mask[i] && D[i] >= r) reach[i] = 0;
+      for (let y = 1; y < H - 1; y++)
+        for (let x = 1; x < W - 1; x++) {
+          const i = y * W + x;
+          if (!mask[i]) continue;
+          reach[i] = Math.min(
+            reach[i],
+            reach[i - 1] + 1,
+            reach[i - W] + 1,
+            reach[i - W - 1] + Math.SQRT2,
+            reach[i - W + 1] + Math.SQRT2,
+          );
+        }
+      inaccessible = 0;
+      for (let y = H - 2; y > 0; y--)
+        for (let x = W - 2; x > 0; x--) {
+          const i = y * W + x;
+          if (!mask[i]) continue;
+          reach[i] = Math.min(
+            reach[i],
+            reach[i + 1] + 1,
+            reach[i + W] + 1,
+            reach[i + W - 1] + Math.SQRT2,
+            reach[i + W + 1] + Math.SQRT2,
+          );
+          if (reach[i] > r + 0.5) inaccessible++;
+        }
+    }
+    return {
+      areaMm2: area * mm * mm,
+      perimeterMm: perimeter * mm,
+      compactness: (4 * Math.PI * area) / (perimeter * perimeter),
+      maxInscribedDiameterMm: 2 * best * mm,
+      brushInaccessibleFraction:
+        inaccessible === null ? null : inaccessible / area,
+      inaccessibleAreaMm2:
+        inaccessible === null ? null : inaccessible * mm * mm,
+    };
   }
   function refineFieldColors(cm, W, H, palette, L, options = {}) {
     const a = facets(cm, W, H, options.pri);
@@ -632,21 +1673,62 @@ function createPBN() {
       q = quantize(data, W, H, options, L),
       qt = Date.now();
     progress("Porządkowanie pól");
+    const originalCM = options.originalCM || q.cm.slice();
+    const sourceRGB = new Uint8Array(W * H * 3);
+    for (let i = 0; i < W * H; i++) {
+      sourceRGB[i * 3] = data[i * 4];
+      sourceRGB[i * 3 + 1] = data[i * 4 + 1];
+      sourceRGB[i * 3 + 2] = data[i * 4 + 2];
+    }
     let strips = 0;
-    // Area-only mode must not erase a long, thin strand before measuring its area.
+    // Historical strip passes remain available for controlled ablations.
+    // The shared cleanup below runs after base segmentation, before any QA/repair.
     for (
       let i = 0;
       i <
       (options.stripCleanupPasses ??
-        (Number.isFinite(options.minFacetPixels) ? 0 : 2));
+        (Number.isFinite(options.minFacetPixels) ||
+        options.minAreaMm2 !== undefined
+          ? 0
+          : 2));
       i++
     )
       strips += cleanStrips(q.cm, W, H, options.pri, options.protect);
-    const reduction = reduce(q.cm, W, H, q.pal, options);
+    const reduction = reduce(q.cm, W, H, q.pal, { ...options, originalCM });
     const refinement =
-      options.refineColors !== false
+      options.refineColors !== false &&
+      options.minAreaMm2 === undefined &&
+      options.fieldsPerDm2 === undefined
         ? refineFieldColors(q.cm, W, H, q.pal, L, options)
         : {};
+    const semanticNoise =
+      options.microfieldCleanup === false
+        ? 0
+        : semanticNoiseCleanup(q.cm, W, H, q.pal, { ...options, originalCM });
+    const microfields =
+      options.microfieldCleanup === false
+        ? null
+        : microfieldCleanup(q.cm, W, H, q.pal, {
+            ...options,
+            originalCM,
+            sourceRGB,
+          });
+    let paintabilityBudget;
+    if (
+      options.minAreaMm2 !== undefined ||
+      options.fieldsPerDm2 !== undefined
+    ) {
+      const actual = facets(q.cm, W, H, options.pri);
+      paintabilityBudget = physicalBudget(W, H, options);
+      paintabilityBudget.actualFacets = actual.n;
+      paintabilityBudget.overBudget = Math.max(
+        0,
+        actual.n - paintabilityBudget.targetFacets,
+      );
+      paintabilityBudget.unmetReason = paintabilityBudget.overBudget
+        ? "Protection or no admissible merge; inspect semantic/manual masks"
+        : null;
+    }
     progress("Gotowe");
     return {
       ...q,
@@ -655,12 +1737,17 @@ function createPBN() {
       px: options.px,
       pri: options.pri,
       protect: options.protect,
+      originalCM,
+      sourceRGB,
       stats: {
         quantizationMs: qt - start,
         totalMs: Date.now() - start,
         strips,
+        microfields,
+        semanticNoise,
         ...reduction,
         ...refinement,
+        ...(paintabilityBudget ? { paintabilityBudget } : {}),
       },
     };
   }
@@ -913,9 +2000,92 @@ function createPBN() {
       }
     return true;
   }
-  function labels(a, g, cm, num, px, measure, overrides = {}, minFontPt = 6) {
+  // Only for a NEW project: propose short paint numbers using measured glyph
+  // demand, then verify the actual digits. Never sacrifice a readable field.
+  function initialLabelNumbers(
+    a,
+    g,
+    cm,
+    palette,
+    numberById,
+    px,
+    measure,
+    minFontPt,
+    baseline,
+  ) {
+    const num = Object.fromEntries(
+      palette.map((p, i) => [i, numberById[p.id]]),
+    );
+    const original =
+      baseline || labels(a, g, cm, num, px, measure, {}, minFontPt);
+    const before = original.filter((l) => l.unresolved).length;
+    const unchanged = {
+      numberById,
+      labels: original,
+      before,
+      after: before,
+      accepted: false,
+    };
+    if (!before || new Set(palette.map((p) => p.id)).size <= 9)
+      return unchanged;
+    const trial = (value) =>
+      labels(
+        a,
+        g,
+        cm,
+        Object.fromEntries(palette.map((_, i) => [i, value])),
+        px,
+        measure,
+        {},
+        minFontPt,
+      );
+    const one = trial(1),
+      two = trial(22),
+      gains = new Map();
+    for (const f of a.fields)
+      if (!one[f.id].unresolved && two[f.id].unresolved) {
+        const id = palette[f.color].id;
+        gains.set(id, (gains.get(id) || 0) + 1);
+      }
+    const ids = [...new Set(palette.map((p) => p.id))].sort(
+      (a, b) =>
+        (gains.get(b) || 0) - (gains.get(a) || 0) ||
+        numberById[a] - numberById[b],
+    );
+    const numbers = Object.values(numberById).sort((a, b) => a - b);
+    const candidate = Object.fromEntries(ids.map((id, i) => [id, numbers[i]]));
+    const candidateNum = Object.fromEntries(
+      palette.map((p, i) => [i, candidate[p.id]]),
+    );
+    const checked = labels(a, g, cm, candidateNum, px, measure, {}, minFontPt);
+    const after = checked.filter((l) => l.unresolved).length;
+    if (
+      after >= before ||
+      checked.some((l, i) => l.unresolved && !original[i].unresolved)
+    )
+      return unchanged;
+    return {
+      numberById: candidate,
+      labels: checked,
+      before,
+      after,
+      accepted: true,
+    };
+  }
+  function labels(
+    a,
+    g,
+    cm,
+    num,
+    px,
+    measure,
+    overrides = {},
+    minFontPt = 6,
+    selected = null,
+  ) {
     const result = [];
     for (let r = 0; r < a.n; r++) {
+      if (selected && !selected.has(r)) continue;
       const p = a.pos[r],
         text = String(num[cm[p]]),
         fontMin = (clamp(minFontPt, 4, 12) / 72) * 2.54 * px,
@@ -972,6 +2142,154 @@ function createPBN() {
           if (chosen) break;
         }
       }
+      // Pixel-centre sampling can miss a valid glyph in an even-width neck.
+      // Search subpixel placements only after ordinary positions fail. This
+      // changes neither contours nor the minimum font/margin.
+      if (!chosen && !o) {
+        const font = fontMin,
+          size = measure(text, font);
+        search: for (const [cx, cy] of candidates)
+          for (const dx of [0, -0.5, 0.5])
+            for (const dy of [0, -0.5, 0.5]) {
+              if (dx === 0 && dy === 0) continue;
+              const x = cx + dx,
+                y = cy + dy;
+              for (const angle of [0, 90]) {
+                const width = angle ? size.height : size.width,
+                  height = angle ? size.width : size.height;
+                if (
+                  labelFits(g.paths[r], x, y, width, height, (0.15 * px) / 10)
+                ) {
+                  chosen = { r, text, x, y, font, width, height, angle };
+                  break search;
+                }
+              }
+            }
+      }
+      // Exhaust the cheap axis-aligned search before checking a denser set of
+      // centres and feature-axis orientations. Every accepted placement still
+      // passes the exact polygon-with-holes test, with unchanged font and pad.
+      if (!chosen && !o) {
+        const size = measure(text, fontMin),
+          points = [];
+        let sx = 0,
+          sy = 0,
+          sxx = 0,
+          syy = 0,
+          sxy = 0;
+        const area = a.off[r + 1] - a.off[r];
+        for (let q = a.off[r]; q < a.off[r + 1]; q++) {
+          const i = a.od[q],
+            x = (i % a.W) + 0.5,
+            y = Math.floor(i / a.W) + 0.5;
+          sx += x;
+          sy += y;
+          sxx += x * x;
+          syy += y * y;
+          sxy += x * y;
+          // Later candidates move by half a pixel in each axis. A strict
+          // centre-distance filter would exclude valid even-width regions.
+          if (a.D[i] >= Math.min(size.width, size.height) / 2 - Math.SQRT1_2)
+            points.push(i);
+        }
+        points.sort((p, q) => a.D[q] - a.D[p]);
+        const centres = [];
+        for (const i of points) {
+          const x = (i % a.W) + 0.5,
+            y = Math.floor(i / a.W) + 0.5;
+          if (
+            centres.every(
+              (p) =>
+                Math.hypot(p[0] - x, p[1] - y) > Math.max(0.5, fontMin / 4),
+            )
+          )
+            centres.push([x, y]);
+          if (centres.length >= 128) break;
+        }
+        const axis =
+          (Math.atan2(
+            2 * (sxy - (sx * sy) / area),
+            sxx - (sx * sx) / area - syy + (sy * sy) / area,
+          ) *
+            90) /
+          Math.PI;
+        extended: for (const angle of [
+          0,
+          90,
+          axis,
+          axis + 90,
+          30,
+          45,
+          60,
+          120,
+          135,
+          150,
+        ]) {
+          const rad = (angle * Math.PI) / 180,
+            c = Math.cos(rad),
+            s = Math.sin(rad);
+          const loops = g.paths[r].map((ring) =>
+            ring.map(([x, y]) => [c * x + s * y, -s * x + c * y]),
+          );
+          for (const [cx, cy] of centres)
+            for (const dx of [0, -0.5, 0.5])
+              for (const dy of [0, -0.5, 0.5]) {
+                const x = cx + dx,
+                  y = cy + dy;
+                if (
+                  labelFits(
+                    loops,
+                    c * x + s * y,
+                    -s * x + c * y,
+                    size.width,
+                    size.height,
+                    (0.15 * px) / 10,
+                  )
+                ) {
+                  chosen = {
+                    r,
+                    text,
+                    x,
+                    y,
+                    font: fontMin,
+                    width: size.width,
+                    height: size.height,
+                    angle,
+                  };
+                  break extended;
+                }
+              }
+        }
+      }
+      if (chosen) {
+        const size = measure(text, fontMin),
+          width = size.width,
+          height = size.height,
+          rad = (chosen.angle * Math.PI) / 180,
+          c = Math.cos(rad),
+          s = Math.sin(rad),
+          loops = g.paths[r].map((ring) =>
+            ring.map(([x, y]) => [c * x + s * y, -s * x + c * y]),
+          );
+        let low = 0.15,
+          high = 2.15;
+        for (let n = 0; n < 8; n++) {
+          const m = (low + high) / 2;
+          if (
+            labelFits(
+              loops,
+              c * chosen.x + s * chosen.y,
+              -s * chosen.x + c * chosen.y,
+              width,
+              height,
+              (m * px) / 10,
+            )
+          )
+            low = m;
+          else high = m;
+        }
+        chosen.fitMarginMm = low - 0.15;
+      }
       result.push(
         chosen || {
           r,
@@ -997,7 +2315,20 @@ function createPBN() {
     maxDelta = Infinity,
     maxPixels = Infinity,
     pri = null,
+    originalCM = null,
+    geometryOptions = null,
   ) {
+    if (geometryOptions)
+      return reduceGeometry(cm, a.W, a.H, palette, {
+        ...geometryOptions,
+        pri,
+        protect,
+        originalCM: originalCM || cm.slice(),
+        failedFields: failed,
+        maxChangedPixels: maxPixels,
+        maxFacets: a.n,
+        maxMergeDelta: Math.min(geometryOptions.maxMergeDelta ?? 32, maxDelta),
+      });
     const locked = new Uint8Array(a.n),
       moved = new Uint8Array(a.n),
       recipient = new Uint8Array(a.n),
@@ -1049,11 +2380,19 @@ function createPBN() {
           d = delta2(labs[f.color], labs[n.color]);
         if (d > maxDelta * maxDelta) continue;
         if (tag[f.id] && d > 24 * 24) continue;
-        if (pri) {
+        if (pri || protect) {
           let safe = true;
           for (let q = a.off[f.id]; q < a.off[f.id + 1] && safe; q++) {
             const p = a.od[q],
               x = p % a.W;
+            if (
+              tag[f.id] &&
+              originalCM &&
+              delta2(labs[originalCM[p]], labs[n.color]) > 24 * 24
+            ) {
+              safe = false;
+              break;
+            }
             for (const v of [
               x ? p - 1 : -1,
               x < a.W - 1 ? p + 1 : -1,
@@ -1062,8 +2401,9 @@ function createPBN() {
             ])
               if (
                 v >= 0 &&
-                (pri[p] >= 7 || pri[v] >= 7) &&
-                pri[v] !== pri[p] &&
+                (((pri?.[p] >= 7 || pri?.[v] >= 7) && pri?.[v] !== pri?.[p]) ||
+                  protect?.[p] ||
+                  protect?.[v]) &&
                 cm[v] !== cm[p] &&
                 cm[v] === n.color
               ) {
@@ -1117,13 +2457,105 @@ function createPBN() {
       )
       .join("");
   }
-  function quality(a, labels, px, brushMm) {
+  function expandGrid(grid, W, H, scale, Type = Int32Array) {
+    const out = new Type(W * H * scale * scale),
+      w = W * scale;
+    for (let y = 0; y < H; y++) {
+      for (let x = 0; x < W; x++)
+        out.fill(
+          grid[y * W + x],
+          y * scale * w + x * scale,
+          y * scale * w + (x + 1) * scale,
+        );
+      for (let j = 1; j < scale; j++)
+        out.copyWithin((y * scale + j) * w, y * scale * w, (y * scale + 1) * w);
+    }
+    return out;
+  }
+  function distanceGrid(id, W, H) {
+    const D = new Float32Array(id.length);
+    for (let y = 0; y < H; y++)
+      for (let x = 0; x < W; x++) {
+        const i = y * W + x;
+        D[i] =
+          !x ||
+          !y ||
+          x === W - 1 ||
+          y === H - 1 ||
+          id[i] !== id[i - 1] ||
+          id[i] !== id[i + 1] ||
+          id[i] !== id[i - W] ||
+          id[i] !== id[i + W]
+            ? 0.5
+            : 1e6;
+        if (x) D[i] = Math.min(D[i], D[i - 1] + 1);
+        if (y) {
+          D[i] = Math.min(D[i], D[i - W] + 1);
+          if (x) D[i] = Math.min(D[i], D[i - W - 1] + Math.SQRT2);
+          if (x < W - 1) D[i] = Math.min(D[i], D[i - W + 1] + Math.SQRT2);
+        }
+      }
+    for (let y = H - 1; y >= 0; y--)
+      for (let x = W - 1; x >= 0; x--) {
+        const i = y * W + x;
+        if (x < W - 1) D[i] = Math.min(D[i], D[i + 1] + 1);
+        if (y < H - 1) {
+          D[i] = Math.min(D[i], D[i + W] + 1);
+          if (x) D[i] = Math.min(D[i], D[i + W - 1] + Math.SQRT2);
+          if (x < W - 1) D[i] = Math.min(D[i], D[i + W + 1] + Math.SQRT2);
+        }
+      }
+    return D;
+  }
+  function quality(a, labels, px, brushMm, options = {}) {
+    const widthPixels = (brushMm * px) / 10,
+      scale = Math.ceil(2 / widthPixels);
+    // Evaluate the same pixel-cell geometry on a denser auxiliary lattice.
+    // This adds sampling points, not photographic detail; cap temporary memory.
+    if (
+      widthPixels > 0 &&
+      widthPixels < 2 &&
+      scale <= 4 &&
+      a.W &&
+      a.id.length * scale * scale <= 16000000
+    ) {
+      const W = a.W * scale,
+        H = a.H * scale,
+        id = expandGrid(a.id, a.W, a.H, scale),
+        D = distanceGrid(id, W, H),
+        best = new Float32Array(a.n);
+      for (let i = 0; i < id.length; i++)
+        best[id[i]] = Math.max(best[id[i]], D[i]);
+      const fields = a.fields.map((f) => ({
+        ...f,
+        area: f.area * scale * scale,
+        perimeter: f.perimeter * scale,
+        bbox: [
+          f.bbox[0] * scale,
+          f.bbox[1] * scale,
+          (f.bbox[2] + 1) * scale - 1,
+          (f.bbox[3] + 1) * scale - 1,
+        ],
+      }));
+      const q = quality(
+        { W, H, id, D, best, n: a.n, fields },
+        labels,
+        px * scale,
+        brushMm,
+        options,
+      );
+      q.brushSamplingScale = scale;
+      q.brushWidthPixels = widthPixels;
+      q.brushMetricMethod = "auxiliary pixel-cell chamfer opening";
+      return q;
+    }
     const threshold = (brushMm * px) / 20;
     let thin = 0;
     for (const d of a.D) if (d < threshold) thin++;
     // Approximate circular-brush opening, using chamfer distances within each
     // field. Below two pixels per brush width the raster cannot resolve it.
     const reliable = (brushMm * px) / 10 >= 2 && !!a.W;
+    const inaccessiblePixels = new Uint32Array(a.n);
     let inaccessible = null;
     if (reliable) {
       const reach = new Float32Array(a.id.length),
@@ -1155,12 +2587,81 @@ function createPBN() {
           }
         }
       inaccessible = 0;
-      for (const d of reach) if (d > threshold) inaccessible++;
+      for (let i = 0; i < reach.length; i++)
+        // Pixel cells have half-cell extent. Omitting it leaves entire straight
+        // rectangle edges falsely unreachable for non-integer brush radii.
+        // This corrects lattice phase, not the physical brush diameter.
+        if (reach[i] > threshold + 0.5) {
+          inaccessible++;
+          inaccessiblePixels[a.id[i]]++;
+        }
       inaccessible /= reach.length;
     }
+    const mm = 10 / px,
+      labelByField = new Map(labels.map((l) => [l.r, l])),
+      minArea = options.minAreaMm2 ?? 0,
+      limit = options.maxInaccessibleFraction ?? 0.15;
+    const fields = a.fields.map((f) => {
+      const areaMm2 = f.area * mm * mm,
+        fraction = reliable ? inaccessiblePixels[f.id] / f.area : null,
+        unresolvedLabel = labelByField.has(f.id)
+          ? !!labelByField.get(f.id).unresolved
+          : null,
+        belowMinArea = areaMm2 + 1e-9 < minArea,
+        difficult =
+          belowMinArea ||
+          unresolvedLabel === true ||
+          (fraction !== null && fraction > limit);
+      return {
+        id: f.id,
+        areaMm2,
+        perimeterMm: f.perimeter * mm,
+        bboxWidthMm: (f.bbox[2] - f.bbox[0] + 1) * mm,
+        bboxHeightMm: (f.bbox[3] - f.bbox[1] + 1) * mm,
+        maxInscribedDiameterMm: 2 * a.best[f.id] * mm,
+        compactness: f.compactness,
+        perimeterAreaRatio: (f.perimeter * mm) / areaMm2,
+        semanticImportance: f.priority,
+        brushInaccessibleFraction: fraction,
+        inaccessibleAreaMm2: reliable
+          ? inaccessiblePixels[f.id] * mm * mm
+          : null,
+        unresolvedLabel,
+        belowMinArea,
+        difficult,
+        // A geometry cost, not a calibrated probability or a skeleton classifier.
+        paintabilityCost:
+          Math.max(0, minArea / areaMm2 - 1) +
+          (fraction ?? 0) * 4 +
+          (1 - f.compactness) +
+          (unresolvedLabel ? 1 : 0),
+      };
+    });
+    const areas = fields.map((f) => f.areaMm2).sort((a, b) => a - b),
+      percentile = (p) =>
+        areas.length ? areas[Math.floor((areas.length - 1) * p)] : null;
     return {
       facets: a.n,
+      fields,
+      difficultFields: fields.filter((f) => f.difficult).length,
+      areaMm2: {
+        min: percentile(0),
+        p10: percentile(0.1),
+        p25: percentile(0.25),
+        median: percentile(0.5),
+      },
+      belowAreaMm2: Object.fromEntries(
+        [1, 3, 6.45, 10].map((t) => [t, areas.filter((v) => v < t).length]),
+      ),
+      averageCompactness:
+        fields.reduce((s, f) => s + f.compactness, 0) /
+        Math.max(1, fields.length),
       widthMetricReliable: reliable,
+      brushSamplingScale: 1,
+      brushEvaluationWidthPixels: widthPixels,
+      brushMetricMethod: reliable
+        ? "native chamfer opening"
+        : "unknown: insufficient sampling or auxiliary memory limit",
       brushInaccessibleFraction: inaccessible,
       brushWidthPixels: (brushMm * px) / 10,
       thinAreaFraction: thin / a.id.length,
@@ -1183,12 +2684,22 @@ function createPBN() {
     refineFieldColors,
     facets,
     cleanStrips,
+    microfieldCleanup,
+    semanticNoiseCleanup,
     reduce,
+    featureInstances,
+    evaluateMerge,
+    evaluateRegionChange,
+    regionSourceEvidence,
+    preservesFeature,
+    reduceGeometry,
+    physicalBudget,
     process,
     rdp,
     geometry,
     inside,
     labelFits,
+    initialLabelNumbers,
     labels,
     mergeUnreadable,
     stableNumbers,

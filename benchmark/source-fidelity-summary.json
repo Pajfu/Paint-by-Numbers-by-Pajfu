@@ -1,0 +1,176 @@
+{
+  "date": "2026-10-08",
+  "case": "user-65",
+  "kind": "frozen-final-map repair; not a fresh pipeline result",
+  "provenance": {
+    "buildHash": "4cff580c6d8eeef1005972946776df5437220979009e75196891c92e5ff02f22",
+    "inputHash": "8e0a3342b37b5df1ffd12ecd2f2522e92ee596761a5d2aa439806343b09a13df",
+    "settingsHash": "d5136d79afcc18f00256680bdc5d9cc139a985dc2e6b8fcb71c8e47950881b92",
+    "workspaceHead": "9f353d479cbd375fc41a14351d65eb6b0020ed37",
+    "dirty": true,
+    "candidateCoreHash": "9e713797e3ee0789b56cf0580630adc01858cf649f81c9766ddcfb9d9fe4ca66",
+    "probeHash": "1c34555b37dbd6ae60c7cbc781a88a5eb681b966698344756e1f6684828ec1fd"
+  },
+  "preparedRasterHash": "df9e0177e55492f3f73d6c2779c46c6edd9425fef39604ba0243ffbbbde28568",
+  "semanticMaskHash": "ad0df92ee50bf8eec582753f93eb51bd6f91f9f5a1d1ab4d10b15c51abe547a9",
+  "before": {
+    "fields": 2611,
+    "blocking": 4
+  },
+  "after": {
+    "fields": 2606,
+    "blocking": 0,
+    "counts": {
+      "hardMicrofield": 0,
+      "wholeFieldUnpaintable": 0,
+      "unresolvedLabel": 0,
+      "belowMinArea": 57,
+      "brushTooNarrow": 0,
+      "brushInaccessible": 1337,
+      "thinTail": 621,
+      "semanticConflict": 0,
+      "mixedSemanticField": 162,
+      "manualProtectionConflict": 0,
+      "changeBudgetExceeded": 0,
+      "noSafeMerge": 0,
+      "fidelityExceeded": 0
+    }
+  },
+  "changedPixels": 106,
+  "changedFraction": 0.0001010894775390625,
+  "stopReason": "complete",
+  "visualReview": "Small pink lip patches and eye highlights removed. Eyes remain recognizable; user approval of these changes is pending.",
+  "fullPipeline": {
+    "before": {
+      "fields": 2611,
+      "singletons": 0,
+      "hardMicrofields": 0,
+      "unresolvedLabel": 4,
+      "labelCoverage": 0.9984680199157411,
+      "areaCounts": {
+        "1": 0,
+        "2": 0,
+        "3": 0,
+        "6.45": 58
+      },
+      "averageCompactness": 0.2563501549248025,
+      "deltaE": 8.285798781086392,
+      "semanticWeightedDeltaE": 8.566296681705037,
+      "sourceEdgeRecall": 0.5583300649322351,
+      "weakBoundaryFraction": 0.2970658333774694,
+      "sourceEdgeDefinition": "adjacent prepared LAB deltaE>=10; weak<3; diagnostic proxy, not perceptual validation",
+      "blockingTotal": 4,
+      "counts": {
+        "hardMicrofield": 0,
+        "wholeFieldUnpaintable": 0,
+        "unresolvedLabel": 4,
+        "belowMinArea": 58,
+        "brushTooNarrow": 0,
+        "brushInaccessible": 1342,
+        "thinTail": 623,
+        "semanticConflict": 0,
+        "mixedSemanticField": 166,
+        "manualProtectionConflict": 0,
+        "changeBudgetExceeded": 0,
+        "noSafeMerge": 0,
+        "fidelityExceeded": 0
+      },
+      "microfields": {
+        "totalFields": 2611,
+        "singletons": 0,
+        "semanticSingletons": 0,
+        "ordinarySingletons": 0,
+        "nonManualSingletons": 0,
+        "hardMicrofields": 0,
+        "semanticHardMicrofields": 0,
+        "remainingHardMicrofields": 0,
+        "manualConflicts": 0
+      },
+      "fitMargin": {
+        "min": 0,
+        "p10": 0.007812499999999972,
+        "mean": 0.5856977608362102
+      },
+      "stopReason": "noAdmissibleRepair",
+      "passes": 4,
+      "consolidation": {
+        "initialBlockers": 523,
+        "finalBlockers": 52,
+        "accepted": 458,
+        "passes": 18,
+        "stopReason": "noAdmissibleConsolidation"
+      }
+    },
+    "after": {
+      "fields": 2606,
+      "singletons": 0,
+      "hardMicrofields": 0,
+      "unresolvedLabel": 0,
+      "labelCoverage": 1,
+      "areaCounts": {
+        "1": 0,
+        "2": 0,
+        "3": 0,
+        "6.45": 57
+      },
+      "averageCompactness": 0.2561719980915278,
+      "deltaE": 8.288237036135289,
+      "semanticWeightedDeltaE": 8.57132109996192,
+      "sourceEdgeRecall": 0.5580104879359684,
+      "weakBoundaryFraction": 0.2970289686155672,
+      "sourceEdgeDefinition": "adjacent prepared LAB deltaE>=10; weak<3; diagnostic proxy, not perceptual validation",
+      "blockingTotal": 0,
+      "counts": {
+        "hardMicrofield": 0,
+        "wholeFieldUnpaintable": 0,
+        "unresolvedLabel": 0,
+        "belowMinArea": 57,
+        "brushTooNarrow": 0,
+        "brushInaccessible": 1336,
+        "thinTail": 621,
+        "semanticConflict": 0,
+        "mixedSemanticField": 162,
+        "manualProtectionConflict": 0,
+        "changeBudgetExceeded": 0,
+        "noSafeMerge": 0,
+        "fidelityExceeded": 0
+      },
+      "microfields": {
+        "totalFields": 2606,
+        "singletons": 0,
+        "semanticSingletons": 0,
+        "ordinarySingletons": 0,
+        "nonManualSingletons": 0,
+        "hardMicrofields": 0,
+        "semanticHardMicrofields": 0,
+        "remainingHardMicrofields": 0,
+        "manualConflicts": 0
+      },
+      "fitMargin": {
+        "min": 0,
+        "p10": 0.007812499999999972,
+        "mean": 0.5860064514581734
+      },
+      "stopReason": "complete",
+      "passes": 4,
+      "consolidation": {
+        "initialBlockers": 523,
+        "finalBlockers": 48,
+        "accepted": 462,
+        "passes": 18,
+        "stopReason": "noAdmissibleConsolidation"
+      }
+    },
+    "provenance": {
+      "buildHash": "ec740f0b6223f0a36f4fadd1e3b3a2ef1514455d1667724fee3bd2a03ce771e7",
+      "inputHash": "8e0a3342b37b5df1ffd12ecd2f2522e92ee596761a5d2aa439806343b09a13df",
+      "settingsHash": "d5136d79afcc18f00256680bdc5d9cc139a985dc2e6b8fcb71c8e47950881b92",
+      "workspaceHead": "9f353d479cbd375fc41a14351d65eb6b0020ed37",
+      "dirty": true,
+      "candidateCoreHash": "9e713797e3ee0789b56cf0580630adc01858cf649f81c9766ddcfb9d9fe4ca66",
+      "probeHash": "1c34555b37dbd6ae60c7cbc781a88a5eb681b966698344756e1f6684828ec1fd"
+    },
+    "preparedRasterMatch": true,
+    "semanticMaskMatch": true
+  }
+}

@@ -1,7 +1,7 @@
 const test = require("node:test"),
   assert = require("node:assert/strict"),
   P = require("../src/engine/core.js");
-test("Pixel threshold keeps a 16-pixel hair strand, removes 15, and protects eyebrows", () => {
+test("Pixel threshold keeps a 16-pixel hair strand, removes 15, and does not freeze sub-mm automatic eyebrow fragments", () => {
   const W = 40,
     H = 20,
     pal = [
@@ -26,7 +26,7 @@ test("Pixel threshold keeps a 16-pixel hair strand, removes 15, and protects eye
     maxFacets: 100000,
     pri,
   });
-  assert.equal(cm.filter((c) => c === 1).length, 10);
+  assert.equal(cm.filter((c) => c === 1).length, 0);
 });
 test("Animal coordinates use independent extents", () => {
   assert.equal(P.sampleCoordinate(150, 1, 200), 150);
@@ -188,7 +188,8 @@ test("Brush assessment distinguishes a thin field from the edge of a wide field"
   assert.ok(
     q.brushInaccessibleFraction >= 1 / 60 && q.brushInaccessibleFraction < 0.15,
   );
-  assert.equal(P.quality(a, [], 10, 1).brushInaccessibleFraction, null);
+  assert.equal(P.quality(a, [], 10, 0.2).brushInaccessibleFraction, null);
+  assert.equal(P.quality(a, [], 10, 1).brushSamplingScale, 2);
 });
 
 test("Simplified shared segments have no proper crossings at dense junctions", () => {

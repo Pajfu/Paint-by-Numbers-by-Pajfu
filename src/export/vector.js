@@ -4,6 +4,8 @@ const xmlEscape = (s) =>
     (c) => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;", '"': "&quot;" })[c],
   );
 function rf(r) {
+  const initialNumbers =
+    !r.numberById && !Object.keys(r.labelOverrides || {}).length;
   r.pal.forEach((p) => {
     p.id = p.id || "paint-" + hex(p.c).slice(1);
     p.l = p.l || lab(...p.c);
@@ -48,87 +50,211 @@ function rf(r) {
     .sort((a, b) => r.num[a] - r.num[b]);
   r.geometry = PBN.geometry(r.a, r.W, r.H, ((r.toleranceMm || 0) * r.px) / 10);
   const context = document.createElement("canvas").getContext("2d");
+  const measure = (text, font) => {
+    context.font = font + "px sans-serif";
+    const m = context.measureText(text);
+    return {
+      width: m.width,
+      height: Math.max(
+        font,
+        m.actualBoundingBoxAscent + m.actualBoundingBoxDescent,
+      ),
+    };
+  };
   r.labels = PBN.labels(
     r.a,
     r.geometry,
     r.cm,
     r.num,
     r.px,
-    (text, font) => {
-      context.font = font + "px sans-serif";
-      const m = context.measureText(text);
-      return {
-        width: m.width,
-        height: Math.max(
-          font,
-          m.actualBoundingBoxAscent + m.actualBoundingBoxDescent,
-        ),
-      };
-    },
+    measure,
     r.labelOverrides || {},
     r.minFontPt || 6,
   );
-  r.quality = PBN.quality(r.a, r.labels, r.px, r.brushMm || 1);
+  if (initialNumbers) {
+    const proposal = PBN.initialLabelNumbers(
+      r.a,
+      r.geometry,
+      r.cm,
+      r.pal,
+      r.numberById,
+      r.px,
+      measure,
+      r.minFontPt || 6,
+      r.labels,
+    );
+    r.numberById = proposal.numberById;
+    r.labels = proposal.labels;
+    r.pal.forEach((p, i) => (r.num[i] = r.numberById[p.id]));
+    r.used.sort((a, b) => r.num[a] - r.num[b]);
+  }
+  // One production QA policy, including projects saved with the old mode flag.
+  const warningArea = +(r.settings?.["min-area-mm2"]?.value ?? 6.45);
+  r.quality = PBN.quality(r.a, r.labels, r.px, r.brushMm || 1, {
+    minAreaMm2: warningArea,
+  });
+  {
+    const budget = PBN.physicalBudget(r.W, r.H, {
+      px: r.px,
+      minAreaMm2: warningArea,
+      fieldsPerDm2: +(r.settings?.["fields-per-dm2"]?.value ?? 41),
+      maxFacets: undefined,
+    });
+    r.quality.paintabilityBudget = {
+      ...budget,
+      actualFacets: r.a.n,
+      overBudget: Math.max(0, r.a.n - budget.targetFacets),
+    };
+  }
 }
 function productionProblems(r) {
-  const missing = new Set(r.labels.filter((l) => l.unresolved).map((l) => l.r));
-  const radius = ((r.brushMm || 1) * r.px) / 20;
-  for (const f of r.a.fields) if (r.a.best[f.id] < radius) missing.add(f.id);
-  return [...missing];
+  r.paintabilityDiagnostic = Paintability.diagnose(r, r.repairBlocked);
+  return r.paintabilityDiagnostic.fields
+    .filter((f) => f.blocking.length)
+    .map((f) => f.id);
 }
 function productionReady(r, silent = false) {
   if (!r) return false;
   if (!r.geometry) rf(r);
+  // Also enforce the invariant for loaded/edited projects that have not just
+  // passed through prepareProduction. Automatic priority never bypasses it.
+  const microfields = Paintability.microfieldMetrics(r);
+  if (microfields.remainingHardMicrofields) {
+    if (!silent)
+      msg(
+        `Eksport zablokowany: ${microfields.remainingHardMicrofields} mikropól poza ręczną ochroną. Uruchom ponowne przygotowanie pól.`,
+      );
+    return false;
+  }
+  if (r.quality.paintabilityBudget && !r.quality.widthMetricReliable) {
+    if (!silent)
+      msg(
+        "Eksport zablokowany: za mała dokładność do oceny wybranego pędzla. Zwiększ rozdzielczość roboczą lub sprawdź rzeczywistą szerokość pędzla.",
+      );
+    return false;
+  }
   const problems = productionProblems(r);
   if (problems.length && !silent)
     msg(
-      `Eksport zablokowany: ${problems.length} pól nie mieści czytelnego numeru lub pędzla. Popraw pola zaznaczone w edytorze; ważne detale pozostają chronione.`,
+      `Eksport zablokowany: ${problems.length} pól nie mieści numeru lub jest niedostępne dla pędzla na całej powierzchni. Popraw pola zaznaczone w edytorze. Lokalne ostrzeżenia nie blokują eksportu.`,
     );
   return problems.length === 0;
 }
 async function prepareProduction(r) {
-  const token = operation,
-    before = r.cm.slice();
-  let merged = 0,
-    rounds = 0;
-  for (; rounds < 24; rounds++) {
-    checkOperation(token);
-    rf(r);
-    const failed = productionProblems(r);
-    if (!failed.length) break;
-    msg(
-      `Dopasowanie pól do numerów: ${failed.length} do sprawdzenia, przebieg ${rounds + 1}…`,
-    );
-    await tick();
-    checkOperation(token);
-    const step = PBN.mergeUnreadable(
-      r.cm,
-      r.a,
-      r.pal,
-      failed,
-      r.protect,
-      Infinity,
-      Math.max(0, r.cm.length * 0.08 - (r._repairPixels || 0)),
-      r.pri,
-    );
-    if (!step.merged) break;
-    merged += step.merged;
-    r._repairPixels = (r._repairPixels || 0) + step.pixels;
-    r.labelOverrides = {};
+  if (!r._microResolving) {
+    r._microResolving = true;
+    try {
+      const token = operation;
+      rf(r);
+      const worked = await runPaintabilityBatch(r, {}, "micro");
+      checkOperation(token);
+      r.cm.set(worked.cm);
+      r.microfieldResolution = worked.step;
+      if (worked.repairReferenceCM)
+        r.repairReferenceCM = worked.repairReferenceCM;
+      if (worked.step.repairState) r.repairState = worked.step.repairState;
+      const result = await prepareProduction(r);
+      rf(r);
+      r.finalMicrofields = Paintability.microfieldMetrics(r);
+      // Keep a generated preview even when manual geometry prevents cleanup.
+      // productionReady still rejects unresolved microfields for template export.
+      return result;
+    } finally {
+      delete r._microResolving;
+    }
   }
-  rf(r);
-  let changedPixels = 0;
-  for (let i = 0; i < before.length; i++)
-    if (before[i] !== r.cm[i]) changedPixels++;
-  r.productionRepair = {
-    merged,
-    rounds,
-    changedPixels,
-    changedFraction: changedPixels / before.length,
-    remaining: productionProblems(r).length,
-  };
-  delete r._repairPixels;
-  return r;
+  {
+    r.repairReferenceCM ||= r.cm.slice();
+    const state = r.repairState || { pixels: 0, cost: 0, semanticCost: 0 },
+      accepted = [],
+      token = operation;
+    for (const key of ["pixels", "cost", "semanticCost"]) state[key] ||= 0;
+    let initial,
+      passes = 0,
+      stopReason = "emergencyCap";
+    for (let pass = 0; pass < 512; pass++) {
+      passes = pass + 1;
+      checkOperation(token);
+      rf(r);
+      const diagnostic = Paintability.diagnose(r);
+      initial ||= diagnostic;
+      if (!diagnostic.blockingTotal || !diagnostic.brushKnown) {
+        stopReason = diagnostic.blockingTotal ? "unknownBrush" : "complete";
+        break;
+      }
+      msg(
+        `Lokalna naprawa: ${diagnostic.blockingTotal} pól, przebieg ${pass + 1}…`,
+      );
+      await tick();
+      checkOperation(token);
+      const saved = {
+        ...r,
+        cm: r.cm.slice(),
+        repairState: structuredClone(state),
+      };
+      const worked = await runPaintabilityBatch(r, state);
+      checkOperation(token);
+      r.cm.set(worked.cm);
+      Object.assign(state, worked.step.state);
+      const step = worked.step;
+      if (!step.accepted.length) {
+        r.repairState = state;
+        const shaped = await runPaintabilityBatch(r, state, "shape");
+        checkOperation(token);
+        (r.shapeRepairAttempts ||= []).push(...shaped.step.attempts);
+        if (shaped.step.accepted) {
+          r.cm.set(shaped.cm);
+          Object.assign(state, shaped.step.state);
+          r.labelOverrides = {};
+          r.repairBlocked = {};
+          r.repairCandidateRejections = {};
+          continue;
+        }
+        r.repairBlocked = step.blocked;
+        r.repairCandidateRejections = step.candidateRejections;
+        stopReason = "noAdmissibleRepair";
+        break;
+      }
+      const validated = Paintability.validateBatch(r, saved, step, rf);
+      Object.assign(state, step.state);
+      r.repairGeometryRejected =
+        (r.repairGeometryRejected || 0) + validated.rejected.length;
+      if (!validated.accepted.length) {
+        if (
+          (state.rejectedCandidates?.length || 0) >
+          (saved.repairState.rejectedCandidates?.length || 0)
+        )
+          continue;
+        stopReason = validated.reason || "fullGeometryRejected";
+        break;
+      }
+      accepted.push(...validated.accepted);
+      r.labelOverrides = {};
+      r.repairBlocked = {};
+      r.repairCandidateRejections = {};
+    }
+    rf(r);
+    delete state.rejectedSeeds;
+    delete state.rejectedCandidates;
+    for (const key of ["pixels", "cost", "semanticCost"])
+      state[key] = Math.max(0, state[key]);
+    r.repairState = state;
+    r.paintabilityDiagnostic = Paintability.diagnose(r, r.repairBlocked);
+    r.productionRepair = {
+      passes,
+      blockingBefore: initial?.blockingTotal || 0,
+      blockingAfter: r.paintabilityDiagnostic.blockingTotal,
+      initial,
+      accepted,
+      changedPixels: state.pixels || 0,
+      changedFraction: (state.pixels || 0) / r.cm.length,
+      remaining: r.paintabilityDiagnostic.blockingTotal,
+      stopReason,
+      candidateRejections: r.repairCandidateRejections || {},
+      fullGeometryRejected: r.repairGeometryRejected || 0,
+    };
+    return r;
+  }
 }
 function drawResult(ctx, r, mode) {
   const fill = mode !== "tpl",
@@ -306,10 +432,19 @@ function updateQuality() {
   if (!R) return;
   const q = R.quality;
   $("quality").textContent =
-    `Pola: ${q.facets} · numery w polach: ${(q.labelCoverage * 100).toFixed(1)}% · ${productionProblems(R).length ? productionProblems(R).length + " pól do poprawy (czerwone w edytorze); eksport zablokowany" : "gotowe: wszystkie pola mieszczą numer i pędzel"} · ${R.stats?.totalMs || 0} ms (rdzeń)` +
+    `Pola: ${q.facets} · numery w polach: ${(q.labelCoverage * 100).toFixed(1)}% · ${productionProblems(R).length ? productionProblems(R).length + " pól do poprawy (czerwone w edytorze); eksport zablokowany" : "numery mieszczą się w polach; sprawdź ocenę pędzla"} · ${R.stats?.totalMs || 0} ms (rdzeń)` +
+    (R.paintabilityDiagnostic
+      ? ` · całe pola niemalowalne: ${R.paintabilityDiagnostic.counts.wholeFieldUnpaintable} · ręczna ochrona: ${R.paintabilityDiagnostic.counts.manualProtectionConflict} · przebiegi naprawy: ${R.productionRepair?.passes || 0} · zatrzymanie: ${R.productionRepair?.stopReason || "—"} · uwagi do sprawdzenia (bez blokady): ${R.paintabilityDiagnostic.warningOnlyTotal} · brak numeru: ${R.paintabilityDiagnostic.counts.unresolvedLabel}, mała powierzchnia: ${R.paintabilityDiagnostic.counts.belowMinArea}, za wąskie: ${R.paintabilityDiagnostic.counts.brushTooNarrow}, niedostępne fragmenty: ${R.paintabilityDiagnostic.counts.brushInaccessible}, bez bezpiecznego scalenia: ${R.paintabilityDiagnostic.counts.noSafeMerge}, limit zmian: ${R.paintabilityDiagnostic.counts.changeBudgetExceeded} (przyczyny mogą się nakładać)`
+      : "") +
     (q.widthMetricReliable
-      ? ` · szacowana powierzchnia trudno dostępna dla pędzla: ${(q.brushInaccessibleFraction * 100).toFixed(1)}%`
+      ? ` · szacowana powierzchnia trudno dostępna dla pędzla: ${(q.brushInaccessibleFraction * 100).toFixed(1)}%${q.brushSamplingScale > 1 ? " (pomocnicza siatka ×" + q.brushSamplingScale + ")" : ""}`
       : " · ocena pędzla wymaga większej dokładności konturów (co najmniej 2 px na szerokość pędzla)") +
+    (R.finalMicrofields?.remainingHardMicrofields
+      ? ` · mikropola wymagające korekty: ${R.finalMicrofields.remainingHardMicrofields} (podgląd dostępny)`
+      : "") +
+    (R.finalMicrofields?.manualConflicts
+      ? ` · konflikty mikropól z ręczną ochroną: ${R.finalMicrofields.manualConflicts}`
+      : "") +
     (R.semanticWarnings?.length ? " · " + R.semanticWarnings.join(" ") : "");
   $("editor-tools").hidden = false;
   updateProblemInspector();

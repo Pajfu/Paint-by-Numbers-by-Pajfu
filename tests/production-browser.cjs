@@ -44,6 +44,8 @@ const root = path.join(__dirname, "..");
         cm: Array.from(R.cm),
         pal: R.pal.map((p) => p.c),
         strips: R.stats.strips,
+        nonManualSingletons:
+          Paintability.microfieldMetrics(R).nonManualSingletons,
       }));
     };
     await load();
@@ -51,12 +53,58 @@ const root = path.join(__dirname, "..");
     assert.equal(first.W, 1024);
     assert.equal(first.H, 1024);
     assert.equal(first.strips, 0);
+    assert.equal(first.nonManualSingletons, 0);
+    const automaticSingletons = await p.evaluate(async () => {
+      const r = {
+        ...R,
+        cm: R.cm.slice(),
+        pri: new Uint8Array(R.cm.length),
+        protect: null,
+      };
+      const p = 5 * r.W + 5;
+      r.cm[p] = (r.cm[p] + 1) % r.pal.length;
+      r.pri[p] = 15;
+      await prepareProduction(r);
+      return Paintability.microfieldMetrics(r).nonManualSingletons;
+    });
+    assert.equal(
+      automaticSingletons,
+      0,
+      "Full prepareProduction must remove automatic singleton",
+    );
+    const conflictPreview = await p.evaluate(async () => {
+      const r = {
+        ...R,
+        cm: R.cm.slice(),
+        pri: new Uint8Array(R.cm.length),
+        protect: new Uint8Array(R.cm.length).fill(1),
+      };
+      const pixel = 5 * r.W + 5;
+      r.protect[pixel] = 0;
+      r.pri[pixel] = 15;
+      r.cm[pixel] = (r.cm[pixel] + 1) % r.pal.length;
+      await prepareProduction(r);
+      return {
+        preview: !!r.geometry,
+        conflict: r.microfieldResolution.warnings.includes(
+          "noAdmissibleMicrofieldMerge",
+        ),
+        exportReady: productionReady(r, true),
+      };
+    });
+    assert.deepEqual(conflictPreview, {
+      preview: true,
+      conflict: true,
+      exportReady: false,
+    });
     const blocked = await p.evaluate(async () => {
       const original = R,
         bad = { ...R, cm: R.cm.slice(), pri: new Uint8Array(R.cm.length) };
       const pixel = 5 * bad.W + 5;
       bad.cm[pixel] = (bad.cm[pixel] + 1) % bad.pal.length;
       bad.pri[pixel] = 15;
+      bad.protect = new Uint8Array(bad.cm.length);
+      bad.protect[pixel] = 1;
       const expected = bad.cm[pixel];
       await prepareProduction(bad);
       R = bad;
@@ -106,6 +154,67 @@ const root = path.join(__dirname, "..");
       first,
       "Refresh must preserve deterministic generation",
     );
+    await p
+      .locator("#paintability-mode")
+      .evaluate((el) => (el.closest("details").open = true));
+    assert.equal(await p.locator("#paintability-mode").isVisible(), false);
+    const identicalBaseline = await p.evaluate(async () => {
+      $("paintability-mode").value = "legacy";
+      const a = await build(42, outputPx());
+      $("paintability-mode").value = "physical";
+      const b = await build(42, outputPx());
+      return (
+        a.W === b.W &&
+        a.H === b.H &&
+        a.cm.every((v, i) => v === b.cm[i]) &&
+        JSON.stringify(a.pal) === JSON.stringify(b.pal) &&
+        a.stats.strips === b.stats.strips
+      );
+    });
+    assert.equal(
+      identicalBaseline,
+      true,
+      "Mode must not change the visual baseline, palette or raster",
+    );
+    assert.equal(await p.locator("#max-facets").inputValue(), "100000");
+    await generate();
+    const budget1024 = await p.evaluate(() => R.quality.paintabilityBudget);
+    assert.ok(budget1024.targetFacets < 2000);
+    await p.selectOption("#production-profile", "2000");
+    assert.equal(await p.locator("#max-facets").inputValue(), "100000");
+    await generate();
+    const budget2000 = await p.evaluate(() => R.quality.paintabilityBudget);
+    assert.ok(Math.abs(budget1024.minAreaMm2 - budget2000.minAreaMm2) < 1e-9);
+    assert.equal(budget1024.targetFacets, budget2000.targetFacets);
+    await p.evaluate(async () => {
+      const saved = projectData();
+      saved.controls["paintability-mode"] = { value: "legacy" };
+      await openProject(new File([JSON.stringify(saved)], "physical.pbn"));
+      if (
+        JSON.stringify(Array.from(R.originalCM)) !==
+        JSON.stringify(saved.result.originalCM)
+      )
+        throw Error(
+          "Original color reference changed during project roundtrip",
+        );
+      if (
+        JSON.stringify(Array.from(R.repairReferenceCM)) !==
+          JSON.stringify(saved.result.repairReferenceCM) ||
+        JSON.stringify(R.repairState) !==
+          JSON.stringify(saved.result.repairState)
+      )
+        throw Error(
+          "Local repair reference or cumulative budget changed during project roundtrip",
+        );
+    });
+    assert.equal(
+      await p.locator("#paintability-mode").inputValue(),
+      "physical",
+    );
+    await p.evaluate(() => {
+      $("paintability-mode").value = "legacy";
+    });
+    await p.selectOption("#production-profile", "1024");
     assert.deepEqual(errors, []);
     const small = path.join(root, "benchmark/outputs/production-small.png");
     await sharp(fixture).resize(300, 200, { fit: "fill" }).png().toFile(small);
@@ -120,12 +229,43 @@ const root = path.join(__dirname, "..");
     await p.evaluate(async () => {
       const saved = projectData();
       delete saved.controls["production-profile"];
+      delete saved.controls["paintability-mode"];
+      $("paintability-mode").value = "physical";
       await openProject(new File([JSON.stringify(saved)], "legacy.pbn"));
     });
     assert.equal(
       await p.locator("#production-profile").inputValue(),
       "physical",
     );
+    assert.equal(
+      await p.locator("#paintability-mode").inputValue(),
+      "physical",
+    );
+    const unknown = await p.evaluate(() => {
+      const r = {
+        ...R,
+        W: 20,
+        H: 20,
+        px: 1,
+        cm: new Uint8Array(400),
+        pri: null,
+        brushMm: 0.2,
+        settings: {
+          ...R.settings,
+          "paintability-mode": { value: "physical" },
+          "min-area-mm2": { value: "6.45" },
+          "fields-per-dm2": { value: "41" },
+          "max-facets": { value: "0" },
+        },
+      };
+      rf(r);
+      return {
+        reliable: r.quality.widthMetricReliable,
+        problems: productionProblems(r).length,
+        ready: productionReady(r, true),
+      };
+    });
+    assert.deepEqual(unknown, { reliable: false, problems: 0, ready: false });
     console.log(
       "PASS production: 1024/16, 2000/13, thin-strip cleanup disabled, profile switches and refresh deterministic.",
     );

@@ -247,10 +247,16 @@ $("vb").onclick = () =>
       const c = thumb(r),
         u = new Set(r.cm).size,
         runs = encodeRuns(r.cm),
-        priorityRuns = encodeRuns(r.pri);
+        priorityRuns = encodeRuns(r.pri),
+        originalRuns = encodeRuns(r.originalCM || r.cm),
+        repairRuns = r.repairReferenceCM
+          ? encodeRuns(r.repairReferenceCM)
+          : null;
       r.fm = null;
       r.cm = null;
       r.pri = null;
+      r.originalCM = null;
+      r.repairReferenceCM = null;
       r.a = null;
       r.geometry = null;
       r.labels = null;
@@ -267,6 +273,10 @@ $("vb").onclick = () =>
           ...r,
           cm: decodeRuns(runs, r.W * r.H),
           pri: decodeRuns(priorityRuns, r.W * r.H),
+          originalCM: decodeRuns(originalRuns, r.W * r.H),
+          repairReferenceCM: repairRuns
+            ? decodeRuns(repairRuns, r.W * r.H)
+            : null,
         };
         hist = [];
         redoStack = [];
