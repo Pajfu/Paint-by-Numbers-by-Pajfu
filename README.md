@@ -1,5 +1,7 @@
 # Malowanie po numerach
 
+**English:** [README.en.md](README.en.md).
+
 **Prawa do kodu:** własna część programu jest oprogramowaniem własnościowym. Samo udostępnienie repozytorium, kodu lub wydania nie przyznaje licencji ani zgody na korzystanie, kopiowanie, modyfikowanie, rozpowszechnianie, sublicencjonowanie lub komercyjne używanie własnej części programu. Obowiązująca licencja i wyjątki są opisane w [LICENSE](LICENSE); indywidualna zgoda Uprawnionego musi określać dozwolony zakres. Składniki osób trzecich pozostają objęte własnymi licencjami wymienionymi w `THIRD-PARTY-NOTICES.md` i `licenses/`.
 
 Lokalny generator Paint by Numbers: dobiera farby, tworzy pola i wspólne kontury, dopasowuje numery oraz pozwala poprawić wynik przed drukiem. Podgląd z problemami można zapisać; eksport szablonu wymaga przejścia kontroli jakości.
@@ -266,3 +268,7 @@ Pełne warunki zawiera [LICENSE](LICENSE). Biblioteki, modele, generator referen
 Build osadza pełne warunki i dołączone teksty licencji także w samodzielnym HTML, w zwijanej sekcji **Licencja i składniki zewnętrzne**. Aktualizuj dokumenty źródłowe, a następnie wykonaj build. Nie jest to techniczna blokada kopiowania ani zmiana prywatności repozytorium. Przy publicznym udostępnieniu obowiązują również uprawnienia wynikające z zasad platformy. Do dystrybucji narzędzi Node/binariów potrzebna jest ponadto kontrola ich zależności przechodnich i obowiązków właściwych licencji.
 
 Dokumenty stanowią przygotowany projekt zasad korzystania; nie są opinią prawną ani potwierdzeniem kompletnego łańcucha praw do każdej historycznej części kodu. Przed użyciem jako umowy dla odbiorców lub komercyjną dystrybucją zalecana jest weryfikacja przez prawnika.
+
+## Kontakt
+
+Kontakt w sprawie programu, licencji i współpracy: [pajfot@gmail.com](mailto:pajfot@gmail.com). Zgłoszenia błędów i propozycje zmian można również dodawać w [GitHub Issues](https://github.com/Pajfu/Paint-by-Numbers-by-Pajfu/issues).
