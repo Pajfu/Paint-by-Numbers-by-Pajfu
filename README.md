@@ -1,6 +1,6 @@
-# Malowanie po numerach
-
 **English:** [README.en.md](README.en.md).
+
+# Malowanie po numerach
 
 **Prawa do kodu:** własna część programu jest oprogramowaniem własnościowym. Samo udostępnienie repozytorium, kodu lub wydania nie przyznaje licencji ani zgody na korzystanie, kopiowanie, modyfikowanie, rozpowszechnianie, sublicencjonowanie lub komercyjne używanie własnej części programu. Obowiązująca licencja i wyjątki są opisane w [LICENSE](LICENSE); indywidualna zgoda Uprawnionego musi określać dozwolony zakres. Składniki osób trzecich pozostają objęte własnymi licencjami wymienionymi w `THIRD-PARTY-NOTICES.md` i `licenses/`.
 

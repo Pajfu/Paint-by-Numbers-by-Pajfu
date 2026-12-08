@@ -1,6 +1,6 @@
-# Paint by Numbers by Pajfu
-
 **Polski:** [README.md](README.md)
+
+# Paint by Numbers by Pajfu
 
 ## About
 
