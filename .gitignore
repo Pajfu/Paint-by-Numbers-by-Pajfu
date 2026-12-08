@@ -29,3 +29,6 @@ benchmark/local-readability*.json
 # Local custom palette measurements and results
 benchmark/local-default-palette-*.json
 benchmark/local-default-palette-*.html
+
+# Benchmark input photos are downloaded locally on demand
+benchmark/images/

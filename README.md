@@ -1,5 +1,7 @@
 # Malowanie po numerach
 
+**Prawa do kodu:** własna część programu jest oprogramowaniem własnościowym. Samo udostępnienie repozytorium, kodu lub wydania nie przyznaje licencji ani zgody na korzystanie, kopiowanie, modyfikowanie, rozpowszechnianie, sublicencjonowanie lub komercyjne używanie własnej części programu. Obowiązująca licencja i wyjątki są opisane w [LICENSE](LICENSE); indywidualna zgoda Uprawnionego musi określać dozwolony zakres. Składniki osób trzecich pozostają objęte własnymi licencjami wymienionymi w `THIRD-PARTY-NOTICES.md` i `licenses/`.
+
 Lokalny generator Paint by Numbers: dobiera farby, tworzy pola i wspólne kontury, dopasowuje numery oraz pozwala poprawić wynik przed drukiem. Podgląd z problemami można zapisać; eksport szablonu wymaga przejścia kontroli jakości.
 
 ## Uruchomienie
@@ -242,7 +244,7 @@ Szybki CLI rdzenia używa uproszczonego przygotowania obrazu i pomiaru fontu, be
 
 ## Dane porównawcze
 
-`benchmark/manifest.json` zawiera 40 publicznych zdjęć, źródła, licencje i SHA-256. [Atrybucje](benchmark/ATTRIBUTION.md) pozostają obowiązujące niezależnie od licencji kodu. `baseline/` zachowuje historyczny silnik; JSON-y i skrypty benchmarkowe służą reprodukcji, a wyniki historyczne nie są oceną bieżącego generatora. [Wybrane ograniczenia dowodów](benchmark/REPORT.md).
+`benchmark/manifest.json` opisuje 40 publicznych zdjęć, ich źródła, licencje i SHA-256; same pliki zdjęć nie są przechowywane w repozytorium. Benchmarki, które ich wymagają, pobierają je lokalnie na żądanie z Wikimedia Commons. Sprawdź warunki licencji każdego zdjęcia i wymagane atrybucje przed dalszym użyciem; niektóre licencje wymagają ShareAlike, a część autorów wskazuje dodatkowe warunki. [Atrybucje](benchmark/ATTRIBUTION.md) pozostają obowiązujące niezależnie od licencji kodu. `baseline/` zachowuje historyczny silnik; JSON-y i skrypty benchmarkowe służą reprodukcji, a wyniki historyczne nie są oceną bieżącego generatora. [Wybrane ograniczenia dowodów](benchmark/REPORT.md).
 
 ```sh
 node benchmark/fetch-reference.cjs

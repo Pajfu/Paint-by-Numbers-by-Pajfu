@@ -3,6 +3,7 @@ const { chromium } = require("playwright"),
   path = require("node:path"),
   assert = require("node:assert/strict");
 const root = path.join(__dirname, "..");
+const { createSyntheticImage } = require("./helpers/synthetic-image.cjs");
 (async () => {
   const browser = await chromium.launch({
     headless: true,
@@ -30,7 +31,7 @@ const root = path.join(__dirname, "..");
     });
     await page
       .locator("#fi")
-      .setInputFiles(path.join(root, "benchmark/images/cats-01.jpg"));
+      .setInputFiles(await createSyntheticImage("cats-01.jpg"));
     await page.waitForFunction(() => typeof img !== "undefined" && !!img);
     await page.evaluate(() => {
       $("dt").value = "3";
@@ -93,7 +94,7 @@ const root = path.join(__dirname, "..");
           summary.generationTiming.preparationMs,
     );
     const exported = await require("../scripts/browser-cli.cjs").convert(
-      path.join(root, "benchmark/images/cats-01.jpg"),
+      await createSyntheticImage("cats-01-cli.jpg"),
       path.join(root, "benchmark/outputs/browser-cli-test.svg"),
       {
         controls: {

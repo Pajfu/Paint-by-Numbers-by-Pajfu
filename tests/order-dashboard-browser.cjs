@@ -3,6 +3,7 @@ const { chromium } = require("playwright"),
   fs = require("node:fs"),
   path = require("node:path"),
   http = require("node:http");
+const { createSyntheticImage } = require("./helpers/synthetic-image.cjs");
 
 (async () => {
   const out = path.resolve(
@@ -13,6 +14,7 @@ const { chromium } = require("playwright"),
     folderName = "dashboard-" + Date.now(),
     errors = [],
     html = fs.readFileSync("malowanie-po-numerach.html"),
+    fixtureImages = new Map(),
     server = http.createServer((req, res) => {
       if (req.url === "/") {
         res.setHeader("Content-Type", "text/html; charset=utf-8");
@@ -23,8 +25,14 @@ const { chromium } = require("playwright"),
       )?.[1];
       if (!name) return res.writeHead(404).end();
       res.setHeader("Content-Type", "image/jpeg");
-      res.end(fs.readFileSync(path.join("benchmark/images", name + ".jpg")));
+      res.end(fixtureImages.get(name));
     });
+  for (const name of ["cats-01", "dogs-01", "landscapes-01"]) {
+    fixtureImages.set(
+      name,
+      fs.readFileSync(await createSyntheticImage(name + ".jpg")),
+    );
+  }
   await new Promise((r) => server.listen(0, "127.0.0.1", r));
   const url = `http://127.0.0.1:${server.address().port}/`;
   let context;

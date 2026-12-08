@@ -4,6 +4,7 @@ const { chromium } = require("playwright"),
   fs = require("node:fs"),
   sharp = require("sharp");
 const root = path.join(__dirname, "..");
+const { createSyntheticImage } = require("./helpers/synthetic-image.cjs");
 (async () => {
   const b = await chromium.launch({
     headless: true,
@@ -19,7 +20,7 @@ const root = path.join(__dirname, "..");
     );
     await p
       .locator("#fi")
-      .setInputFiles(path.join(root, "benchmark/images/cats-01.jpg"));
+      .setInputFiles(await createSyntheticImage("cats-01.jpg"));
     await p.waitForFunction(() => !!img);
     await p.evaluate(() => {
       $("dt").value = "3";
