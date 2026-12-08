@@ -99,7 +99,7 @@ const { chromium } = require("playwright"),
     );
 
     // Freeze the pre-extraction crop transform as a pixel-equivalence oracle.
-    const old = execFileSync("git", ["show", "857f3c1:src/app/setup.js"], {
+    const old = execFileSync("git", ["show", "2afe7a2:src/app/setup.js"], {
         encoding: "utf8",
       }).replace(/\r\n/g, "\n"),
       from = old.indexOf(

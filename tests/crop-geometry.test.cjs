@@ -4,7 +4,7 @@ const { test } = require("node:test"),
   { cropRectangle } = require("../src/app/crop-geometry.js");
 
 test("Shared crop rectangle exactly preserves the released crop, including padding and edge clamps", () => {
-  const source = execFileSync("git", ["show", "857f3c1:src/app/setup.js"], {
+  const source = execFileSync("git", ["show", "2afe7a2:src/app/setup.js"], {
       encoding: "utf8",
     }).replace(/\r\n/g, "\n"),
     a = source.indexOf("function cr() {") + "function cr() {".length,

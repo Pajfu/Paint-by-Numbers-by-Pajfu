@@ -139,7 +139,7 @@ test("Validation reuses refreshed facets without changing the consolidation resu
     cp = require("node:child_process");
   const source = cp.execFileSync(
     "git",
-    ["show", "f8ebb73:src/engine/paintability.js"],
+    ["show", "3b299b8:src/engine/paintability.js"],
     { encoding: "utf8" },
   );
   const previous = { exports: {} };
